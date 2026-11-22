@@ -89,9 +89,9 @@
   function memory(zone, onFini) {
     const POOL = ["🤠","🐴","🌵","⭐","🎩","🐍","🦅","💰","🔫","🚂","🃏","🥃","🐄","🌪️","🏜️","🪕"];
     const rnd = rngDuJour(1);
-    const paires = melange(POOL, rnd).slice(0, 8);
+    const paires = melange(POOL, rnd).slice(0, 10);
     const cartes = melange(paires.concat(paires), rnd);
-    zone.innerHTML = `<p class="mj-head" id="mjInfo">Retrouve les 8 paires ! ⏱ <span id="mjT">0</span> s</p>
+    zone.innerHTML = `<p class="mj-head" id="mjInfo">Retrouve les 10 paires ! ⏱ <span id="mjT">0</span> s</p>
       <div class="mj-grid" style="grid-template-columns:repeat(4,1fr);" id="mjG"></div>`;
     const g = zone.querySelector("#mjG");
     let ouverte = null, verrou = false, trouvees = 0, secs = 0;
@@ -107,7 +107,7 @@
         const a = ouverte; ouverte = null;
         if (a.textContent === em) {
           a.classList.replace("vue", "ok"); b.classList.replace("vue", "ok");
-          if (++trouvees === 8) {
+          if (++trouvees === 10) {
             clearInterval(timer);
             fin(zone, `Bravo ! Toutes les paires en ${secs} s`);
             onFini(true);
@@ -125,14 +125,14 @@
   function intrus(zone, onFini) {
     const PAIRES = [["🍏","🍐"],["🌛","🌜"],["😀","😄"],["🐢","🐊"],["🌷","🌹"],["⭐","🌟"],["🐶","🐺"],["🍩","🍪"],["🐤","🐥"],["🌝","🌕"]];
     const rnd = rngDuJour(2);
-    const manches = melange(PAIRES, rnd).slice(0, 3);
-    const tailles = [64, 64, 64]; // grille 8 × 8
+    const manches = melange(PAIRES, rnd).slice(0, 5);
+    const tailles = [64, 64, 64, 64, 64]; // grille 8 × 8, 5 manches
     let m = 0;
     function manche() {
       const [base, lintrus] = rnd() < 0.5 ? manches[m] : [manches[m][1], manches[m][0]];
       const n = tailles[m];
       const pos = Math.floor(rnd() * n);
-      zone.innerHTML = `<p class="mj-head">Manche ${m + 1}/3 — trouve l'intrus !</p>
+      zone.innerHTML = `<p class="mj-head">Manche ${m + 1}/5 — trouve l'intrus !</p>
         <div class="mj-grid g8" style="grid-template-columns:repeat(8,1fr);" id="mjG"></div>`;
       const g = zone.querySelector("#mjG");
       for (let i = 0; i < n; i++) {
@@ -141,7 +141,7 @@
         b.textContent = i === pos ? lintrus : base;
         b.onclick = () => {
           if (i === pos) {
-            if (++m === 3) { fin(zone, "Œil de lynx ! Les 3 intrus démasqués !"); onFini(true); }
+            if (++m === 5) { fin(zone, "Œil de lynx ! Les 5 intrus démasqués !"); onFini(true); }
             else manche();
           } else {
             b.classList.add("mj-shake");
@@ -249,7 +249,7 @@
   function calcul(zone, onFini) {
     const rnd = rngDuJour(5);
     const questions = [];
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 8; i++) {
       const t = Math.floor(rnd() * 3);
       let a, b, rep, txt;
       if (t === 0) { a = 10 + Math.floor(rnd() * 80); b = 10 + Math.floor(rnd() * 60); rep = a + b; txt = `${a} + ${b}`; }
@@ -271,7 +271,7 @@
         else if (t === "✓") {
           if (parseInt(saisie || "-1", 10) === questions[q].rep) {
             saisie = "";
-            if (++q === 5) { fin(zone, "Le compte est bon — la caisse est à toi !"); onFini(true); return; }
+            if (++q === 8) { fin(zone, "Le compte est bon — la caisse est à toi !"); onFini(true); return; }
           } else {
             saisie = "";
             const r = zone.querySelector("#mjR");
@@ -285,7 +285,7 @@
       pad.appendChild(b);
     });
     const affiche = () => {
-      zone.querySelector("#mjInfo").textContent = `Addition au comptoir — ${q + 1}/5`;
+      zone.querySelector("#mjInfo").textContent = `Addition au comptoir — ${q + 1}/8`;
       zone.querySelector("#mjQ").textContent = questions[q].txt + " = ?";
       zone.querySelector("#mjR").innerHTML = saisie || "&nbsp;";
     };
@@ -311,14 +311,14 @@
         if (--restant <= 0) {
           clearInterval(tic); clearInterval(spawn); fini = true;
           champ.innerHTML = "";
-          if (score >= 15) { fin(zone, `Gâchette d'or : ${score} points !`); onFini(true); }
-          else fin(zone, `Seulement ${score}/15… entraîne-toi !`, true, () => reflexe(zone, onFini));
+          if (score >= 20) { fin(zone, `Gâchette d'or : ${score} points !`); onFini(true); }
+          else fin(zone, `Seulement ${score}/20… entraîne-toi !`, true, () => reflexe(zone, onFini));
         }
         maj();
       }, 1000);
       const spawn = setInterval(() => {
         if (fini) return;
-        const bombe = rnd() < 0.22;
+        const bombe = rnd() < 0.28;
         const c = document.createElement("span");
         c.className = "mj-cible";
         c.textContent = bombe ? "💣" : "🎯";
@@ -326,11 +326,11 @@
         c.style.top = 6 + rnd() * 80 + "%";
         c.onclick = () => { score += bombe ? -2 : 1; c.remove(); maj(); };
         champ.appendChild(c);
-        setTimeout(() => c.remove(), 1000);
-      }, 800);
+        setTimeout(() => c.remove(), 900);
+      }, 700);
       maj();
     };
-    const maj = () => { info.textContent = `⏱ ${restant} s — Score : ${score} (objectif 15)`; };
+    const maj = () => { info.textContent = `⏱ ${restant} s — Score : ${score} (objectif 20)`; };
   }
 
   // ——— 7. La Roue ———
