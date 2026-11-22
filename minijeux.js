@@ -335,31 +335,107 @@
 
   // ——— 7. La Roue ———
   function roue(zone, onFini) {
-    const SEGMENTS = [[20, "#d94f3d"], [5, "#4f8fd9"], [15, "#2ee6a8"], [8, "#8a5cd9"], [25, "#ffd27a"], [10, "#4f8fd9"], [3, "#5c8a4f"], [12, "#ff9dd6"]];
+    // 12 cases : 8 cases spéciales et 4 gains en points (sans compter « rejoue »,
+    // la moyenne de gain reste proche de 12 points)
+    const SEGMENTS = [
+      { type: "jackpot", pts: 50, c: "#ffd27a", sym: "🎰" },
+      { pts: 5, c: "#4f8fd9" },
+      { type: "rien", c: "#7d7a88", sym: "✖" },
+      { type: "pieces", n: 5, c: "#ff9f43", sym: "🪙" },
+      { pts: 12, c: "#2ee6a8" },
+      { type: "rejoue", c: "#ff9dd6", sym: "🔁" },
+      { type: "cactus", n: 5, c: "#5c8a4f", sym: "🌵" },
+      { type: "double", c: "#46f2e0", sym: "✨" },
+      { pts: 8, c: "#8a5cd9" },
+      { type: "cadeau", c: "#d94f3d", sym: "🎁" },
+      { type: "bonus", c: "#4f8fd9", sym: "🎡" },
+      { pts: 20, c: "#8a5cd9" }
+    ];
+    const N = SEGMENTS.length, A = 360 / N;
     zone.innerHTML = `<div class="mj-roue-zone">
-      <p class="mj-head">Tourne la roue — gain surprise du dimanche !</p>
+      <p class="mj-head" id="mjRoueInfo">Tourne la roue — gain surprise du dimanche !</p>
       <div style="font-size:34px;line-height:0.6;">🔻</div>
-      <svg viewBox="-105 -105 210 210" width="270" class="mj-roue" id="mjRoue">${
-        SEGMENTS.map((s, i) => {
-          const a0 = (i * 45 - 90) * Math.PI / 180, a1 = ((i + 1) * 45 - 90) * Math.PI / 180;
+      <svg viewBox="-105 -105 210 210" width="340" style="max-width:100%;height:auto;" class="mj-roue" id="mjRoue">${
+        SEGMENTS.map((sg, i) => {
+          const a0 = (i * A - 90) * Math.PI / 180, a1 = ((i + 1) * A - 90) * Math.PI / 180;
           const x0 = 100 * Math.cos(a0), y0 = 100 * Math.sin(a0), x1 = 100 * Math.cos(a1), y1 = 100 * Math.sin(a1);
-          const am = (i + 0.5) * 45 - 90, xm = 64 * Math.cos(am * Math.PI / 180), ym = 64 * Math.sin(am * Math.PI / 180);
-          return `<path d="M0 0 L${x0.toFixed(1)} ${y0.toFixed(1)} A100 100 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${s[1]}" stroke="#2a1445" stroke-width="2"/>
-            <text x="${xm.toFixed(1)}" y="${ym.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="17" font-weight="bold" fill="#2a1445" transform="rotate(${am + 90} ${xm.toFixed(1)} ${ym.toFixed(1)})">${s[0]}</text>`;
+          const am = (i + 0.5) * A - 90, xm = 68 * Math.cos(am * Math.PI / 180), ym = 68 * Math.sin(am * Math.PI / 180);
+          return `<path d="M0 0 L${x0.toFixed(1)} ${y0.toFixed(1)} A100 100 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)} Z" fill="${sg.c}" stroke="#2a1445" stroke-width="2"/>
+            <text x="${xm.toFixed(1)}" y="${ym.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${sg.sym ? 17 : 15}" font-weight="bold" fill="#2a1445" transform="rotate(${am + 90} ${xm.toFixed(1)} ${ym.toFixed(1)})">${sg.sym || sg.pts}</text>`;
         }).join("")
       }<circle r="14" fill="#2a1445" stroke="#ffd27a" stroke-width="3"/></svg><br>
-      <button class="btn" id="mjGo" style="max-width:220px;margin:16px auto 0;">Tourner !</button></div>`;
-    zone.querySelector("#mjGo").onclick = function () {
-      this.disabled = true;
-      const seg = Math.floor(Math.random() * 8);
-      const deg = 5 * 360 + (360 - (seg * 45 + 22.5));
-      const r = zone.querySelector("#mjRoue");
-      r.style.transform = `rotate(${deg}deg)`;
-      setTimeout(() => {
-        const pts = SEGMENTS[seg][0];
-        fin(zone, pts <= 3 ? `Le cactus 🌵… ${pts} points de consolation !` : `La roue te donne ${pts} points !`);
-        onFini(true, [[pts, "Roue de la fortune du dimanche"]]);
-      }, 4300);
+      <button class="btn" id="mjGo" style="max-width:220px;margin:16px auto 0;">Tourner !</button>
+      <p style="color:var(--muted);font-size:13px;margin:12px 0 0;line-height:1.6;">🎰 Jackpot 50 pts · 🪙 +5 pièces · 🎁 avatar offert<br>✨ prochain gain ×2 · 🔁 Rejoue · 🎡 2 tirages, on garde le meilleur<br>🌵 −5 points · ✖ Rien</p></div>`;
+    const go = zone.querySelector("#mjGo"), r = zone.querySelector("#mjRoue"), info = zone.querySelector("#mjRoueInfo");
+    let rot = 0, double = false;
+    const pause = ms => new Promise(res => setTimeout(res, ms));
+    function tourner(idx) {
+      return new Promise(res => {
+        const cible = 360 - (idx * A + A / 2);
+        rot += 5 * 360 + ((cible - (rot % 360)) + 360) % 360;
+        r.style.transform = `rotate(${rot}deg)`;
+        setTimeout(() => res(SEGMENTS[idx]), 4300);
+      });
+    }
+    function tirage(exclus) {
+      const ok = SEGMENTS.map((sg, i) => i).filter(i => !exclus.includes(SEGMENTS[i].type));
+      return ok[Math.floor(Math.random() * ok.length)];
+    }
+    // valeur d'une case, pour garder « le meilleur » au tour bonus
+    const valeur = sg => ({ jackpot: 50, cadeau: 30, pieces: 10, cactus: -5, rien: 0 })[sg.type] ?? sg.pts;
+    const libelle = sg => ({ jackpot: "🎰 Jackpot !", cadeau: "🎁 Cadeau mystère", pieces: "🪙 +5 pièces", cactus: "🌵 Cactus", rien: "✖ Rien" })[sg.type] || `${sg.pts} points`;
+
+    async function conclure(sg) {
+      const m = double ? 2 : 1, x2 = m > 1 ? " (doublé ✨ !)" : "";
+      if (sg.type === "jackpot") {
+        fin(zone, `🎰 JACKPOT ! La roue te donne ${sg.pts * m} points${x2} !`);
+        onFini(true, [[sg.pts * m, "🎰 Jackpot de la roue du dimanche"]]);
+      } else if (sg.type === "pieces") {
+        fin(zone, `🪙 Pluie de pièces ! +${sg.n * m} pièces${x2} !`);
+        onFini(true, [[0, "Roue de la fortune : pièces"]], { type: "pieces", n: sg.n * m });
+      } else if (sg.type === "rien") {
+        fin(zone, "✖ Rien cette fois… la roue t'a boudé ! Reviens dimanche prochain.");
+        onFini(true, [[0, "Roue de la fortune : rien cette fois"]]);
+      } else if (sg.type === "cactus") {
+        const res = (await onFini(true, [[0, "Roue de la fortune : cactus"]], { type: "cactus", n: sg.n })) || {};
+        fin(zone, res.perdu === 0 ? "🌵 Aïe, le cactus pique… mais tu n'avais aucun point à perdre !" : `🌵 Aïe ! Le cactus te pique : −${res.perdu || sg.n} points.`);
+      } else if (sg.type === "cadeau") {
+        const res = (await onFini(true, [[0, "Roue de la fortune : cadeau mystère"]], { type: "cadeau" })) || {};
+        fin(zone, res.avatar ? `🎁 Cadeau mystère ! L'avatar ${res.avatar} (${res.rarete}) rejoint ta collection !`
+          : res.coins ? `🎁 Cadeau mystère ! Tu as déjà tous les avatars : ${res.coins} pièces à la place !` : "🎁 Cadeau mystère !");
+      } else {
+        fin(zone, sg.pts <= 3 ? `Le cactus 🌵… ${sg.pts * m} points de consolation${x2} !` : `La roue te donne ${sg.pts * m} points${x2} !`);
+        onFini(true, [[sg.pts * m, "Roue de la fortune du dimanche"]]);
+      }
+    }
+
+    go.onclick = async function () {
+      go.disabled = true;
+      let sg = await tourner(Math.floor(Math.random() * N));
+      if (sg.type === "rejoue") {
+        info.textContent = double ? "🔁 Rejoue ! (ton gain reste doublé ✨)" : "🔁 Rejoue ! La roue te redonne un tour !";
+        go.disabled = false; go.textContent = "Tourner encore !";
+        return;
+      }
+      if (sg.type === "double") {
+        double = true;
+        info.textContent = "✨ Double ! Ton prochain gain sera doublé !";
+        go.disabled = false; go.textContent = "Tourner encore !";
+        return;
+      }
+      if (sg.type === "bonus") {
+        info.textContent = "🎡 Tour bonus ! Deux tirages, tu gardes le meilleur…";
+        await pause(900);
+        const exclus = ["rejoue", "double", "bonus"];
+        const s1 = await tourner(tirage(exclus));
+        info.textContent = `1er tirage : ${libelle(s1)}`;
+        await pause(1000);
+        const s2 = await tourner(tirage(exclus));
+        info.textContent = `2e tirage : ${libelle(s2)} — tu gardes le meilleur !`;
+        await pause(1000);
+        sg = valeur(s2) > valeur(s1) ? s2 : s1;
+      }
+      await conclure(sg);
     };
   }
 

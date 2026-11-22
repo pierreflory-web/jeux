@@ -1267,18 +1267,47 @@
     show("scr-mini");
     MiniJeux.lancer($("mjZone"), miniFini);
   }
-  async function miniFini(success, customLines) {
-    if (!success) return;
+  async function miniFini(success, customLines, bonus) {
+    if (!success) return {};
     const dejaFait = (me.wins || {}).mini === MesJeux.today();
-    if (!dejaFait) {
+    if (dejaFait) return {};
+    const res = {};
+    const rien = !bonus && customLines && customLines.every(l => !l[0]);
+    if (bonus || rien) {
+      // cases spéciales de la roue : pièces, cactus, cadeau mystère, ou « rien » (pas de points ni de pièces)
+      const maj = { wins: { ...(me.wins || {}), mini: MesJeux.today() } };
+      let evenement = null;
+      if (bonus && bonus.type === "pieces") maj.coins = (me.coins || 0) + bonus.n;
+      if (bonus && bonus.type === "cactus") {
+        maj.points = Math.max(0, me.points - bonus.n);
+        res.perdu = me.points - maj.points;
+        if (me.week_id === MesJeux.weekId()) maj.week_points = Math.max(0, (me.week_points || 0) - bonus.n);
+      }
+      if (bonus && bonus.type === "cadeau") {
+        const tiers = manquants().map((l, i) => ({ i, l })).filter(t => t.l.length);
+        if (!tiers.length) { maj.coins = (me.coins || 0) + 20; res.coins = 20; }
+        else {
+          let rr = Math.random() * tiers.reduce((x, t) => x + COFFRE_POIDS[t.i], 0), choix = tiers[0];
+          for (const t of tiers) { rr -= COFFRE_POIDS[t.i]; if (rr <= 0) { choix = t; break; } }
+          res.avatar = choix.l[Math.floor(Math.random() * choix.l.length)];
+          res.rarete = RARETES[choix.i][0].replace(" !", "");
+          maj.avatars = [...new Set([...(me.avatars || []), res.avatar])];
+          if (choix.i >= 2) evenement = ["✨", `${me.pseudo} a gagné ${res.avatar} (${res.rarete}) à la roue du Saloon !`];
+        }
+      }
+      try { await updatePlayer(me.id, maj); me = { ...me, ...maj }; } catch { return {}; }
+      if (evenement) MesJeux.evenement(evenement[0], evenement[1]);
+      if (res.avatar && ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
+    } else {
       await MesJeux.award("mini", customLines || [[15, "Mini-jeu du jour réussi"]]);
-      const stats = { ...(me.stats || {}) };
-      stats.mj = (stats.mj || 0) + 1;
-      try { await updatePlayer(me.id, { stats }); } catch {}
-      me = { ...me, stats };
-      if (stats.mj >= 10) accorderBadge("habitue");
-      await refreshMe();
     }
+    const stats = { ...(me.stats || {}) };
+    stats.mj = (stats.mj || 0) + 1;
+    try { await updatePlayer(me.id, { stats }); } catch {}
+    me = { ...me, stats };
+    if (stats.mj >= 10) accorderBadge("habitue");
+    await refreshMe();
+    return res;
   }
 
   // ——— Fil des exploits ———
@@ -1337,7 +1366,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "25";
+  const VERSION = "26";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
