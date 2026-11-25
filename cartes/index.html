@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6ff">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<title>Studio de cartes de vœux</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&family=Inter:wght@400;500;600;700&family=Pacifico&family=Fredoka:wght@500;700&family=Dancing+Script:wght@700&family=Great+Vibes&family=Lobster&family=Caveat:wght@700&family=Indie+Flower&family=Mountains+of+Christmas:wght@700&family=Luckiest+Guy&family=Amatic+SC:wght@700&family=Permanent+Marker&family=Berkshire+Swash&display=swap">
+<style>
+html,body{margin:0}*,*::before,*::after{box-sizing:border-box}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
+/* Layout: une colonne type appli de téléphone, étapes collantes en haut, carte en vedette, panneaux d'options en dessous */
+:root{
+  --bg:#f4f6ff; --paper:#ffffff; --ink:#1b1d3a; --muted:#5f6488; --accent:#c8324a;
+  --line:#d9ddf2; --tabbg:#e9ecfb; --green:#1f8a5b; --warn:#e38a00;
+  --display:"Bricolage Grotesque","Segoe UI",system-ui,sans-serif;
+  --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12142a; --paper:#1c1f3b; --ink:#eceefb; --muted:#a3a8cc; --accent:#ff6b81;
+  --line:#30355e; --tabbg:#262b52; --green:#4fd08f; --warn:#ffb340; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12142a; --paper:#1c1f3b; --ink:#eceefb; --muted:#a3a8cc; --accent:#ff6b81;
+  --line:#30355e; --tabbg:#262b52; --green:#4fd08f; --warn:#ffb340; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.app{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:18px 60px;display:flex;flex-direction:column;gap:14px}
+header h1{font-family:var(--display);font-weight:800;font-size:clamp(1.5rem,6vw,2rem);margin:0;line-height:1.1;text-wrap:balance}
+header p{margin:4px 0 0;color:var(--muted)}
+.steps{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--tabbg);padding:4px;border-radius:14px}
+.step{font:inherit;font-size:.82rem;font-weight:600;border:0;background:transparent;color:var(--muted);border-radius:10px;padding:8px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.2}
+.step .n{font-size:1.1rem}
+.step[aria-selected="true"]{background:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#main{display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.panel h2{font-family:var(--display);font-weight:600;font-size:1.05rem;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.panel h2 small{font-family:var(--body);font-weight:500;font-size:.8rem;color:var(--muted)}
+.lab{font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0}
+.hint{color:var(--muted);font-size:.85rem;margin:0}
+.btn{font:inherit;font-size:.9rem;font-weight:600;border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:12px;padding:10px 14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn:hover{border-color:var(--accent)}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.small{padding:6px 10px;font-size:.82rem}
+.btn.surprise{background:linear-gradient(90deg,#ff7fb3,#ffb340,#4fd08f,#5cb2ff,#b98bff);border:0;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row > .btn{flex:1 1 140px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip,.opt{font:inherit;font-size:.85rem;font-weight:600;border:2px solid var(--line);background:var(--paper);color:var(--ink);border-radius:99px;padding:5px 12px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.opt[aria-pressed="true"]{border-color:var(--accent);background:var(--tabbg)}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.tpl{font:inherit;padding:0;border:3px solid transparent;border-radius:16px;background:none;cursor:pointer;display:flex;flex-direction:column;gap:4px;color:var(--ink);font-size:.8rem;font-weight:600;text-align:center}
+.tpl[aria-pressed="true"]{border-color:var(--accent)}
+.mini{aspect-ratio:3/4;border-radius:13px;display:grid;place-items:center;overflow:hidden;padding:6px}
+.mini span{font-family:"Pacifico",cursive;font-size:.92rem;line-height:1.15;text-align:center}
+.mini.custom{background:repeating-conic-gradient(var(--tabbg) 0 25%,var(--paper) 0 50%) 0 0/16px 16px;border:2px dashed var(--line);color:var(--ink)}
+.swatches{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sw{width:30px;height:30px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.sw[aria-pressed="true"]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+.swatches input[type=color]{width:34px;height:34px;border:0;padding:0;background:none;cursor:pointer}
+
+/* la carte */
+.cardwrap{display:flex;justify-content:center}
+.card,.fold .page,.mini{box-sizing:border-box}
+.card{width:100%;max-width:360px;aspect-ratio:3/4;border-radius:18px;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:3cqw;text-align:center;padding:12% 10%;box-shadow:0 10px 28px rgba(0,0,0,.2);container-type:inline-size;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.card.small{max-width:290px}
+.card .to{font-family:"Fredoka",sans-serif;font-weight:700;font-size:5.4cqw;position:relative;z-index:2;opacity:.9}
+.card .t{line-height:1.1;position:relative;z-index:2;overflow-wrap:anywhere;text-wrap:balance}
+.card .m{font-family:"Fredoka",sans-serif;font-weight:500;line-height:1.35;position:relative;z-index:2;overflow-wrap:anywhere;white-space:pre-line}
+.card .sig{position:relative;z-index:2;overflow-wrap:anywhere}
+.card canvas.fx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.card .drw{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.card .it{position:absolute;z-index:4;line-height:1;transform:translate(-50%,-50%) rotate(var(--r,0deg)) scale(var(--s,1));transform-origin:center}
+.card .it.e{font-size:10cqw}
+.card .it.img{width:34cqw;background:#fff;padding:1.6cqw 1.6cqw 5cqw;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.card .it.img img{display:block;width:100%;height:auto;pointer-events:none}
+.card.edit .it{cursor:grab;touch-action:none}
+.card.edit .it.sel{outline:2px dashed #fff;outline-offset:3px;box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+.card .drawcv{position:absolute;inset:0;width:100%;height:100%;z-index:6;touch-action:none;cursor:crosshair}
+.card.halo-d .t,.card.halo-d .m,.card.halo-d .sig,.card.halo-d .to{text-shadow:0 0 2px rgba(0,0,0,.7),0 2px 8px rgba(0,0,0,.55)}
+.card.halo-l .t,.card.halo-l .m,.card.halo-l .sig,.card.halo-l .to{text-shadow:0 0 2px rgba(255,255,255,.95),0 0 10px rgba(255,255,255,.85)}
+.card .caret::after{content:"|";animation:blink .8s steps(1) infinite;margin-left:1px}
+@keyframes blink{50%{opacity:0}}
+
+.tools{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;align-items:center;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:8px}
+.tools .btn{padding:6px 10px;font-size:.85rem}
+.tools .sep{width:1px;align-self:stretch;background:var(--line)}
+.pens{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.pen{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.pen[aria-pressed="true"]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+
+/* scène de lecture */
+.stage{position:relative;width:100%;max-width:360px;margin:0 auto;perspective:1400px}
+.stage .card{max-width:none}
+.env{position:relative;aspect-ratio:3/4.6;width:100%;overflow:hidden}
+.env .back,.env .front,.env .flap{position:absolute;left:0;right:0}
+.env .back{top:40%;bottom:0;background:#d9a066;border-radius:12px}
+.env .front{top:58%;bottom:0;z-index:5;border-radius:0 0 12px 12px;background:linear-gradient(160deg,#f2c48d,#e5a965);clip-path:polygon(0 0,50% 42%,100% 0,100% 100%,0 100%)}
+.env .flap{top:40%;height:26%;z-index:6;background:linear-gradient(180deg,#e9b577,#d99a55);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .7s ease;backface-visibility:hidden}
+.env .seal{position:absolute;left:50%;top:64%;transform:translate(-50%,-50%);z-index:7;width:50px;height:50px;border-radius:50%;background:#c8324a;display:grid;place-items:center;font-size:1.4rem;box-shadow:0 2px 6px rgba(0,0,0,.3);transition:opacity .3s}
+.env .inner{position:absolute;left:9%;right:9%;top:43%;z-index:4;transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+.env.open .flap{transform:rotateX(180deg);z-index:1}
+.env.open .seal{opacity:0}
+.env.out .inner{transform:translateY(-57%)}
+.env.done .inner{z-index:8}
+.fold{position:relative;aspect-ratio:3/4;width:100%;transform-style:preserve-3d}
+.fold .page{position:absolute;inset:0;border-radius:18px;overflow:hidden}
+.fold .inside{background:#fffdf7;color:#3a2a20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqw;padding:12% 10%;text-align:center;container-type:inline-size;box-shadow:0 10px 28px rgba(0,0,0,.2)}
+.fold .inside .m{font-family:"Fredoka",sans-serif;font-weight:500;line-height:1.4;white-space:pre-line;overflow-wrap:anywhere}
+.fold .cover{transform-origin:left center;transition:transform 1.2s cubic-bezier(.3,.7,.2,1);backface-visibility:hidden;z-index:2}
+.fold .cover .card{height:100%;max-width:none;border-radius:18px}
+.fold.open .cover{transform:rotateY(-160deg)}
+.appear{animation:pop .7s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.6) rotate(-6deg);opacity:0}to{transform:none;opacity:1}}
+
+.field{display:flex;flex-direction:column;gap:4px}
+.field input,.field textarea,.field select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:9px 10px;background:var(--bg);color:var(--ink);min-width:0;resize:vertical}
+.idea{font:inherit;font-size:.85rem;text-align:left;border:1px dashed var(--accent);background:var(--tabbg);color:var(--ink);border-radius:10px;padding:8px 10px;cursor:pointer}
+.slider{display:flex;align-items:center;gap:10px}
+.slider span{font-size:.85rem;font-weight:600;min-width:7ch}
+.slider input{flex:1;accent-color:var(--accent)}
+.fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}
+.fnt{font:inherit;border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.fnt .s{font-size:1.25rem;line-height:1.2}
+.fnt .n{font-family:var(--body);font-size:.68rem;font-weight:600;color:var(--muted)}
+.fnt[aria-pressed="true"]{border-color:var(--accent);background:var(--tabbg)}
+.cols{display:flex;gap:8px;flex-wrap:wrap}
+.col{width:32px;height:32px;border-radius:50%;border:2px solid var(--line);cursor:pointer;padding:0}
+.col[aria-pressed="true"]{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--accent)}
+.col.auto{background:conic-gradient(#fff 0 25%,#ffd966 0 50%,#c8324a 0 75%,#1b1d3a 0);font-size:0}
+.stks{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px}
+.stk{font-size:1.35rem;height:42px;border:2px solid var(--line);background:var(--bg);border-radius:10px;cursor:pointer;padding:0;line-height:1}
+.ok{background:var(--green);color:#fff;font-weight:600;border-radius:10px;padding:8px 10px;margin:0}
+.warn{background:var(--warn);color:#1b1d3a;font-weight:600;border-radius:10px;padding:8px 10px;margin:0}
+.people{display:flex;flex-direction:column}
+.person{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px dashed var(--line);flex-wrap:wrap}
+.person:first-child{border-top:0}
+.person .nm{flex:1 1 120px;min-width:0;overflow-wrap:anywhere;font-weight:600}
+.person .nm small{display:block;font-weight:500;color:var(--muted);font-size:.78rem}
+.st{font:inherit;font-size:.75rem;font-weight:700;border-radius:99px;padding:4px 10px;border:0;cursor:pointer}
+.st.done{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.st.todo{background:var(--tabbg);color:var(--muted)}
+.del{border:0;background:none;color:var(--muted);font-size:1.1rem;cursor:pointer;padding:2px 6px}
+.addp{display:grid;grid-template-columns:1fr auto;gap:8px}
+.addp input,.addp select{font:inherit;border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--bg);color:var(--ink);min-width:0}
+.addp .bd{grid-column:1/-1;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.bday{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:var(--bg);flex-wrap:wrap}
+.bday.soon{background:color-mix(in srgb,var(--warn) 22%,var(--paper))}
+.bday .d{font-family:var(--display);font-weight:800;font-size:1.2rem;min-width:3.5ch;text-align:center;font-variant-numeric:tabular-nums}
+.bday .w{flex:1 1 120px;min-width:0}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+.gitem{position:relative}
+.gitem button.open{font:inherit;padding:0;border:0;background:none;cursor:pointer;width:100%;display:flex;flex-direction:column;gap:3px;color:var(--ink);font-size:.72rem;font-weight:600;text-align:center}
+.gitem .del{position:absolute;top:-6px;right:-6px;background:var(--paper);border:1px solid var(--line);border-radius:50%;width:24px;height:24px;padding:0;font-size:.9rem}
+.empty{color:var(--muted);font-size:.88rem;text-align:center;margin:0;padding:8px 0}
+.full{position:fixed;inset:0;z-index:50;background:#0d0e1a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(16px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+.full .card{max-width:min(92vw,calc((100vh - 140px)*.75));box-shadow:none}
+.full p{color:#cfd2ee;margin:0;font-size:.9rem;text-align:center}
+.full .btn{background:#262a4d;border-color:#3a3f6e;color:#fff}
+@media (prefers-reduced-motion:reduce){.card canvas.fx{display:none}.env .flap,.env .inner,.fold .cover{transition:none}.appear{animation:none}}
+</style>
+</head>
+<body>
+
+
+<div class="app">
+  <header>
+    <h1>🎄 Studio de cartes de vœux</h1>
+    <p>Choisis un modèle, écris ton message, décore, et envoie ta carte.</p>
+  </header>
+  <nav class="steps" role="tablist" id="steps"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+/* ================= données ================= */
+const CATS={noel:"🎄 Noël",an:"🎆 Nouvel An",anniv:"🎂 Anniversaire",merci:"💐 Merci",meres:"🌷 Fête des mères",peres:"👔 Fête des pères",valentin:"💘 Saint-Valentin",paques:"🐣 Pâques",courage:"💪 Bon courage",bienvenue:"👋 Bienvenue"};
+const TPLS=[
+  {k:"neige",c:"noel",n:"Nuit de neige",t:"Joyeux Noël !",bg:"linear-gradient(180deg,#123a73,#2a6bb5)",fg:"#ffffff",fx:"snow",d:"❄️"},
+  {k:"sapin",c:"noel",n:"Sapin doré",t:"Joyeux Noël !",bg:"linear-gradient(160deg,#0f5132,#1f8a5b)",fg:"#fff4c2",fx:"stars",d:"🎄"},
+  {k:"rose",c:"noel",n:"Douceur rose",t:"Joyeuses fêtes",bg:"linear-gradient(160deg,#ffd6e8,#ffb3d1)",fg:"#7a1442",fx:"snow",d:"💖"},
+  {k:"bonbon",c:"noel",n:"Sucre d'orge",t:"Joyeux Noël !",bg:"repeating-linear-gradient(45deg,#ffffff 0 16px,#ffe0e6 16px 32px)",fg:"#c8324a",fx:"confetti",d:"🍬"},
+  {k:"hiver",c:"noel",n:"Matin d'hiver",t:"Bonnes fêtes",bg:"linear-gradient(180deg,#e8f6ff,#cfe9ff)",fg:"#1d4f7a",fx:"snow",d:"☃️"},
+  {k:"epice",c:"noel",n:"Pain d'épices",t:"Joyeux Noël !",bg:"linear-gradient(160deg,#8a4b22,#c27a3e)",fg:"#fff1dc",fx:"stars",d:"🍪"},
+  {k:"rouge",c:"noel",n:"Rouge Noël",t:"Joyeux Noël !",bg:"radial-gradient(circle at 50% 35%,#e0384f,#8e1428)",fg:"#ffffff",fx:"snow",d:"🎅"},
+  {k:"or",c:"an",n:"Étoiles d'or",t:"Belle année 2027 !",bg:"radial-gradient(circle at 50% 30%,#3a2a5c,#1a1230)",fg:"#ffd966",fx:"stars",d:"✨"},
+  {k:"feu",c:"an",n:"Feu d'artifice",t:"Bonne année !",bg:"linear-gradient(180deg,#0b0f2e,#25155a)",fg:"#ffffff",fx:"confetti",d:"🎆"},
+  {k:"minuit",c:"an",n:"Minuit pile",t:"Bonne année 2027",bg:"linear-gradient(160deg,#0f2a4a,#1c4f7d)",fg:"#ffe28a",fx:"stars",d:"🕛"},
+  {k:"paillettes",c:"an",n:"Paillettes",t:"Meilleurs vœux !",bg:"linear-gradient(160deg,#6a3d8f,#c45ba5)",fg:"#ffffff",fx:"confetti",d:"🪩"},
+  {k:"ballons",c:"anniv",n:"Ballons",t:"Joyeux anniversaire !",bg:"linear-gradient(180deg,#bfe4ff,#e6f5ff)",fg:"#1d4f7a",fx:"confetti",d:"🎈"},
+  {k:"gateau",c:"anniv",n:"Gâteau rose",t:"Joyeux anniversaire !",bg:"linear-gradient(160deg,#ffe0ec,#ffc2da)",fg:"#9c1a55",fx:"hearts",d:"🎂"},
+  {k:"arc",c:"anniv",n:"Arc-en-ciel",t:"Bon anniversaire !",bg:"linear-gradient(160deg,#ffd1e8,#ffe3c4 25%,#fff4b8 45%,#d4f5d8 65%,#cfe9ff 82%,#e5d7ff)",fg:"#5b2a86",fx:"confetti",d:"🌈"},
+  {k:"fete",c:"anniv",n:"C'est la fête",t:"Bon anniversaire !",bg:"linear-gradient(160deg,#ffcf3f,#ff8a3d)",fg:"#ffffff",fx:"stars",d:"🥳"},
+  {k:"fleurs",c:"merci",n:"Bouquet",t:"Merci !",bg:"linear-gradient(160deg,#eaf8e6,#d4f0e0)",fg:"#2b6b45",fx:"hearts",d:"💐"},
+  {k:"coeur",c:"merci",n:"Plein de cœurs",t:"Merci beaucoup",bg:"linear-gradient(160deg,#ff9ec7,#ff6fa8)",fg:"#ffffff",fx:"hearts",d:"💖"},
+  {k:"soleil",c:"merci",n:"Rayon de soleil",t:"Merci !",bg:"radial-gradient(circle at 50% 30%,#fff3b0,#ffc94d)",fg:"#8a4b00",fx:"stars",d:"☀️"},
+  {k:"menthe",c:"merci",n:"Menthe fraîche",t:"Un grand merci",bg:"linear-gradient(160deg,#c9f2e4,#8fdcc4)",fg:"#14614a",fx:"confetti",d:"🍃"},
+  {k:"maman",c:"meres",n:"Tulipes",t:"Bonne fête Maman !",bg:"linear-gradient(160deg,#ffe3ef,#ffc6dc)",fg:"#9c1a55",fx:"hearts",d:"🌷"},
+  {k:"lavande",c:"meres",n:"Lavande",t:"Maman chérie",bg:"linear-gradient(160deg,#ece1ff,#cdb8ff)",fg:"#4b2a8a",fx:"hearts",d:"💜"},
+  {k:"papa",c:"peres",n:"Super Papa",t:"Bonne fête Papa !",bg:"linear-gradient(160deg,#1e3a6e,#2f6bbf)",fg:"#ffffff",fx:"stars",d:"🦸"},
+  {k:"papa2",c:"peres",n:"Le meilleur",t:"Merci Papa !",bg:"linear-gradient(160deg,#ffb35c,#ff7a3d)",fg:"#ffffff",fx:"confetti",d:"🏆"},
+  {k:"valentin",c:"valentin",n:"Cœur rouge",t:"Bonne Saint-Valentin",bg:"radial-gradient(circle at 50% 35%,#ff4d6d,#b3123a)",fg:"#ffffff",fx:"hearts",d:"❤️"},
+  {k:"valentin2",c:"valentin",n:"Amitié",t:"Tu comptes pour moi",bg:"linear-gradient(160deg,#ffd6e8,#ffeef5)",fg:"#b3123a",fx:"hearts",d:"💌"},
+  {k:"paques",c:"paques",n:"Œufs colorés",t:"Joyeuses Pâques !",bg:"linear-gradient(160deg,#fff5b8,#d4f5c4)",fg:"#3f6b1f",fx:"confetti",d:"🥚"},
+  {k:"paques2",c:"paques",n:"Petit lapin",t:"Joyeuses Pâques",bg:"linear-gradient(160deg,#e2f3ff,#ffe6f2)",fg:"#5b3a8a",fx:"confetti",d:"🐰"},
+  {k:"courage",c:"courage",n:"Arc de force",t:"Bon courage !",bg:"linear-gradient(160deg,#28c2b0,#1f7fb5)",fg:"#ffffff",fx:"stars",d:"💪"},
+  {k:"courage2",c:"courage",n:"Lever de soleil",t:"Tu vas y arriver !",bg:"linear-gradient(180deg,#ffd27a,#ff8a8a)",fg:"#5a1f2b",fx:"stars",d:"🌅"},
+  {k:"bienvenue",c:"bienvenue",n:"Bienvenue",t:"Bienvenue !",bg:"linear-gradient(160deg,#d9f7ec,#bfeedd)",fg:"#14614a",fx:"confetti",d:"👋"},
+  {k:"bienvenue2",c:"bienvenue",n:"Nouvelle maison",t:"Bienvenue chez toi",bg:"linear-gradient(160deg,#fff1d6,#ffd9a8)",fg:"#7a4a1d",fx:"stars",d:"🏡"}
+];
+const IDEAS={
+  noel:["Plein de bisous et de chocolat pour toute la famille !","Que ton Noël soit aussi doux qu'un chocolat chaud.","Je te souhaite un Noël rempli de rires et de cadeaux.","Que la magie de Noël brille chez toi comme un sapin illuminé.","Joyeux Noël ! J'ai hâte de te voir pendant les vacances.","Plein de neige, de guirlandes et de bonheur pour toi !","Merci d'être là toute l'année. Joyeux Noël !","Que ta hotte soit pleine et ton cœur aussi."],
+  an:["Je te souhaite une année pleine de rires et de belles surprises.","Que 2027 t'apporte tout ce dont tu rêves !","Bonne année ! Plein de bonheur, de santé et d'aventures.","Une nouvelle année, plein de nouvelles pages à écrire ensemble.","Que chaque jour de 2027 soit aussi pétillant qu'un feu d'artifice.","Meilleurs vœux pour cette nouvelle année !"],
+  anniv:["Que tous tes vœux se réalisent !","Une bougie de plus, et toujours autant de bonne humeur !","Passe une journée aussi géniale que toi.","Plein de bisous, de gâteau et de cadeaux pour ton anniversaire !","Je te souhaite une année encore plus belle que la dernière.","Profite bien de ta journée, tu le mérites !"],
+  merci:["Merci pour tout, du fond du cœur.","Un immense merci pour ton aide.","Merci d'être toujours là pour moi.","Ton cadeau m'a fait trop plaisir, merci !","Merci pour cette super année !","Mille mercis !"],
+  meres:["Merci pour tous tes câlins et ta patience. Je t'aime fort !","Tu es la meilleure maman du monde.","Pour toi, plein de fleurs et de bisous !","Merci de toujours croire en moi."],
+  peres:["Merci pour tous les bons moments ensemble. Je t'aime fort !","Tu es le meilleur papa du monde.","Merci d'être mon héros de tous les jours.","Plein de bisous pour ta fête !"],
+  valentin:["Tu comptes beaucoup pour moi.","Merci d'être dans ma vie.","Plein de bisous et de cœurs pour toi !","Une petite carte pour te dire que je t'aime fort."],
+  paques:["Joyeuses Pâques ! Plein de chocolat pour toi.","Bonne chasse aux œufs !","Que ton panier soit rempli de surprises.","Plein de douceur et de chocolat !"],
+  courage:["Je pense fort à toi. Tu vas y arriver !","Courage, je suis là si tu as besoin.","Tu es plus fort(e) que tu ne le crois.","Un petit mot pour t'envoyer plein de force."],
+  bienvenue:["Bienvenue ! On est super contents de t'accueillir.","Bienvenue dans la classe !","Bienvenue dans ta nouvelle maison !","Bienvenue parmi nous !"]
+};
+const FONTS=[
+  {k:"pacifico",n:"Joli",f:"'Pacifico',cursive"},{k:"dancing",n:"Élégant",f:"'Dancing Script',cursive"},
+  {k:"vibes",n:"Princesse",f:"'Great Vibes',cursive",big:1.15},{k:"lobster",n:"Rétro",f:"'Lobster',cursive"},
+  {k:"berkshire",n:"Conte",f:"'Berkshire Swash',cursive"},{k:"xmas",n:"Noël",f:"'Mountains of Christmas',cursive",big:1.08},
+  {k:"caveat",n:"Manuscrit",f:"'Caveat',cursive",big:1.12},{k:"indie",n:"Carnet",f:"'Indie Flower',cursive"},
+  {k:"marker",n:"Feutre",f:"'Permanent Marker',cursive"},{k:"fredoka",n:"Rond",f:"'Fredoka',sans-serif"},
+  {k:"luckiest",n:"BD",f:"'Luckiest Guy',cursive"},{k:"amatic",n:"Fin",f:"'Amatic SC',cursive",big:1.25},
+  {k:"gras",n:"Gras",f:"'Bricolage Grotesque',sans-serif"}
+];
+const COLS=[["auto",""],["blanc","#ffffff"],["or","#ffd966"],["rouge","#d7263d"],["rose","#ff5fa2"],["vert","#1f8a5b"],["bleu","#1e5fae"],["violet","#7a3fd1"],["marron","#7a4a1d"],["noir","#1b1d3a"]];
+const STK={
+  "Noël":"🎄🎅🤶🦌⛄☃️🎁🔔🕯️🧦🍪🥛🎀🌟⭐🧑‍🎄🛷",
+  "Hiver":"❄️🌨️🧣🧤🎿⛸️🏔️🐧🐻‍❄️☕🫖🔥",
+  "Fête":"🎉🎊🥳🎈🎂🍰🧁🎆🎇🪩🍾🥂🎶🎵",
+  "Cœurs":"💖💗💕💞💝💘❤️🧡💛💚💙💜🤍🩷",
+  "Animaux":"🐱🐶🦊🐰🐼🐨🦄🐻🐥🦋🐝🐞🐢🐬",
+  "Nature":"🌸🌷🌻🌼🍀🍃🌈☀️🌙✨🌟💫🍄🌺",
+  "Miam":"🍫🍬🍭🍩🍓🍒🍊🍎🥨🧇🍿🍦",
+  "Pâques":"🐣🐥🐰🥚🧺🌷🐇🌼",
+  "Bisous":"😘🥰😍🤗😊😁🤩😇👋🙏👍💪"
+};
+const graphemes=s=>[...new Intl.Segmenter("fr",{granularity:"grapheme"}).segment(s)].map(g=>g.segment);
+const POS=[[12,9],[88,9],[12,91],[88,91],[50,6],[50,94],[7,50],[93,50],[25,20],[75,80],[75,20],[25,80]];
+const MAXI=14;
+const FXS=[["snow","❄️ Neige"],["stars","✨ Étoiles"],["confetti","🎊 Confettis"],["hearts","💖 Cœurs"],["none","Aucune"]];
+const OPENS=[["env","✉️ Enveloppe"],["fold","📖 Carte pliée"],["none","⚡ Directe"]];
+const MUSICS=[["auto","🎵 Selon la fête"],["jingle","🔔 Vive le vent"],["birthday","🎂 Joyeux anniversaire"],["clair","🌙 Au clair de la lune"],["fete","🎉 Fanfare"],["none","🔇 Sans musique"]];
+const PATS=[["none","Aucun"],["pois","Pois"],["etoiles","Étoiles"],["coeurs","Cœurs"],["rayures","Rayures"],["flocons","Flocons"]];
+const PALETTE=["#ff5fa2","#ffb3d1","#c8324a","#ff8a3d","#ffd23f","#fff4b8","#4fd08f","#1f8a5b","#8fdcc4","#5cb2ff","#1e5fae","#123a73","#b98bff","#6a3d8f","#ffffff","#1b1d3a"];
+
+/* ================= état ================= */
+const KEY="studio-cartes-v1";
+function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);}
+function itemsFrom(list){return list.map((e,i)=>({t:"e",v:e,x:POS[i%POS.length][0],y:POS[i%POS.length][1],s:1,r:0}));}
+function blank(k){const t=TPLS.find(x=>x.k===k)||TPLS[0];
+  return {id:null,tpl:t.k,title:t.t,msg:IDEAS[t.c][0],sig:"",to:"",font:"pacifico",col:"auto",items:itemsFrom([t.d]),fx:t.fx,open:"env",type:true,music:"auto",tsz:1,msz:1,pos:"mid",halo:false,draw:null,bg:{a:"#5cb2ff",b:"#b98bff",ang:160,pat:"etoiles"},cat:t.c};}
+function migrate(c){
+  if(!c)return c;
+  if(c.stk&&!c.items){c.items=itemsFrom(c.stk);delete c.stk;}
+  const d=blank(c.tpl);for(const k in d)if(c[k]===undefined)c[k]=d[k];
+  return c;
+}
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY));}catch(e){}
+if(!S||!S.card)S={step:1,cat:"noel",card:blank("neige"),saved:[],people:[{id:"p1",n:"Mamie et Papi",done:false},{id:"p2",n:"Ma meilleure amie",done:false}],stkCat:"Noël"};
+S.card=migrate(S.card);S.saved=(S.saved||[]).map(migrate);S.people=S.people||[];
+let storeErr=false,storageOK=false;
+try{localStorage.setItem(KEY+'-t','1');localStorage.removeItem(KEY+'-t');storageOK=true;}catch(e){}
+function save(){
+  const c=S.card;if(c.id){const i=S.saved.findIndex(x=>x.id===c.id);if(i>=0)S.saved[i]=JSON.parse(JSON.stringify(c));}
+  if(!storageOK)return;try{localStorage.setItem(KEY,JSON.stringify(S));storeErr=false;}catch(e){storeErr=true;}
+}
+const $=s=>document.querySelector(s);
+function esc(s){return String(s??"").replace(/[&<>"]/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[ch]));}
+const tplOf=c=>c.tpl==="custom"?{k:"custom",c:c.cat||S.cat,n:"Mon fond",t:c.title,bg:customBg(c.bg),fg:lum(c.bg.a)+lum(c.bg.b)>1.1?"#1b1d3a":"#ffffff",fx:c.fx,d:"🎨"}:(TPLS.find(x=>x.k===c.tpl)||TPLS[0]);
+const fontOf=c=>FONTS.find(x=>x.k===c.font)||FONTS[0];
+function lum(h){const n=parseInt(h.slice(1),16);return ((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/255000;}
+const svgU=(w,h,b)=>`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'>${b}</svg>`)}")`;
+function star(x,y,r){let p="";for(let k=0;k<10;k++){const a=Math.PI/5*k-Math.PI/2,rr=k%2?r*.45:r;p+=`${(x+Math.cos(a)*rr).toFixed(1)},${(y+Math.sin(a)*rr).toFixed(1)} `;}return `<polygon points='${p}' fill='white' opacity='.55'/>`;}
+function customBg(b){
+  const g=`linear-gradient(${b.ang}deg,${b.a},${b.b})`;
+  const pat={pois:svgU(40,40,`<circle cx='10' cy='10' r='4' fill='white' opacity='.5'/><circle cx='30' cy='30' r='4' fill='white' opacity='.5'/>`)+" 0 0/40px 40px",
+    etoiles:svgU(70,70,star(14,16,6)+star(52,46,4.5)+star(30,60,3))+" 0 0/70px 70px",
+    coeurs:svgU(60,60,`<path transform='translate(8 10) scale(1.1)' d='M0 3C0-1 5-2 6 1.5 7-2 12-1 12 3 12 7 6 10 6 11 6 10 0 7 0 3Z' fill='white' opacity='.5'/><path transform='translate(36 34) scale(.8)' d='M0 3C0-1 5-2 6 1.5 7-2 12-1 12 3 12 7 6 10 6 11 6 10 0 7 0 3Z' fill='white' opacity='.5'/>`)+" 0 0/60px 60px",
+    rayures:"repeating-linear-gradient(45deg,rgba(255,255,255,.28) 0 12px,transparent 12px 24px)",
+    flocons:svgU(70,70,`<g stroke='white' stroke-width='1.6' opacity='.6' stroke-linecap='round'><path d='M18 8v20M8 18h20M11 11l14 14M25 11 11 25'/><path d='M52 40v14M45 47h14M47 42l10 10M57 42 47 52'/></g>`)+" 0 0/70px 70px"}[b.pat];
+  return pat?pat+","+g:g;
+}
+
+/* ================= rendu de la carte ================= */
+function textBlock(c,f,{noMsg,noTitle}={}){
+  return `${!noMsg&&c.to?`<div class="to">Pour ${esc(c.to)} 💌</div>`:""}
+    ${noTitle?"":`<div class="t" style="font-family:${f.f};font-size:${13*(f.big||1)*c.tsz}cqw">${esc(c.title)}</div>`}
+    ${!noMsg&&c.msg?`<div class="m" style="font-size:${5.4*c.msz}cqw">${esc(c.msg)}</div>`:""}
+    ${!noMsg&&c.sig?`<div class="sig" style="font-family:${f.f};font-size:${6.5*(f.big||1)}cqw">${esc(c.sig)}</div>`:""}`;
+}
+function itemsHTML(c){return c.items.map((it,i)=>it.t==="img"
+  ?`<div class="it img" data-i="${i}" style="left:${it.x}%;top:${it.y}%;--s:${it.s};--r:${it.r}deg"><img src="${it.v}" alt=""></div>`
+  :`<span class="it e" data-i="${i}" style="left:${it.x}%;top:${it.y}%;--s:${it.s};--r:${it.r}deg" aria-hidden="true">${it.v}</span>`).join("");}
+function cardEl(c,opt={}){
+  const t=tplOf(c),f=fontOf(c),fg=c.col==="auto"?t.fg:(COLS.find(x=>x[0]===c.col)||[,t.fg])[1];
+  const el=document.createElement("div");el.className="card "+(opt.cls||"")+(c.halo?(lum(fg)>.6?" halo-d":" halo-l"):"");
+  el.style.background=t.bg;el.style.color=fg;
+  el.style.justifyContent={top:"flex-start",mid:"center",bot:"flex-end"}[c.pos]||"center";
+  el.innerHTML=`<canvas class="fx" aria-hidden="true"></canvas>${textBlock(c,f,opt)}${c.draw?`<img class="drw" src="${c.draw}" alt="">`:""}${itemsHTML(c)}`;
+  el.setAttribute("role","img");el.setAttribute("aria-label",`Carte : ${c.title}. ${opt.noMsg?"":c.msg} ${opt.noMsg?"":c.sig}`);
+  if(!opt.noFx)requestAnimationFrame(()=>runFx(el.querySelector("canvas.fx"),c.fx));
+  return el;
+}
+function runFx(cv,mode){
+  if(!cv||mode==="none"||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  const x=cv.getContext("2d");let W=0,H=0;
+  const fit=()=>{const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0);};
+  fit();const cols=["#ff7fb3","#ffd23f","#5cb2ff","#4fd08f","#b98bff","#ff8a3d"];
+  const sp=init=>({x:Math.random()*W,y:mode==="stars"||init?Math.random()*H:-12,v:.35+Math.random()*.8,r:mode==="snow"?1.5+Math.random()*2.8:3+Math.random()*3.5,d:Math.random()*6,l:Math.random()*3,c:cols[Math.random()*cols.length|0],a:Math.random()*6});
+  const P=Array.from({length:mode==="stars"?24:44},()=>sp(true));
+  (function loop(){
+    if(!cv.isConnected)return;
+    if(Math.abs(cv.getBoundingClientRect().width-W)>1)fit();
+    x.clearRect(0,0,W,H);
+    for(const p of P){
+      if(mode==="stars"){p.l+=.03;x.globalAlpha=Math.abs(Math.sin(p.l));x.fillStyle="#fff3a8";x.beginPath();
+        for(let k=0;k<10;k++){const a=Math.PI/5*k-Math.PI/2,rr=k%2?p.r*.42:p.r;x.lineTo(p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr);}x.fill();
+        if(p.l>Math.PI*2)Object.assign(p,sp(true),{l:0});}
+      else{p.y+=p.v*(mode==="snow"?1:1.5);p.d+=.02;p.a+=.07;const px=p.x+Math.sin(p.d)*12;x.globalAlpha=.92;
+        if(mode==="snow"){x.fillStyle="#fff";x.beginPath();x.arc(px,p.y,p.r,0,7);x.fill();}
+        else if(mode==="hearts"){x.fillStyle="#ff6fa8";x.font=`${p.r*3.2}px serif`;x.fillText("♥",px,p.y);}
+        else{x.save();x.translate(px,p.y);x.rotate(p.a);x.fillStyle=p.c;x.fillRect(-p.r,-p.r/3,p.r*2,p.r/1.5);x.restore();}
+        if(p.y>H+14)Object.assign(p,sp(false));}
+    }
+    x.globalAlpha=1;requestAnimationFrame(loop);
+  })();
+}
+
+/* ================= musique ================= */
+let AC=null,musicStop=[];
+function stopMusic(){musicStop.forEach(o=>{try{o.stop();}catch(e){}});musicStop=[];}
+const NOTE={C4:261.6,D4:293.7,E4:329.6,F4:349.2,G4:392,A4:440,B4:493.9,C5:523.3,D5:587.3,E5:659.3,F5:698.5,G5:784,A5:880};
+const SONGS={
+  jingle:"E4 1,E4 1,E4 2,E4 1,E4 1,E4 2,E4 1,G4 1,C4 1.5,D4 .5,E4 4,F4 1,F4 1,F4 1.5,F4 .5,F4 1,E4 1,E4 1,E4 .5,E4 .5,E4 1,D4 1,D4 1,E4 1,D4 2,G4 2",
+  birthday:"G4 .75,G4 .25,A4 1,G4 1,C5 1,B4 2,G4 .75,G4 .25,A4 1,G4 1,D5 1,C5 2,G4 .75,G4 .25,G5 1,E5 1,C5 1,B4 1,A4 2,F5 .75,F5 .25,E5 1,C5 1,D5 1,C5 2",
+  clair:"C4 1,C4 1,C4 1,D4 1,E4 2,D4 2,C4 1,E4 1,D4 1,D4 1,C4 4",
+  fete:"C4 .5,E4 .5,G4 .5,C5 1,G4 .5,C5 2,E5 .5,D5 .5,C5 .5,G4 .5,C5 2"
+};
+const CAT_SONG={noel:"jingle",anniv:"birthday",an:"fete",paques:"fete",bienvenue:"fete",peres:"fete"};
+function playMusic(c){
+  stopMusic();let k=c.music==="auto"?(CAT_SONG[tplOf(c).c]||"clair"):c.music;if(k==="none"||!SONGS[k])return;
+  try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();AC.resume?.();}catch(e){return;}
+  let t=AC.currentTime+.1;const beat=.36;
+  SONGS[k].split(",").forEach(n=>{const [nm,d]=n.trim().split(" "),dur=parseFloat(d)*beat,f=NOTE[nm];
+    const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;
+    g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.16,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+dur*.95);
+    o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+dur);musicStop.push(o);t+=dur;});
+}
+
+/* ================= lecture animée ================= */
+function typeText(el,done){
+  const ms=[...el.querySelectorAll(".m,.sig")];if(!ms.length){done&&done();return;}
+  const texts=ms.map(m=>m.textContent);ms.forEach(m=>{m.textContent="";});
+  let mi=0,ci=0;
+  const tick=()=>{if(!el.isConnected)return;const m=ms[mi];if(!m){done&&done();return;}
+    m.classList.add("caret");m.textContent=texts[mi].slice(0,++ci);
+    if(ci>=texts[mi].length){m.classList.remove("caret");mi++;ci=0;setTimeout(tick,250);}else setTimeout(tick,38);};
+  tick();
+}
+function playCard(box,c,withMusic){
+  box.innerHTML="";const stage=document.createElement("div");stage.className="stage";box.appendChild(stage);
+  if(withMusic)playMusic(c);
+  const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if(c.open==="env"){
+    const env=document.createElement("div");env.className="env";
+    env.innerHTML=`<div class="back"></div><div class="inner"></div><div class="front"></div><div class="flap"></div><div class="seal">${tplOf(c).d}</div>`;
+    const card=cardEl(c);env.querySelector(".inner").appendChild(card);stage.appendChild(env);
+    const msg=card.querySelector(".m");if(c.type&&msg)msg.style.visibility="hidden";
+    const T=reduce?[0,0,0]:[500,1300,2400];
+    setTimeout(()=>env.classList.add("open"),T[0]);
+    setTimeout(()=>env.classList.add("out"),T[1]);
+    setTimeout(()=>{env.classList.add("done");if(c.type&&msg){msg.style.visibility="";typeText(card);}},T[2]);
+  }else if(c.open==="fold"){
+    const fold=document.createElement("div");fold.className="fold";
+    const f=fontOf(c),t=tplOf(c);
+    fold.innerHTML=`<div class="page inside">${c.to?`<div class="to" style="font-family:'Fredoka',sans-serif;font-weight:700;font-size:5.4cqw">Pour ${esc(c.to)} 💌</div>`:""}
+      ${c.msg?`<div class="m" style="font-size:${6*c.msz}cqw">${esc(c.msg)}</div>`:""}
+      ${c.sig?`<div class="sig" style="font-family:${f.f};font-size:${8*(f.big||1)}cqw;color:${t.fg==="#ffffff"?"#c8324a":t.fg}">${esc(c.sig)}</div>`:""}</div>
+      <div class="page cover"></div>`;
+    fold.querySelector(".cover").appendChild(cardEl(c,{noMsg:true}));stage.appendChild(fold);
+    const inside=fold.querySelector(".inside");
+    setTimeout(()=>{fold.classList.add("open");setTimeout(()=>{if(c.type)typeText(inside);},reduce?0:900);},reduce?0:700);
+  }else{
+    const card=cardEl(c,{cls:"appear"});stage.appendChild(card);if(c.type)setTimeout(()=>typeText(card),500);
+  }
+}
+
+/* ================= éditeur interactif ================= */
+let SEL=-1,DRAW=false,PEN={c:"#ffffff",w:6,erase:false};
+function editorCard(){
+  const box=document.createElement("div");box.className="cardwrap";box.id="pv";
+  const card=cardEl(S.card,{cls:"small edit"});box.appendChild(card);
+  card.querySelectorAll(".it").forEach(n=>{if(+n.dataset.i===SEL)n.classList.add("sel");});
+  if(DRAW){attachDraw(card);}else attachDrag(card);
+  return box;
+}
+function refreshEditor(){const old=document.getElementById("pv");if(!old)return;old.replaceWith(editorCard());const t=document.getElementById("tools");if(t)t.replaceWith(toolsEl());}
+function attachDrag(card){
+  card.addEventListener("pointerdown",e=>{
+    const n=e.target.closest(".it");
+    if(!n){if(SEL!==-1){SEL=-1;refreshEditor();}return;}
+    e.preventDefault();const i=+n.dataset.i,it=S.card.items[i];
+    if(SEL!==i){SEL=i;card.querySelectorAll(".it").forEach(x=>x.classList.toggle("sel",x===n));const t=document.getElementById("tools");if(t)t.replaceWith(toolsEl());}
+    const r=card.getBoundingClientRect();n.setPointerCapture(e.pointerId);
+    const move=ev=>{it.x=Math.max(0,Math.min(100,(ev.clientX-r.left)/r.width*100));it.y=Math.max(0,Math.min(100,(ev.clientY-r.top)/r.height*100));n.style.left=it.x+"%";n.style.top=it.y+"%";};
+    const up=()=>{n.removeEventListener("pointermove",move);n.removeEventListener("pointerup",up);n.removeEventListener("pointercancel",up);save();};
+    n.addEventListener("pointermove",move);n.addEventListener("pointerup",up);n.addEventListener("pointercancel",up);
+  });
+}
+function attachDraw(card){
+  const cv=document.createElement("canvas");cv.className="drawcv";cv.width=600;cv.height=800;card.appendChild(cv);
+  const x=cv.getContext("2d");x.lineCap="round";x.lineJoin="round";
+  const old=card.querySelector(".drw");if(old)old.style.display="none";
+  if(S.card.draw){const im=new Image();im.onload=()=>x.drawImage(im,0,0,600,800);im.src=S.card.draw;}
+  let last=null;
+  const pt=e=>{const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/r.width*600,(e.clientY-r.top)/r.height*800];};
+  cv.addEventListener("pointerdown",e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);last=pt(e);
+    x.globalCompositeOperation=PEN.erase?"destination-out":"source-over";x.strokeStyle=PEN.c;x.lineWidth=PEN.erase?PEN.w*3:PEN.w;
+    x.beginPath();x.moveTo(...last);x.lineTo(last[0]+.1,last[1]+.1);x.stroke();});
+  cv.addEventListener("pointermove",e=>{if(!last)return;const p=pt(e);x.beginPath();x.moveTo(...last);x.lineTo(...p);x.stroke();last=p;});
+  const end=()=>{if(!last)return;last=null;S.card.draw=isBlank(cv)?null:cv.toDataURL("image/png");save();};
+  cv.addEventListener("pointerup",end);cv.addEventListener("pointercancel",end);
+}
+function isBlank(cv){const d=cv.getContext("2d").getImageData(0,0,cv.width,cv.height).data;for(let i=3;i<d.length;i+=16)if(d[i])return false;return true;}
+function toolsEl(){
+  const t=document.createElement("div");t.className="tools";t.id="tools";
+  if(DRAW){
+    const cols=["#ffffff","#1b1d3a","#d7263d","#ff5fa2","#ffd23f","#1f8a5b","#1e5fae","#7a3fd1"];
+    t.innerHTML=`<div class="pens">${cols.map(c=>`<button type="button" class="pen" data-c="${c}" style="background:${c}" aria-label="Feutre ${c}" aria-pressed="${!PEN.erase&&PEN.c===c}"></button>`).join("")}</div>
+      <span class="sep"></span>
+      ${[["Fin",3],["Moyen",6],["Gros",12]].map(([n,w])=>`<button type="button" class="opt pw" data-w="${w}" aria-pressed="${PEN.w===w}">${n}</button>`).join("")}
+      <button type="button" class="opt" id="d-erase" aria-pressed="${PEN.erase}">🧽 Gomme</button>
+      <button type="button" class="btn" id="d-clear">Tout effacer</button>
+      <button type="button" class="btn main" id="d-done">✓ Fini</button>`;
+    t.querySelectorAll(".pen").forEach(b=>b.addEventListener("click",()=>{PEN.c=b.dataset.c;PEN.erase=false;t.replaceWith(toolsEl());}));
+    t.querySelectorAll(".pw").forEach(b=>b.addEventListener("click",()=>{PEN.w=+b.dataset.w;t.replaceWith(toolsEl());}));
+    t.querySelector("#d-erase").addEventListener("click",()=>{PEN.erase=!PEN.erase;t.replaceWith(toolsEl());});
+    t.querySelector("#d-clear").addEventListener("click",()=>{S.card.draw=null;save();refreshEditor();});
+    t.querySelector("#d-done").addEventListener("click",()=>{DRAW=false;render();});
+    return t;
+  }
+  const it=S.card.items[SEL];
+  if(!it){
+    t.innerHTML=`<span class="hint">👆 Touche un autocollant pour le déplacer, l'agrandir ou le tourner.</span>
+      <button type="button" class="btn" id="t-draw">✏️ Dessiner</button>
+      <label class="btn" for="t-photo">📷 Photo</label><input type="file" id="t-photo" accept="image/*" hidden>`;
+    t.querySelector("#t-draw").addEventListener("click",()=>{DRAW=true;SEL=-1;render();});
+    t.querySelector("#t-photo").addEventListener("change",e=>addPhoto(e.target.files[0]));
+    return t;
+  }
+  t.innerHTML=`<button type="button" class="btn" id="t-sm" aria-label="Plus petit">➖</button><button type="button" class="btn" id="t-bg" aria-label="Plus grand">➕</button>
+    <span class="sep"></span><button type="button" class="btn" id="t-rl" aria-label="Tourner à gauche">↺</button><button type="button" class="btn" id="t-rr" aria-label="Tourner à droite">↻</button>
+    <span class="sep"></span><button type="button" class="btn" id="t-front">⬆️ Devant</button><button type="button" class="btn" id="t-del">🗑️</button><button type="button" class="btn main" id="t-ok">✓</button>`;
+  const upd=()=>{save();refreshEditor();};
+  t.querySelector("#t-sm").addEventListener("click",()=>{it.s=Math.max(.4,+(it.s-.15).toFixed(2));upd();});
+  t.querySelector("#t-bg").addEventListener("click",()=>{it.s=Math.min(3.5,+(it.s+.15).toFixed(2));upd();});
+  t.querySelector("#t-rl").addEventListener("click",()=>{it.r-=15;upd();});
+  t.querySelector("#t-rr").addEventListener("click",()=>{it.r+=15;upd();});
+  t.querySelector("#t-front").addEventListener("click",()=>{S.card.items.splice(SEL,1);S.card.items.push(it);SEL=S.card.items.length-1;upd();});
+  t.querySelector("#t-del").addEventListener("click",()=>{S.card.items.splice(SEL,1);SEL=-1;save();render();});
+  t.querySelector("#t-ok").addEventListener("click",()=>{SEL=-1;refreshEditor();});
+  return t;
+}
+let photoMsg="";
+function addPhoto(file){
+  if(!file)return;const rd=new FileReader();
+  rd.onload=()=>{const im=new Image();im.onload=()=>{
+    const m=420,sc=Math.min(1,m/Math.max(im.width,im.height)),cv=document.createElement("canvas");cv.width=Math.round(im.width*sc);cv.height=Math.round(im.height*sc);
+    cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);
+    if(S.card.items.filter(i=>i.t==="img").length>=2){photoMsg="Tu peux mettre 2 photos maximum par carte.";render();return;}
+    S.card.items.push({t:"img",v:cv.toDataURL("image/jpeg",.78),x:50,y:62,s:1,r:-4});SEL=S.card.items.length-1;save();
+    photoMsg=storeErr?"⚠️ La mémoire est pleine : cette photo ne sera pas gardée. Supprime d'anciennes cartes avec photo.":"";render();};
+    im.onerror=()=>{photoMsg="Cette image ne peut pas être ouverte. Essaie une photo en JPG ou PNG.";render();};im.src=rd.result;};
+  rd.readAsDataURL(file);
+}
+
+/* ================= étapes ================= */
+const STEPS=[["🎨","Modèle"],["✏️","Message"],["✨","Aperçu"],["📨","Envoyer"]];
+function go(n){if(S.step===3&&n!==3)stopMusic();DRAW=false;SEL=-1;S.step=n;save();render();window.scrollTo({top:0});}
+function navBtns(){const r=document.createElement("div");r.className="row";
+  r.innerHTML=`${S.step>1?`<button type="button" class="btn" id="prev">← Retour</button>`:""}${S.step<4?`<button type="button" class="btn main" id="next">Suivant →</button>`:""}`;
+  r.querySelector("#prev")?.addEventListener("click",()=>go(S.step-1));r.querySelector("#next")?.addEventListener("click",()=>go(S.step+1));return r;}
+function pick(a){return a[Math.random()*a.length|0];}
+function surprise(){
+  const L=TPLS.filter(t=>t.c===S.cat),t=pick(L),c=S.card;
+  const all=graphemes(Object.values(STK).join(""));const n=3+(Math.random()*3|0),its=[];
+  for(let i=0;i<n;i++)its.push(pick(all));
+  Object.assign(c,{tpl:t.k,title:t.t,msg:pick(IDEAS[t.c]),font:pick(FONTS).k,col:"auto",items:itemsFrom([t.d,...its]).map(it=>({...it,s:+(0.8+Math.random()*.6).toFixed(2),r:Math.round(Math.random()*40-20)})),fx:pick(FXS.slice(0,4))[0],open:pick(OPENS)[0],cat:t.c,draw:null});
+  save();render();
+}
+function applyTpl(t){const c=S.card,old=tplOf(c);
+  const keepMsg=c.msg&&!(IDEAS[old.c]||[]).includes(c.msg),keepTitle=c.title!==old.t;
+  c.tpl=t.k;c.cat=t.c;if(!keepTitle)c.title=t.t;if(!keepMsg&&old.c!==t.c)c.msg=IDEAS[t.c][0];
+  c.fx=t.fx;const first=c.items[0];if(first&&first.t==="e"&&first.v===old.d)first.v=t.d;save();render();}
+function stepModele(m){
+  const p=document.createElement("section");p.className="panel";
+  p.innerHTML=`<h2>Choisis ton modèle</h2>
+    <button type="button" class="btn surprise" id="m-surprise">🎲 Surprise ! Une carte au hasard</button>
+    <div class="chips">${Object.entries(CATS).map(([k,l])=>`<button type="button" class="chip" data-c="${k}" aria-pressed="${S.cat===k}">${l}</button>`).join("")}</div><div class="tpls"></div>`;
+  p.querySelector("#m-surprise").addEventListener("click",surprise);
+  p.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{S.cat=b.dataset.c;save();render();}));
+  const box=p.querySelector(".tpls");
+  TPLS.filter(t=>t.c===S.cat).forEach(t=>{const b=document.createElement("button");b.type="button";b.className="tpl";b.setAttribute("aria-pressed",S.card.tpl===t.k);
+    b.innerHTML=`<div class="mini" style="background:${t.bg};color:${t.fg}"><span>${t.d}<br>${esc(t.t)}</span></div>${esc(t.n)}`;
+    b.addEventListener("click",()=>applyTpl(t));box.appendChild(b);});
+  const cb=document.createElement("button");cb.type="button";cb.className="tpl";cb.setAttribute("aria-pressed",S.card.tpl==="custom");
+  cb.innerHTML=`<div class="mini custom"><span>🎨<br>Mon fond</span></div>Créer mon fond`;
+  cb.addEventListener("click",()=>{const c=S.card,old=tplOf(c);c.tpl="custom";c.cat=S.cat;if(c.title===old.t&&TPLS.find(x=>x.c===S.cat))c.title=TPLS.find(x=>x.c===S.cat).t;save();render();});
+  box.appendChild(cb);
+  m.appendChild(p);
+  if(S.card.tpl==="custom")m.appendChild(customPanel());
+  const pv=document.createElement("div");pv.className="cardwrap";pv.appendChild(cardEl(S.card,{cls:"small"}));
+  m.append(pv,navBtns());
+}
+function customPanel(){
+  const b=S.card.bg,p=document.createElement("section");p.className="panel";
+  const sw=(key)=>`<div class="swatches">${PALETTE.map(c=>`<button type="button" class="sw" data-k="${key}" data-c="${c}" style="background:${c}" aria-label="${c}" aria-pressed="${b[key]===c}"></button>`).join("")}<input type="color" data-k="${key}" value="${b[key]}" aria-label="Autre couleur"></div>`;
+  p.innerHTML=`<h2>🎨 Mon fond</h2><p class="lab">Couleur 1</p>${sw("a")}<p class="lab">Couleur 2</p>${sw("b")}
+    <p class="lab">Direction</p><div class="chips">${[[180,"⬇️"],[90,"➡️"],[135,"↘️"],[45,"↗️"]].map(([a,l])=>`<button type="button" class="opt ang" data-a="${a}" aria-pressed="${b.ang===a}">${l}</button>`).join("")}</div>
+    <p class="lab">Motif</p><div class="chips">${PATS.map(([k,l])=>`<button type="button" class="opt pat" data-k="${k}" aria-pressed="${b.pat===k}">${l}</button>`).join("")}</div>`;
+  p.querySelectorAll(".sw").forEach(x=>x.addEventListener("click",()=>{b[x.dataset.k]=x.dataset.c;save();render();}));
+  p.querySelectorAll("input[type=color]").forEach(x=>x.addEventListener("change",()=>{b[x.dataset.k]=x.value;save();render();}));
+  p.querySelectorAll(".ang").forEach(x=>x.addEventListener("click",()=>{b.ang=+x.dataset.a;save();render();}));
+  p.querySelectorAll(".pat").forEach(x=>x.addEventListener("click",()=>{b.pat=x.dataset.k;save();render();}));
+  return p;
+}
+function stepMessage(m){
+  const t=tplOf(S.card),c=S.card;
+  m.append(editorCard(),toolsEl());
+  if(photoMsg){const w=document.createElement("p");w.className="warn";w.textContent=photoMsg;m.appendChild(w);}
+  if(DRAW){m.appendChild(navBtns());return;}
+  const a=document.createElement("section");a.className="panel";
+  a.innerHTML=`<h2>Ton message</h2>
+    <div class="field"><label class="lab" for="f-to">Pour qui ? (facultatif)</label><input id="f-to" maxlength="30" placeholder="ex : Mamie" value="${esc(c.to)}"></div>
+    <div class="field"><label class="lab" for="f-title">Titre</label><input id="f-title" maxlength="40" value="${esc(c.title)}"></div>
+    <div class="field"><label class="lab" for="f-msg">Message</label><textarea id="f-msg" rows="3" maxlength="180">${esc(c.msg)}</textarea></div>
+    <button type="button" class="idea" id="f-idea">💡 Une idée de message ↻</button>
+    <div class="field"><label class="lab" for="f-sig">Signature</label><input id="f-sig" maxlength="30" placeholder="ex : Léa" value="${esc(c.sig)}"></div>`;
+  const live=()=>{c.to=a.querySelector("#f-to").value;c.title=a.querySelector("#f-title").value;c.msg=a.querySelector("#f-msg").value;c.sig=a.querySelector("#f-sig").value;save();refreshEditor();};
+  a.querySelectorAll("input,textarea").forEach(i=>i.addEventListener("input",live));
+  a.querySelector("#f-idea").addEventListener("click",()=>{const L=IDEAS[t.c]||IDEAS.merci;let n;do{n=pick(L);}while(n===c.msg&&L.length>1);a.querySelector("#f-msg").value=n;live();});
+
+  const lay=document.createElement("section");lay.className="panel";
+  lay.innerHTML=`<h2>Mise en page du texte</h2>
+    <div class="slider"><span>Titre</span><input type="range" id="f-tsz" min="0.6" max="1.5" step="0.05" value="${c.tsz}" aria-label="Taille du titre"></div>
+    <div class="slider"><span>Message</span><input type="range" id="f-msz" min="0.7" max="1.6" step="0.05" value="${c.msz}" aria-label="Taille du message"></div>
+    <p class="lab">Place du texte</p><div class="chips">${[["top","⬆️ En haut"],["mid","↕️ Au milieu"],["bot","⬇️ En bas"]].map(([k,l])=>`<button type="button" class="opt pos" data-k="${k}" aria-pressed="${c.pos===k}">${l}</button>`).join("")}</div>
+    <button type="button" class="opt" id="f-halo" aria-pressed="${c.halo}" style="align-self:flex-start">🔆 Contour lumineux (texte plus lisible)</button>`;
+  ["tsz","msz"].forEach(k=>lay.querySelector("#f-"+k).addEventListener("input",e=>{c[k]=+e.target.value;save();refreshEditor();}));
+  lay.querySelectorAll(".pos").forEach(b=>b.addEventListener("click",()=>{c.pos=b.dataset.k;save();render();}));
+  lay.querySelector("#f-halo").addEventListener("click",()=>{c.halo=!c.halo;save();render();});
+
+  const f=document.createElement("section");f.className="panel";
+  f.innerHTML=`<h2>Écriture <small>${FONTS.length} styles</small></h2><div class="fonts">${FONTS.map(x=>`<button type="button" class="fnt" data-k="${x.k}" aria-pressed="${c.font===x.k}"><span class="s" style="font-family:${x.f}">Noël</span><span class="n">${x.n}</span></button>`).join("")}</div>
+    <p class="lab">Couleur du texte</p><div class="cols">${COLS.map(([k,v])=>`<button type="button" class="col ${k==="auto"?"auto":""}" data-k="${k}" aria-pressed="${c.col===k}" aria-label="${k==="auto"?"Couleur du modèle":k}" style="${v?`background:${v}`:""}"></button>`).join("")}</div>`;
+  f.querySelectorAll(".fnt").forEach(b=>b.addEventListener("click",()=>{c.font=b.dataset.k;save();render();}));
+  f.querySelectorAll(".col").forEach(b=>b.addEventListener("click",()=>{c.col=b.dataset.k;save();render();}));
+
+  const s=document.createElement("section");s.className="panel";
+  const n=c.items.length;
+  s.innerHTML=`<h2>Autocollants <small>${n} / ${MAXI} sur la carte</small></h2>
+    <p class="hint">Touche un autocollant pour l'ajouter, puis déplace-le avec le doigt sur la carte.</p>
+    <div class="chips">${Object.keys(STK).map(k=>`<button type="button" class="chip" data-k="${k}" aria-pressed="${S.stkCat===k}">${k}</button>`).join("")}</div>
+    <div class="stks">${graphemes(STK[S.stkCat]||"").map(e=>`<button type="button" class="stk" aria-label="Ajouter ${e}">${e}</button>`).join("")}</div>
+    ${n>=MAXI?`<p class="hint">La carte est pleine ! Supprime un autocollant pour en mettre un autre.</p>`:""}
+    ${n?`<div class="row"><button type="button" class="btn small" id="s-clear">Enlever tous les autocollants et photos</button></div>`:""}
+    <p class="lab">Animation de fond</p><div class="chips">${FXS.map(([k,l])=>`<button type="button" class="opt fxb" data-k="${k}" aria-pressed="${c.fx===k}">${l}</button>`).join("")}</div>`;
+  s.querySelectorAll(".chips .chip").forEach(b=>b.addEventListener("click",()=>{S.stkCat=b.dataset.k;save();render();}));
+  s.querySelectorAll(".stk").forEach(b=>b.addEventListener("click",()=>{if(c.items.length>=MAXI)return;
+    const used=c.items.length,p=POS[used%POS.length];c.items.push({t:"e",v:b.textContent,x:p[0],y:p[1],s:1,r:0});SEL=c.items.length-1;save();render();
+    document.getElementById("pv")?.scrollIntoView({behavior:"smooth",block:"center"});}));
+  s.querySelector("#s-clear")?.addEventListener("click",()=>{c.items=[];SEL=-1;save();render();});
+  s.querySelectorAll(".fxb").forEach(b=>b.addEventListener("click",()=>{c.fx=b.dataset.k;save();render();}));
+  m.append(a,lay,f,s,navBtns());
+}
+function stepApercu(m){
+  const c=S.card,box=document.createElement("div");
+  const startBtn=document.createElement("button");startBtn.type="button";startBtn.className="btn main";startBtn.textContent="▶ Ouvrir la carte";
+  m.appendChild(box);
+  const showClosed=()=>{box.innerHTML="";const st=document.createElement("div");st.className="stage";
+    if(c.open==="env"){st.innerHTML=`<div class="env"><div class="back"></div><div class="front"></div><div class="flap"></div><div class="seal">${tplOf(c).d}</div></div>`;}
+    else if(c.open==="fold"){const f=document.createElement("div");f.className="fold";f.innerHTML=`<div class="page cover" style="position:relative;height:100%"></div>`;f.querySelector(".cover").appendChild(cardEl(c,{noMsg:true}));st.appendChild(f);}
+    else st.appendChild(cardEl(c));
+    box.appendChild(st);};
+  showClosed();
+  startBtn.addEventListener("click",()=>{playCard(box,c,true);startBtn.textContent="↺ Rejouer";});
+  const o=document.createElement("section");o.className="panel";
+  o.innerHTML=`<p class="lab">Ouverture</p><div class="chips">${OPENS.map(([k,l])=>`<button type="button" class="opt op" data-k="${k}" aria-pressed="${c.open===k}">${l}</button>`).join("")}</div>
+    ${c.open==="fold"?`<p class="hint">En carte pliée, le message est à l'intérieur.</p>`:""}
+    <button type="button" class="opt" id="o-type" aria-pressed="${c.type}" style="align-self:flex-start">✍️ Message qui s'écrit tout seul</button>
+    <p class="lab">Musique</p><div class="chips">${MUSICS.map(([k,l])=>`<button type="button" class="opt mu" data-k="${k}" aria-pressed="${c.music===k}">${l}</button>`).join("")}</div>`;
+  o.querySelectorAll(".op").forEach(b=>b.addEventListener("click",()=>{c.open=b.dataset.k;save();stopMusic();render();}));
+  o.querySelector("#o-type").addEventListener("click",()=>{c.type=!c.type;save();render();});
+  o.querySelectorAll(".mu").forEach(b=>b.addEventListener("click",()=>{c.music=b.dataset.k;save();stopMusic();render();}));
+  const r=document.createElement("div");r.className="row";r.appendChild(startBtn);
+  const ed=document.createElement("button");ed.type="button";ed.className="btn";ed.textContent="✏️ Modifier";ed.addEventListener("click",()=>go(2));r.appendChild(ed);
+  m.append(r,o,navBtns());
+}
+let copied=false,savedMsg="";
+function daysUntil(md){const [mo,d]=md.split("-").map(Number),now=new Date(),t0=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  let n=new Date(now.getFullYear(),mo-1,d);if(n<t0)n=new Date(now.getFullYear()+1,mo-1,d);return Math.round((n-t0)/864e5);}
+const MOIS=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+function newCardFor(p,cat){
+  const k=(TPLS.find(t=>t.c===cat)||TPLS[0]).k;const c=blank(k);c.to=p.n;c.id=uid("c");c.sig=S.card.sig||"";
+  S.saved.unshift(JSON.parse(JSON.stringify(c)));p.card=c.id;S.card=c;S.cat=cat;save();go(1);
+}
+function stepEnvoyer(m){
+  const c=S.card,a=document.createElement("section");a.className="panel";
+  a.innerHTML=`<h2>Envoyer ma carte</h2>
+    <p class="hint">Ouvre la carte en plein écran, fais une capture d'écran, puis envoie l'image par message.</p>
+    <button type="button" class="btn main" id="e-full">📸 Plein écran pour la capture</button>
+    <button type="button" class="btn" id="e-copy">📋 Copier le message</button>
+    ${copied?`<p class="ok">✓ Message copié ! Colle-le dans ton message.</p>`:""}
+    <button type="button" class="btn" id="e-save">💾 ${c.id?"Carte gardée dans « Mes cartes » ✓":"Garder dans mes cartes"}</button>
+    ${savedMsg?`<p class="${savedMsg.startsWith("⚠️")?"warn":"ok"}">${esc(savedMsg)}</p>`:""}`;
+  a.querySelector("#e-full").addEventListener("click",openFull);
+  a.querySelector("#e-copy").addEventListener("click",()=>{const txt=[c.to?`Pour ${c.to}`:"",c.title,c.msg,c.sig].filter(Boolean).join("\n");
+    const done=()=>{copied=true;render();};
+    try{navigator.clipboard.writeText(txt).then(done,()=>fallbackCopy(txt,done));}catch(e){fallbackCopy(txt,done);}});
+  a.querySelector("#e-save").addEventListener("click",()=>{if(!c.id){c.id=uid("c");S.saved.unshift(JSON.parse(JSON.stringify(c)));}save();
+    savedMsg=storeErr?"⚠️ La mémoire du téléphone est pleine. Supprime d'anciennes cartes (surtout celles avec photos).":"✓ Carte gardée dans « Mes cartes »";render();});
+
+  const p=document.createElement("section");p.className="panel";
+  const nd=S.people.filter(x=>x.done).length;
+  p.innerHTML=`<h2>Ma liste de cartes <small>${nd} / ${S.people.length} envoyées</small></h2><div class="people"></div>
+    <form class="addp" id="addp"><input id="p-name" maxlength="40" placeholder="Ajouter une personne…" aria-label="Nom de la personne"><button class="btn small" type="submit">Ajouter</button>
+      <div class="bd">🎂 Anniversaire (facultatif) :
+        <select id="p-day" aria-label="Jour"><option value="">jour</option>${Array.from({length:31},(_,i)=>`<option>${i+1}</option>`).join("")}</select>
+        <select id="p-mon" aria-label="Mois"><option value="">mois</option>${MOIS.map((x,i)=>`<option value="${i+1}">${x}</option>`).join("")}</select></div></form>`;
+  const box=p.querySelector(".people");
+  if(!S.people.length)box.innerHTML=`<p class="empty">Ajoute les personnes à qui tu veux envoyer une carte.</p>`;
+  S.people.forEach(x=>{const d=document.createElement("div");d.className="person";const has=x.card&&S.saved.some(s=>s.id===x.card);
+    d.innerHTML=`<span class="nm">${esc(x.n)}${x.bd?`<small>🎂 ${+x.bd.split("-")[1]} ${MOIS[+x.bd.split("-")[0]-1]}</small>`:""}</span>
+      <button type="button" class="btn small mk">${has?"👀 Sa carte":"✨ Créer sa carte"}</button>
+      <button type="button" class="st ${x.done?"done":"todo"}">${x.done?"Envoyée ✓":"À faire"}</button><button type="button" class="del" aria-label="Retirer ${esc(x.n)}">×</button>`;
+    d.querySelector(".mk").addEventListener("click",()=>{if(has){S.card=migrate(JSON.parse(JSON.stringify(S.saved.find(s=>s.id===x.card))));S.cat=tplOf(S.card).c;go(3);}else newCardFor(x,S.cat);});
+    d.querySelector(".st").addEventListener("click",()=>{x.done=!x.done;save();render();});
+    d.querySelector(".del").addEventListener("click",()=>{S.people=S.people.filter(y=>y!==x);save();render();});
+    box.appendChild(d);});
+  p.querySelector("form").addEventListener("submit",e=>{e.preventDefault();const v=p.querySelector("#p-name").value.trim();if(!v)return;
+    const dd=p.querySelector("#p-day").value,mm=p.querySelector("#p-mon").value;
+    S.people.push({id:uid("p"),n:v,done:false,bd:dd&&mm?`${String(mm).padStart(2,"0")}-${String(dd).padStart(2,"0")}`:null});save();render();document.getElementById("p-name")?.focus();});
+  m.append(a,p,bdaysPanel(),navBtns());
+}
+function bdaysPanel(){
+  const list=S.people.filter(x=>x.bd).map(x=>({p:x,d:daysUntil(x.bd)})).sort((a,b)=>a.d-b.d);
+  const s=document.createElement("section");s.className="panel";
+  s.innerHTML=`<h2>🎂 Prochains anniversaires</h2>`;
+  if(!list.length){s.insertAdjacentHTML("beforeend",`<p class="empty">Ajoute la date d'anniversaire de tes proches dans ta liste, et je te dirai quand préparer leur carte.</p>`);return s;}
+  list.forEach(({p,d})=>{const r=document.createElement("div");r.className="bday"+(d<=7?" soon":"");
+    r.innerHTML=`<span class="d">${d===0?"🎉":d}</span><span class="w"><b>${esc(p.n)}</b><br><span class="hint">${d===0?"C'est aujourd'hui !":d===1?"C'est demain !":`Dans ${d} jours`}${d<=7&&d>0?" · prépare sa carte !":""}</span></span>
+      <button type="button" class="btn small">🎂 Lui faire une carte</button>`;
+    r.querySelector("button").addEventListener("click",()=>newCardFor(p,"anniv"));s.appendChild(r);});
+  return s;
+}
+function fallbackCopy(txt,done){const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand("copy");}catch(e){}t.remove();if(ok)done();else{savedMsg="⚠️ La copie n'a pas marché : recopie le message à la main.";render();}}
+function openFull(){
+  const o=document.createElement("div");o.className="full";o.setAttribute("role","dialog");o.setAttribute("aria-label","Carte en plein écran");
+  const box=document.createElement("div");box.style.width="min(92vw,calc((100vh - 160px)*.75))";o.appendChild(box);
+  const p=document.createElement("p");p.textContent="📸 Attends la fin de l'animation, fais une capture d'écran, puis touche Fermer.";
+  const r=document.createElement("div");r.className="row";
+  const replay=document.createElement("button");replay.type="button";replay.className="btn";replay.textContent="↺ Rejouer";
+  const b=document.createElement("button");b.type="button";b.className="btn";b.textContent="Fermer";r.append(replay,b);
+  const close=()=>{stopMusic();o.remove();document.removeEventListener("keydown",k);try{document.fullscreenElement&&document.exitFullscreen();}catch(e){}};
+  const k=e=>{if(e.key==="Escape")close();};
+  b.addEventListener("click",close);replay.addEventListener("click",()=>playCard(box,S.card,true));document.addEventListener("keydown",k);
+  o.append(p,r);document.body.appendChild(o);b.focus();
+  try{o.requestFullscreen?.().catch(()=>{});}catch(e){}
+  playCard(box,S.card,true);
+}
+function gallery(){
+  const g=document.createElement("section");g.className="panel";
+  g.innerHTML=`<h2>🗂️ Mes cartes <small>${S.saved.length}</small></h2><div class="gallery"></div>
+    <div class="row"><button type="button" class="btn small" id="g-new">+ Nouvelle carte</button></div>`;
+  const box=g.querySelector(".gallery");
+  if(!S.saved.length)box.outerHTML=`<p class="empty">Tes cartes gardées apparaîtront ici.</p>`;
+  S.saved.forEach(c=>{const t=tplOf(c),d=document.createElement("div");d.className="gitem";
+    d.innerHTML=`<button type="button" class="open"><div class="mini" style="background:${t.bg};color:${t.fg}"><span style="font-size:.68rem">${esc(c.title)}</span></div>${esc(c.to?"Pour "+c.to:(c.sig||t.n))}</button><button type="button" class="del" aria-label="Supprimer cette carte">×</button>`;
+    d.querySelector(".open").addEventListener("click",()=>{S.card=migrate(JSON.parse(JSON.stringify(c)));S.cat=t.c;savedMsg="";copied=false;go(3);});
+    d.querySelector(".del").addEventListener("click",()=>{S.saved=S.saved.filter(x=>x.id!==c.id);if(S.card.id===c.id)S.card.id=null;S.people.forEach(p=>{if(p.card===c.id)p.card=null;});save();render();});
+    box.appendChild(d);});
+  g.querySelector("#g-new").addEventListener("click",()=>{S.card=blank((TPLS.find(t=>t.c===S.cat)||TPLS[0]).k);savedMsg="";copied=false;go(1);});
+  return g;
+}
+function render(){
+  const nav=$("#steps");nav.innerHTML="";
+  STEPS.forEach(([e,l],i)=>{const b=document.createElement("button");b.type="button";b.className="step";b.setAttribute("role","tab");b.setAttribute("aria-selected",S.step===i+1);
+    b.innerHTML=`<span class="n">${e}</span>${l}`;b.addEventListener("click",()=>go(i+1));nav.appendChild(b);});
+  const m=$("#main");m.innerHTML="";
+  if(S.step!==4){copied=false;savedMsg="";}
+  if(S.step!==2)photoMsg="";
+  if(storeErr){const w=document.createElement("p");w.className="warn";w.textContent="⚠️ La mémoire du téléphone est pleine : tes derniers changements ne sont pas gardés. Supprime d'anciennes cartes, surtout celles avec photos.";m.appendChild(w);}
+  [null,stepModele,stepMessage,stepApercu,stepEnvoyer][S.step](m);
+  if(!DRAW)m.appendChild(gallery());
+}
+render();
+</script>
+
+</body>
+</html>

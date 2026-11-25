@@ -837,6 +837,20 @@
       tag: "Calendrier de l'avent",
       description: "Du 1er au 24 décembre, une boule s'allume chaque jour : recettes, gestes solidaires, énigmes et culture de Noël pour toute la famille.",
       url: "sapin/"
+    },
+    {
+      title: "Les Petites Perles",
+      icon: "perles/icon.svg",
+      tag: "Service",
+      description: "Prépare les bubble teas de tes clients, gagne des pièces, agrandis ton café du comptoir jusqu'au rooftop… et n'oublie pas de payer ton équipe !",
+      url: "perles/"
+    },
+    {
+      title: "Studio de cartes",
+      icon: "cartes/icon.svg",
+      tag: "Création",
+      description: "Crée des cartes de vœux animées pour Noël, les anniversaires et toutes les fêtes, avec enveloppe, musique et autocollants.",
+      url: "cartes/"
     }
   ];
 
@@ -1366,7 +1380,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "26";
+  const VERSION = "27";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
