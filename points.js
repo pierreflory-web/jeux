@@ -266,8 +266,100 @@
     setTimeout(function () { el.remove(); }, 20000);
   }
 
+  // ——— Flèche « retour à Mes Jeux » (ajoutée automatiquement dans les jeux listés ci-dessous) ———
+  // Petite, discrète (elle s'estompe), déplaçable par appui long, avec confirmation avant de quitter.
+  // Un jeu peut la refuser : window.MESJEUX_SANS_RETOUR = true  ou  <meta name="mesjeux-retour" content="non">.
+  var RETOUR_URL = "https://pierreflory-web.github.io/jeux/";
+  var RETOUR_PAGES = {            // emplacement par défaut, choisi pour ne cacher aucun texte
+    "/cowboy-city/": "top:64px;left:8px;",
+    "/quest/": "top:max(8px,env(safe-area-inset-top));left:8px;",
+    "/witch/": "top:max(8px,env(safe-area-inset-top));left:8px;",
+    "/cubix/": "top:max(8px,env(safe-area-inset-top));left:8px;",
+    "/courrier/": "bottom:max(8px,env(safe-area-inset-bottom));left:8px;",
+    "/painting/": "top:max(8px,env(safe-area-inset-top));left:8px;",
+    "/ronrons/": "top:max(8px,env(safe-area-inset-top));left:8px;",
+    "/perles/": "bottom:max(8px,env(safe-area-inset-bottom));left:8px;"
+  };
+  function retourConfirmer() {
+    if (document.getElementById("mj-retour-box")) return;
+    var f = document.createElement("div");
+    f.id = "mj-retour-box";
+    f.style.cssText = "position:fixed;inset:0;z-index:2147483600;background:#0a0414cc;display:flex;align-items:center;justify-content:center;padding:24px;font-family:-apple-system,sans-serif;";
+    f.innerHTML = "<div style='background:#2a1445;border:1px solid #ffd27a;border-radius:16px;padding:20px 18px;max-width:300px;text-align:center;color:#f0eaff;'>" +
+      "<div style='font-size:34px;'>🤠</div>" +
+      "<div style='font-size:18px;font-weight:700;color:#ffd27a;margin:6px 0;'>Retourner à Mes Jeux ?</div>" +
+      "<div style='font-size:14px;color:#c9b3e8;margin-bottom:16px;'>Ta partie en cours sera perdue.</div>" +
+      "<a href='" + RETOUR_URL + "' style='display:block;background:#ffd27a;color:#2a1445;font-weight:700;border-radius:12px;padding:12px;text-decoration:none;font-size:16px;'>Retourner</a>" +
+      "<button type='button' id='mj-retour-non' style='margin-top:10px;background:none;border:0;color:#c9b3e8;font-size:15px;padding:8px;cursor:pointer;'>Rester</button></div>";
+    f.addEventListener("click", function (e) { if (e.target === f || e.target.id === "mj-retour-non") f.remove(); });
+    document.body.appendChild(f);
+  }
+  function retourAjouter(cle) {
+    try {
+      var pos = RETOUR_PAGES[cle];
+      if (!pos || window.MESJEUX_SANS_RETOUR || document.getElementById("mj-retour") ||
+          document.querySelector("meta[name='mesjeux-retour'][content='non']")) return;
+      var S = 32, cleStock = "mesjeux_retour_" + cle;
+      var a = document.createElement("button");
+      a.id = "mj-retour"; a.type = "button"; a.textContent = "←";
+      a.setAttribute("aria-label", "Retour à Mes Jeux");
+      a.style.cssText = "position:fixed;z-index:2147483000;width:" + S + "px;height:" + S + "px;padding:0;border-radius:50%;" +
+        "background:#2a1445e6;color:#ffd27a;border:1.5px solid #ffd27a;font:700 19px/1 -apple-system,sans-serif;" +
+        "display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #0007;opacity:.65;" +
+        "transition:opacity .5s,transform .15s;touch-action:none;-webkit-user-select:none;user-select:none;" +
+        "-webkit-touch-callout:none;cursor:pointer;" + pos;
+      function placer(x, y) {
+        x = Math.max(0, Math.min(window.innerWidth - S, x)); y = Math.max(0, Math.min(window.innerHeight - S, y));
+        a.style.left = x + "px"; a.style.top = y + "px"; a.style.right = "auto"; a.style.bottom = "auto";
+        return { x: x, y: y };
+      }
+      try { var sv = JSON.parse(localStorage.getItem(cleStock)); if (sv && isFinite(sv.x) && isFinite(sv.y)) placer(sv.x, sv.y); } catch (e) {}
+      var timer = null, fade = null, drag = false, bouge = false, sx = 0, sy = 0, ox = 0, oy = 0;
+      function reveiller() {
+        a.style.opacity = ".65"; clearTimeout(fade);
+        fade = setTimeout(function () { a.style.opacity = ".25"; }, 4000);
+      }
+      ["touchstart", "mousedown", "click"].forEach(function (t) { a.addEventListener(t, function (e) { e.stopPropagation(); }); });
+      a.addEventListener("pointerdown", function (e) {
+        e.stopPropagation(); reveiller();
+        var r = a.getBoundingClientRect(); ox = r.left; oy = r.top; sx = e.clientX; sy = e.clientY; bouge = false; drag = false;
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          drag = true; a.style.transform = "scale(1.25)"; a.style.opacity = "1";
+          try { a.setPointerCapture(e.pointerId); } catch (err) {}
+        }, 500);
+      });
+      a.addEventListener("pointermove", function (e) {
+        if (!drag) { if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 10) { clearTimeout(timer); bouge = true; } return; }
+        e.preventDefault(); placer(ox + e.clientX - sx, oy + e.clientY - sy);
+      });
+      a.addEventListener("pointerup", function (e) {
+        e.stopPropagation(); clearTimeout(timer); reveiller();
+        if (drag) {
+          drag = false; a.style.transform = "";
+          var r = a.getBoundingClientRect();
+          try { localStorage.setItem(cleStock, JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) })); } catch (err) {}
+          return;
+        }
+        if (!bouge) retourConfirmer();
+      });
+      a.addEventListener("pointercancel", function () { clearTimeout(timer); drag = false; a.style.transform = ""; });
+      a.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      document.body.appendChild(a);
+      reveiller();
+    } catch (e) {}
+  }
+  function retourAuto() {
+    try {
+      var chemin = location.pathname, cle = null;
+      Object.keys(RETOUR_PAGES).forEach(function (k) { if (chemin.indexOf(k) !== -1) cle = k; });
+      if (cle) retourAjouter(cle);
+    } catch (e) {}
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", retourAuto); else retourAuto();
+
   window.MesJeux = {
     award: award, session: session, villeEnvoi: villeEnvoi, defiDuJour: defiDuJour, evenement: evenement,
-    BADGES: BADGES, weekId: weekId, daySeed: daySeed, today: today
+    BADGES: BADGES, weekId: weekId, daySeed: daySeed, today: today, retour: retourAjouter
   };
 })();
