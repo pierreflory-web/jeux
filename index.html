@@ -248,6 +248,11 @@
   .game { position: relative; }
   .game .nouveau { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #ff9dd6; color: var(--bg); font: 800 9.5px -apple-system, sans-serif; letter-spacing: 1px; padding: 3px 8px; border-radius: 20px; box-shadow: 0 0 0 2px var(--bg); white-space: nowrap; }
   .game.neuf { border-color: #ff9dd6; }
+  .game.saison { border-color: #2ee6a8; }
+  /* ruban d'angle « ⭐ NOUVEAU » */
+  .game .ruban { position: absolute; top: 0; right: 0; width: 62px; height: 62px; overflow: hidden; border-radius: 0 14px 0 0; pointer-events: none; font-size: 0; }
+  .game .ruban::after { content: "⭐ NOUVEAU"; position: absolute; top: 11px; right: -27px; width: 100px; transform: rotate(40deg); background: #ff9dd6; color: var(--bg); font: 800 7.5px -apple-system, sans-serif; letter-spacing: .5px; text-align: center; padding: 2px 0; white-space: nowrap; }
+  .game .nouveau.saison { background: #2ee6a8; }
   .game:active { transform: scale(.98); background: var(--bg-card-hover); }
   .fiche { text-align: center; }
   .fiche .icon { width: 72px; height: 72px; border-radius: 15px; border: 1px solid var(--border); background: var(--bg); object-fit: cover; }
@@ -784,14 +789,6 @@
   // Pour ajouter un jeu : ajouter une entrée à cette liste.
   const GAMES = [
     {
-      title: "Le sapin des surprises",
-      ajoute: "2026-10-31", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
-      icon: "sapin/icon.svg",
-      tag: "Calendrier de l'avent",
-      description: "Du 1er au 24 décembre, une boule s'allume chaque jour : recettes, gestes solidaires, énigmes et culture de Noël pour toute la famille.",
-      url: "sapin/"
-    },
-    {
       title: "La Traque de Mac Blain",
       icon: "https://pierreflory-web.github.io/cowboy-city/icons/icon-192.png",
       tag: "Western",
@@ -856,6 +853,15 @@
       tag: "Construction",
       description: "Bâtis ta ville du Far West avec ce que tu gagnes dans les autres jeux, défends-la des bandits et placarde leurs avis de recherche !",
       url: "ville/"
+    },
+    {
+      title: "Le sapin des surprises",
+      ajoute: "2026-10-31",
+      saison: { debut: "11-20", fin: "01-06" }, // en saison : passe en tête avec l'étiquette DE SAISON (chaque année) // date d'ajout : l'étiquette NOUVEAU dure 14 jours
+      icon: "sapin/icon.svg",
+      tag: "Calendrier de l'avent",
+      description: "Du 1er au 24 décembre, une boule s'allume chaque jour : recettes, gestes solidaires, énigmes et culture de Noël pour toute la famille.",
+      url: "sapin/"
     },
     {
       title: "Les Petites Perles",
@@ -1401,7 +1407,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "29";
+  const VERSION = "30";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -1911,11 +1917,12 @@
   // ——— Jeux ———
   // Répartition des jeux par ligne : 2, 3, 4, 3… (les jeux suivants : 3 par ligne)
   const LIGNES = [2, 3, 4, 3];
-  const parLigne = [];
-  for (let i = 0, l = 0; i < GAMES.length; l++) {
-    const n = LIGNES[l] || 3;
-    for (let k = 0; k < n && i < GAMES.length; k++, i++) parLigne.push(n);
-  }
+  // Jeu de saison : entre deux dates « MM-JJ » (peut chevaucher le nouvel an), chaque année
+  const enSaison = g => {
+    if (!g.saison) return false;
+    const auj = MesJeux.today().slice(5), { debut, fin } = g.saison;
+    return debut <= fin ? (auj >= debut && auj <= fin) : (auj >= debut || auj <= fin);
+  };
   // « NOUVEAU » pendant 14 jours après la date d'ajout du jeu
   const estNouveau = g => {
     if (!g.ajoute) return false;
@@ -1923,14 +1930,24 @@
     const jours = (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y, m - 1, d)) / 86400000;
     return jours >= 0 && jours < 14;
   };
-  $("games").innerHTML = GAMES.map((g, i) => `
-    <a class="game r${parLigne[i]}${estNouveau(g) ? " neuf" : ""}" style="grid-column: span ${12 / parLigne[i]}" href="${g.url}"
-       onclick="clicJeu(event, ${i})" onpointerdown="debutAppui(${i})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
-      ${estNouveau(g) ? '<span class="nouveau">NOUVEAU</span>' : ""}
+  // ordre d'affichage : les jeux de saison d'abord, les autres dans l'ordre de la liste
+  const ordre = GAMES.map((g, i) => i).sort((a, b) => (enSaison(GAMES[b]) ? 1 : 0) - (enSaison(GAMES[a]) ? 1 : 0) || a - b);
+  const parLigne = [];
+  for (let i = 0, l = 0; i < ordre.length; l++) {
+    const n = LIGNES[l] || 3;
+    for (let k = 0; k < n && i < ordre.length; k++, i++) parLigne.push(n);
+  }
+  $("games").innerHTML = ordre.map((gi, pos) => {
+    const g = GAMES[gi], saison = enSaison(g), neuf = !saison && estNouveau(g);
+    return `
+    <a class="game r${parLigne[pos]}${saison ? " saison" : neuf ? " neuf" : ""}" style="grid-column: span ${12 / parLigne[pos]}" href="${g.url}"
+       onclick="clicJeu(event, ${gi})" onpointerdown="debutAppui(${gi})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
+      ${saison ? '<span class="nouveau saison">🎄 DE SAISON</span>' : neuf ? '<span class="ruban">NOUVEAU</span>' : ""}
       <img class="icon" src="${g.icon}" alt="">
       <h2>${g.title}</h2>
       <span class="tag">${g.tag}</span>
-    </a>`).join("");
+    </a>`;
+  }).join("");
 
   // ——— Fiche d'un jeu : description au premier clic (ensuite le jeu se lance directement) ———
   // Appui long sur une tuile = revoir la description.
