@@ -232,43 +232,43 @@
   }
 
   /* Jeux */
-  main.games { width: 100%; max-width: 460px; display: grid; gap: 18px; }
+  main.games { width: 100%; max-width: 460px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; }
   .game {
-    display: block;
+    display: flex; flex-direction: column; align-items: center; text-align: center; gap: 7px;
+    min-width: 0;
     text-decoration: none;
     color: inherit;
     background: var(--bg-card);
     border: 1px solid var(--border);
     border-radius: 14px;
-    padding: 20px 22px;
+    padding: 12px 5px;
     transition: background .15s ease, transform .1s ease;
   }
   .game:active { transform: scale(.98); background: var(--bg-card-hover); }
   @media (hover: hover) { .game:hover { background: var(--bg-card-hover); } }
   .game .icon {
-    width: 58px; height: 58px;
     border-radius: 13px;
     border: 1px solid var(--border);
-    float: left;
-    margin: 2px 18px 6px 0;
     object-fit: cover;
     background: var(--bg);
   }
-  .game h2 { margin: 0 0 6px; font-size: 20px; color: var(--gold); font-weight: 600; }
-  .game p { margin: 0; color: var(--muted); font-size: 14.5px; line-height: 1.45; }
+  .game h2 { margin: 0; line-height: 1.25; color: var(--gold); font-weight: 600; display: flex; align-items: center; overflow-wrap: anywhere; min-height: 2.5em; }
   .game .tag {
     display: inline-block;
-    margin-top: 10px;
-    font-size: 12px;
-    letter-spacing: 1.5px;
+    letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--bg);
     background: var(--gold);
     border-radius: 4px;
-    padding: 3px 9px;
+    padding: 3px 6px;
     font-family: -apple-system, sans-serif;
     font-weight: 700;
+    line-height: 1.25;
   }
+  /* tailles selon le nombre de jeux sur la ligne (2, 3 ou 4) */
+  .game.r2 .icon { width: 68px; height: 68px; }  .game.r2 h2 { font-size: 16px; }  .game.r2 .tag { font-size: 10.5px; }
+  .game.r3 .icon { width: 56px; height: 56px; }  .game.r3 h2 { font-size: 14px; }  .game.r3 .tag { font-size: 9.5px; }
+  .game.r4 .icon { width: 46px; height: 46px; }  .game.r4 h2 { font-size: 12px; }  .game.r4 .tag { font-size: 8px; letter-spacing: .5px; padding: 2px 4px; }
   footer {
     margin-top: auto;
     padding-top: 40px;
@@ -769,6 +769,13 @@
   // Pour ajouter un jeu : ajouter une entrée à cette liste.
   const GAMES = [
     {
+      title: "Le sapin des surprises",
+      icon: "sapin/icon.svg",
+      tag: "Calendrier de l'avent",
+      description: "Du 1er au 24 décembre, une boule s'allume chaque jour : recettes, gestes solidaires, énigmes et culture de Noël pour toute la famille.",
+      url: "sapin/"
+    },
+    {
       title: "La Traque de Mac Blain",
       icon: "https://pierreflory-web.github.io/cowboy-city/icons/icon-192.png",
       tag: "Western",
@@ -830,13 +837,6 @@
       tag: "Construction",
       description: "Bâtis ta ville du Far West avec ce que tu gagnes dans les autres jeux, défends-la des bandits et placarde leurs avis de recherche !",
       url: "ville/"
-    },
-    {
-      title: "Le sapin des surprises",
-      icon: "sapin/icon.svg",
-      tag: "Calendrier de l'avent",
-      description: "Du 1er au 24 décembre, une boule s'allume chaque jour : recettes, gestes solidaires, énigmes et culture de Noël pour toute la famille.",
-      url: "sapin/"
     },
     {
       title: "Les Petites Perles",
@@ -1380,7 +1380,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "27";
+  const VERSION = "28";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -1888,11 +1888,17 @@
   }
 
   // ——— Jeux ———
-  $("games").innerHTML = GAMES.map(g => `
-    <a class="game" href="${g.url}">
+  // Répartition des jeux par ligne : 2, 3, 4, 3… (les jeux suivants : 3 par ligne)
+  const LIGNES = [2, 3, 4, 3];
+  const parLigne = [];
+  for (let i = 0, l = 0; i < GAMES.length; l++) {
+    const n = LIGNES[l] || 3;
+    for (let k = 0; k < n && i < GAMES.length; k++, i++) parLigne.push(n);
+  }
+  $("games").innerHTML = GAMES.map((g, i) => `
+    <a class="game r${parLigne[i]}" style="grid-column: span ${12 / parLigne[i]}" href="${g.url}">
       <img class="icon" src="${g.icon}" alt="">
       <h2>${g.title}</h2>
-      <p>${g.description}</p>
       <span class="tag">${g.tag}</span>
     </a>`).join("");
 
