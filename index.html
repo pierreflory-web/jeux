@@ -244,7 +244,17 @@
     padding: 12px 5px;
     transition: background .15s ease, transform .1s ease;
   }
+  .game { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+  .game { position: relative; }
+  .game .nouveau { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); background: #ff9dd6; color: var(--bg); font: 800 9.5px -apple-system, sans-serif; letter-spacing: 1px; padding: 3px 8px; border-radius: 20px; box-shadow: 0 0 0 2px var(--bg); white-space: nowrap; }
+  .game.neuf { border-color: #ff9dd6; }
   .game:active { transform: scale(.98); background: var(--bg-card-hover); }
+  .fiche { text-align: center; }
+  .fiche .icon { width: 72px; height: 72px; border-radius: 15px; border: 1px solid var(--border); background: var(--bg); object-fit: cover; }
+  .fiche h2 { margin: 10px 0 8px; font-size: 21px; }
+  .fiche .tag { display: inline-block; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--bg); background: var(--gold); border-radius: 4px; padding: 3px 9px; font-family: -apple-system, sans-serif; font-weight: 700; }
+  .fiche p { color: var(--muted); font-size: 14.5px; line-height: 1.45; margin: 14px 0 18px; }
+  .fiche .non { display: block; width: 100%; margin-top: 10px; background: none; border: 0; color: var(--muted); font-size: 14px; font-family: inherit; padding: 8px; }
   @media (hover: hover) { .game:hover { background: var(--bg-card-hover); } }
   .game .icon {
     border-radius: 13px;
@@ -690,12 +700,12 @@
     <hr class="rule">
   </header>
   <main class="games" id="games"></main>
+  <footer style="margin-top:22px;padding-top:0;">Bonne partie à toi</footer>
   <section id="exploits" style="width:100%;max-width:460px;margin-top:26px;" hidden>
     <p style="margin:0 0 10px;color:#ff9dd6;font-size:17px;font-weight:bold;">📰 Les nouvelles du Saloon</p>
     <div id="exploitsList" style="display:grid;gap:8px;"></div>
   </section>
   <button class="btn" style="margin-top:24px;" onclick="openCalendrier()">📅 Le calendrier des fêtes</button>
-  <footer>Bonne partie à toi</footer>
   <button class="fab" onclick="showBoard()" title="Classement">🏆</button>
 </div>
 
@@ -753,6 +763,11 @@
   <div class="box" id="boutiqueBox"></div>
 </div>
 
+<!-- Fiche d'un jeu (description) -->
+<div class="modal" id="jeuModal" hidden>
+  <div class="box fiche" id="jeuBox"></div>
+</div>
+
 <!-- Modal coffre / fanfare -->
 <div class="modal" id="revealModal" hidden>
   <div class="box reveal" id="revealBox"></div>
@@ -770,6 +785,7 @@
   const GAMES = [
     {
       title: "Le sapin des surprises",
+      ajoute: "2026-10-31", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "sapin/icon.svg",
       tag: "Calendrier de l'avent",
       description: "Du 1er au 24 décembre, une boule s'allume chaque jour : recettes, gestes solidaires, énigmes et culture de Noël pour toute la famille.",
@@ -819,6 +835,7 @@
     },
     {
       title: "Painting Further Away",
+      ajoute: "2026-10-22", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "painting/icons/icon-192.png",
       tag: "Peinture",
       description: "Ta tache suit la souris : fais des boucles pour repeindre le terrain à tes couleurs, coupe la trace des autres et débloque 35 avatars !",
@@ -826,6 +843,7 @@
     },
     {
       title: "Ronron Café",
+      ajoute: "2026-11-07", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "ronrons/icon.svg",
       tag: "Cozy",
       description: "Tiens un café à chats dans un village douillet : fais tes courses, cuisine, sers les villageois, adopte des chats et fais revivre Bruyère au fil des saisons.",
@@ -833,6 +851,7 @@
     },
     {
       title: "Ma Ville",
+      ajoute: "2026-10-03", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "ville/icon.svg",
       tag: "Construction",
       description: "Bâtis ta ville du Far West avec ce que tu gagnes dans les autres jeux, défends-la des bandits et placarde leurs avis de recherche !",
@@ -840,6 +859,7 @@
     },
     {
       title: "Les Petites Perles",
+      ajoute: "2026-11-25", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "perles/icon.svg",
       tag: "Service",
       description: "Prépare les bubble teas de tes clients, gagne des pièces, agrandis ton café du comptoir jusqu'au rooftop… et n'oublie pas de payer ton équipe !",
@@ -847,6 +867,7 @@
     },
     {
       title: "Studio de cartes",
+      ajoute: "2026-11-25", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "cartes/icon.svg",
       tag: "Création",
       description: "Crée des cartes de vœux animées pour Noël, les anniversaires et toutes les fêtes, avec enveloppe, musique et autocollants.",
@@ -1380,7 +1401,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "28";
+  const VERSION = "29";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -1895,12 +1916,53 @@
     const n = LIGNES[l] || 3;
     for (let k = 0; k < n && i < GAMES.length; k++, i++) parLigne.push(n);
   }
+  // « NOUVEAU » pendant 14 jours après la date d'ajout du jeu
+  const estNouveau = g => {
+    if (!g.ajoute) return false;
+    const [y, m, d] = g.ajoute.split("-").map(Number), [y2, m2, d2] = MesJeux.today().split("-").map(Number);
+    const jours = (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y, m - 1, d)) / 86400000;
+    return jours >= 0 && jours < 14;
+  };
   $("games").innerHTML = GAMES.map((g, i) => `
-    <a class="game r${parLigne[i]}" style="grid-column: span ${12 / parLigne[i]}" href="${g.url}">
+    <a class="game r${parLigne[i]}${estNouveau(g) ? " neuf" : ""}" style="grid-column: span ${12 / parLigne[i]}" href="${g.url}"
+       onclick="clicJeu(event, ${i})" onpointerdown="debutAppui(${i})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
+      ${estNouveau(g) ? '<span class="nouveau">NOUVEAU</span>' : ""}
       <img class="icon" src="${g.icon}" alt="">
       <h2>${g.title}</h2>
       <span class="tag">${g.tag}</span>
     </a>`).join("");
+
+  // ——— Fiche d'un jeu : description au premier clic (ensuite le jeu se lance directement) ———
+  // Appui long sur une tuile = revoir la description.
+  function fichesVues() { try { return JSON.parse(localStorage.getItem("mesjeux_fiches") || "[]"); } catch { return []; } }
+  function marquerFicheVue(url) {
+    try { localStorage.setItem("mesjeux_fiches", JSON.stringify([...new Set([...fichesVues(), url])])); } catch {}
+  }
+  function ouvrirFiche(i) {
+    const g = GAMES[i];
+    marquerFicheVue(g.url);
+    $("jeuBox").innerHTML = `
+      <img class="icon" src="${g.icon}" alt="">
+      <h2>${g.title}</h2>
+      <span class="tag">${g.tag}</span>
+      <p>${g.description}</p>
+      <a class="btn" href="${g.url}" style="display:block;text-align:center;text-decoration:none;">Jouer 🎮</a>
+      <button class="non" onclick="fermerFiche()">Fermer</button>`;
+    $("jeuModal").hidden = false;
+  }
+  function fermerFiche() { $("jeuModal").hidden = true; }
+  $("jeuModal").addEventListener("click", e => { if (e.target === $("jeuModal")) fermerFiche(); });
+  let appuiTimer = null, appuiLong = false;
+  function debutAppui(i) {
+    appuiLong = false;
+    clearTimeout(appuiTimer);
+    appuiTimer = setTimeout(() => { appuiLong = true; ouvrirFiche(i); }, 550);
+  }
+  function finAppui() { clearTimeout(appuiTimer); }
+  function clicJeu(ev, i) {
+    if (appuiLong) { ev.preventDefault(); appuiLong = false; return; }
+    if (!fichesVues().includes(GAMES[i].url)) { ev.preventDefault(); ouvrirFiche(i); }
+  }
 
   // ——— Rafraîchissement au retour sur la page (retour d'un jeu, réveil de l'app) ———
   async function refreshMe() {
