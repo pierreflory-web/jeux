@@ -598,6 +598,11 @@
   .ad-chips button { font-family: inherit; font-size: 14px; border: 1px solid var(--border); border-radius: 20px; padding: 6px 12px; background: transparent; color: var(--cream); cursor: pointer; }
   .ad-chips button.on { background: var(--gold); color: #3a2300; font-weight: bold; }
   .ad-in { width: 100%; font-family: inherit; font-size: 15px; background: #1d0e33; border: 1px solid var(--border); border-radius: 9px; padding: 9px; color: var(--cream); }
+  .ad-big { font-size: 34px; background: #1d0e33; border: 2px solid var(--gold); border-radius: 12px; width: 54px; height: 54px; display: flex; align-items: center; justify-content: center; }
+  .ad-lab { font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  .ad-eg { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
+  .ad-eg button { font-size: 22px; padding: 5px 0; border-radius: 9px; background: #241040; border: 1px solid transparent; cursor: pointer; }
+  .ad-eg button.on { border-color: var(--gold); background: #4b2a8c; }
   .ad-msg { font-size: 14px; margin: 8px 0 0; color: #2ee6a8; } .ad-msg.err { color: #ff9dd6; }
   .ad-warn { background: #4a1a3a; border: 1px solid #ff9dd6; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 8px; }
   #cadeauToast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 99; max-width: 420px; width: calc(100% - 28px); background: #153c30; border: 1px solid #2ee6a8; color: #bff7e3; border-radius: 14px; padding: 12px 16px; font-size: 15px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
@@ -1701,13 +1706,25 @@
     const deja = liste.length ? `<div class="ad-card"><h3>Déjà épinglés</h3>${liste.map(e => `<div class="ad-row"><span class="av">${e.emoji}</span><span class="nm">${esc(e.texte).slice(0, 70)}<small>jusqu'au ${e.epingle_jusqu}</small></span>${f ? `<button class="ad-b g" onclick="adRetirerMsg('${e.id}')">Retirer</button>` : ""}</div>`).join("")}</div>` : "";
     return `<div class="ad-card"><h3>Nouveau message</h3>
       <textarea class="ad-in" id="adTexte" rows="4" maxlength="300" placeholder="Ton message pour tout le saloon…"></textarea>
-      <div style="display:flex;gap:8px;margin-top:8px;"><input class="ad-in" id="adEmoji" value="💌" maxlength="4" style="width:64px;text-align:center;"><select class="ad-in" id="adJours">${jours}</select></div>
+      <div style="display:flex;align-items:center;gap:10px;margin:10px 0 4px;color:var(--muted);font-size:14px;"><span class="ad-big" id="adBig">${adEmojiVal}</span><span>Emoji choisi<br><small>touche un autre pour changer</small></span></div>
+      ${AD_EMOJIS.map(([nom, l]) => `<div class="ad-lab">${nom}</div><div class="ad-eg">${l.map(e => `<button type="button" class="${e === adEmojiVal ? "on" : ""}" onclick="adChoisirEmoji('${e}')">${e}</button>`).join("")}</div>`).join("")}
+      <div style="margin-top:8px;font-size:12px;color:var(--muted);text-align:center;">✏️ Un autre emoji ? <a href="#" onclick="$('adAutreBox').hidden=false;this.hidden=true;return false;" style="color:var(--gold);">autre…</a></div>
+      <div id="adAutreBox" hidden style="margin-top:6px;"><input class="ad-in" id="adAutre" maxlength="8" placeholder="tape ton emoji ici" style="text-align:center;" oninput="adChoisirEmoji(this.value.trim(), true)"></div>
+      <div style="display:flex;gap:8px;margin-top:8px;"><select class="ad-in" id="adJours">${jours}</select></div>
       <button class="ad-b" style="width:100%;padding:11px;margin-top:10px;" onclick="adPublier()">📌 Publier dans « Nouvelles du saloon »</button>${adInfoHTML()}</div>${deja}`;
+  }
+  const AD_EMOJIS = [["Annonces", ["💌","📢","🎉","🎁","⭐","🏆","🆕","📌"]], ["Saloon", ["🤠","🌵","🐎","🔫","🍺","🪙","💰","🎲"]],
+    ["Fêtes", ["🎄","🎅","🎃","👻","🐰","🎂","🎆","❤️"]], ["Humeur", ["😀","😂","😍","🥳","😎","🤔","👏","💪"]]];
+  let adEmojiVal = "💌";
+  function adChoisirEmoji(e, libre) {
+    if (!e) return;
+    adEmojiVal = e; $("adBig").textContent = e;
+    document.querySelectorAll(".ad-eg button").forEach(b => b.classList.toggle("on", !libre && b.textContent === e));
   }
   async function adPublier() {
     const texte = ($("adTexte").value || "").trim();
     if (!texte) { adInfo = "⚠ Écris ton message d'abord."; return renderAdmin(); }
-    const emoji = ($("adEmoji").value || "💌").trim() || "💌";
+    const emoji = adEmojiVal || "💌";
     const fin = new Date(); fin.setDate(fin.getDate() + parseInt($("adJours").value || "7"));
     try {
       await sb("/events", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ emoji, texte, epingle_jusqu: isoJour(fin) }) });
@@ -1792,7 +1809,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "37";
+  const VERSION = "38";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
