@@ -578,6 +578,28 @@
     padding: 8px 14px; cursor: pointer; flex: none;
   }
 
+  /* Coin de Feather */
+  .ad-wrap { width: 100%; max-width: 460px; }
+  .ad-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
+  .ad-tabs button { flex: 1; font-family: inherit; font-size: 14px; padding: 9px 2px; border: 1px solid var(--border); border-radius: 10px; background: #241040; color: var(--cream); cursor: pointer; }
+  .ad-tabs button.on { background: var(--gold); color: #3a2300; font-weight: bold; }
+  .ad-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; }
+  .ad-card h3 { margin: 0 0 6px; color: var(--gold); font-size: 16px; }
+  .ad-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 15px; }
+  .ad-row:first-child { border-top: 0; }
+  .ad-row .nm { flex: 1; min-width: 0; } .ad-row small { display: block; color: var(--muted); font-size: 12px; }
+  .ad-row .av { font-size: 24px; }
+  .ad-b { font-family: inherit; font-weight: bold; font-size: 13px; border: 0; border-radius: 9px; padding: 8px 12px; background: var(--gold); color: #3a2300; cursor: pointer; }
+  .ad-b.g { background: #241040; color: var(--gold); border: 1px solid var(--border); }
+  .ad-b.r { background: #ff9dd6; color: #4a0030; }
+  .ad-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .ad-chips button { font-family: inherit; font-size: 14px; border: 1px solid var(--border); border-radius: 20px; padding: 6px 12px; background: transparent; color: var(--cream); cursor: pointer; }
+  .ad-chips button.on { background: var(--gold); color: #3a2300; font-weight: bold; }
+  .ad-in { width: 100%; font-family: inherit; font-size: 15px; background: #1d0e33; border: 1px solid var(--border); border-radius: 9px; padding: 9px; color: var(--cream); }
+  .ad-msg { font-size: 14px; margin: 8px 0 0; color: #2ee6a8; } .ad-msg.err { color: #ff9dd6; }
+  .ad-warn { background: #4a1a3a; border: 1px solid #ff9dd6; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 8px; }
+  #cadeauToast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 99; max-width: 420px; width: calc(100% - 28px); background: #153c30; border: 1px solid #2ee6a8; color: #bff7e3; border-radius: 14px; padding: 12px 16px; font-size: 15px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+
   /* Bannière de fête */
   .fete-card {
     width: 100%; max-width: 460px;
@@ -727,6 +749,7 @@
   <main class="games" id="games"></main>
   <footer style="margin-top:22px;padding-top:0;">Bonne partie à toi</footer>
   <section id="equipeZone" class="eq-zone" hidden></section>
+  <div id="adminZone" class="eq-zone"></div>
   <section id="exploits" style="width:100%;max-width:460px;margin-top:26px;" hidden>
     <p style="margin:0 0 10px;color:#ff9dd6;font-size:17px;font-weight:bold;">📰 Les nouvelles du Saloon</p>
     <div id="exploitsList" style="display:grid;gap:8px;"></div>
@@ -783,6 +806,16 @@
   <p style="width:100%;max-width:460px;color:var(--muted);font-size:16px;margin:26px 0 10px;">Tes points, semaine après semaine</p>
   <div class="histo" id="histoChart"></div>
 </div>
+
+<div id="scr-admin" class="screen" hidden>
+  <div class="board-head">
+    <button class="back" onclick="showMain()">←</button>
+    <h1 id="adTitre">🔧 Coin de Feather</h1>
+  </div>
+  <div class="ad-wrap" id="adBody"></div>
+</div>
+
+<div id="cadeauToast" hidden></div>
 
 <!-- Modal boutique -->
 <div class="modal" id="avatarModal" hidden>
@@ -1060,7 +1093,9 @@
     if (!res.ok) throw new Error("supabase " + res.status + " " + await res.text());
     return res.status === 204 ? null : res.json();
   }
-  const fetchPlayers = () => sb("/players?select=id,pseudo,avatar,points,week_points,week_id,badges,stats&order=points.desc,pseudo.asc");
+  const fetchPlayers = () => sb("/players?select=id,pseudo,avatar,points,week_points,week_id,badges,stats&order=points.desc,pseudo.asc")
+    .then(l => l.filter(p => !(p.stats || {}).retire)); // les joueurs « retirés » par Feather sont masqués
+  const fetchTous = () => sb("/players?select=id,pseudo,avatar,points,coins,stats&order=pseudo.asc");
   const fetchPlayer  = id => sb(`/players?select=*&id=eq.${id}`).then(r => r[0]);
   const findPseudo   = p  => sb(`/players?select=id&pseudo=ilike.${encodeURIComponent(p.replaceAll("%","").replaceAll("*",""))}`);
   const insertPlayer = row => sb("/players", { method: "POST", body: JSON.stringify(row), headers: { "Prefer": "return=representation" } }).then(r => r[0]);
@@ -1077,7 +1112,7 @@
   const hashAnswer = (pseudo, a) => sha256("rep:" + pseudo.toLowerCase() + ":" + normAnswer(a));
 
   const $ = id => document.getElementById(id);
-  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats"];
+  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin"];
   function show(id) { SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0); }
 
   function getSession() {
@@ -1310,6 +1345,8 @@
 
     chargerExploits();
     chargerEquipe();
+    majAdminBtn();
+    afficherCadeau();
     const defi = MesJeux.defiDuJour();
     $("defiCard").className = "daily defi";
     $("defiCard").innerHTML = `<span class="em">🎯</span><span class="tx"><b>Défi du jour</b><span>${defi.label}<br><b style="display:inline;color:#ffd27a;">Récompense : ${defi.texte}</b></span></span>`;
@@ -1461,6 +1498,120 @@
     showMain();
   }
 
+  // ——— Coin de Feather : pièces, messages épinglés, joueurs retirés ———
+  // Seul « Feather » voit tout l'écran ; les autres joueurs n'ont que l'onglet Messages.
+  const estFeather = () => !!me && String(me.pseudo || "").trim().toLowerCase() === "feather";
+  let adOnglet = "msg", adSel = null, adMontant = 50, adListe = [], adInfo = "", adConfirme = null;
+  function majAdminBtn() {
+    $("adminZone").innerHTML = `<button class="ad-b g" style="width:100%;margin-top:14px;padding:11px;font-size:15px;" onclick="showAdmin()">${estFeather() ? "🔧 Coin de Feather" : "✉️ Écrire un message au saloon"}</button>`;
+  }
+  function showAdmin(tab) {
+    adOnglet = tab || (estFeather() ? "coins" : "msg"); adInfo = ""; adConfirme = null;
+    $("adTitre").textContent = estFeather() ? "🔧 Coin de Feather" : "✉️ Message au saloon";
+    show("scr-admin"); renderAdmin();
+  }
+  async function renderAdmin() {
+    const f = estFeather();
+    let tabs = "";
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
+    let corps = "";
+    try {
+      if (adOnglet === "msg") corps = await adMessages(f);
+      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adJoueurs(); }
+    } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
+    $("adBody").innerHTML = tabs + corps;
+  }
+  const adInfoHTML = () => adInfo ? `<p class="ad-msg ${adInfo.startsWith("⚠") ? "err" : ""}">${adInfo}</p>` : "";
+  function adPieces() {
+    const rows = adListe.filter(p => !(p.stats || {}).retire).map(p => `<div class="ad-row"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>🪙 ${p.coins || 0}</small></span><button class="ad-b" onclick="adChoisir('${p.id}')">+ Ajouter</button></div>`).join("");
+    let form = "";
+    const cible = adListe.find(p => p.id === adSel);
+    if (cible) form = `<div class="ad-card"><h3>Ajouter à ${esc(cible.pseudo)}</h3>
+      <div class="ad-chips">${[50, 100, 700].map(n => `<button class="${adMontant === n ? "on" : ""}" onclick="adMontant=${n};renderAdmin()">+${n}</button>`).join("")}
+        <input class="ad-in" id="adAutre" type="number" min="1" max="5000" placeholder="autre montant…" style="width:140px;" oninput="adMontant=parseInt(this.value)||0"></div>
+      <label style="font-size:14px;display:block;margin:6px 0 10px;"><input type="checkbox" id="adDiscret"> 🤫 discret (aucun message chez lui)</label>
+      <button class="ad-b" style="width:100%;padding:11px;" onclick="adDonner()">✔ Donner les pièces à ${esc(cible.pseudo)}</button></div>`;
+    return `<div class="ad-card">${rows}</div>${form}${adInfoHTML()}`;
+  }
+  function adChoisir(id) { adSel = id; adInfo = ""; adMontant = 50; renderAdmin(); }
+  async function adDonner() {
+    const n = Math.min(5000, Math.max(0, adMontant | 0));
+    if (!n || !adSel || !estFeather()) { adInfo = "⚠ Choisis un montant."; return renderAdmin(); }
+    const discret = !!($("adDiscret") || {}).checked;
+    try {
+      const row = await fetchPlayer(adSel);
+      const stats = { ...(row.stats || {}) };
+      if (!discret) stats.cadeau = (stats.cadeau || 0) + n;
+      const coins = (row.coins || 0) + n;
+      await updatePlayer(row.id, { coins, stats });
+      if (row.id === me.id) me = { ...me, coins, stats };
+      adInfo = `✔ ${n} 🪙 donnés à ${row.pseudo} (total ${coins}).`; adSel = null;
+    } catch { adInfo = "⚠ Échec, rien n'a été donné."; }
+    renderAdmin();
+  }
+  // message « 🎁 Cadeau de Feather » à l'arrivée sur l'accueil
+  function afficherCadeau() {
+    const n = ((me && me.stats) || {}).cadeau;
+    if (!n || n < 1) return;
+    const t = $("cadeauToast");
+    t.hidden = false; t.textContent = `🎁 Cadeau de Feather : +${n} 🪙 !  (touche pour fermer)`;
+    t.onclick = async () => {
+      t.hidden = true;
+      try { const row = await fetchPlayer(me.id); const stats = { ...(row.stats || {}) }; delete stats.cadeau; await updatePlayer(me.id, { stats }); me = { ...me, stats }; } catch {}
+    };
+  }
+  async function adMessages(f) {
+    let liste = [];
+    try { liste = await sb("/events?select=id,emoji,texte,epingle_jusqu&epingle_jusqu=gte." + today() + "&order=created_at.desc&limit=10"); } catch {}
+    const jours = [3, 7, 10, 14].map(j => `<option value="${j}" ${j === 7 ? "selected" : ""}>${j} jours</option>`).join("");
+    const deja = liste.length ? `<div class="ad-card"><h3>Déjà épinglés</h3>${liste.map(e => `<div class="ad-row"><span class="av">${e.emoji}</span><span class="nm">${esc(e.texte).slice(0, 70)}<small>jusqu'au ${e.epingle_jusqu}</small></span>${f ? `<button class="ad-b g" onclick="adRetirerMsg('${e.id}')">Retirer</button>` : ""}</div>`).join("")}</div>` : "";
+    return `<div class="ad-card"><h3>Nouveau message</h3>
+      <textarea class="ad-in" id="adTexte" rows="4" maxlength="300" placeholder="Ton message pour tout le saloon…"></textarea>
+      <div style="display:flex;gap:8px;margin-top:8px;"><input class="ad-in" id="adEmoji" value="💌" maxlength="4" style="width:64px;text-align:center;"><select class="ad-in" id="adJours">${jours}</select></div>
+      <button class="ad-b" style="width:100%;padding:11px;margin-top:10px;" onclick="adPublier()">📌 Publier dans « Nouvelles du saloon »</button>${adInfoHTML()}</div>${deja}`;
+  }
+  async function adPublier() {
+    const texte = ($("adTexte").value || "").trim();
+    if (!texte) { adInfo = "⚠ Écris ton message d'abord."; return renderAdmin(); }
+    const emoji = ($("adEmoji").value || "💌").trim() || "💌";
+    const fin = new Date(); fin.setDate(fin.getDate() + parseInt($("adJours").value || "7"));
+    try {
+      await sb("/events", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ emoji, texte, epingle_jusqu: isoJour(fin) }) });
+      adInfo = "✔ Publié ! Il apparaît dans les nouvelles du saloon.";
+    } catch { adInfo = "⚠ Échec de la publication."; }
+    renderAdmin();
+  }
+  async function adRetirerMsg(id) {
+    const h = new Date(); h.setDate(h.getDate() - 1);
+    try {
+      const r = await sb(`/events?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ epingle_jusqu: isoJour(h) }) });
+      adInfo = r && r.length ? "✔ Message retiré." : "⚠ Refusé par la base : lance events_epingle.sql (règle de modification).";
+    } catch { adInfo = "⚠ Impossible de retirer ce message."; }
+    renderAdmin();
+  }
+  function adJoueurs() {
+    const rows = adListe.map(p => {
+      const ret = (p.stats || {}).retire;
+      const moi = p.id === me.id;
+      return `<div class="ad-row" style="${ret ? "opacity:.55" : ""}"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>${p.points || 0} pts · 🪙 ${p.coins || 0}${ret ? " · retiré" : ""}</small></span>${moi ? "" : ret ? `<button class="ad-b g" onclick="adRetirerJoueur('${p.id}',false)">Remettre</button>` : `<button class="ad-b r" onclick="adConfirme='${p.id}';renderAdmin()">Retirer</button>`}</div>`;
+    }).join("");
+    const c = adListe.find(p => p.id === adConfirme);
+    const warn = c ? `<div class="ad-warn">⚠️ <b>Retirer « ${esc(c.pseudo)} » ?</b><br>Il disparaît de « Qui joue ? » et du classement. Ses données restent en base : tu peux le remettre.
+      <div style="display:flex;gap:8px;margin-top:8px;"><button class="ad-b g" onclick="adConfirme=null;renderAdmin()">Annuler</button><button class="ad-b r" onclick="adRetirerJoueur('${c.id}',true)">Oui, retirer</button></div></div>` : "";
+    return `<div class="ad-card">${rows}</div>${warn}${adInfoHTML()}`;
+  }
+  async function adRetirerJoueur(id, retirer) {
+    if (!estFeather() || id === me.id) return;
+    try {
+      const row = await fetchPlayer(id); const stats = { ...(row.stats || {}) };
+      if (retirer) stats.retire = true; else delete stats.retire;
+      await updatePlayer(id, { stats });
+      adInfo = retirer ? `✔ ${row.pseudo} est retiré.` : `✔ ${row.pseudo} est remis.`;
+    } catch { adInfo = "⚠ Échec."; }
+    adConfirme = null; renderAdmin();
+  }
+
   async function chargerExploits() {
     try {
       // messages épinglés encore valides (colonne epingle_jusqu, absente = pas d'épinglés)
@@ -1508,7 +1659,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "31";
+  const VERSION = "32";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
