@@ -463,9 +463,11 @@
   .eq-fill { height: 100%; background: linear-gradient(90deg, #ffd27a, #ff9dd6); }
   .eq-card.ok .eq-fill { background: #2ee6a8; }
   .eq-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 6px; }
-  .eq-av { display: flex; gap: 4px; margin: 10px 0 2px; flex-wrap: wrap; }
-  .eq-av span { background: var(--bg); border: 1px solid var(--border); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
-  .eq-av .off { opacity: .3; font-size: 15px; }
+  .eq-av { display: flex; gap: 8px; margin: 10px 0 2px; flex-wrap: wrap; }
+  .eq-av div { width: 58px; text-align: center; font-size: 11px; color: var(--muted); }
+  .eq-av div i { display: flex; margin: 0 auto 2px; font-style: normal; background: var(--bg); border: 1px solid var(--gold); border-radius: 50%; width: 38px; height: 38px; align-items: center; justify-content: center; font-size: 22px; }
+  .eq-av div b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; }
+  .eq-av .off { opacity: .35; } .eq-av .off i { border-color: var(--border); }
   .eq-pod { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 8px 0 12px; text-align: center; font-size: 12px; }
   .eq-pod div { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px; width: 96px; min-width: 0; }
   .eq-pod .big { padding-top: 14px; border-color: var(--gold); }
@@ -1419,7 +1421,7 @@
     const j = Math.floor(m / 1440);
     return j === 1 ? "hier" : `il y a ${j} jours`;
   }
-  // ——— Défi de la famille + résumé du dimanche soir ———
+  // ——— Défi commun + résumé du dimanche soir ———
   // Objectif commun sur la semaine : somme des points de tous les joueurs. À l'objectif atteint,
   // chaque joueur qui a joué cette semaine peut récupérer EQUIPE_PIECES pièces (une fois par semaine).
   const EQUIPE_MIN = 1000, EQUIPE_PIECES = 20;
@@ -1450,18 +1452,19 @@
       const monScore = sc(moi);
       const atteint = total >= cible, recupere = st.equipe_ok === wk;
       const pct = Math.min(100, Math.round(total * 100 / cible));
-      const rond = actifs.slice(0, 7).map(p => `<span title="${esc(p.pseudo)}">${p.avatar}</span>`).join("") +
-        Array.from({ length: Math.max(0, Math.min(7 - actifs.length, list.length - actifs.length)) }, () => `<span class="off">?</span>`).join("");
+      // tous les joueurs : ceux qui ont joué en pleine couleur, les autres estompés
+      const rond = list.slice().sort((x, y) => sc(y) - sc(x) || x.pseudo.localeCompare(y.pseudo))
+        .map(p => `<div class="${sc(p) > 0 ? "" : "off"}"><i>${p.avatar}</i><b>${esc(p.pseudo)}</b></div>`).join("");
       let html = "";
       if (!atteint) {
-        html += `<div class="eq-card"><h3>🤝 Le défi de la famille</h3>
+        html += `<div class="eq-card"><h3>🤝 Le défi commun</h3>
           <p class="eq-sub">Ensemble, atteignez <b>${cible.toLocaleString("fr-FR")} points</b> avant dimanche minuit. Chaque joueur qui a joué touche <b>+${EQUIPE_PIECES} 🪙</b> !</p>
           <div class="eq-bar"><div class="eq-fill" style="width:${pct}%"></div></div>
           <div class="eq-row"><span>${total.toLocaleString("fr-FR")} / ${cible.toLocaleString("fr-FR")} pts</span><span>${tempsRestantSemaine()}</span></div>
           <div class="eq-av">${rond}</div>
           <p class="eq-sub" style="margin:4px 0 0;">${actifs.length} joueur${actifs.length > 1 ? "s ont" : " a"} déjà joué cette semaine · Il manque ${(cible - total).toLocaleString("fr-FR")} pts !</p></div>`;
       } else {
-        html += `<div class="eq-card ok"><h3>🎉 Défi de la famille réussi !</h3>
+        html += `<div class="eq-card ok"><h3>🎉 Défi commun réussi !</h3>
           <p class="eq-sub">${total.toLocaleString("fr-FR")} / ${cible.toLocaleString("fr-FR")} points — bravo à tous !</p>
           <div class="eq-bar"><div class="eq-fill" style="width:100%"></div></div>
           ${recupere ? `<p class="eq-sub" style="margin:10px 0 0;">✔ Tu as récupéré tes +${EQUIPE_PIECES} 🪙. À la semaine prochaine !</p>`
@@ -1659,7 +1662,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "32";
+  const VERSION = "33";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
