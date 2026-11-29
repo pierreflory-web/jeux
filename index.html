@@ -454,6 +454,26 @@
   }
 
   /* Cartes quotidiennes (défi + mini-jeu) */
+  .eq-zone { width: 100%; max-width: 460px; }
+  .eq-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 14px 16px; margin-top: 12px; }
+  .eq-card h3 { margin: 0 0 4px; color: var(--gold); font-size: 17px; }
+  .eq-card.ok { border-color: #2ee6a8; } .eq-card.ok h3 { color: #2ee6a8; }
+  .eq-sub { color: var(--muted); font-size: 13px; margin: 0 0 10px; }
+  .eq-bar { height: 16px; background: #1d0e33; border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+  .eq-fill { height: 100%; background: linear-gradient(90deg, #ffd27a, #ff9dd6); }
+  .eq-card.ok .eq-fill { background: #2ee6a8; }
+  .eq-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .eq-av { display: flex; gap: 4px; margin: 10px 0 2px; flex-wrap: wrap; }
+  .eq-av span { background: var(--bg); border: 1px solid var(--border); border-radius: 50%; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .eq-av .off { opacity: .3; font-size: 15px; }
+  .eq-pod { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 8px 0 12px; text-align: center; font-size: 12px; }
+  .eq-pod div { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px; width: 96px; min-width: 0; }
+  .eq-pod .big { padding-top: 14px; border-color: var(--gold); }
+  .eq-pod b { display: block; color: var(--gold); font-size: 13px; margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .eq-pod .em { font-size: 26px; display: block; }
+  .eq-kv { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; padding: 6px 0; border-top: 1px solid var(--border); }
+  .eq-kv b { color: var(--gold); text-align: right; }
+  .eq-up { color: #2ee6a8; } .eq-down { color: #ff9dd6; }
   .daily {
     width: 100%; max-width: 460px;
     border-radius: 16px;
@@ -706,6 +726,7 @@
   </header>
   <main class="games" id="games"></main>
   <footer style="margin-top:22px;padding-top:0;">Bonne partie à toi</footer>
+  <section id="equipeZone" class="eq-zone" hidden></section>
   <section id="exploits" style="width:100%;max-width:460px;margin-top:26px;" hidden>
     <p style="margin:0 0 10px;color:#ff9dd6;font-size:17px;font-weight:bold;">📰 Les nouvelles du Saloon</p>
     <div id="exploitsList" style="display:grid;gap:8px;"></div>
@@ -1288,6 +1309,7 @@
     }
 
     chargerExploits();
+    chargerEquipe();
     const defi = MesJeux.defiDuJour();
     $("defiCard").className = "daily defi";
     $("defiCard").innerHTML = `<span class="em">🎯</span><span class="tx"><b>Défi du jour</b><span>${defi.label}<br><b style="display:inline;color:#ffd27a;">Récompense : ${defi.texte}</b></span></span>`;
@@ -1360,6 +1382,85 @@
     const j = Math.floor(m / 1440);
     return j === 1 ? "hier" : `il y a ${j} jours`;
   }
+  // ——— Défi de la famille + résumé du dimanche soir ———
+  // Objectif commun sur la semaine : somme des points de tous les joueurs. À l'objectif atteint,
+  // chaque joueur qui a joué cette semaine peut récupérer EQUIPE_PIECES pièces (une fois par semaine).
+  const EQUIPE_MIN = 1000, EQUIPE_PIECES = 20;
+  const isoJour = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const lundiAvant = (wk, n) => { const d = new Date(wk + "T12:00:00"); d.setDate(d.getDate() - 7 * n); return isoJour(d); };
+  // points d'un joueur pour la semaine W (semaine en cours : week_points ; passées : historique)
+  const scoreSemaine = (p, W) => p.week_id === W ? (p.week_points || 0) : (((p.stats || {}).histo || {})[W] || 0);
+  const totalSemaine = (list, W) => list.reduce((t, p) => t + scoreSemaine(p, W), 0);
+  function tempsRestantSemaine() {
+    const d = new Date(), fin = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (7 - d.getDay()) % 7 + 1);
+    const h = Math.max(1, Math.round((fin - d) / 3600000));
+    return h >= 24 ? `reste ${Math.floor(h / 24)} j ${h % 24} h` : `reste ${h} h`;
+  }
+  async function chargerEquipe() {
+    const zone = $("equipeZone");
+    try {
+      const list = await fetchPlayers();
+      const wk = MesJeux.weekId();
+      const sc = p => scoreSemaine(p, wk);
+      const total = totalSemaine(list, wk);
+      const actifs = list.filter(p => sc(p) > 0);
+      const prevs = [1, 2, 3].map(n => totalSemaine(list, lundiAvant(wk, n))).filter(t => t > 0);
+      const moyenne = prevs.length ? prevs.reduce((a, b) => a + b, 0) / prevs.length : 0;
+      let cible = Math.max(EQUIPE_MIN, Math.round(moyenne * 1.1 / 50) * 50);
+      const st = me.stats || {};
+      if (st.equipe && st.equipe.wk === wk) cible = st.equipe.cible; // objectif figé une fois la récompense prise
+      const moi = list.find(p => p.id === me.id) || me;
+      const monScore = sc(moi);
+      const atteint = total >= cible, recupere = st.equipe_ok === wk;
+      const pct = Math.min(100, Math.round(total * 100 / cible));
+      const rond = actifs.slice(0, 7).map(p => `<span title="${esc(p.pseudo)}">${p.avatar}</span>`).join("") +
+        Array.from({ length: Math.max(0, Math.min(7 - actifs.length, list.length - actifs.length)) }, () => `<span class="off">?</span>`).join("");
+      let html = "";
+      if (!atteint) {
+        html += `<div class="eq-card"><h3>🤝 Le défi de la famille</h3>
+          <p class="eq-sub">Ensemble, atteignez <b>${cible.toLocaleString("fr-FR")} points</b> avant dimanche minuit. Chaque joueur qui a joué touche <b>+${EQUIPE_PIECES} 🪙</b> !</p>
+          <div class="eq-bar"><div class="eq-fill" style="width:${pct}%"></div></div>
+          <div class="eq-row"><span>${total.toLocaleString("fr-FR")} / ${cible.toLocaleString("fr-FR")} pts</span><span>${tempsRestantSemaine()}</span></div>
+          <div class="eq-av">${rond}</div>
+          <p class="eq-sub" style="margin:4px 0 0;">${actifs.length} joueur${actifs.length > 1 ? "s ont" : " a"} déjà joué cette semaine · Il manque ${(cible - total).toLocaleString("fr-FR")} pts !</p></div>`;
+      } else {
+        html += `<div class="eq-card ok"><h3>🎉 Défi de la famille réussi !</h3>
+          <p class="eq-sub">${total.toLocaleString("fr-FR")} / ${cible.toLocaleString("fr-FR")} points — bravo à tous !</p>
+          <div class="eq-bar"><div class="eq-fill" style="width:100%"></div></div>
+          ${recupere ? `<p class="eq-sub" style="margin:10px 0 0;">✔ Tu as récupéré tes +${EQUIPE_PIECES} 🪙. À la semaine prochaine !</p>`
+            : monScore > 0 ? `<button class="btn" style="margin-top:12px;" onclick="recupererEquipe(${cible})">Récupérer mes +${EQUIPE_PIECES} 🪙</button>`
+            : `<p class="eq-sub" style="margin:10px 0 0;">Joue une partie avant dimanche minuit pour toucher ta part (+${EQUIPE_PIECES} 🪙) !</p>`}</div>`;
+      }
+      // résumé de la semaine : dimanche à partir de 18 h
+      const n = new Date();
+      if (n.getDay() === 0 && n.getHours() >= 18 && total > 0) {
+        const classes = actifs.slice().sort((a, b) => sc(b) - sc(a) || a.pseudo.localeCompare(b.pseudo));
+        const t = classes.slice(0, 3);
+        const pod = (p, rk, cls) => !p ? "" : `<div class="${cls}"><span class="em">${p.avatar}</span>${rk === 1 ? "🏆 " : ""}${rk}<b>${esc(p.pseudo)}</b>${sc(p)} pts</div>`;
+        const prev = totalSemaine(list, lundiAvant(wk, 1));
+        const evol = prev > 0 ? Math.round((total - prev) * 100 / prev) : null;
+        const rang = classes.findIndex(p => p.id === me.id) + 1;
+        const lundi = new Date(wk + "T12:00:00"), dim = new Date(lundi); dim.setDate(dim.getDate() + 6);
+        const mois = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+        html += `<div class="eq-card"><h3>📋 Le résumé de la semaine</h3>
+          <p class="eq-sub">Semaine du ${lundi.getDate()} au ${dim.getDate()} ${mois[dim.getMonth()]}</p>
+          <div class="eq-pod">${pod(t[1], 2, "")}${pod(t[0], 1, "big")}${pod(t[2], 3, "")}</div>
+          <div class="eq-kv"><span>👨‍👩‍👧 Total de la famille</span><b>${total.toLocaleString("fr-FR")} pts${evol === null ? "" : ` <span class="${evol >= 0 ? "eq-up" : "eq-down"}">${evol >= 0 ? "▲ +" : "▼ "}${evol} %</span>`}</b></div>
+          <div class="eq-kv"><span>🙋 Joueurs actifs</span><b>${actifs.length} sur ${list.length}</b></div>
+          <div class="eq-kv"><span>⭐ Ta semaine</span><b>${monScore} pts${rang ? " · " + rang + "ᵉ" : ""}</b></div></div>`;
+      }
+      zone.innerHTML = html; zone.hidden = false;
+    } catch { zone.hidden = true; }
+  }
+  async function recupererEquipe(cible) {
+    const wk = MesJeux.weekId();
+    if ((me.stats || {}).equipe_ok === wk) return;
+    const stats = { ...(me.stats || {}), equipe_ok: wk, equipe: { wk, cible } };
+    const coins = (me.coins || 0) + EQUIPE_PIECES;
+    try { await updatePlayer(me.id, { coins, stats }); me = { ...me, coins, stats }; } catch { return; }
+    showMain();
+  }
+
   async function chargerExploits() {
     try {
       // messages épinglés encore valides (colonne epingle_jusqu, absente = pas d'épinglés)
@@ -1407,7 +1508,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "30";
+  const VERSION = "31";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
