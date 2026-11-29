@@ -61,7 +61,9 @@
     collectionneur:["🦁", "Collectionneur", "10 avatars possédés"],
     econome:       ["💰", "Économe", "100 pièces en poche"],
     genereux:      ["🎁", "Généreux", "Offrir un cadeau"],
-    champion:      ["🏆", "Champion", "1ᵉʳ du classement de la semaine"]
+    champion:      ["🏆", "Champion", "1ᵉʳ du classement de la semaine"],
+    chercheur_or:  ["💰", "Chercheur d'or", "Trouver le coffre de la Chasse au Trésor"],
+    grand_terrassier:["⛏️", "Grand Terrassier", "Creuser 100 cases à la Chasse au Trésor"]
   };
 
   // ——— Défi du jour ———
@@ -138,6 +140,9 @@
       if (gameId === "courrier" && extra.lettres >= 10) gagne("postier");
       if (gameId === "courrier" && extra.m >= 1000) gagne("grand_galop");
       if (gameId === "courrier" && extra.m >= 2000) gagne("messager");
+      // les badges de la Chasse au Trésor : le coffre trouvé, et 100 cases creusées au total
+      if (gameId === "tresor" && extra.tresor) gagne("chercheur_or");
+      if (gameId === "tresor" && extra.cases >= 100) gagne("grand_terrassier");
       // la Grande Voltige offre le cadre Or de la boutique
       let statsMaj = null;
       if (nouveaux.indexOf("grande_voltige") !== -1) {
@@ -194,6 +199,8 @@
         }
         if (gameId === "saloon") evenement("📜", s.pseudo + " a livré la commande du saloon !");
       }
+      // le coffre peut être trouvé après la première partie du jour : annoncé à chaque fois
+      if (gameId === "tresor" && extra.tresor) evenement("🗺️", s.pseudo + " a trouvé le coffre de la Chasse au Trésor !");
       nouveaux.forEach(function (b) {
         evenement("🎖️", s.pseudo + " a gagné le badge " + BADGES[b][0] + " " + BADGES[b][1] + " !");
       });
@@ -210,6 +217,7 @@
     if (gameId === "cubix") r.pi = Math.min(15, Math.max(1, Math.floor((extra.score || 0) / 80)));
     if (gameId === "ranch") r.f = Math.min(10, 2 + (extra.animaux || 0));
     if (gameId === "witch") r.m = Math.min(4, Math.floor((extra.anneaux || 0) / 5));
+    if (gameId === "tresor") r.pi = Math.min(10, 2 * (extra.jour || 0));
     return r;
   }
   async function villeEnvoi(playerId, item) {

@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4A2E1B">
+<title>La Chasse au Trésor</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rye&family=Nunito:wght@400;600;700;800&display=swap">
+<script src="https://pierreflory-web.github.io/jeux/points.js"></script>
+<style>
+/* Une colonne (max 480 px) sur fond de bois ; la carte est un parchemin ; panneaux en cuir ; boutons en laiton. */
+:root{--ink:#3B2A1A;--cream:#F3E3C3;--cream2:#E6D3AE;--gold:#F2C46A;--gold2:#E2B544;--red:#7A2E1A;
+  --froid:#8FB3BA;--tiede:#E8BE5C;--chaud:#E07A3A;--brulant:#C43A1E;
+  --display:Rye,Georgia,serif;--body:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{font-family:var(--body);color:var(--cream);font-size:15px;line-height:1.4;-webkit-tap-highlight-color:transparent;
+  background-color:#4A2E1B;background-image:repeating-linear-gradient(91deg,rgba(0,0,0,.16) 0 2px,transparent 2px 11px),repeating-linear-gradient(89deg,rgba(255,215,160,.05) 0 1px,transparent 1px 27px),linear-gradient(180deg,#5C3A22,#36210F);background-attachment:fixed}
+.app{max-width:480px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:10px}
+a{color:var(--cream)}
+h1{margin:0;font-family:var(--display);font-weight:400;font-size:26px;line-height:1.1;color:var(--gold);text-shadow:0 2px 0 #1E1108}
+h2{margin:6px 0 0;font-size:16px;font-weight:800}
+.muted{color:var(--cream2);font-size:13px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:44px}
+.parch{background-color:#EBD8AC;background-image:radial-gradient(ellipse at 50% 40%,rgba(255,248,225,.7),rgba(150,100,40,.25) 100%);box-shadow:inset 0 0 22px rgba(110,70,25,.55),0 4px 10px rgba(0,0,0,.55);color:var(--ink)}
+.leather{background-color:#5B3A22;background-image:radial-gradient(ellipse at 30% 20%,rgba(255,220,170,.12),transparent 70%);outline:1px dashed rgba(240,210,160,.55);outline-offset:-5px;box-shadow:0 3px 8px rgba(0,0,0,.45);border-radius:12px;padding:12px 15px}
+.brass{background:linear-gradient(180deg,#F2D27A,#B8862E);color:var(--ink);border:1px solid #6B4A14;box-shadow:inset 0 1px 0 rgba(255,255,255,.5)}
+.btn{font:inherit;font-weight:800;font-size:15px;border-radius:12px;min-height:48px;padding:0 16px;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;text-decoration:none;width:100%}
+.btn.ghost{background:transparent;color:var(--cream);border:1px solid rgba(243,227,195,.5);box-shadow:none}
+.link{background:none;border:0;color:var(--cream);font:inherit;font-weight:700;font-size:14px;min-height:44px;padding:0;cursor:pointer;text-decoration:none;display:flex;align-items:center}
+.pill{font-weight:800;font-size:14px;padding:5px 12px;border-radius:999px}
+.pelles{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pelles .ic{display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end}
+/* carte */
+.map{border-radius:6px 14px 8px 12px;padding:10px;position:relative}
+.grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:3px}
+.cell{aspect-ratio:1;padding:0;border:1px solid rgba(110,70,25,.3);border-radius:6px;background:rgba(255,245,215,.35);cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative;font:inherit}
+.cell:disabled{cursor:default}
+.cell.dug{border-color:rgba(42,24,12,.6);background:radial-gradient(circle at 50% 55%,#2A180C 0 40%,var(--h) 44%);box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
+.cell .who{width:58%;height:58%;border-radius:50%;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid var(--cream)}
+.cell.peek{box-shadow:inset 0 0 0 3px var(--h)}
+.cell.vide{background:repeating-linear-gradient(45deg,rgba(90,60,30,.28) 0 3px,transparent 3px 7px)}
+.cell.zone{outline:2px solid #B8862E;outline-offset:0}
+.cell.chest{background:radial-gradient(circle,#FFF1B8 0 30%,#E2B544 75%);border-color:#8A6418}
+.cell.aim{animation:aim 1s ease-in-out infinite}
+@keyframes aim{50%{background-color:rgba(242,196,106,.6)}}
+.cell.pop{animation:pop .5s ease-out}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+.legend{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:700;flex-wrap:wrap}
+.legend span{display:flex;align-items:center;gap:4px}
+.dot{width:12px;height:12px;border-radius:50%;border:1px solid var(--cream);display:inline-block}
+.msg b{display:block;font-size:15px;color:var(--gold)}
+.msg span{font-size:13px;color:#EADBB8}
+.family{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;font-weight:700}
+.family div{display:flex;align-items:center;gap:5px}
+.av{width:22px;height:22px;flex-shrink:0;border-radius:50%;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--cream)}
+.mode{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mode button{flex-shrink:0;width:auto;min-height:40px}
+/* objets */
+.objs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.obj{border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:3px;position:relative;font:inherit;text-align:left;color:var(--ink)}
+.obj .hd{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:800;line-height:1.1}
+.obj .hd svg{width:34px;height:34px;flex-shrink:0}
+.obj .ef{font-size:12px;line-height:1.25;color:#4A3420}
+.obj.c{border:2px solid #A86A3A}.obj.r{border:2px solid #B9C0C8}.obj.l{border:2px solid #E2B544;box-shadow:inset 0 0 14px rgba(110,70,25,.45),0 0 12px rgba(242,196,106,.5)}
+.obj.off svg{filter:grayscale(.8);opacity:.55}
+.obj .nb{position:absolute;top:-7px;right:-6px;background:var(--red);color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 7px;border:1px solid var(--gold)}
+button.obj{cursor:pointer}
+.use{font-size:12px;font-weight:800;color:var(--red);margin-top:2px}
+.feed{display:flex;flex-direction:column;gap:10px}
+.feed .it{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.35}
+.feed small{display:block;font-size:12px;color:#D8C49C}
+.bar{height:8px;border-radius:999px;background:#2A180C;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold2);border-radius:999px}
+.notes{margin:0;padding-left:18px;font-size:13px;color:#EADBB8}
+/* trésor */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(20,10,4,.82);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto}
+.card{max-width:420px;width:100%;display:flex;flex-direction:column;gap:12px;background:#4A2E1B;border:1px solid #8A6A3E;border-radius:16px;padding:16px;background-image:radial-gradient(ellipse at 50% 12%,rgba(242,196,106,.3),transparent 55%)}
+.center{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.share{border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.share .row{display:flex;align-items:center;gap:10px;font-size:14px}
+.share .row.me{background:rgba(184,134,46,.25);border-radius:8px;margin:0 -6px;padding:4px 6px}
+.share .row span:nth-child(2){flex:1}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:90vw;font-weight:700;font-size:14px;border-radius:12px;padding:10px 16px}
+.center-screen{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
+@media (prefers-reduced-motion:reduce){.cell.aim,.cell.pop{animation:none}}
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<div id="layer"></div>
+<script>
+/* ========= Réglages ========= */
+const SB_URL = "https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1";
+const SB_KEY = "sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz";
+const TEST = /[?&]test\b/.test(location.search);
+const N = 10;                    // carte de 10 × 10 cases
+const PELLES = 3;                // coups de pelle par jour
+const BUTIN = 300, PART_TROUVEUR = 100;
+const CARTES = ["Le Canyon du Coyote", "L'Île aux Perroquets", "La Mine abandonnée", "Le Désert des Mirages",
+  "La Vallée des Bisons", "Le Lac aux Castors", "La Forêt des Trappeurs", "Les Ruines du Vieux Fort"];
+const COULEURS = ["#2B5FA8", "#9A4A16", "#2F6B2C", "#6E4592", "#8A1F3D", "#1F6E6E", "#7A5A10", "#4A4F8C"];
+const CHALEUR = { tresor: ["Trésor", "#F2D27A"], brulant: ["Brûlant", "#C43A1E"], chaud: ["Chaud", "#E07A3A"], tiede: ["Tiède", "#E8BE5C"], froid: ["Froid", "#8FB3BA"] };
+const COL = "ABCDEFGHIJ";
+
+/* ========= Objets (secrets : leur effet et ce qu'ils montrent ne servent qu'à toi) ========= */
+const OBJ = {
+  pelle:   { n: "Pelle en or", r: "c", e: "+1 coup de pelle aujourd’hui", svg: '<path d="M17 3l4 4" stroke="#6B4423" stroke-width="2.4" stroke-linecap="round"/><path d="M19 5L11 13" stroke="#8A5A2E" stroke-width="2" stroke-linecap="round"/><path d="M11.5 12.5L8 9 3.5 13.5c-1.4 1.4-1.4 3.6 0 5l2 2c1.4 1.4 3.6 1.4 5 0z" fill="#E2B544" stroke="#8A6418"/><path d="M6 14l3 3" stroke="#FFF1B8" stroke-linecap="round"/>' },
+  longue:  { n: "Longue-vue", r: "c", e: "Voir si une case est chaude sans la creuser", cible: "case", svg: '<path d="M3 15l14-8 2.2 3.8-14 8z" fill="#C88A3A" stroke="#6B4423"/><path d="M15 8.2l4-2.3 2.4 4.1-4 2.3z" fill="#E2B544" stroke="#6B4423"/><path d="M7.5 12.4l2.2 3.8" stroke="#6B4423" stroke-width="1.2"/><path d="M4 17.3l1.1 1.9" stroke="#3B2A1A" stroke-width="2.4" stroke-linecap="round"/>' },
+  boussole:{ n: "Boussole", r: "c", e: "Te dit dans quelle moitié est le trésor", svg: '<circle cx="12" cy="12" r="9.5" fill="#C88A3A" stroke="#6B4423" stroke-width="1.2"/><circle cx="12" cy="12" r="7.3" fill="#F6EBCF" stroke="#8A5A2E" stroke-width=".8"/><path d="M12 5.5l2 6.5h-4z" fill="#A4442A"/><path d="M12 18.5l-2-6.5h4z" fill="#3B2A1A"/><circle cx="12" cy="12" r="1" fill="#E2B544"/>' },
+  fer:     { n: "Fer à cheval", r: "c", e: "Double les pièces de ta prochaine case", svg: '<path d="M6 4v8a6 6 0 0 0 12 0V4" fill="none" stroke="#5E646B" stroke-width="4.2" stroke-linecap="round"/><path d="M6 4v8a6 6 0 0 0 12 0V4" fill="none" stroke="#A9B0B8" stroke-width="2.6" stroke-linecap="round"/><circle cx="6" cy="8" r=".7" fill="#3B2A1A"/><circle cx="18" cy="8" r=".7" fill="#3B2A1A"/><circle cx="8" cy="15" r=".7" fill="#3B2A1A"/><circle cx="16" cy="15" r=".7" fill="#3B2A1A"/>' },
+  sablier: { n: "Sablier", r: "c", e: "Garde un coup de pelle pour demain", svg: '<rect x="5" y="2.5" width="14" height="2.2" rx="1" fill="#6B4423"/><rect x="5" y="19.3" width="14" height="2.2" rx="1" fill="#6B4423"/><path d="M7 4.7h10c0 4-3.2 5.5-3.2 7.3S17 15.3 17 19.3H7c0-4 3.2-5.5 3.2-7.3S7 8.7 7 4.7z" fill="#DDEFF2" fill-opacity=".7" stroke="#8A5A2E" stroke-width=".9"/><path d="M9 17.5c1-1.4 2-1.6 3-1.6s2 .2 3 1.6v1.8H9z" fill="#D9A85A"/><path d="M10 7.5h4l-2 3z" fill="#D9A85A"/>' },
+  gourde:  { n: "Gourde", r: "c", e: "2 coups de pelle en plus demain", svg: '<path d="M5 5c3-3 11-3 14 0" fill="none" stroke="#6B4423" stroke-width="1.6"/><circle cx="12" cy="14" r="7.5" fill="#7C8A5A" stroke="#3E4A2A" stroke-width="1.2"/><circle cx="12" cy="14" r="5" fill="none" stroke="#5C6A3C" stroke-dasharray="1.4 1.2"/><rect x="10.6" y="4.5" width="2.8" height="3" rx=".6" fill="#A9B0B8" stroke="#5E646B" stroke-width=".7"/>' },
+  morceau: { n: "Morceau de carte", r: "r", e: "T’efface un coin de la carte sans trésor", svg: '<path d="M3 4l7-1 2 2 5-1 4 2-1 5 1 3-2 7-6-1-3 1-6-2 1-5-2-4z" fill="#E6CF94" stroke="#8A5A2E"/><path d="M6 17c2-1 2-4 5-5s4-3 6-4" fill="none" stroke="#7A2E1A" stroke-width="1.1" stroke-dasharray="1.6 1.2"/><path d="M15.5 6.5l3 3M18.5 6.5l-3 3" stroke="#A4442A" stroke-width="1.6" stroke-linecap="round"/>' },
+  lanterne:{ n: "Lanterne", r: "r", e: "Te montre la chaleur d’une ligne entière", cible: "ligne", svg: '<path d="M9 4a3 3 0 0 1 6 0" fill="none" stroke="#3B2A1A" stroke-width="1.4"/><path d="M7 6h10l-1 2H8z" fill="#3B2A1A"/><rect x="8" y="8" width="8" height="10" rx="1.5" fill="#F7C95C" stroke="#3B2A1A" stroke-width="1.3"/><path d="M12 10.5c1.4 1.6 1.4 3.4 0 4.8-1.4-1.4-1.4-3.2 0-4.8z" fill="#E0662A"/><path d="M7 18h10v2H7z" fill="#3B2A1A"/>' },
+  chien:   { n: "Chien renifleur", r: "r", e: "Te dit si le trésor est sur la ligne ou la colonne d’une case", cible: "case", svg: '<ellipse cx="12" cy="16" rx="4.5" ry="4" fill="#8A5A2E"/><ellipse cx="6" cy="10.5" rx="2" ry="2.6" fill="#8A5A2E"/><ellipse cx="10" cy="7" rx="2" ry="2.7" fill="#8A5A2E"/><ellipse cx="14" cy="7" rx="2" ry="2.7" fill="#8A5A2E"/><ellipse cx="18" cy="10.5" rx="2" ry="2.6" fill="#8A5A2E"/>' },
+  pioche:  { n: "Pioche double", r: "r", e: "Creuse 2 cases côte à côte d’un coup", cible: "creuse", svg: '<path d="M12 7l-6 14" stroke="#8A5A2E" stroke-width="2.2" stroke-linecap="round"/><path d="M2.5 9C6 4 14 2.5 21.5 5.5 15 4.5 8 5.5 2.5 9z" fill="#A9B0B8" stroke="#5E646B"/>' },
+  dynamite:{ n: "Dynamite", r: "l", e: "Fait sauter un carré de 4 cases", cible: "creuse", svg: '<rect x="5" y="9" width="4" height="12" rx="1.2" fill="#B8341F" stroke="#5A1A0E" stroke-width=".8"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#C9432A" stroke="#5A1A0E" stroke-width=".8"/><rect x="15" y="9" width="4" height="12" rx="1.2" fill="#B8341F" stroke="#5A1A0E" stroke-width=".8"/><path d="M4.5 14h15" stroke="#3B2A1A" stroke-width="1.2"/><path d="M12 8c0-3 3-3 3-5.5" fill="none" stroke="#3B2A1A" stroke-width=".9"/><circle cx="15" cy="2.5" r="1.3" fill="#F7C95C"/>' },
+  pirate:  { n: "Carte du pirate", r: "l", e: "T’entoure la zone de 3 × 3 où dort le trésor", svg: '<rect x="4" y="5" width="16" height="14" rx="1" fill="#E6CF94" stroke="#8A5A2E"/><rect x="2.5" y="3.5" width="3" height="17" rx="1.5" fill="#B88A4A" stroke="#6B4423" stroke-width=".8"/><rect x="18.5" y="3.5" width="3" height="17" rx="1.5" fill="#B88A4A" stroke="#6B4423" stroke-width=".8"/><rect x="9" y="8.5" width="7" height="7" fill="none" stroke="#7A2E1A" stroke-width=".9" stroke-dasharray="1.2 1"/><path d="M11 10.5l3 3M14 10.5l-3 3" stroke="#A4442A" stroke-width="1.5" stroke-linecap="round"/>' }
+};
+const COMMUNS = ["pelle", "longue", "boussole", "fer", "sablier", "gourde"], RARES = ["morceau", "lanterne", "chien", "pioche"];
+const svgObj = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + OBJ[k].svg + '</svg>';
+const SVG_PELLE = c => '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l4 4" stroke="#2A180C" stroke-width="2.4" stroke-linecap="round"/><path d="M19 5L11 13" stroke="#2A180C" stroke-width="2" stroke-linecap="round"/><path d="M11.5 12.5L8 9 3.5 13.5c-1.4 1.4-1.4 3.6 0 5l2 2c1.4 1.4 3.6 1.4 5 0z" fill="' + c + '" stroke="#2A180C"/></svg>';
+const SVG_COFFRE = '<svg viewBox="0 0 24 21" aria-hidden="true"><path d="M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" fill="#9A5B26" stroke="#2A180C" stroke-width=".7"/><path d="M3 12.5h18M3 16.5h18" stroke="#6B3E18" stroke-width=".5"/><path d="M5 9v12M19 9v12" stroke="#C9962B" stroke-width="1.1"/><path d="M4 9l1.5-6h13L20 9z" fill="#7A2E1A" stroke="#2A180C" stroke-width=".7"/><circle cx="8.6" cy="8.2" r="1.7" fill="#F2D27A"/><circle cx="12" cy="7.3" r="1.8" fill="#F7DE8E"/><circle cx="15.4" cy="8.3" r="1.6" fill="#F2D27A"/><rect x="10.7" y="12" width="2.6" height="3.4" rx=".4" fill="#C9962B" stroke="#2A180C" stroke-width=".4"/></svg>';
+
+/* ========= Outils ========= */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const today = () => fmt(new Date());
+function lundi(decal) { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * (decal || 0)); return fmt(d); }
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+const numeroCarte = w => Math.max(1, Math.round((new Date(w + "T12:00:00") - new Date("2026-11-30T12:00:00")) / 6048e5) + 1);
+const nomCarte = w => CARTES[((numeroCarte(w) - 1) % CARTES.length + CARTES.length) % CARTES.length];
+const tresorDe = w => { const h = hash("tresor|" + w); return [h % N, (h >>> 8) % N]; };
+const nomCase = (r, c) => COL[c] + (r + 1);
+function chaleur(r, c, T) {
+  const d = Math.max(Math.abs(r - T[0]), Math.abs(c - T[1]));
+  return d === 0 ? "tresor" : d === 1 ? "brulant" : d === 2 ? "chaud" : d <= 4 ? "tiede" : "froid";
+}
+const piecesCase = (w, r, c) => 5 + (hash("pieces|" + w + "|" + r + "," + c) % 4) * 5;
+function objetSous(w, r, c) { // environ 1 case sur 5 cache un objet
+  const h = hash("objet|" + w + "|" + r + "," + c);
+  if (h % 1000 >= 190) return null;
+  const y = (h >>> 12) % 1000;
+  if (y < 700) return COMMUNS[y % COMMUNS.length];
+  if (y < 950) return RARES[y % RARES.length];
+  return y < 990 ? "dynamite" : "pirate";
+}
+function toast(t) {
+  const old = $(".toast"); if (old) old.remove();
+  const el = document.createElement("div"); el.className = "toast brass"; el.setAttribute("role", "status"); el.textContent = t;
+  document.body.appendChild(el); setTimeout(() => el.remove(), 3500);
+}
+
+/* ========= Stockage : Supabase (ou mode test local avec ?test) ========= */
+async function sb(path, opt) {
+  opt = opt || {};
+  const res = await fetch(SB_URL + path, Object.assign({}, opt, { headers: Object.assign({ apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, opt.headers || {}) }));
+  if (res.status === 409) { const e = new Error("pris"); e.pris = true; throw e; }
+  if (!res.ok) throw new Error("supabase " + res.status);
+  return res.status === 204 || res.status === 201 ? null : res.json();
+}
+const TKEY = "tresor-test-v1";
+function testData() {
+  let d; try { d = JSON.parse(localStorage.getItem(TKEY)); } catch (e) {}
+  if (!d) {
+    const w = lundi(0), T = tresorDe(w), fam = [["t-m", "Maman"], ["t-l", "Léa"], ["t-t", "Tom"]], digs = [];
+    for (let i = 0; i < 12; i++) {
+      const h = hash("seed" + i), r = h % N, c = (h >>> 8) % N;
+      if ((r === T[0] && c === T[1]) || digs.some(x => x.r === r && x.c === c)) continue;
+      const f = fam[i % 3];
+      digs.push({ week_id: w, r, c, player_id: f[0], pseudo: f[1], objet: !!objetSous(w, r, c), created_at: new Date(Date.now() - (12 - i) * 36e5).toISOString() });
+    }
+    d = { coins: 120, tresor: null, digs };
+  }
+  return d;
+}
+const saveTest = d => { try { localStorage.setItem(TKEY, JSON.stringify(d)); } catch (e) {} };
+const API = TEST ? {
+  me: async () => { const d = testData(); return { coins: d.coins, tresor: d.tresor }; },
+  digs: async w => testData().digs.filter(x => x.week_id === w),
+  creuse: async row => { const d = testData(); if (d.digs.some(x => x.week_id === row.week_id && x.r === row.r && x.c === row.c)) { const e = new Error("pris"); e.pris = true; throw e; } d.digs.push(Object.assign({ created_at: new Date().toISOString() }, row)); saveTest(d); },
+  sauve: async t => { const d = testData(); d.tresor = t; saveTest(d); },
+  pieces: async n => { const d = testData(); d.coins += n; saveTest(d); return d.coins; }
+} : {
+  me: async () => (await sb("/players?select=coins,tresor&id=eq." + ME.id))[0] || null,
+  digs: async w => await sb("/tresor_digs?select=r,c,player_id,pseudo,objet,created_at&week_id=eq." + w + "&order=created_at.asc"),
+  creuse: async row => await sb("/tresor_digs", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }),
+  sauve: async t => await sb("/players?id=eq." + ME.id, { method: "PATCH", body: JSON.stringify({ tresor: t }) }),
+  pieces: async n => { const row = (await sb("/players?select=coins&id=eq." + ME.id))[0]; const v = (row.coins || 0) + n; await sb("/players?id=eq." + ME.id, { method: "PATCH", body: JSON.stringify({ coins: v }) }); return v; }
+};
+
+/* ========= État ========= */
+let ME = null;            // { id, pseudo }
+let P = null;             // ta sauvegarde personnelle (colonne players.tresor)
+let COINS = 0;
+let DIGS = [];            // les trous de la semaine (toute la famille)
+let SEMAINE = lundi(0), T = tresorDe(SEMAINE);
+let ECRAN = "carte", MODE = null, MSG = null, DERNIERS = [];
+let occupe = false;
+
+function nouveauP() { return { day: "", used: 0, plusAuj: 0, plusDemain: 0, sac: {}, total: 0, fer: false, casesAuj: 0, awardDay: "", paid: [], vu: "", notes: null }; }
+function normaliser() {
+  P = Object.assign(nouveauP(), P || {});
+  if (P.day !== today()) { P.plusAuj = P.plusDemain; P.plusDemain = 0; P.used = 0; P.casesAuj = 0; P.day = today(); }
+  if (!P.notes || P.notes.week !== SEMAINE) P.notes = { week: SEMAINE, heat: {}, vide: [], zone: null, moitie: null, chien: [] };
+}
+const restantes = () => Math.max(0, PELLES + P.plusAuj - P.used);
+const trouvaille = () => DIGS.find(d => d.r === T[0] && d.c === T[1]) || null;
+const creusee = (r, c) => DIGS.find(d => d.r === r && d.c === c);
+function familles() {
+  const ids = [ME.id]; DIGS.forEach(d => { if (ids.indexOf(d.player_id) === -1) ids.push(d.player_id); });
+  const m = {}; ids.forEach((id, i) => { m[id] = COULEURS[i % COULEURS.length]; });
+  return m;
+}
+async function sauver() { try { await API.sauve(P); } catch (e) { toast("Pas de réseau : ta partie sera enregistrée plus tard."); } }
+
+/* ========= Démarrage ========= */
+async function demarrer() {
+  ME = TEST ? { id: "test-moi", pseudo: "Pierre" } : (window.MesJeux && MesJeux.session && MesJeux.session());
+  if (!ME) { try { ME = JSON.parse(localStorage.getItem("mesjeux_session")); } catch (e) {} }
+  if (!ME || !ME.id) return ecranConnexion();
+  $("#app").innerHTML = '<div class="center-screen"><h1>La Chasse au Trésor</h1><p class="muted">On déroule la carte…</p></div>';
+  try {
+    const me = await API.me();
+    COINS = me ? me.coins || 0 : 0; P = me ? me.tresor : null;
+    DIGS = await API.digs(SEMAINE);
+  } catch (e) {
+    $("#app").innerHTML = '<div class="center-screen"><h1>La Chasse au Trésor</h1><p>Impossible de joindre la carte pour l’instant.</p><p class="muted">Vérifie ta connexion. Si le jeu vient d’arriver, le script tresor.sql n’a peut-être pas encore été lancé dans Supabase.</p><button class="btn brass" onclick="location.reload()">Réessayer</button></div>';
+    return;
+  }
+  normaliser();
+  await partagerButins();
+  await sauver();
+  afficher();
+  if (trouvaille() && P.vu !== SEMAINE) { P.vu = SEMAINE; sauver(); montrerTresor(); }
+  setInterval(rafraichir, 30000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) rafraichir(); });
+}
+function ecranConnexion() {
+  $("#app").innerHTML = '<div class="center-screen"><div style="width:110px;margin:0 auto">' + SVG_COFFRE + '</div><h1>La Chasse au Trésor</h1><p>Connecte-toi d’abord sur <b>Mes Jeux</b> : la carte est partagée avec toute la famille.</p><a class="btn brass" href="https://pierreflory-web.github.io/jeux/">Aller sur Mes Jeux</a><a class="btn ghost" href="?test">Essayer en mode test</a></div>';
+}
+async function rafraichir() {
+  if (document.hidden || occupe) return;
+  if (lundi(0) !== SEMAINE) return location.reload();
+  try {
+    const avant = !!trouvaille();
+    DIGS = await API.digs(SEMAINE);
+    if (!avant && trouvaille()) { await partagerButins(); await sauver(); afficher(); P.vu = SEMAINE; sauver(); montrerTresor(); return; }
+    afficher();
+  } catch (e) {}
+}
+
+/* ========= Le butin : partagé quand le coffre est trouvé ========= */
+function partage(digs, w) {
+  const Tw = tresorDe(w), f = digs.find(d => d.r === Tw[0] && d.c === Tw[1]);
+  if (!f) return null;
+  const parJoueur = {}; digs.forEach(d => { parJoueur[d.player_id] = parJoueur[d.player_id] || { id: d.player_id, pseudo: d.pseudo, cases: 0 }; parJoueur[d.player_id].cases++; });
+  const tous = Object.values(parJoueur), total = tous.reduce((a, j) => a + j.cases, 0), reste = BUTIN - PART_TROUVEUR;
+  tous.forEach(j => { j.part = Math.round(reste * j.cases / total) + (j.id === f.player_id ? PART_TROUVEUR : 0); });
+  tous.sort((a, b) => b.part - a.part);
+  return { trouveur: f, joueurs: tous, total };
+}
+async function partagerButins() {
+  for (const w of [lundi(-1), SEMAINE]) {
+    if (P.paid.indexOf(w) !== -1) continue;
+    let digs = w === SEMAINE ? DIGS : null;
+    if (!digs) { try { digs = await API.digs(w); } catch (e) { continue; } }
+    const p = partage(digs, w); if (!p) continue;
+    const moi = p.joueurs.find(j => j.id === ME.id);
+    P.paid = P.paid.concat([w]).slice(-6);
+    if (moi && moi.part > 0) {
+      try { COINS = await API.pieces(moi.part); } catch (e) { P.paid = P.paid.filter(x => x !== w); continue; }
+      if (w !== SEMAINE) toast("Ta part du trésor de la semaine dernière : +" + moi.part + " pièces !");
+    }
+  }
+}
+
+/* ========= Creuser ========= */
+async function creuser(cases, viaObjet) {
+  if (occupe) return;
+  if (trouvaille()) return toast("Le coffre a déjà été trouvé : nouvelle carte lundi !");
+  if (restantes() <= 0) return toast("Plus de coup de pelle aujourd’hui : reviens demain !");
+  cases = cases.filter(([r, c]) => r >= 0 && c >= 0 && r < N && c < N && !creusee(r, c));
+  if (!cases.length) return toast("Cette case est déjà creusée.");
+  occupe = true;
+  const faits = [], objets = [];
+  let gain = 0, trouve = false;
+  try {
+    for (const [r, c] of cases) {
+      const o = objetSous(SEMAINE, r, c);
+      try { await API.creuse({ week_id: SEMAINE, r, c, player_id: ME.id, pseudo: ME.pseudo, objet: !!o }); }
+      catch (e) { if (e.pris) continue; throw e; }
+      faits.push([r, c]);
+      let g = piecesCase(SEMAINE, r, c);
+      if (P.fer) { g *= 2; P.fer = false; }
+      gain += g;
+      if (o) { objets.push(o); P.sac[o] = (P.sac[o] || 0) + 1; }
+      if (r === T[0] && c === T[1]) trouve = true;
+      DIGS.push({ r, c, player_id: ME.id, pseudo: ME.pseudo, objet: !!o, created_at: new Date().toISOString() });
+    }
+  } catch (e) { occupe = false; toast("Pas de réseau : réessaie dans un instant."); return; }
+  if (!faits.length) { occupe = false; try { DIGS = await API.digs(SEMAINE); } catch (e) {} afficher(); return toast("Quelqu’un de la famille vient de creuser là !"); }
+  if (viaObjet) P.sac[viaObjet]--;
+  P.used++; P.total += faits.length; P.casesAuj += faits.length;
+  if (gain) { try { COINS = await API.pieces(gain); } catch (e) {} }
+  DERNIERS = faits.map(x => x.join(","));
+  const t = chaleur(faits[faits.length - 1][0], faits[faits.length - 1][1], T);
+  const phrases = { froid: "Le trésor est à plus de 4 cases d’ici.", tiede: "Le trésor est à 4 cases ou moins.", chaud: "Le trésor est à 2 cases ou moins !", brulant: "Le trésor est juste à côté !" };
+  if (trouve) MSG = ["Tu as trouvé le coffre ! +" + gain + " pièces", "Le butin est partagé avec toute la famille."];
+  else MSG = [CHALEUR[t][0] + " ! +" + gain + " pièces", phrases[t] + (objets.length ? " Et tu as déterré : " + objets.map(o => OBJ[o].n).join(", ") + " !" : "") + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
+  if (trouve) await partagerButins();
+  await sauver();
+  occupe = false;
+  if (restantes() === 0 || trouve) recompenser(trouve);
+  afficher();
+  if (trouve) { P.vu = SEMAINE; sauver(); setTimeout(montrerTresor, 700); }
+}
+function recompenser(trouve) {
+  if (TEST || !window.MesJeux || !MesJeux.award) return;
+  if (P.awardDay === today() && !trouve) return;
+  const n = P.casesAuj, lignes = [[Math.max(10, n * 10), n + " case" + (n > 1 ? "s" : "") + " creusée" + (n > 1 ? "s" : "") + " aujourd’hui"]];
+  if (trouve) lignes.push([50, "Trésor trouvé"]);
+  P.awardDay = today(); sauver();
+  try { MesJeux.award("tresor", lignes, { cases: P.total, jour: n, tresor: trouve ? 1 : 0 }); } catch (e) {}
+}
+
+/* ========= Objets ========= */
+function utiliser(k) {
+  if (!P.sac[k]) return;
+  const o = OBJ[k];
+  if (o.cible) {
+    if (o.cible === "creuse" && (restantes() <= 0 || trouvaille())) return toast(trouvaille() ? "Le coffre a déjà été trouvé." : "Il te faut un coup de pelle pour l’utiliser.");
+    MODE = k; ECRAN = "carte"; afficher(); return;
+  }
+  let txt;
+  if (k === "pelle") { P.plusAuj++; txt = "+1 coup de pelle aujourd’hui !"; }
+  if (k === "gourde") { P.plusDemain += 2; txt = "Demain, tu auras 2 coups de pelle en plus."; }
+  if (k === "fer") { if (P.fer) return toast("Ton fer à cheval est déjà prêt."); P.fer = true; txt = "Ta prochaine case rapportera le double."; }
+  if (k === "sablier") { if (restantes() <= 0) return toast("Plus de pelle à garder aujourd’hui."); P.used++; P.plusDemain++; txt = "Un coup de pelle est gardé pour demain."; }
+  if (k === "boussole") { P.notes.moitie = T[1] < N / 2 ? "ouest (à gauche)" : "est (à droite)"; txt = "La boussole pointe vers l’" + P.notes.moitie + " de la carte."; }
+  if (k === "morceau") {
+    const coins = [[0, 0], [0, 5], [5, 0], [5, 5]].filter(q => !(T[0] >= q[0] && T[0] < q[0] + 5 && T[1] >= q[1] && T[1] < q[1] + 5) && !P.notes.vide.some(v => v[0] === q[0] && v[1] === q[1]));
+    if (!coins.length) return toast("Tu as déjà effacé tous les coins vides.");
+    const q = coins[hash(SEMAINE + ME.id + P.notes.vide.length) % coins.length];
+    P.notes.vide.push(q); txt = "Rien dans le coin " + (q[0] ? "sud" : "nord") + "-" + (q[1] ? "est" : "ouest") + " de la carte.";
+  }
+  if (k === "pirate") {
+    const r0 = Math.min(N - 3, Math.max(0, T[0] - hash(ME.id + SEMAINE) % 3)), c0 = Math.min(N - 3, Math.max(0, T[1] - hash(SEMAINE + ME.id) % 3));
+    P.notes.zone = [r0, c0]; txt = "La carte du pirate entoure la zone où dort le trésor !";
+  }
+  P.sac[k]--; MSG = [o.n, txt]; sauver(); ECRAN = "carte"; afficher();
+}
+function viser(r, c) {
+  const k = MODE; MODE = null;
+  if (k === "longue") {
+    const t = chaleur(r, c, T); P.notes.heat[r + "," + c] = t; P.sac.longue--;
+    MSG = ["Longue-vue sur " + nomCase(r, c), t === "tresor" ? "Le coffre est là, dessous ! Creuse vite." : "Cette case est " + CHALEUR[t][0].toLowerCase() + "."];
+  } else if (k === "lanterne") {
+    for (let c2 = 0; c2 < N; c2++) P.notes.heat[r + "," + c2] = chaleur(r, c2, T);
+    P.sac.lanterne--; MSG = ["Lanterne sur la ligne " + (r + 1), "Les cercles de couleur te montrent la chaleur de toute la ligne."];
+  } else if (k === "chien") {
+    const oui = T[0] === r || T[1] === c; P.notes.chien.push([r, c, oui]); P.sac.chien--;
+    MSG = ["Le chien renifle autour de " + nomCase(r, c), oui ? "Wouf ! Le trésor est sur cette ligne ou cette colonne." : "Rien : le trésor n’est ni sur cette ligne, ni sur cette colonne."];
+  } else if (k === "pioche") { return creuser([[r, c], c + 1 < N ? [r, c + 1] : [r, c - 1]], "pioche"); }
+  else if (k === "dynamite") { const r2 = r + 1 < N ? r + 1 : r - 1, c2 = c + 1 < N ? c + 1 : c - 1; return creuser([[r, c], [r, c2], [r2, c], [r2, c2]], "dynamite"); }
+  sauver(); afficher();
+}
+function toucher(r, c) {
+  if (MODE) return viser(r, c);
+  creuser([[r, c]]);
+}
+
+/* ========= Affichage ========= */
+function afficher() {
+  if (ECRAN === "carnet") return afficherCarnet();
+  if (ECRAN === "objets") return afficherObjets();
+  afficherCarte();
+}
+function entete(retour) {
+  return '<div class="top">' + (retour ? '<button class="link" data-go="' + retour + '">‹ Retour</button>' : '<a class="link" href="https://pierreflory-web.github.io/jeux/">‹ Mes Jeux</a>') +
+    '<span class="pill brass">' + COINS + ' pièces</span></div>';
+}
+function afficherCarte() {
+  const fam = familles(), f = trouvaille(), n = restantes(), zone = P.notes.zone, vide = P.notes.vide;
+  let cells = "";
+  for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    const d = creusee(r, c), cls = ["cell"], key = r + "," + c;
+    let inner = "", style = "", label = "Case " + nomCase(r, c);
+    if (d) {
+      const t = chaleur(r, c, T);
+      if (t === "tresor") { cls.push("chest"); inner = '<span style="width:80%">' + SVG_COFFRE + '</span>'; label += " : le coffre, trouvé par " + d.pseudo; }
+      else { cls.push("dug"); style = "--h:" + CHALEUR[t][1]; inner = '<span class="who" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span>"; label += " : " + CHALEUR[t][0] + ", creusée par " + (d.player_id === ME.id ? "toi" : d.pseudo); }
+      if (DERNIERS.indexOf(key) !== -1) cls.push("pop");
+    } else {
+      const vu = P.notes.heat[key];
+      if (vu) { cls.push("peek"); style = "--h:" + CHALEUR[vu][1]; label += " : " + CHALEUR[vu][0] + " (vu avec un objet)"; }
+      if (vide.some(q => r >= q[0] && r < q[0] + 5 && c >= q[1] && c < q[1] + 5)) { cls.push("vide"); label += ", sans trésor"; }
+      if (MODE) cls.push("aim");
+      label = (MODE ? "Viser " : "Creuser ") + label;
+    }
+    if (zone && r >= zone[0] && r < zone[0] + 3 && c >= zone[1] && c < zone[1] + 3) cls.push("zone");
+    cells += '<button class="' + cls.join(" ") + '" style="' + style + '" data-r="' + r + '" data-c="' + c + '" aria-label="' + esc(label) + '"' + ((d && !MODE) || f ? " disabled" : "") + ">" + inner + "</button>";
+  }
+  const compte = {}; DIGS.forEach(d => { compte[d.player_id] = (compte[d.player_id] || 0) + 1; });
+  const joueurs = Object.keys(fam).map(id => { const d = DIGS.find(x => x.player_id === id); return { id, nom: id === ME.id ? "Toi" : d.pseudo, ini: (id === ME.id ? ME.pseudo : d.pseudo) || "?", n: compte[id] || 0 }; });
+  let pellesIc = ""; const totalJour = PELLES + P.plusAuj;
+  for (let i = 0; i < totalJour; i++) pellesIc += SVG_PELLE(i < totalJour - P.used ? "#E2B544" : "#6E5236");
+  let msg = MSG;
+  if (!msg) msg = f ? [(f.player_id === ME.id ? "Tu as" : f.pseudo + " a") + " trouvé le coffre !", "Nouvelle carte lundi. Tes objets non utilisés restent dans ton sac."]
+    : ["Touche une case pour creuser", "Chaque trou dit si le trésor est loin ou proche. Sers-toi des trous de la famille !"];
+  const infos = [];
+  if (P.notes.moitie) infos.push("Boussole : moitié " + P.notes.moitie);
+  if (P.fer) infos.push("Fer à cheval prêt");
+  $("#app").innerHTML = entete() +
+    '<div><h1>La Chasse au Trésor</h1><div class="muted" style="margin-top:4px">Carte n°' + numeroCarte(SEMAINE) + " · " + esc(nomCarte(SEMAINE)) + " · jusqu’à dimanche soir</div></div>" +
+    '<div class="leather pelles"><div style="font-size:14px;font-weight:700">' + (f ? "Le coffre est trouvé !" : "Tes coups de pelle aujourd’hui") + '</div><div class="ic" role="img" aria-label="' + n + ' coups de pelle restants">' + pellesIc + "</div></div>" +
+    (MODE ? '<div class="leather mode"><div><b style="color:var(--gold)">' + OBJ[MODE].n + "</b><div style=\"font-size:13px\">" + (MODE === "lanterne" ? "Touche une case de la ligne à éclairer." : OBJ[MODE].cible === "creuse" ? "Touche la case où creuser." : "Touche la case à examiner.") + '</div></div><button class="btn ghost" data-act="annuler">Annuler</button></div>' : "") +
+    '<div class="parch map"><div class="grid">' + cells + "</div></div>" +
+    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--tiede)"></i>Tiède</span><span><i class="dot" style="background:var(--chaud)"></i>Chaud</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant</span></div>' +
+    '<div class="leather msg" aria-live="polite"><b>' + esc(msg[0]) + "</b><span>" + esc(msg[1]) + "</span>" + (infos.length ? '<span style="display:block;margin-top:4px;color:var(--gold)">' + esc(infos.join(" · ")) + "</span>" : "") + "</div>" +
+    '<div class="family">' + joueurs.map(j => '<div><span class="av" style="background:' + fam[j.id] + '">' + esc(j.ini.charAt(0).toUpperCase()) + "</span>" + esc(j.nom) + " · " + j.n + "</div>").join("") + "</div>" +
+    (f ? '<button class="btn brass" data-act="tresor">Voir le partage du butin</button>' : "") +
+    '<button class="btn ' + (f ? "ghost" : "brass") + '" data-go="carnet">Ouvrir mon carnet et mon sac</button>';
+  DERNIERS = [];
+}
+function carteObjet(k, avecBouton) {
+  const o = OBJ[k], nb = P.sac[k] || 0, tag = avecBouton && nb ? "button" : "div";
+  return "<" + tag + ' class="parch obj ' + o.r + (nb ? "" : " off") + '"' + (tag === "button" ? ' data-use="' + k + '"' : "") + ">" +
+    (nb ? '<span class="nb">× ' + nb + "</span>" : "") +
+    '<span class="hd">' + svgObj(k) + o.n + '</span><span class="ef">' + o.e + "</span>" +
+    (avecBouton && nb ? '<span class="use">Utiliser</span>' : "") + "</" + tag + ">";
+}
+function afficherCarnet() {
+  const fam = familles(), sac = Object.keys(OBJ).filter(k => P.sac[k] > 0);
+  const notes = [];
+  if (P.notes.moitie) notes.push("Le trésor est dans la moitié " + P.notes.moitie + ".");
+  P.notes.vide.forEach(q => notes.push("Rien dans le coin " + (q[0] ? "sud" : "nord") + "-" + (q[1] ? "est" : "ouest") + "."));
+  if (P.notes.zone) notes.push("Le trésor dort dans le carré doré de la carte.");
+  P.notes.chien.forEach(x => notes.push(nomCase(x[0], x[1]) + " : " + (x[2] ? "le trésor est sur sa ligne ou sa colonne." : "ni sur sa ligne, ni sur sa colonne.")));
+  const fil = DIGS.slice().reverse().slice(0, 12).map(d => {
+    const moi = d.player_id === ME.id, t = chaleur(d.r, d.c, T), o = moi && d.objet ? objetSous(SEMAINE, d.r, d.c) : null;
+    const quand = new Date(d.created_at), h = quand.toLocaleDateString("fr-FR", { weekday: "long" }) + ", " + quand.getHours() + " h " + String(quand.getMinutes()).padStart(2, "0");
+    const txt = "<b>" + (moi ? "Tu as" : esc(d.pseudo) + " a") + "</b> " + (t === "tresor" ? "trouvé <b style=\"color:var(--gold)\">le coffre</b> en " + nomCase(d.r, d.c) + " !" :
+      "creusé en " + nomCase(d.r, d.c) + " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>") +
+      (d.objet && t !== "tresor" ? (moi ? " et trouvé : " + (o ? OBJ[o].n : "un objet") : "… et a trouvé un objet secret") : "");
+    return '<div class="it"><span class="av" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span><div>" + txt + "<small>" + h + "</small></div></div>";
+  }).join("");
+  const pct = Math.min(100, P.total);
+  $("#app").innerHTML = entete("carte") +
+    '<div><h1>Mon carnet</h1><div class="muted" style="margin-top:4px">Ton sac secret, et ce que la famille a creusé sur la carte n°' + numeroCarte(SEMAINE) + "</div></div>" +
+    '<div class="top"><h2 style="margin:0">Mon sac</h2><button class="link" data-go="objets" style="color:var(--gold)">Les 12 objets ›</button></div>' +
+    (sac.length ? '<div class="objs">' + sac.map(k => carteObjet(k, true)).join("") + "</div>" : '<p class="muted" style="margin:0">Ton sac est vide. Creuse : environ une case sur cinq cache un objet !</p>') +
+    (notes.length ? '<h2>Ce que tes objets t’ont appris</h2><div class="leather"><ul class="notes">' + notes.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" : "") +
+    "<h2>Ce qui s’est passé</h2>" +
+    '<div class="leather feed">' + (fil || '<div class="it">Personne n’a encore creusé cette semaine. À toi l’honneur !</div>') + "</div>" +
+    '<div class="leather"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span><b style="color:var(--gold)">Badge Grand Terrassier</b> · à gagner dans Mes Jeux</span><b style="white-space:nowrap;margin-left:8px">' + Math.min(P.total, 100) + " / 100</b></div><div class=\"bar\"><i style=\"width:" + pct + '%"></i></div></div>' +
+    '<p class="muted" style="text-align:center;margin:0">Ce que tes objets te montrent reste secret. Pas utilisés cette semaine ? Ils restent dans ton sac pour la carte suivante.</p>';
+}
+function afficherObjets() {
+  $("#app").innerHTML = entete("carnet") +
+    '<div><h1>Les objets à trouver</h1><div class="muted" style="margin-top:4px">Cachés sous les cases. À toi seul et secrets. Pas utilisés cette semaine ? Ils restent dans ton sac pour la carte suivante.</div></div>' +
+    '<div class="legend" style="justify-content:flex-start;gap:12px"><span><i class="dot" style="border:2px solid #A86A3A;border-radius:3px"></i>Bronze · commun</span><span><i class="dot" style="border:2px solid #B9C0C8;border-radius:3px"></i>Argent · rare</span><span><i class="dot" style="border:2px solid #E2B544;border-radius:3px"></i>Or · légendaire</span></div>' +
+    '<div class="objs">' + Object.keys(OBJ).map(k => carteObjet(k, true)).join("") + "</div>";
+}
+function montrerTresor() {
+  const p = partage(DIGS, SEMAINE); if (!p) return;
+  const fam = familles(), moiTrouve = p.trouveur.player_id === ME.id;
+  $("#layer").innerHTML = '<div class="overlay" role="dialog" aria-modal="true" aria-label="Trésor trouvé"><div class="card">' +
+    '<div class="center"><div style="width:100px">' + SVG_COFFRE + "</div><h1>" + (moiTrouve ? "Tu as trouvé le trésor !" : esc(p.trouveur.pseudo) + " a trouvé le trésor !") + '</h1><div class="muted" style="font-size:14px">Après ' + p.total + " coups de pelle de toute la famille</div></div>" +
+    '<div class="parch share"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Le partage du butin</b><b style="color:var(--red)">' + BUTIN + " pièces</b></div>" +
+    '<div style="font-size:13px;color:#4A3420">' + PART_TROUVEUR + " pièces pour qui trouve, " + (BUTIN - PART_TROUVEUR) + " partagées selon les cases creusées par chacun.</div>" +
+    p.joueurs.map(j => '<div class="row' + (j.id === ME.id ? " me" : "") + '"><span class="av" style="background:' + fam[j.id] + '">' + esc(j.pseudo.charAt(0).toUpperCase()) + "</span><span><b>" + (j.id === ME.id ? "Toi" : esc(j.pseudo)) + "</b> · " + j.cases + " case" + (j.cases > 1 ? "s" : "") + (j.id === p.trouveur.player_id ? " + le coffre" : "") + "</span><b>" + j.part + "</b></div>").join("") + "</div>" +
+    (moiTrouve ? '<div class="leather" style="font-size:14px"><b style="color:var(--gold)">Badge Chercheur d’or</b><div style="font-size:13px">Il t’attend dans le lanceur Mes Jeux.</div></div>' : "") +
+    '<div class="muted" style="text-align:center">Prochaine carte lundi : <b style="color:var(--cream)">' + esc(nomCarte(lundi(1))) + "</b>. Tes objets non utilisés te suivent.</div>" +
+    '<button class="btn brass" data-act="fermer">Voir la carte révélée</button></div></div>';
+  const b = $("#layer .btn"); if (b) b.focus();
+}
+
+/* ========= Clics ========= */
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-r],[data-go],[data-act],[data-use]"); if (!el) return;
+  if (el.dataset.r != null) return toucher(+el.dataset.r, +el.dataset.c);
+  if (el.dataset.go) { ECRAN = el.dataset.go; MODE = null; afficher(); window.scrollTo(0, 0); return; }
+  if (el.dataset.use) return utiliser(el.dataset.use);
+  const a = el.dataset.act;
+  if (a === "annuler") { MODE = null; afficher(); }
+  if (a === "tresor") montrerTresor();
+  if (a === "fermer") { $("#layer").innerHTML = ""; ECRAN = "carte"; afficher(); }
+});
+demarrer();
+</script>
+</body>
+</html>

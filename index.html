@@ -960,6 +960,14 @@
       tag: "Création",
       description: "Crée des cartes de vœux animées pour Noël, les anniversaires et toutes les fêtes, avec enveloppe, musique et autocollants.",
       url: "cartes/"
+    },
+    {
+      title: "La Chasse au Trésor",
+      ajoute: "2026-11-29", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
+      icon: "tresor/icon.svg",
+      tag: "Famille",
+      description: "Chaque semaine, un coffre est caché sur une carte partagée par toute la famille : 3 coups de pelle par jour, des objets secrets à déterrer, et un butin partagé !",
+      url: "tresor/"
     }
   ];
 
@@ -1809,7 +1817,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "38";
+  const VERSION = "39";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
