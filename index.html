@@ -1653,14 +1653,18 @@
     const rows = adListe.filter(p => !(p.stats || {}).retire).map(p => `<div class="ad-row"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>🪙 ${p.coins || 0}</small></span><button class="ad-b" onclick="adChoisir('${p.id}')">+ Ajouter</button></div>`).join("");
     let form = "";
     const cible = adListe.find(p => p.id === adSel);
-    if (cible) form = `<div class="ad-card"><h3>Ajouter à ${esc(cible.pseudo)}</h3>
+    if (cible) form = `<div class="ad-card" id="adForm"><h3>Ajouter à ${esc(cible.pseudo)}</h3>
       <div class="ad-chips">${[50, 100, 700].map(n => `<button class="${adMontant === n ? "on" : ""}" onclick="adMontant=${n};renderAdmin()">+${n}</button>`).join("")}
         <input class="ad-in" id="adAutre" type="number" min="1" max="5000" placeholder="autre montant…" style="width:140px;" oninput="adMontant=parseInt(this.value)||0"></div>
       <label style="font-size:14px;display:block;margin:6px 0 10px;"><input type="checkbox" id="adDiscret"> 🤫 discret (aucun message chez lui)</label>
       <button class="ad-b" style="width:100%;padding:11px;" onclick="adDonner()">✔ Donner les pièces à ${esc(cible.pseudo)}</button></div>`;
     return `<div class="ad-card">${rows}</div>${form}${adInfoHTML()}`;
   }
-  function adChoisir(id) { adSel = id; adInfo = ""; adMontant = 50; renderAdmin(); }
+  async function adChoisir(id) {
+    adSel = id; adInfo = ""; adMontant = 50;
+    await renderAdmin();
+    const f = $("adForm"); if (f) f.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
   async function adDonner() {
     const n = Math.min(5000, Math.max(0, adMontant | 0));
     if (!n || !adSel || !estFeather()) { adInfo = "⚠ Choisis un montant."; return renderAdmin(); }
@@ -1670,11 +1674,14 @@
       const stats = { ...(row.stats || {}) };
       if (!discret) stats.cadeau = (stats.cadeau || 0) + n;
       const coins = (row.coins || 0) + n;
-      await updatePlayer(row.id, { coins, stats });
+      // on demande à la base de renvoyer la ligne modifiée, pour vérifier que les pièces sont vraiment arrivées
+      const r = await sb(`/players?id=eq.${row.id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ coins, stats }) });
+      if (!r || !r.length || r[0].coins !== coins) throw new Error("la base a refusé la modification (0 ligne changée)");
       if (row.id === me.id) me = { ...me, coins, stats };
       adInfo = `✔ ${n} 🪙 donnés à ${row.pseudo} (total ${coins}).`; adSel = null;
-    } catch { adInfo = "⚠ Échec, rien n'a été donné."; }
-    renderAdmin();
+    } catch (e) { adInfo = "⚠ Rien n'a été donné : " + String((e && e.message) || e).slice(0, 160); }
+    await renderAdmin();
+    window.scrollTo(0, 0);
   }
   // message « 🎁 Cadeau de Feather » à l'arrivée sur l'accueil
   function afficherCadeau() {
@@ -1785,7 +1792,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "36";
+  const VERSION = "37";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
