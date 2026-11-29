@@ -303,7 +303,8 @@ button:focus-visible{outline:3px solid #22183a;outline-offset:2px}
 .cupbox::before{display:none}
 .jar{width:48px;height:auto;display:flex;flex-direction:column;align-items:center;transition:transform .15s}
 .jar .rjar{width:44px;height:auto;display:block}
-.jar .nm{position:static;transform:none;font-size:.58rem;margin-top:-1px}
+.jar .nm{position:static;transform:none;font-size:.58rem;margin-top:-1px;white-space:normal;text-align:center;line-height:1.05;width:52px;overflow-wrap:anywhere;hyphens:auto}
+.station{padding-bottom:16px!important}
 .jar[aria-pressed="true"]{transform:translateY(-4px)}
 .jar[aria-pressed="true"] .rjar{filter:drop-shadow(0 0 5px rgba(47,179,138,.8))}
 .jar[aria-pressed="true"] .nm{color:var(--mint-d)}
@@ -884,7 +885,7 @@ function jarSVG(g,k){
 <g clip-path="url(#c${u})">${in_}<rect width="60" height="80" fill="url(#g${u})"/></g><rect x="9" y="17" width="42" height="49" rx="9" fill="none" stroke="#fff" stroke-width="1.2"/><rect x="9" y="17" width="42" height="49" rx="9" fill="none" stroke="#a88a6a" stroke-opacity=".35" stroke-width=".6"/>
 <rect x="11" y="10" width="38" height="9" rx="3" fill="${lid}"/><rect x="11" y="10" width="38" height="9" rx="3" fill="url(#l${u})"/><path d="M12 15h36" stroke="#000" stroke-opacity=".15"/></svg>`;
 }
-const JNAME={b:{noir:"Noir",vert:"Vert",lait:"Au lait"},p:{tapioca:"Tapioca",eclat:"Éclat",gelee:"Gelée",brun:"Sucre brun"}};
+const JNAME={fl:{arc:"Arc-en-ciel",lumignon:"Caramel vanille",choco:"Chocolat",epice:"Pain d’épices",orange:"Orange"},b:{noir:"Noir",vert:"Vert",lait:"Au lait"},p:{tapioca:"Tapioca",eclat:"Éclat",gelee:"Gelée",brun:"Sucre brun"}};
 function jarBtn(g,k,pressed){const v=({b:BASES,fl:FLAVS,p:PEARLS,tp:TOPS})[g][k],nm=(JNAME[g]&&JNAME[g][k])||v[1].split(" ")[0];
   return `<button type="button" class="jar" data-g="${g}" data-k="${k}" aria-pressed="${pressed}" aria-label="${v[1]}">${jarSVG(g,k)}<span class="nm">${nm}</span></button>`;}
 
