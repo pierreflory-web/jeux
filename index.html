@@ -994,6 +994,22 @@
       tag: "Famille",
       description: "Chaque semaine, un coffre est caché sur une carte partagée par toute la famille : 2 coups de pelle par jour, des objets secrets à déterrer, et un butin partagé !",
       url: "tresor/"
+    },
+    {
+      title: "Le Coffre-fort",
+      ajoute: "2026-11-30", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
+      icon: "coffre/icon.svg",
+      tag: "Réflexion",
+      description: "Trouve le code secret à 4 chiffres du coffre de la banque en 8 essais : un coffre du jour pour toute la famille, et des coffres d'entraînement.",
+      url: "coffre/"
+    },
+    {
+      title: "L'Étoile du Shérif",
+      ajoute: "2026-11-30", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
+      icon: "etoile/icon.svg",
+      tag: "Casse-tête",
+      description: "Relie toutes les étoiles du ciel du désert d'un seul trait, sans repasser deux fois au même endroit. Des constellations de plus en plus grandes !",
+      url: "etoile/"
     }
   ];
 
@@ -2071,7 +2087,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "46";
+  const VERSION = "47";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
