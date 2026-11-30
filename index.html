@@ -292,10 +292,15 @@
     font-style: italic;
     text-align: center;
   }
-  .fab {
+  .fabs {
     position: fixed;
     right: 20px;
     bottom: max(24px, env(safe-area-inset-bottom));
+    display: flex; flex-direction: column-reverse; gap: 12px;
+    z-index: 6;
+  }
+  .fab {
+    position: relative;
     width: 68px; height: 68px;
     border-radius: 50%;
     border: 0;
@@ -790,9 +795,11 @@
     <p style="margin:0 0 10px;color:#ff9dd6;font-size:17px;font-weight:bold;">📰 Les nouvelles du Saloon</p>
     <div id="exploitsList" style="display:grid;gap:8px;"></div>
   </section>
-  <button class="btn" style="margin-top:24px;" onclick="openCalendrier()">📅 Le calendrier des fêtes</button>
-  <button class="btn" id="voteBtn" style="margin-top:12px;position:relative;" onclick="showVotes()" hidden>🗳️ Le vote du saloon</button>
-  <button class="fab" onclick="showBoard()" title="Classement">🏆</button>
+  <div class="fabs">
+    <button class="fab" onclick="showBoard()" title="Classement" aria-label="Classement">🏆</button>
+    <button class="fab" id="voteBtn" onclick="showVotes()" title="Le vote du saloon" aria-label="Le vote du saloon" hidden>🗳️</button>
+    <button class="fab" onclick="openCalendrier()" title="Le calendrier des fêtes" aria-label="Le calendrier des fêtes">📅</button>
+  </div>
 </div>
 
 <!-- Classement -->
@@ -1670,7 +1677,7 @@
     if (!v || !v.length) { b.hidden = true; return; }
     const reste = v.filter(x => mesVotes()[x.id] === undefined).length;
     b.hidden = false;
-    b.innerHTML = "🗳️ Le vote du saloon" + (reste ? `<span style="position:absolute;right:10px;top:-8px;background:#e74c3c;color:#fff;border-radius:10px;font-size:11px;padding:2px 7px;">${reste} à voter</span>` : "");
+    b.innerHTML = "🗳️" + (reste ? `<span style="position:absolute;right:-4px;top:-4px;min-width:24px;background:#e74c3c;color:#fff;border-radius:12px;font-size:14px;font-weight:bold;padding:2px 7px;line-height:1.2;">${reste}</span>` : "");
   }
   async function showVotes() {
     show("scr-vote"); voteEdit = null; voteSel = {};
@@ -1941,7 +1948,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "43";
+  const VERSION = "44";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
