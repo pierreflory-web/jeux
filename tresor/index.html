@@ -41,6 +41,7 @@ h2{margin:6px 0 0;font-size:16px;font-weight:800}
 .cell.dug{border-color:rgba(42,24,12,.6);background:radial-gradient(circle at 50% 55%,#2A180C 0 40%,var(--h) 44%);box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
 .cell .who{width:58%;height:58%;border-radius:50%;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid var(--cream)}
 .cell.peek{box-shadow:inset 0 0 0 3px var(--h)}
+.cell.rock{background:rgba(160,150,130,.35)}.cell.rock svg{width:100%;height:100%}
 .cell.vide{background:repeating-linear-gradient(45deg,rgba(90,60,30,.28) 0 3px,transparent 3px 7px)}
 .cell.zone{outline:2px solid #B8862E;outline-offset:0}
 .cell.chest{background:radial-gradient(circle,#FFF1B8 0 30%,#E2B544 75%);border-color:#8A6418}
@@ -140,7 +141,21 @@ function chaleur(r, c, T) {
   return d === 0 ? "tresor" : d === 1 ? "brulant" : d === 2 ? "chaud" : d <= 4 ? "tiede" : "froid";
 }
 const piecesCase = (w, r, c) => 5 + (hash("pieces|" + w + "|" + r + "," + c) % 4) * 5;
-function objetSous(w, r, c) { // environ 1 case sur 5 cache un objet
+// Les cailloux : environ 8 par carte, jamais sur le coffre. Il faut 4 coups de pelle pour en casser un.
+const COUPS_CAILLOU = 4;
+function caillou(w, r, c) { const Tw = tresorDe(w); return !(r === Tw[0] && c === Tw[1]) && hash("caillou|" + w + "|" + r + "," + c) % 100 < 8; }
+function sousCaillou(w, r, c) { // une fois sur deux, rien dessous ; sinon une bourse ou un objet rare
+  const h = hash("dessous|" + w + "|" + r + "," + c) % 8;
+  if (h < 4) return { rien: true, pieces: 0, objet: null };
+  if (h < 6) return { pieces: 40, objet: null };
+  return { pieces: 10, objet: h === 6 ? RARES[hash("rare|" + w + r + c) % RARES.length] : (hash("leg|" + w + r + c) % 3 ? "dynamite" : "pirate") };
+}
+const SVG_CAILLOU = n => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17.5l2.2-7.2 5-4.3 6.3 1.6 3.6 6.2-2 5.2H5.8z" fill="#8C8577" stroke="#3E3A33" stroke-width="1"/><path d="M8 11.5l3 .8 2-2.8M13.4 12.6l3.8.6" stroke="#B9B2A3" fill="none" stroke-width=".9"/>' +
+  (n >= 1 ? '<path d="M11 7l1.2 4.2-2.2 3.2 1 3" stroke="#1E1B16" fill="none" stroke-width="1.1"/>' : "") +
+  (n >= 2 ? '<path d="M12.6 13.6l3.4 1.4.8 2.8" stroke="#1E1B16" fill="none" stroke-width="1.1"/>' : "") +
+  (n >= 3 ? '<path d="M6.6 15.6l3.2-.8 1 2.6M15 9l2.6 2.2" stroke="#1E1B16" fill="none" stroke-width="1.1"/>' : "") + "</svg>";
+function objetSous(w, r, c) { // environ 1 case sur 5 cache un objet (sous un caillou : voir sousCaillou)
+  if (caillou(w, r, c)) return sousCaillou(w, r, c).objet;
   const h = hash("objet|" + w + "|" + r + "," + c);
   if (h % 1000 >= 190) return null;
   const y = (h >>> 12) % 1000;
@@ -213,7 +228,8 @@ function nouveauP() { return { day: "", used: 0, plusAuj: 0, plusDemain: 0, sac:
 function normaliser() {
   P = Object.assign(nouveauP(), P || {});
   if (P.day !== today()) { P.plusAuj = P.plusDemain; P.plusDemain = 0; P.used = 0; P.casesAuj = 0; P.day = today(); }
-  if (!P.notes || P.notes.week !== SEMAINE) P.notes = { week: SEMAINE, heat: {}, vide: [], zone: null, moitie: null, chien: [] };
+  if (!P.notes || P.notes.week !== SEMAINE) P.notes = { week: SEMAINE, heat: {}, vide: [], zone: null, moitie: null, chien: [], cailloux: {} };
+  P.notes.cailloux = P.notes.cailloux || {};
 }
 const restantes = () => Math.max(0, PELLES + P.plusAuj - P.used);
 const trouvaille = () => DIGS.find(d => d.r === T[0] && d.c === T[1]) || null;
@@ -299,15 +315,21 @@ async function creuser(cases, viaObjet) {
   cases = cases.filter(([r, c]) => r >= 0 && c >= 0 && r < N && c < N && !creusee(r, c));
   if (!cases.length) return toast("Cette case est déjà creusée.");
   occupe = true;
-  const faits = [], objets = [];
+  const faits = [], objets = [], coups = [], casses = [];
   let gain = 0, trouve = false;
   try {
     for (const [r, c] of cases) {
+      const key = r + "," + c, roc = caillou(SEMAINE, r, c);
+      if (roc && viaObjet !== "dynamite") { // la dynamite fait sauter les cailloux d'un coup
+        const n = (P.notes.cailloux[key] || 0) + 1;
+        if (n < COUPS_CAILLOU) { P.notes.cailloux[key] = n; coups.push(n); continue; }
+      }
       const o = objetSous(SEMAINE, r, c);
       try { await API.creuse({ week_id: SEMAINE, r, c, player_id: ME.id, pseudo: ME.pseudo, objet: !!o }); }
       catch (e) { if (e.pris) continue; throw e; }
       faits.push([r, c]);
-      let g = piecesCase(SEMAINE, r, c);
+      if (roc) { delete P.notes.cailloux[key]; casses.push(sousCaillou(SEMAINE, r, c)); }
+      let g = roc ? sousCaillou(SEMAINE, r, c).pieces : piecesCase(SEMAINE, r, c);
       if (P.fer) { g *= 2; P.fer = false; }
       gain += g;
       if (o) { objets.push(o); P.sac[o] = (P.sac[o] || 0) + 1; }
@@ -315,6 +337,14 @@ async function creuser(cases, viaObjet) {
       DIGS.push({ r, c, player_id: ME.id, pseudo: ME.pseudo, objet: !!o, created_at: new Date().toISOString() });
     }
   } catch (e) { occupe = false; toast("Pas de réseau : réessaie dans un instant."); return; }
+  if (!faits.length && coups.length) { // le caillou a pris des coups mais tient encore
+    if (viaObjet) P.sac[viaObjet]--;
+    P.used++; await sauver(); occupe = false;
+    const reste = COUPS_CAILLOU - Math.max.apply(null, coups);
+    MSG = ["Tchac ! Le caillou se fissure", "Encore " + reste + " coup" + (reste > 1 ? "s" : "") + " de pelle pour le casser. Dessous, il y a peut-être quelque chose… ou rien." + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
+    if (restantes() === 0) recompenser(false);
+    afficher(); return;
+  }
   if (!faits.length) { occupe = false; try { DIGS = await API.digs(SEMAINE); } catch (e) {} afficher(); return toast("Quelqu’un de la famille vient de creuser là !"); }
   if (viaObjet) P.sac[viaObjet]--;
   P.used++; P.total += faits.length; P.casesAuj += faits.length;
@@ -323,6 +353,10 @@ async function creuser(cases, viaObjet) {
   const t = chaleur(faits[faits.length - 1][0], faits[faits.length - 1][1], T);
   const phrases = { froid: "Le trésor est à plus de 4 cases d’ici.", tiede: "Le trésor est à 4 cases ou moins.", chaud: "Le trésor est à 2 cases ou moins !", brulant: "Le trésor est juste à côté !" };
   if (trouve) MSG = ["Tu as trouvé le coffre ! +" + gain + " pièces", "Le butin est partagé avec toute la famille."];
+  else if (casses.length && faits.length === 1) {
+    const d = casses[0];
+    MSG = ["Le caillou est cassé ! " + (d.rien ? "Rien dessous…" : "+" + gain + " pièces"), (d.rien ? "Pas de chance cette fois. " : d.objet ? "Dessous : " + OBJ[d.objet].n + " et " + gain + " pièces ! " : "Dessous : une bourse de " + gain + " pièces ! ") + CHALEUR[t][0] + " : " + phrases[t].charAt(0).toLowerCase() + phrases[t].slice(1) + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
+  }
   else MSG = [CHALEUR[t][0] + " ! +" + gain + " pièces", phrases[t] + (objets.length ? " Et tu as déterré : " + objets.map(o => OBJ[o].n).join(", ") + " !" : "") + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
   if (trouve) await partagerButins();
   await sauver();
@@ -408,11 +442,12 @@ function afficherCarte() {
       else { cls.push("dug"); style = "--h:" + CHALEUR[t][1]; inner = '<span class="who" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span>"; label += " : " + CHALEUR[t][0] + ", creusée par " + (d.player_id === ME.id ? "toi" : d.pseudo); }
       if (DERNIERS.indexOf(key) !== -1) cls.push("pop");
     } else {
+      if (caillou(SEMAINE, r, c)) { const n = P.notes.cailloux[key] || 0; cls.push("rock"); inner = SVG_CAILLOU(n); label = "Caillou en " + nomCase(r, c) + " : encore " + (COUPS_CAILLOU - n) + " coups de pelle pour le casser"; }
       const vu = P.notes.heat[key];
       if (vu) { cls.push("peek"); style = "--h:" + CHALEUR[vu][1]; label += " : " + CHALEUR[vu][0] + " (vu avec un objet)"; }
       if (vide.some(q => r >= q[0] && r < q[0] + 5 && c >= q[1] && c < q[1] + 5)) { cls.push("vide"); label += ", sans trésor"; }
       if (MODE) cls.push("aim");
-      label = (MODE ? "Viser " : "Creuser ") + label;
+      label = (MODE ? "Viser " : caillou(SEMAINE, r, c) ? "Frapper le " : "Creuser ") + (caillou(SEMAINE, r, c) ? label.charAt(0).toLowerCase() + label.slice(1) : label);
     }
     if (zone && r >= zone[0] && r < zone[0] + 3 && c >= zone[1] && c < zone[1] + 3) cls.push("zone");
     cells += '<button class="' + cls.join(" ") + '" style="' + style + '" data-r="' + r + '" data-c="' + c + '" aria-label="' + esc(label) + '"' + ((d && !MODE) || f ? " disabled" : "") + ">" + inner + "</button>";
@@ -423,7 +458,7 @@ function afficherCarte() {
   for (let i = 0; i < totalJour; i++) pellesIc += SVG_PELLE(i < totalJour - P.used ? "#E2B544" : "#6E5236");
   let msg = MSG;
   if (!msg) msg = f ? [(f.player_id === ME.id ? "Tu as" : f.pseudo + " a") + " trouvé le coffre !", "Nouvelle carte lundi. Tes objets non utilisés restent dans ton sac."]
-    : ["Touche une case pour creuser", "Chaque trou dit si le trésor est loin ou proche. Sers-toi des trous de la famille !"];
+    : ["Touche une case pour creuser", "Chaque trou dit si le trésor est loin ou proche. Les cailloux demandent 4 coups de pelle, et cachent parfois quelque chose."];
   const infos = [];
   if (P.notes.moitie) infos.push("Boussole : moitié " + P.notes.moitie);
   if (P.fer) infos.push("Fer à cheval prêt");
