@@ -467,7 +467,8 @@
   .eq-av div { width: 58px; text-align: center; font-size: 11px; color: var(--muted); }
   .eq-av div i { display: flex; margin: 0 auto 2px; font-style: normal; background: var(--bg); border: 1px solid var(--gold); border-radius: 50%; width: 38px; height: 38px; align-items: center; justify-content: center; font-size: 22px; }
   .eq-av div b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: normal; }
-  .eq-av .off { opacity: .35; } .eq-av .off i { border-color: var(--border); }
+  .eq-av .off { opacity: .8; } .eq-av .off i { border-color: var(--border); border-style: dashed; }
+  .eq-av .ok i { position: relative; } .eq-av .ok i::after { content: "✔"; position: absolute; right: -3px; bottom: -3px; width: 16px; height: 16px; border-radius: 50%; background: #2ee6a8; color: #0d2a1c; font-size: 11px; font-weight: bold; display: flex; align-items: center; justify-content: center; }
   .eq-pod { display: flex; align-items: flex-end; justify-content: center; gap: 10px; margin: 8px 0 12px; text-align: center; font-size: 12px; }
   .eq-pod div { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; padding: 8px 6px; width: 96px; min-width: 0; }
   .eq-pod .big { padding-top: 14px; border-color: var(--gold); }
@@ -1488,9 +1489,9 @@
       const monScore = sc(moi);
       const atteint = total >= cible, recupere = st.equipe_ok === wk;
       const pct = Math.min(100, Math.round(total * 100 / cible));
-      // tous les joueurs : ceux qui ont joué en pleine couleur, les autres estompés
+      // tous les joueurs ; ceux qui ont joué cette semaine ont une coche verte, les autres un cercle en pointillé
       const rond = list.slice().sort((x, y) => sc(y) - sc(x) || x.pseudo.localeCompare(y.pseudo))
-        .map(p => `<div class="${sc(p) > 0 ? "" : "off"}"><i>${p.avatar}</i><b>${esc(p.pseudo)}</b></div>`).join("");
+        .map(p => `<div class="${sc(p) > 0 ? "ok" : "off"}"><i>${p.avatar}</i><b>${esc(p.pseudo)}</b></div>`).join("");
       let html = "";
       if (!atteint) {
         html += `<div class="eq-card"><h3>🤝 Le défi commun</h3>
@@ -1503,6 +1504,7 @@
         html += `<div class="eq-card ok"><h3>🎉 Défi commun réussi !</h3>
           <p class="eq-sub">${total.toLocaleString("fr-FR")} / ${cible.toLocaleString("fr-FR")} points — bravo à tous !</p>
           <div class="eq-bar"><div class="eq-fill" style="width:100%"></div></div>
+          <div class="eq-av">${rond}</div>
           ${recupere ? `<p class="eq-sub" style="margin:10px 0 0;">✔ Tu as récupéré tes +${EQUIPE_PIECES} 🪙. À la semaine prochaine !</p>`
             : monScore > 0 ? `<button class="btn" style="margin-top:12px;" onclick="recupererEquipe(${cible})">Récupérer mes +${EQUIPE_PIECES} 🪙</button>`
             : `<p class="eq-sub" style="margin:10px 0 0;">Joue une partie avant dimanche minuit pour toucher ta part (+${EQUIPE_PIECES} 🪙) !</p>`}</div>`;
@@ -1817,7 +1819,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "40";
+  const VERSION = "41";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
