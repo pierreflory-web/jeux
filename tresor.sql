@@ -21,6 +21,22 @@ alter table public.tresor_digs enable row level security;
 create policy "lecture publique"  on public.tresor_digs for select using (true);
 create policy "creation publique" on public.tresor_digs for insert with check (true);
 
+-- Les coups de pelle sur les cailloux : 4 coups pour en casser un, ceux de toute la famille comptent
+-- (chaque coup porte son numéro 1 à 4 : deux joueurs ne peuvent pas donner le même)
+create table if not exists public.tresor_coups (
+  week_id text not null,
+  r smallint not null check (r between 0 and 9),
+  c smallint not null check (c between 0 and 9),
+  n smallint not null check (n between 1 and 4),
+  player_id uuid not null references public.players(id),
+  pseudo text not null,
+  created_at timestamptz not null default now(),
+  primary key (week_id, r, c, n)
+);
+alter table public.tresor_coups enable row level security;
+create policy "lecture publique"  on public.tresor_coups for select using (true);
+create policy "creation publique" on public.tresor_coups for insert with check (true);
+
 -- Les reçus du butin : une ligne par joueur payé et par semaine (personne n'est payé deux fois)
 create table if not exists public.tresor_paid (
   week_id text not null,

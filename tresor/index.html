@@ -141,7 +141,8 @@ function chaleur(r, c, T) {
   return d === 0 ? "tresor" : d === 1 ? "brulant" : d === 2 ? "chaud" : d <= 4 ? "tiede" : "froid";
 }
 const piecesCase = (w, r, c) => 5 + (hash("pieces|" + w + "|" + r + "," + c) % 4) * 5;
-// Les cailloux : environ 8 par carte, jamais sur le coffre. Il faut 4 coups de pelle pour en casser un.
+// Les cailloux : environ 8 par carte, jamais sur le coffre. Il faut 4 coups de pelle pour en casser un ;
+// les coups de toute la famille s'additionnent, et celui qui donne le dernier prend ce qu'il y a dessous.
 const COUPS_CAILLOU = 4;
 function caillou(w, r, c) { const Tw = tresorDe(w); return !(r === Tw[0] && c === Tw[1]) && hash("caillou|" + w + "|" + r + "," + c) % 100 < 8; }
 function sousCaillou(w, r, c) { // une fois sur deux, rien dessous ; sinon une bourse ou un objet rare
@@ -196,6 +197,8 @@ const saveTest = d => { try { localStorage.setItem(TKEY, JSON.stringify(d)); } c
 const API = TEST ? {
   me: async () => { const d = testData(); return { coins: d.coins, tresor: d.tresor }; },
   digs: async w => testData().digs.filter(x => x.week_id === w),
+  coups: async w => (testData().coups || []).filter(x => x.week_id === w),
+  frappe: async row => { const d = testData(); d.coups = d.coups || []; if (d.coups.some(x => x.week_id === row.week_id && x.r === row.r && x.c === row.c && x.n === row.n)) { const e = new Error("pris"); e.pris = true; throw e; } d.coups.push(Object.assign({ created_at: new Date().toISOString() }, row)); saveTest(d); },
   creuse: async row => { const d = testData(); if (d.digs.some(x => x.week_id === row.week_id && x.r === row.r && x.c === row.c)) { const e = new Error("pris"); e.pris = true; throw e; } d.digs.push(Object.assign({ created_at: new Date().toISOString() }, row)); saveTest(d); },
   sauve: async t => { const d = testData(); d.tresor = t; saveTest(d); },
   pieces: async n => { const d = testData(); d.coins += n; saveTest(d); return d.coins; },
@@ -204,6 +207,9 @@ const API = TEST ? {
   me: async () => (await sb("/players?select=coins,tresor&id=eq." + ME.id))[0] || null,
   digs: async w => await sb("/tresor_digs?select=r,c,player_id,pseudo,objet,created_at&week_id=eq." + w + "&order=created_at.asc"),
   creuse: async row => await sb("/tresor_digs", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }),
+  coups: async w => await sb("/tresor_coups?select=r,c,n,player_id,pseudo,created_at&week_id=eq." + w + "&order=created_at.asc"),
+  // chaque coup porte son numéro (1 à 4) : deux joueurs ne peuvent pas donner le même coup
+  frappe: async row => await sb("/tresor_coups", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }),
   sauve: async t => await sb("/players?id=eq." + ME.id, { method: "PATCH", body: JSON.stringify({ tresor: t }) }),
   pieces: async n => { const row = (await sb("/players?select=coins&id=eq." + ME.id))[0]; const v = (row.coins || 0) + n; await sb("/players?id=eq." + ME.id, { method: "PATCH", body: JSON.stringify({ coins: v }) }); return v; },
   // Verse la part d'un joueur une seule fois : la ligne de tresor_paid sert de reçu (une seule par joueur et par semaine).
@@ -220,6 +226,9 @@ let ME = null;            // { id, pseudo }
 let P = null;             // ta sauvegarde personnelle (colonne players.tresor)
 let COINS = 0;
 let DIGS = [];            // les trous de la semaine (toute la famille)
+let COUPS = [];           // les coups de pelle sur les cailloux (toute la famille)
+const coupsSur = (r, c) => COUPS.reduce((m, x) => x.r === r && x.c === c ? Math.max(m, x.n) : m, 0);
+async function chargerCoups() { try { COUPS = await API.coups(SEMAINE); } catch (e) { COUPS = COUPS || []; } }
 let SEMAINE = lundi(0), T = tresorDe(SEMAINE);
 let ECRAN = "carte", MODE = null, MSG = null, DERNIERS = [];
 let occupe = false;
@@ -228,8 +237,7 @@ function nouveauP() { return { day: "", used: 0, plusAuj: 0, plusDemain: 0, sac:
 function normaliser() {
   P = Object.assign(nouveauP(), P || {});
   if (P.day !== today()) { P.plusAuj = P.plusDemain; P.plusDemain = 0; P.used = 0; P.casesAuj = 0; P.day = today(); }
-  if (!P.notes || P.notes.week !== SEMAINE) P.notes = { week: SEMAINE, heat: {}, vide: [], zone: null, moitie: null, chien: [], cailloux: {} };
-  P.notes.cailloux = P.notes.cailloux || {};
+  if (!P.notes || P.notes.week !== SEMAINE) P.notes = { week: SEMAINE, heat: {}, vide: [], zone: null, moitie: null, chien: [] };
 }
 const restantes = () => Math.max(0, PELLES + P.plusAuj - P.used);
 const trouvaille = () => DIGS.find(d => d.r === T[0] && d.c === T[1]) || null;
@@ -251,6 +259,7 @@ async function demarrer() {
     const me = await API.me();
     COINS = me ? me.coins || 0 : 0; P = me ? me.tresor : null;
     DIGS = await API.digs(SEMAINE);
+    await chargerCoups();
   } catch (e) {
     $("#app").innerHTML = '<div class="center-screen"><h1>La Chasse au Trésor</h1><p>Impossible de joindre la carte pour l’instant.</p><p class="muted">Vérifie ta connexion. Si le jeu vient d’arriver, le script tresor.sql n’a peut-être pas encore été lancé dans Supabase.</p><button class="btn brass" onclick="location.reload()">Réessayer</button></div>';
     return;
@@ -272,6 +281,7 @@ async function rafraichir() {
   try {
     const avant = !!trouvaille();
     DIGS = await API.digs(SEMAINE);
+    await chargerCoups();
     if (!avant && trouvaille()) { await partagerButins(); await sauver(); afficher(); P.vu = SEMAINE; sauver(); montrerTresor(); return; }
     afficher();
   } catch (e) {}
@@ -321,14 +331,21 @@ async function creuser(cases, viaObjet) {
     for (const [r, c] of cases) {
       const key = r + "," + c, roc = caillou(SEMAINE, r, c);
       if (roc && viaObjet !== "dynamite") { // la dynamite fait sauter les cailloux d'un coup
-        const n = (P.notes.cailloux[key] || 0) + 1;
-        if (n < COUPS_CAILLOU) { P.notes.cailloux[key] = n; coups.push(n); continue; }
+        let n = 0;
+        for (let essai = 0; essai < 3 && !n; essai++) {
+          const k = coupsSur(r, c) + 1;
+          if (k > COUPS_CAILLOU) break;
+          try { await API.frappe({ week_id: SEMAINE, r, c, n: k, player_id: ME.id, pseudo: ME.pseudo }); n = k; COUPS.push({ r, c, n: k, player_id: ME.id, pseudo: ME.pseudo, created_at: new Date().toISOString() }); }
+          catch (e) { if (!e.pris) throw e; await chargerCoups(); } // quelqu'un a frappé en même temps : on recompte
+        }
+        if (!n) continue;
+        if (n < COUPS_CAILLOU) { coups.push(n); continue; }
       }
       const o = objetSous(SEMAINE, r, c);
       try { await API.creuse({ week_id: SEMAINE, r, c, player_id: ME.id, pseudo: ME.pseudo, objet: !!o }); }
       catch (e) { if (e.pris) continue; throw e; }
       faits.push([r, c]);
-      if (roc) { delete P.notes.cailloux[key]; casses.push(sousCaillou(SEMAINE, r, c)); }
+      if (roc) casses.push(sousCaillou(SEMAINE, r, c));
       let g = roc ? sousCaillou(SEMAINE, r, c).pieces : piecesCase(SEMAINE, r, c);
       if (P.fer) { g *= 2; P.fer = false; }
       gain += g;
@@ -341,7 +358,7 @@ async function creuser(cases, viaObjet) {
     if (viaObjet) P.sac[viaObjet]--;
     P.used++; await sauver(); occupe = false;
     const reste = COUPS_CAILLOU - Math.max.apply(null, coups);
-    MSG = ["Tchac ! Le caillou se fissure", "Encore " + reste + " coup" + (reste > 1 ? "s" : "") + " de pelle pour le casser. Dessous, il y a peut-être quelque chose… ou rien." + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
+    MSG = ["Tchac ! Le caillou se fissure", "Encore " + reste + " coup" + (reste > 1 ? "s" : "") + " de pelle pour le casser. Celui qui donne le dernier coup prend ce qu’il y a dessous… s’il y a quelque chose." + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
     if (restantes() === 0) recompenser(false);
     afficher(); return;
   }
@@ -442,7 +459,7 @@ function afficherCarte() {
       else { cls.push("dug"); style = "--h:" + CHALEUR[t][1]; inner = '<span class="who" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span>"; label += " : " + CHALEUR[t][0] + ", creusée par " + (d.player_id === ME.id ? "toi" : d.pseudo); }
       if (DERNIERS.indexOf(key) !== -1) cls.push("pop");
     } else {
-      if (caillou(SEMAINE, r, c)) { const n = P.notes.cailloux[key] || 0; cls.push("rock"); inner = SVG_CAILLOU(n); label = "Caillou en " + nomCase(r, c) + " : encore " + (COUPS_CAILLOU - n) + " coups de pelle pour le casser"; }
+      if (caillou(SEMAINE, r, c)) { const n = coupsSur(r, c); cls.push("rock"); inner = SVG_CAILLOU(n); label = "Caillou en " + nomCase(r, c) + " : encore " + (COUPS_CAILLOU - n) + " coups de pelle pour le casser"; }
       const vu = P.notes.heat[key];
       if (vu) { cls.push("peek"); style = "--h:" + CHALEUR[vu][1]; label += " : " + CHALEUR[vu][0] + " (vu avec un objet)"; }
       if (vide.some(q => r >= q[0] && r < q[0] + 5 && c >= q[1] && c < q[1] + 5)) { cls.push("vide"); label += ", sans trésor"; }
@@ -458,7 +475,7 @@ function afficherCarte() {
   for (let i = 0; i < totalJour; i++) pellesIc += SVG_PELLE(i < totalJour - P.used ? "#E2B544" : "#6E5236");
   let msg = MSG;
   if (!msg) msg = f ? [(f.player_id === ME.id ? "Tu as" : f.pseudo + " a") + " trouvé le coffre !", "Nouvelle carte lundi. Tes objets non utilisés restent dans ton sac."]
-    : ["Touche une case pour creuser", "Chaque trou dit si le trésor est loin ou proche. Les cailloux demandent 4 coups de pelle, et cachent parfois quelque chose."];
+    : ["Touche une case pour creuser", "Chaque trou dit si le trésor est loin ou proche. Un caillou se casse en 4 coups de pelle, ceux de toute la famille comptent : le dernier coup gagne ce qu’il y a dessous."];
   const infos = [];
   if (P.notes.moitie) infos.push("Boussole : moitié " + P.notes.moitie);
   if (P.fer) infos.push("Fer à cheval prêt");
@@ -488,10 +505,17 @@ function afficherCarnet() {
   P.notes.vide.forEach(q => notes.push("Rien dans le coin " + (q[0] ? "sud" : "nord") + "-" + (q[1] ? "est" : "ouest") + "."));
   if (P.notes.zone) notes.push("Le trésor dort dans le carré doré de la carte.");
   P.notes.chien.forEach(x => notes.push(nomCase(x[0], x[1]) + " : " + (x[2] ? "le trésor est sur sa ligne ou sa colonne." : "ni sur sa ligne, ni sur sa colonne.")));
-  const fil = DIGS.slice().reverse().slice(0, 12).map(d => {
+  const evts = DIGS.concat(COUPS.filter(x => x.n < COUPS_CAILLOU).map(x => Object.assign({ coup: true }, x)));
+  evts.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  const fil = evts.slice(0, 12).map(d => {
+    if (d.coup) {
+      const q = new Date(d.created_at), hh = q.toLocaleDateString("fr-FR", { weekday: "long" }) + ", " + q.getHours() + " h " + String(q.getMinutes()).padStart(2, "0");
+      return '<div class="it"><span class="av" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span><div><b>" + (d.player_id === ME.id ? "Tu as" : esc(d.pseudo) + " a") + "</b> frappé le caillou en " + nomCase(d.r, d.c) + " (" + d.n + "/" + COUPS_CAILLOU + ")<small>" + hh + "</small></div></div>";
+    }
     const moi = d.player_id === ME.id, t = chaleur(d.r, d.c, T), o = moi && d.objet ? objetSous(SEMAINE, d.r, d.c) : null;
     const quand = new Date(d.created_at), h = quand.toLocaleDateString("fr-FR", { weekday: "long" }) + ", " + quand.getHours() + " h " + String(quand.getMinutes()).padStart(2, "0");
-    const txt = "<b>" + (moi ? "Tu as" : esc(d.pseudo) + " a") + "</b> " + (t === "tresor" ? "trouvé <b style=\"color:var(--gold)\">le coffre</b> en " + nomCase(d.r, d.c) + " !" :
+    const roc = caillou(SEMAINE, d.r, d.c);
+    const txt = "<b>" + (moi ? "Tu as" : esc(d.pseudo) + " a") + "</b> " + (roc && t !== "tresor" ? "cassé le caillou en " + nomCase(d.r, d.c) + " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>" + (d.objet ? "" : moi ? (sousCaillou(SEMAINE, d.r, d.c).rien ? ", rien dessous" : ", une bourse dessous") : "") : t === "tresor" ? "trouvé <b style=\"color:var(--gold)\">le coffre</b> en " + nomCase(d.r, d.c) + " !" :
       "creusé en " + nomCase(d.r, d.c) + " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>") +
       (d.objet && t !== "tresor" ? (moi ? " et trouvé : " + (o ? OBJ[o].n : "un objet") : "… et a trouvé un objet secret") : "");
     return '<div class="it"><span class="av" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span><div>" + txt + "<small>" + h + "</small></div></div>";
