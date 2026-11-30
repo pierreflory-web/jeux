@@ -7,6 +7,8 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>html,body{margin:0;height:auto}*,*::before,*::after{box-sizing:border-box}img{max-width:100%}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+.lanceur{position:absolute;top:24px;left:0;z-index:2;width:42px;height:42px;border-radius:50%;border:1px solid var(--ligne);background:var(--papier-2);color:var(--encre);display:flex;align-items:center;justify-content:center}
+.lanceur:focus-visible{outline:3px solid var(--encre);outline-offset:3px}
 .son{position:absolute;top:24px;right:0;z-index:2;width:42px;height:42px;border-radius:50%;border:1px solid var(--ligne);background:var(--papier-2);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .son:focus-visible,.btn-puz:focus-visible,.noeud:focus-visible{outline:3px solid var(--encre);outline-offset:3px}
 #fete{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:50}
@@ -140,6 +142,7 @@ h1,h2,h3{font-family:var(--display);font-weight:700;text-wrap:balance;margin:0;l
 <main>
   <button class="son" id="son" aria-label="Couper le son">🔔</button>
   <section id="vue-sapin">
+    <a class="lanceur" id="lanceur" href="../" aria-label="Retour à Mes Jeux" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
     <header>
       <span class="apercu" id="badge-apercu" hidden>Aperçu : toutes les cases ouvertes</span>
       <h1>Le sapin des surprises</h1>
@@ -607,6 +610,16 @@ function monterQuiz(){
   });
 }
 
+
+(function(){
+  let ok=false;
+  try{
+    const r=document.referrer?new URL(document.referrer):null;
+    if(r&&r.origin===location.origin&&/\/jeux\/(index\.html)?$/.test(r.pathname)){sessionStorage.setItem("sapin-lanceur","1");ok=true}
+    else ok=sessionStorage.getItem("sapin-lanceur")==="1";
+  }catch(e){}
+  document.getElementById("lanceur").hidden=!ok;
+})();
 dessinerSapin();
 let jourAffiche=JSON.stringify(aujourdhui());
 setInterval(()=>{const j=JSON.stringify(aujourdhui());if(j!==jourAffiche){jourAffiche=j;dessinerSapin()}},60000);
