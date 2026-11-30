@@ -21,5 +21,17 @@ alter table public.tresor_digs enable row level security;
 create policy "lecture publique"  on public.tresor_digs for select using (true);
 create policy "creation publique" on public.tresor_digs for insert with check (true);
 
+-- Les reçus du butin : une ligne par joueur payé et par semaine (personne n'est payé deux fois)
+create table if not exists public.tresor_paid (
+  week_id text not null,
+  player_id uuid not null references public.players(id),
+  part integer not null,
+  created_at timestamptz not null default now(),
+  primary key (week_id, player_id)
+);
+alter table public.tresor_paid enable row level security;
+create policy "lecture publique"  on public.tresor_paid for select using (true);
+create policy "creation publique" on public.tresor_paid for insert with check (true);
+
 -- La sauvegarde de chaque joueur : pelles du jour, sac d'objets, notes secrètes, parts de butin reçues
 alter table public.players add column if not exists tresor jsonb;

@@ -183,13 +183,21 @@ const API = TEST ? {
   digs: async w => testData().digs.filter(x => x.week_id === w),
   creuse: async row => { const d = testData(); if (d.digs.some(x => x.week_id === row.week_id && x.r === row.r && x.c === row.c)) { const e = new Error("pris"); e.pris = true; throw e; } d.digs.push(Object.assign({ created_at: new Date().toISOString() }, row)); saveTest(d); },
   sauve: async t => { const d = testData(); d.tresor = t; saveTest(d); },
-  pieces: async n => { const d = testData(); d.coins += n; saveTest(d); return d.coins; }
+  pieces: async n => { const d = testData(); d.coins += n; saveTest(d); return d.coins; },
+  payer: async (w, id, part) => { const d = testData(); d.payes = d.payes || []; const k = w + "|" + id; if (d.payes.indexOf(k) !== -1) return null; d.payes.push(k); if (id === ME.id) d.coins += part; saveTest(d); return id === ME.id ? d.coins : 0; }
 } : {
   me: async () => (await sb("/players?select=coins,tresor&id=eq." + ME.id))[0] || null,
   digs: async w => await sb("/tresor_digs?select=r,c,player_id,pseudo,objet,created_at&week_id=eq." + w + "&order=created_at.asc"),
   creuse: async row => await sb("/tresor_digs", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(row) }),
   sauve: async t => await sb("/players?id=eq." + ME.id, { method: "PATCH", body: JSON.stringify({ tresor: t }) }),
-  pieces: async n => { const row = (await sb("/players?select=coins&id=eq." + ME.id))[0]; const v = (row.coins || 0) + n; await sb("/players?id=eq." + ME.id, { method: "PATCH", body: JSON.stringify({ coins: v }) }); return v; }
+  pieces: async n => { const row = (await sb("/players?select=coins&id=eq." + ME.id))[0]; const v = (row.coins || 0) + n; await sb("/players?id=eq." + ME.id, { method: "PATCH", body: JSON.stringify({ coins: v }) }); return v; },
+  // Verse la part d'un joueur une seule fois : la ligne de tresor_paid sert de reçu (une seule par joueur et par semaine).
+  payer: async (w, id, part) => {
+    try { await sb("/tresor_paid", { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify({ week_id: w, player_id: id, part: part }) }); }
+    catch (e) { if (e.pris) return null; throw e; }
+    const row = (await sb("/players?select=coins&id=eq." + id))[0]; if (!row) return 0;
+    const v = (row.coins || 0) + part; await sb("/players?id=eq." + id, { method: "PATCH", body: JSON.stringify({ coins: v }) }); return v;
+  }
 };
 
 /* ========= État ========= */
@@ -264,17 +272,22 @@ function partage(digs, w) {
   return { trouveur: f, joueurs: tous, total };
 }
 async function partagerButins() {
+  // Le premier qui ouvre la carte après la découverte verse sa part à toute la famille ;
+  // les reçus de tresor_paid empêchent de payer quelqu'un deux fois.
   for (const w of [lundi(-1), SEMAINE]) {
     if (P.paid.indexOf(w) !== -1) continue;
     let digs = w === SEMAINE ? DIGS : null;
     if (!digs) { try { digs = await API.digs(w); } catch (e) { continue; } }
     const p = partage(digs, w); if (!p) continue;
-    const moi = p.joueurs.find(j => j.id === ME.id);
-    P.paid = P.paid.concat([w]).slice(-6);
-    if (moi && moi.part > 0) {
-      try { COINS = await API.pieces(moi.part); } catch (e) { P.paid = P.paid.filter(x => x !== w); continue; }
-      if (w !== SEMAINE) toast("Ta part du trésor de la semaine dernière : +" + moi.part + " pièces !");
+    let ok = true;
+    for (const j of p.joueurs) {
+      if (j.part <= 0) continue;
+      try {
+        const v = await API.payer(w, j.id, j.part);
+        if (j.id === ME.id && v !== null) { COINS = v; if (w !== SEMAINE) toast("Ta part du trésor de la semaine dernière : +" + j.part + " pièces !"); }
+      } catch (e) { ok = false; }
     }
+    if (ok) P.paid = P.paid.concat([w]).slice(-6);
   }
 }
 
@@ -471,7 +484,7 @@ function montrerTresor() {
   $("#layer").innerHTML = '<div class="overlay" role="dialog" aria-modal="true" aria-label="Trésor trouvé"><div class="card">' +
     '<div class="center"><div style="width:100px">' + SVG_COFFRE + "</div><h1>" + (moiTrouve ? "Tu as trouvé le trésor !" : esc(p.trouveur.pseudo) + " a trouvé le trésor !") + '</h1><div class="muted" style="font-size:14px">Après ' + p.total + " coups de pelle de toute la famille</div></div>" +
     '<div class="parch share"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Le partage du butin</b><b style="color:var(--red)">' + BUTIN + " pièces</b></div>" +
-    '<div style="font-size:13px;color:#4A3420">' + PART_TROUVEUR + " pièces pour qui trouve, " + (BUTIN - PART_TROUVEUR) + " partagées selon les cases creusées par chacun.</div>" +
+    '<div style="font-size:13px;color:#4A3420">' + PART_TROUVEUR + " pièces pour qui trouve, " + (BUTIN - PART_TROUVEUR) + " partagées selon les cases creusées par chacun. Chaque part est déjà versée dans la bourse de son joueur.</div>" +
     p.joueurs.map(j => '<div class="row' + (j.id === ME.id ? " me" : "") + '"><span class="av" style="background:' + fam[j.id] + '">' + esc(j.pseudo.charAt(0).toUpperCase()) + "</span><span><b>" + (j.id === ME.id ? "Toi" : esc(j.pseudo)) + "</b> · " + j.cases + " case" + (j.cases > 1 ? "s" : "") + (j.id === p.trouveur.player_id ? " + le coffre" : "") + "</span><b>" + j.part + "</b></div>").join("") + "</div>" +
     (moiTrouve ? '<div class="leather" style="font-size:14px"><b style="color:var(--gold)">Badge Chercheur d’or</b><div style="font-size:13px">Il t’attend dans le lanceur Mes Jeux.</div></div>' : "") +
     '<div class="muted" style="text-align:center">Prochaine carte lundi : <b style="color:var(--cream)">' + esc(nomCarte(lundi(1))) + "</b>. Tes objets non utilisés te suivent.</div>" +
