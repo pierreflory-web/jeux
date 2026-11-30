@@ -604,6 +604,14 @@
   .ad-eg { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; }
   .ad-eg button { font-size: 22px; padding: 5px 0; border-radius: 9px; background: #241040; border: 1px solid transparent; cursor: pointer; }
   .ad-eg button.on { border-color: var(--gold); background: #4b2a8c; }
+  .vt-o { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font-family: inherit; font-size: 15px; color: var(--cream); border: 1px solid var(--border); background: #241040; border-radius: 12px; padding: 12px; margin-bottom: 8px; cursor: pointer; }
+  .vt-o.on { border-color: var(--gold); background: #4b2a8c; }
+  .vt-bar { position: relative; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; overflow: hidden; background: #241040; }
+  .vt-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #7a4fd0, #b06ae0); }
+  .vt-bar.mine i { background: linear-gradient(90deg, rgba(255,210,122,.55), rgba(255,157,214,.65)); }
+  .vt-bar > span { position: relative; display: flex; justify-content: space-between; gap: 10px; padding: 11px 12px; font-size: 15px; }
+  .vt-q { font-size: 17px; margin: 2px 0 12px; text-align: center; }
+  .vt-sub { color: var(--muted); font-size: 13px; text-align: center; margin: 6px 0 0; }
   .ad-msg { font-size: 14px; margin: 8px 0 0; color: #2ee6a8; } .ad-msg.err { color: #ff9dd6; }
   .ad-warn { background: #4a1a3a; border: 1px solid #ff9dd6; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 8px; }
   #cadeauToast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 99; max-width: 420px; width: calc(100% - 28px); background: #153c30; border: 1px solid #2ee6a8; color: #bff7e3; border-radius: 14px; padding: 12px 16px; font-size: 15px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
@@ -783,6 +791,7 @@
     <div id="exploitsList" style="display:grid;gap:8px;"></div>
   </section>
   <button class="btn" style="margin-top:24px;" onclick="openCalendrier()">📅 Le calendrier des fêtes</button>
+  <button class="btn" id="voteBtn" style="margin-top:12px;position:relative;" onclick="showVotes()" hidden>🗳️ Le vote du saloon</button>
   <button class="fab" onclick="showBoard()" title="Classement">🏆</button>
 </div>
 
@@ -841,6 +850,14 @@
     <h1 id="adTitre">🔧 Coin de Feather</h1>
   </div>
   <div class="ad-wrap" id="adBody"></div>
+</div>
+
+<div id="scr-vote" class="screen" hidden>
+  <div class="board-head">
+    <button class="back" onclick="showMain()">←</button>
+    <h1>🗳️ Le vote du saloon</h1>
+  </div>
+  <div class="ad-wrap" id="voteBody"></div>
 </div>
 
 <div id="cadeauToast" hidden></div>
@@ -1149,7 +1166,7 @@
   const hashAnswer = (pseudo, a) => sha256("rep:" + pseudo.toLowerCase() + ":" + normAnswer(a));
 
   const $ = id => document.getElementById(id);
-  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin"];
+  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote"];
   function show(id) { SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0); }
 
   function getSession() {
@@ -1386,6 +1403,7 @@
     afficherCadeau();
     majAvent();
     majNeige();
+    majVoteBtn();
     const defi = MesJeux.defiDuJour();
     $("defiCard").className = "daily defi";
     $("defiCard").innerHTML = `<span class="em">🎯</span><span class="tx"><b>Défi du jour</b><span>${defi.label}<br><b style="display:inline;color:#ffd27a;">Récompense : ${defi.texte}</b></span></span>`;
@@ -1639,6 +1657,99 @@
     } catch {}
   }
 
+  // ——— Le vote du saloon ———
+  // Questions dans la table « votes » (lancées depuis le Coin de Feather) ; le vote de chaque joueur est dans players.stats.votes.
+  let votesCache = [], votesTous = [], voteSel = {}, voteEdit = null;
+  const mesVotes = () => ((me && me.stats) || {}).votes || {};
+  async function chargerVotes() {
+    try { return await sb(`/votes?select=*&fin=gte.${today()}&order=created_at.desc&limit=5`); } catch { return null; }
+  }
+  async function majVoteBtn() {
+    const b = $("voteBtn");
+    const v = await chargerVotes();
+    if (!v || !v.length) { b.hidden = true; return; }
+    const reste = v.filter(x => mesVotes()[x.id] === undefined).length;
+    b.hidden = false;
+    b.innerHTML = "🗳️ Le vote du saloon" + (reste ? `<span style="position:absolute;right:10px;top:-8px;background:#e74c3c;color:#fff;border-radius:10px;font-size:11px;padding:2px 7px;">${reste} à voter</span>` : "");
+  }
+  async function showVotes() {
+    show("scr-vote"); voteEdit = null; voteSel = {};
+    $("voteBody").innerHTML = "<p class='subtitle'>Chargement…</p>";
+    const v = await chargerVotes();
+    if (v === null) { $("voteBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
+    votesCache = v;
+    try { votesTous = (await fetchTous()).filter(p => !(p.stats || {}).retire); } catch { votesTous = []; }
+    renderVotes();
+  }
+  function renderVotes() {
+    if (!votesCache.length) { $("voteBody").innerHTML = "<p class='subtitle'>Pas de vote en cours. Reviens bientôt !</p>"; return; }
+    const jolie = d => { const [a, m, j] = d.split("-"); return parseInt(j) + " " + ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][parseInt(m) - 1]; };
+    $("voteBody").innerHTML = votesCache.map(v => {
+      const opts = v.options || [], mine = mesVotes()[v.id], aVote = mine !== undefined;
+      if (!aVote || voteEdit === v.id) {
+        const sel = voteSel[v.id] !== undefined ? voteSel[v.id] : mine;
+        return `<div class="ad-card"><p class="vt-q">${esc(v.question)}</p>
+          ${opts.map((o, i) => `<button class="vt-o ${sel === i ? "on" : ""}" onclick="voteChoisir('${v.id}',${i})">${esc(o)}</button>`).join("")}
+          <button class="ad-b" style="width:100%;padding:11px;${sel === undefined ? "opacity:.5" : ""}" onclick="voteEnvoyer('${v.id}')">✔ Voter</button>
+          <p class="vt-sub">Un vote par joueur · tu peux changer d'avis jusqu'au ${jolie(v.fin)}</p></div>`;
+      }
+      const votants = votesTous.filter(p => ((p.stats || {}).votes || {})[v.id] !== undefined);
+      const compte = opts.map((_, i) => votants.filter(p => p.stats.votes[v.id] === i).length);
+      const total = votants.length || 1;
+      return `<div class="ad-card"><p class="vt-q">${esc(v.question)}</p>
+        ${opts.map((o, i) => `<div class="vt-bar ${mine === i ? "mine" : ""}"><i style="width:${Math.round(compte[i] * 100 / total)}%"></i><span><span>${esc(o)}${mine === i ? " ✔ ton vote" : ""}</span><b>${compte[i]}</b></span></div>`).join("")}
+        <p class="vt-sub">${votants.length} vote${votants.length > 1 ? "s" : ""} sur ${votesTous.length} joueurs · se termine le ${jolie(v.fin)}</p>
+        <p class="vt-sub">Ont voté : ${votesTous.map(p => `<span style="${((p.stats || {}).votes || {})[v.id] === undefined ? "opacity:.35" : ""}" title="${esc(p.pseudo)}">${p.avatar}</span>`).join(" ")}</p>
+        <button class="ad-b g" style="width:100%;margin-top:10px;" onclick="voteEdit='${v.id}';renderVotes()">Changer mon vote</button></div>`;
+    }).join("");
+  }
+  function voteChoisir(id, i) { voteSel[id] = i; renderVotes(); }
+  async function voteEnvoyer(id) {
+    const v = votesCache.find(x => x.id === id), choix = voteSel[id] !== undefined ? voteSel[id] : mesVotes()[id];
+    if (!v || choix === undefined) return;
+    if (v.fin < today()) { votesCache = votesCache.filter(x => x.id !== id); return renderVotes(); }
+    try {
+      const row = await fetchPlayer(me.id);
+      const stats = { ...(row.stats || {}), votes: { ...((row.stats || {}).votes || {}), [id]: choix } };
+      await updatePlayer(me.id, { stats });
+      me = { ...me, stats };
+      voteEdit = null; delete voteSel[id];
+      votesTous = (await fetchTous()).filter(p => !(p.stats || {}).retire);
+    } catch { $("voteBody").insertAdjacentHTML("afterbegin", "<p class='ad-msg err'>⚠ Petit souci, ton vote n'est pas parti. Réessaie.</p>"); return; }
+    renderVotes();
+  }
+  // — création et clôture, dans le Coin de Feather —
+  async function adVotes() {
+    if (!estFeather()) return "";
+    const actifs = await chargerVotes();
+    const jours = [3, 7, 14].map(j => `<option value="${j}" ${j === 7 ? "selected" : ""}>${j} jours</option>`).join("");
+    const liste = actifs && actifs.length ? `<div class="ad-card"><h3>Votes en cours</h3>${actifs.map(v => `<div class="ad-row"><span class="nm">${esc(v.question)}<small>jusqu'au ${v.fin}</small></span><button class="ad-b g" onclick="adClore('${v.id}')">Clore</button></div>`).join("")}</div>` : "";
+    return `<div class="ad-card"><h3>Nouveau vote</h3>
+      <input class="ad-in" id="vQ" maxlength="120" placeholder="La question…" style="margin-bottom:8px;">
+      ${[1, 2, 3, 4, 5].map(i => `<input class="ad-in vo" maxlength="60" placeholder="Choix ${i}${i > 2 ? " (facultatif)" : ""}  — tu peux commencer par un emoji" style="margin-bottom:6px;">`).join("")}
+      <select class="ad-in" id="vJours" style="margin-top:4px;">${jours}</select>
+      <button class="ad-b" style="width:100%;padding:11px;margin-top:10px;" onclick="adLancerVote()">🗳️ Lancer le vote</button>${adInfoHTML()}</div>${liste}`;
+  }
+  async function adLancerVote() {
+    const question = ($("vQ").value || "").trim();
+    const options = [...document.querySelectorAll(".vo")].map(i => i.value.trim()).filter(Boolean);
+    if (!question || options.length < 2) { adInfo = "⚠ Une question et au moins 2 choix."; return renderAdmin(); }
+    const fin = new Date(); fin.setDate(fin.getDate() + parseInt($("vJours").value || "7"));
+    try {
+      await sb("/votes", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ question, options, fin: isoJour(fin) }) });
+      adInfo = "✔ Vote lancé ! Il apparaît sur l'accueil de chaque joueur.";
+    } catch { adInfo = "⚠ Échec : la table des votes existe-t-elle ? (lance votes.sql dans Supabase)"; }
+    renderAdmin();
+  }
+  async function adClore(id) {
+    const h = new Date(); h.setDate(h.getDate() - 1);
+    try {
+      const r = await sb(`/votes?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ fin: isoJour(h) }) });
+      adInfo = r && r.length ? "✔ Vote clos." : "⚠ Refusé par la base.";
+    } catch { adInfo = "⚠ Impossible de clore ce vote."; }
+    renderAdmin();
+  }
+
   // ——— Coin de Feather : pièces, messages épinglés, joueurs retirés ———
   // Seul « Feather » voit tout l'écran ; les autres joueurs n'ont que l'onglet Messages.
   const estFeather = () => !!me && String(me.pseudo || "").trim().toLowerCase() === "feather";
@@ -1654,11 +1765,12 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
       if (adOnglet === "msg") corps = await adMessages(f);
+      else if (adOnglet === "votes") corps = await adVotes();
       else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adJoueurs(); }
     } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
     $("adBody").innerHTML = tabs + corps;
@@ -1829,7 +1941,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "42";
+  const VERSION = "43";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
