@@ -132,13 +132,16 @@ const fmt = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0
 const today = () => fmt(new Date());
 function lundi(decal) { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * (decal || 0)); return fmt(d); }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
-const numeroCarte = w => Math.max(1, Math.round((new Date(w + "T12:00:00") - new Date("2026-11-30T12:00:00")) / 6048e5) + 1);
-const nomCarte = w => CARTES[((numeroCarte(w) - 1) % CARTES.length + CARTES.length) % CARTES.length];
+// Une carte refaite en cours de semaine prend un autre identifiant (nouveau coffre, carte vierge).
+const REFAITES = { "2026-11-30": { suffixe: "-2", nom: "La Mine abandonnée" } };
+const carteDe = w => w + (REFAITES[w] ? REFAITES[w].suffixe : "");
+const numeroCarte = w => Math.max(1, Math.round((new Date(w.slice(0, 10) + "T12:00:00") - new Date("2026-11-30T12:00:00")) / 6048e5) + 1);
+const nomCarte = w => { const lu = w.slice(0, 10); if (REFAITES[lu] && w === carteDe(lu)) return REFAITES[lu].nom; return CARTES[((numeroCarte(w) - 1) % CARTES.length + CARTES.length) % CARTES.length]; };
 const tresorDe = w => { const h = hash("tresor|" + w); return [h % N, (h >>> 8) % N]; };
 const nomCase = (r, c) => COL[c] + (r + 1);
 function chaleur(r, c, T) {
   const d = Math.max(Math.abs(r - T[0]), Math.abs(c - T[1]));
-  return d === 0 ? "tresor" : d === 1 ? "brulant" : d === 2 ? "chaud" : d <= 4 ? "tiede" : "froid";
+  return d === 0 ? "tresor" : d === 1 ? "brulant" : "froid"; // plus dur : seule une case voisine du coffre est « brûlante »
 }
 const piecesCase = (w, r, c) => 5 + (hash("pieces|" + w + "|" + r + "," + c) % 4) * 5;
 // Les cailloux : environ 8 par carte, jamais sur le coffre. Il faut 4 coups de pelle pour en casser un ;
@@ -158,11 +161,11 @@ const SVG_CAILLOU = n => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M
 function objetSous(w, r, c) { // environ 1 case sur 5 cache un objet (sous un caillou : voir sousCaillou)
   if (caillou(w, r, c)) return sousCaillou(w, r, c).objet;
   const h = hash("objet|" + w + "|" + r + "," + c);
-  if (h % 1000 >= 190) return null;
+  if (h % 1000 >= 130) return null; // environ 1 case sur 8
   const y = (h >>> 12) % 1000;
   if (y < 700) return COMMUNS[y % COMMUNS.length];
   if (y < 950) return RARES[y % RARES.length];
-  return y < 990 ? "dynamite" : "pirate";
+  return y < 995 ? "dynamite" : "pirate";
 }
 function toast(t) {
   const old = $(".toast"); if (old) old.remove();
@@ -182,7 +185,7 @@ const TKEY = "tresor-test-v1";
 function testData() {
   let d; try { d = JSON.parse(localStorage.getItem(TKEY)); } catch (e) {}
   if (!d) {
-    const w = lundi(0), T = tresorDe(w), fam = [["t-m", "Maman"], ["t-l", "Léa"], ["t-t", "Tom"]], digs = [];
+    const w = carteDe(lundi(0)), T = tresorDe(w), fam = [["t-m", "Maman"], ["t-l", "Léa"], ["t-t", "Tom"]], digs = [];
     for (let i = 0; i < 12; i++) {
       const h = hash("seed" + i), r = h % N, c = (h >>> 8) % N;
       if ((r === T[0] && c === T[1]) || digs.some(x => x.r === r && x.c === c)) continue;
@@ -229,7 +232,7 @@ let DIGS = [];            // les trous de la semaine (toute la famille)
 let COUPS = [];           // les coups de pelle sur les cailloux (toute la famille)
 const coupsSur = (r, c) => COUPS.reduce((m, x) => x.r === r && x.c === c ? Math.max(m, x.n) : m, 0);
 async function chargerCoups() { try { COUPS = await API.coups(SEMAINE); } catch (e) { COUPS = COUPS || []; } }
-let SEMAINE = lundi(0), T = tresorDe(SEMAINE);
+let SEMAINE = carteDe(lundi(0)), T = tresorDe(SEMAINE);
 let ECRAN = "carte", MODE = null, MSG = null, DERNIERS = [];
 let occupe = false;
 
@@ -277,7 +280,7 @@ function ecranConnexion() {
 }
 async function rafraichir() {
   if (document.hidden || occupe) return;
-  if (lundi(0) !== SEMAINE) return location.reload();
+  if (carteDe(lundi(0)) !== SEMAINE) return location.reload();
   try {
     const avant = !!trouvaille();
     DIGS = await API.digs(SEMAINE);
@@ -300,7 +303,7 @@ function partage(digs, w) {
 async function partagerButins() {
   // Le premier qui ouvre la carte après la découverte verse sa part à toute la famille ;
   // les reçus de tresor_paid empêchent de payer quelqu'un deux fois.
-  for (const w of [lundi(-1), SEMAINE]) {
+  for (const w of [carteDe(lundi(-1)), SEMAINE]) {
     if (P.paid.indexOf(w) !== -1) continue;
     let digs = w === SEMAINE ? DIGS : null;
     if (!digs) { try { digs = await API.digs(w); } catch (e) { continue; } }
@@ -368,7 +371,7 @@ async function creuser(cases, viaObjet) {
   if (gain) { try { COINS = await API.pieces(gain); } catch (e) {} }
   DERNIERS = faits.map(x => x.join(","));
   const t = chaleur(faits[faits.length - 1][0], faits[faits.length - 1][1], T);
-  const phrases = { froid: "Le trésor est à plus de 4 cases d’ici.", tiede: "Le trésor est à 4 cases ou moins.", chaud: "Le trésor est à 2 cases ou moins !", brulant: "Le trésor est juste à côté !" };
+  const phrases = { froid: "Le trésor n’est pas sur une case voisine.", tiede: "", chaud: "Le trésor est à 2 cases ou moins !", brulant: "Le trésor est juste à côté !" };
   if (trouve) MSG = ["Tu as trouvé le coffre ! +" + gain + " pièces", "Le butin est partagé avec toute la famille."];
   else if (casses.length && faits.length === 1) {
     const d = casses[0];
@@ -456,7 +459,7 @@ function afficherCarte() {
     if (d) {
       const t = chaleur(r, c, T);
       if (t === "tresor") { cls.push("chest"); inner = '<span style="width:80%">' + SVG_COFFRE + '</span>'; label += " : le coffre, trouvé par " + d.pseudo; }
-      else { cls.push("dug"); style = "--h:" + CHALEUR[t][1]; inner = '<span class="who" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span>"; label += " : " + CHALEUR[t][0] + ", creusée par " + (d.player_id === ME.id ? "toi" : d.pseudo); }
+      else { const autre = d.player_id !== ME.id; cls.push("dug"); style = "--h:" + (autre ? "#9C8B6E" : CHALEUR[t][1]); inner = '<span class="who" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span>"; label += autre ? " : creusée par " + d.pseudo + ", pas de trésor ici (sa chaleur est secrète)" : " : " + CHALEUR[t][0] + ", creusée par toi"; }
       if (DERNIERS.indexOf(key) !== -1) cls.push("pop");
     } else {
       if (caillou(SEMAINE, r, c)) { const n = coupsSur(r, c); cls.push("rock"); inner = SVG_CAILLOU(n); label = "Caillou en " + nomCase(r, c) + " : encore " + (COUPS_CAILLOU - n) + " coups de pelle pour le casser"; }
@@ -475,7 +478,7 @@ function afficherCarte() {
   for (let i = 0; i < totalJour; i++) pellesIc += SVG_PELLE(i < totalJour - P.used ? "#E2B544" : "#6E5236");
   let msg = MSG;
   if (!msg) msg = f ? [(f.player_id === ME.id ? "Tu as" : f.pseudo + " a") + " trouvé le coffre !", "Nouvelle carte lundi. Tes objets non utilisés restent dans ton sac."]
-    : ["Touche une case pour creuser", "Chaque trou dit si le trésor est loin ou proche. Un caillou se casse en 4 coups de pelle, ceux de toute la famille comptent : le dernier coup gagne ce qu’il y a dessous."];
+    : ["Touche une case pour creuser", "Tes trous te disent si le trésor est loin ou proche ; ceux de la famille montrent seulement où il n’est pas. Un caillou se casse en 4 coups de pelle, ceux de toute la famille comptent : le dernier coup gagne ce qu’il y a dessous."];
   const infos = [];
   if (P.notes.moitie) infos.push("Boussole : moitié " + P.notes.moitie);
   if (P.fer) infos.push("Fer à cheval prêt");
@@ -484,7 +487,7 @@ function afficherCarte() {
     '<div class="leather pelles"><div style="font-size:14px;font-weight:700">' + (f ? "Le coffre est trouvé !" : "Tes coups de pelle aujourd’hui") + '</div><div class="ic" role="img" aria-label="' + n + ' coups de pelle restants">' + pellesIc + "</div></div>" +
     (MODE ? '<div class="leather mode"><div><b style="color:var(--gold)">' + OBJ[MODE].n + "</b><div style=\"font-size:13px\">" + (MODE === "lanterne" ? "Touche une case de la ligne à éclairer." : OBJ[MODE].cible === "creuse" ? "Touche la case où creuser." : "Touche la case à examiner.") + '</div></div><button class="btn ghost" data-act="annuler">Annuler</button></div>' : "") +
     '<div class="parch map"><div class="grid">' + cells + "</div></div>" +
-    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--tiede)"></i>Tiède</span><span><i class="dot" style="background:var(--chaud)"></i>Chaud</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant</span></div>' +
+    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant · le coffre est juste à côté</span><span><i class="dot" style="background:#9C8B6E"></i>Trou de la famille</span></div>' +
     '<div class="leather msg" aria-live="polite"><b>' + esc(msg[0]) + "</b><span>" + esc(msg[1]) + "</span>" + (infos.length ? '<span style="display:block;margin-top:4px;color:var(--gold)">' + esc(infos.join(" · ")) + "</span>" : "") + "</div>" +
     '<div class="family">' + joueurs.map(j => '<div><span class="av" style="background:' + fam[j.id] + '">' + esc(j.ini.charAt(0).toUpperCase()) + "</span>" + esc(j.nom) + " · " + j.n + "</div>").join("") + "</div>" +
     (f ? '<button class="btn brass" data-act="tresor">Voir le partage du butin</button>' : "") +
@@ -515,8 +518,8 @@ function afficherCarnet() {
     const moi = d.player_id === ME.id, t = chaleur(d.r, d.c, T), o = moi && d.objet ? objetSous(SEMAINE, d.r, d.c) : null;
     const quand = new Date(d.created_at), h = quand.toLocaleDateString("fr-FR", { weekday: "long" }) + ", " + quand.getHours() + " h " + String(quand.getMinutes()).padStart(2, "0");
     const roc = caillou(SEMAINE, d.r, d.c);
-    const txt = "<b>" + (moi ? "Tu as" : esc(d.pseudo) + " a") + "</b> " + (roc && t !== "tresor" ? "cassé le caillou en " + nomCase(d.r, d.c) + " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>" + (d.objet ? "" : moi ? (sousCaillou(SEMAINE, d.r, d.c).rien ? ", rien dessous" : ", une bourse dessous") : "") : t === "tresor" ? "trouvé <b style=\"color:var(--gold)\">le coffre</b> en " + nomCase(d.r, d.c) + " !" :
-      "creusé en " + nomCase(d.r, d.c) + " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>") +
+    const txt = "<b>" + (moi ? "Tu as" : esc(d.pseudo) + " a") + "</b> " + (roc && t !== "tresor" ? "cassé le caillou en " + nomCase(d.r, d.c) + (moi ? " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>" : "") + (d.objet ? "" : moi ? (sousCaillou(SEMAINE, d.r, d.c).rien ? ", rien dessous" : ", une bourse dessous") : "") : t === "tresor" ? "trouvé <b style=\"color:var(--gold)\">le coffre</b> en " + nomCase(d.r, d.c) + " !" :
+      "creusé en " + nomCase(d.r, d.c) + (moi ? " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>" : "")) +
       (d.objet && t !== "tresor" ? (moi ? " et trouvé : " + (o ? OBJ[o].n : "un objet") : "… et a trouvé un objet secret") : "");
     return '<div class="it"><span class="av" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span><div>" + txt + "<small>" + h + "</small></div></div>";
   }).join("");
@@ -524,7 +527,7 @@ function afficherCarnet() {
   $("#app").innerHTML = entete("carte") +
     '<div><h1>Mon carnet</h1><div class="muted" style="margin-top:4px">Ton sac secret, et ce que la famille a creusé sur la carte n°' + numeroCarte(SEMAINE) + "</div></div>" +
     '<div class="top"><h2 style="margin:0">Mon sac</h2><button class="link" data-go="objets" style="color:var(--gold)">Les 12 objets ›</button></div>' +
-    (sac.length ? '<div class="objs">' + sac.map(k => carteObjet(k, true)).join("") + "</div>" : '<p class="muted" style="margin:0">Ton sac est vide. Creuse : environ une case sur cinq cache un objet !</p>') +
+    (sac.length ? '<div class="objs">' + sac.map(k => carteObjet(k, true)).join("") + "</div>" : '<p class="muted" style="margin:0">Ton sac est vide. Creuse : certaines cases cachent un objet !</p>') +
     (notes.length ? '<h2>Ce que tes objets t’ont appris</h2><div class="leather"><ul class="notes">' + notes.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" : "") +
     "<h2>Ce qui s’est passé</h2>" +
     '<div class="leather feed">' + (fil || '<div class="it">Personne n’a encore creusé cette semaine. À toi l’honneur !</div>') + "</div>" +
@@ -546,7 +549,7 @@ function montrerTresor() {
     '<div style="font-size:13px;color:#4A3420">' + PART_TROUVEUR + " pièces pour qui trouve, " + (BUTIN - PART_TROUVEUR) + " partagées selon les cases creusées par chacun. Chaque part est déjà versée dans la bourse de son joueur.</div>" +
     p.joueurs.map(j => '<div class="row' + (j.id === ME.id ? " me" : "") + '"><span class="av" style="background:' + fam[j.id] + '">' + esc(j.pseudo.charAt(0).toUpperCase()) + "</span><span><b>" + (j.id === ME.id ? "Toi" : esc(j.pseudo)) + "</b> · " + j.cases + " case" + (j.cases > 1 ? "s" : "") + (j.id === p.trouveur.player_id ? " + le coffre" : "") + "</span><b>" + j.part + "</b></div>").join("") + "</div>" +
     (moiTrouve ? '<div class="leather" style="font-size:14px"><b style="color:var(--gold)">Badge Chercheur d’or</b><div style="font-size:13px">Il t’attend dans le lanceur Mes Jeux.</div></div>' : "") +
-    '<div class="muted" style="text-align:center">Prochaine carte lundi : <b style="color:var(--cream)">' + esc(nomCarte(lundi(1))) + "</b>. Tes objets non utilisés te suivent.</div>" +
+    '<div class="muted" style="text-align:center">Prochaine carte lundi : <b style="color:var(--cream)">' + esc(nomCarte(carteDe(lundi(1)))) + "</b>. Tes objets non utilisés te suivent.</div>" +
     '<button class="btn brass" data-act="fermer">Voir la carte révélée</button></div></div>';
   const b = $("#layer .btn"); if (b) b.focus();
 }
