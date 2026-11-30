@@ -778,6 +778,7 @@
   </div>
   <div id="majBar" hidden></div>
   <div id="feteCard"></div>
+  <div id="annivCard"></div>
   <div id="aventCard"></div>
   <div class="daily" id="defiCard"></div>
   <div class="daily" id="miniCard"></div>
@@ -1411,6 +1412,7 @@
     majAvent();
     majNeige();
     majVoteBtn();
+    majAnniv();
     const defi = MesJeux.defiDuJour();
     $("defiCard").className = "daily defi";
     $("defiCard").innerHTML = `<span class="em">🎯</span><span class="tx"><b>Défi du jour</b><span>${defi.label}<br><b style="display:inline;color:#ffd27a;">Récompense : ${defi.texte}</b></span></span>`;
@@ -1664,18 +1666,100 @@
     } catch {}
   }
 
+  // ——— Anniversaires ———
+  // La date (« MM-JJ », sans année) est rangée dans players.stats.anniv, saisie par Feather dans le Coin de Feather.
+  const ANNIV_PIECES = 30;
+  let annivPropose = false;
+  const jourMois = md => { const [m, j] = md.split("-").map(Number); return `${j} ${["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][m - 1]}`; };
+  // nombre de jours avant le prochain anniversaire (0 = aujourd'hui)
+  function joursAvant(md) {
+    const [m, j] = md.split("-").map(Number), n = new Date();
+    const auj = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    let c = new Date(n.getFullYear(), m - 1, j);
+    if (c < auj) c = new Date(n.getFullYear() + 1, m - 1, j);
+    return Math.round((c - auj) / 86400000);
+  }
+  async function majAnniv() {
+    const z = $("annivCard");
+    try {
+      const list = await fetchPlayers();
+      const annee = new Date().getFullYear();
+      const lignes = [];
+      for (const p of list) {
+        const md = (p.stats || {}).anniv;
+        if (!md) continue;
+        const d = joursAvant(md), moi = p.id === me.id;
+        if (d === 0) lignes.push(moi ? `🎂 <b>Joyeux anniversaire ${esc(p.pseudo)} !</b>` : `🎂 <b>C'est l'anniversaire de ${esc(p.pseudo)} !</b> Souhaite-lui une belle journée 🎉`);
+        else if (d <= 3 && !moi) lignes.push(`🎈 Plus que ${d} jour${d > 1 ? "s" : ""} avant l'anniversaire de ${esc(p.pseudo)} !`);
+      }
+      z.innerHTML = lignes.length ? `<div class="fete-card" style="background:linear-gradient(135deg,#4a1a5a,#7a2a6a);border:2px solid #ff9dd6;margin-top:14px;display:block;">${lignes.map(l => `<div style="color:#f5cde8;font-size:14.5px;margin:3px 0;">${l}</div>`).join("")}</div>` : "";
+      // cadeau pour le joueur du jour, une fois par an
+      const st = me.stats || {};
+      if (st.anniv && joursAvant(st.anniv) === 0 && st.anniv_ok !== annee && !annivPropose) {
+        annivPropose = true;
+        $("revealBox").innerHTML = `<div class="medaillon" style="font-size:56px;">🎂</div>
+          <h2 style="margin:8px 0 4px;">Joyeux anniversaire ${esc(me.pseudo)} !</h2>
+          <p style="color:var(--muted);margin:0;font-size:14px;">Le saloon t'offre un cadeau…</p>
+          <div style="font-size:32px;margin:12px 0;color:var(--gold);">🪙 +${ANNIV_PIECES}</div>
+          <button class="btn" onclick="recupererAnniv()">Merci ! 🎈</button>`;
+        $("revealModal").hidden = false;
+      }
+    } catch { z.innerHTML = ""; }
+  }
+  async function recupererAnniv() {
+    const annee = new Date().getFullYear();
+    try {
+      const row = await fetchPlayer(me.id);
+      if ((row.stats || {}).anniv_ok === annee) { closeReveal(); return; }
+      const stats = { ...(row.stats || {}), anniv_ok: annee };
+      const coins = (row.coins || 0) + ANNIV_PIECES;
+      await updatePlayer(me.id, { coins, stats });
+      me = { ...me, coins, stats };
+    } catch { return; }
+    closeReveal(); showMain();
+  }
+  // saisie par Feather (onglet Joueurs)
+  async function adAnniv(id) {
+    if (!estFeather()) return;
+    const v = ($("an_" + id).value || "").trim();
+    const row = await fetchPlayer(id); const stats = { ...(row.stats || {}) };
+    if (!v) delete stats.anniv;
+    else {
+      const m = v.match(/^(\d{1,2})\s*[\/.\-]\s*(\d{1,2})$/);
+      const j = m && +m[1], mo = m && +m[2];
+      if (!m || mo < 1 || mo > 12 || j < 1 || j > new Date(2024, mo, 0).getDate()) { adInfo = "⚠ Écris la date comme 12/03 (jour/mois)."; return renderAdmin(); }
+      stats.anniv = String(mo).padStart(2, "0") + "-" + String(j).padStart(2, "0");
+    }
+    try { await updatePlayer(id, { stats }); adInfo = v ? `✔ Anniversaire de ${row.pseudo} : ${jourMois(stats.anniv)}.` : `✔ Date effacée pour ${row.pseudo}.`; }
+    catch { adInfo = "⚠ Échec."; }
+    renderAdmin();
+  }
+
   // ——— Le vote du saloon ———
   // Questions dans la table « votes » (lancées depuis le Coin de Feather) ; le vote de chaque joueur est dans players.stats.votes.
-  let votesCache = [], votesTous = [], voteSel = {}, voteEdit = null;
+  let votesCache = [], votesClos = [], votesTous = [], voteSel = {}, voteEdit = null;
   const mesVotes = () => ((me && me.stats) || {}).votes || {};
   async function chargerVotes() {
     try { return await sb(`/votes?select=*&fin=gte.${today()}&order=created_at.desc&limit=5`); } catch { return null; }
   }
+  // votes terminés depuis moins de 3 jours : on garde leur résultat visible
+  async function chargerVotesClos() {
+    const d = new Date(); d.setDate(d.getDate() - 3);
+    try { return await sb(`/votes?select=*&fin=lt.${today()}&fin=gte.${isoJour(d)}&order=fin.desc&limit=3`); } catch { return []; }
+  }
+  function comptesVote(v, tous) {
+    const opts = v.options || [];
+    const votants = tous.filter(p => ((p.stats || {}).votes || {})[v.id] !== undefined);
+    const compte = opts.map((_, i) => votants.filter(p => p.stats.votes[v.id] === i).length);
+    const max = Math.max(0, ...compte);
+    return { opts, votants, compte, max, gagnants: max ? opts.filter((_, i) => compte[i] === max) : [] };
+  }
   async function majVoteBtn() {
     const b = $("voteBtn");
-    const v = await chargerVotes();
+    let v = await chargerVotes();
+    if (v && !v.length) { const clos = await chargerVotesClos(); if (clos.length) v = clos; }
     if (!v || !v.length) { b.hidden = true; return; }
-    const reste = v.filter(x => mesVotes()[x.id] === undefined).length;
+    const reste = v.filter(x => x.fin >= today() && mesVotes()[x.id] === undefined).length;
     b.hidden = false;
     b.innerHTML = "🗳️" + (reste ? `<span style="position:absolute;right:-4px;top:-4px;min-width:24px;background:#e74c3c;color:#fff;border-radius:12px;font-size:14px;font-weight:bold;padding:2px 7px;line-height:1.2;">${reste}</span>` : "");
   }
@@ -1685,12 +1769,20 @@
     const v = await chargerVotes();
     if (v === null) { $("voteBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
     votesCache = v;
+    votesClos = await chargerVotesClos();
     try { votesTous = (await fetchTous()).filter(p => !(p.stats || {}).retire); } catch { votesTous = []; }
     renderVotes();
   }
   function renderVotes() {
-    if (!votesCache.length) { $("voteBody").innerHTML = "<p class='subtitle'>Pas de vote en cours. Reviens bientôt !</p>"; return; }
+    if (!votesCache.length && !votesClos.length) { $("voteBody").innerHTML = "<p class='subtitle'>Pas de vote en cours. Reviens bientôt !</p>"; return; }
     const jolie = d => { const [a, m, j] = d.split("-"); return parseInt(j) + " " + ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][parseInt(m) - 1]; };
+    const closHTML = votesClos.map(v => {
+      const c = comptesVote(v, votesTous), total = c.votants.length || 1;
+      return `<div class="ad-card"><p class="vt-q">${esc(v.question)}</p>
+        <p class="vt-sub" style="text-align:left;margin:0 0 8px;">🔒 Vote terminé le ${jolie(v.fin)}</p>
+        ${c.opts.map((o, i) => `<div class="vt-bar ${c.max && c.compte[i] === c.max ? "mine" : ""}"><i style="width:${Math.round(c.compte[i] * 100 / total)}%"></i><span><span>${c.max && c.compte[i] === c.max ? "🏆 " : ""}${esc(o)}</span><b>${c.compte[i]}</b></span></div>`).join("")}
+        <p class="vt-sub">${c.votants.length} vote${c.votants.length > 1 ? "s" : ""} sur ${votesTous.length} joueurs</p></div>`;
+    }).join("");
     $("voteBody").innerHTML = votesCache.map(v => {
       const opts = v.options || [], mine = mesVotes()[v.id], aVote = mine !== undefined;
       if (!aVote || voteEdit === v.id) {
@@ -1708,7 +1800,7 @@
         <p class="vt-sub">${votants.length} vote${votants.length > 1 ? "s" : ""} sur ${votesTous.length} joueurs · se termine le ${jolie(v.fin)}</p>
         <p class="vt-sub">Ont voté : ${votesTous.map(p => `<span style="${((p.stats || {}).votes || {})[v.id] === undefined ? "opacity:.35" : ""}" title="${esc(p.pseudo)}">${p.avatar}</span>`).join(" ")}</p>
         <button class="ad-b g" style="width:100%;margin-top:10px;" onclick="voteEdit='${v.id}';renderVotes()">Changer mon vote</button></div>`;
-    }).join("");
+    }).join("") + closHTML;
   }
   function voteChoisir(id, i) { voteSel[id] = i; renderVotes(); }
   async function voteEnvoyer(id) {
@@ -1892,7 +1984,8 @@
     const rows = adListe.map(p => {
       const ret = (p.stats || {}).retire;
       const moi = p.id === me.id;
-      return `<div class="ad-row" style="${ret ? "opacity:.55" : ""}"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>${p.points || 0} pts · 🪙 ${p.coins || 0}${ret ? " · retiré" : ""}</small></span>${moi ? "" : ret ? `<button class="ad-b g" onclick="adRetirerJoueur('${p.id}',false)">Remettre</button>` : `<button class="ad-b r" onclick="adConfirme='${p.id}';renderAdmin()">Retirer</button>`}</div>`;
+      return `<div class="ad-row" style="${ret ? "opacity:.55" : ""}"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>${p.points || 0} pts · 🪙 ${p.coins || 0}${ret ? " · retiré" : ""}<br>🎂 ${(p.stats || {}).anniv ? jourMois(p.stats.anniv) : "pas de date"}</small></span>${moi ? "" : ret ? `<button class="ad-b g" onclick="adRetirerJoueur('${p.id}',false)">Remettre</button>` : `<button class="ad-b r" onclick="adConfirme='${p.id}';renderAdmin()">Retirer</button>`}</div>
+        <div style="display:flex;gap:6px;padding:0 0 8px 34px;"><input class="ad-in" id="an_${p.id}" placeholder="🎂 JJ/MM" maxlength="5" style="width:110px;" value="${(p.stats || {}).anniv ? p.stats.anniv.slice(3) + "/" + p.stats.anniv.slice(0, 2) : ""}"><button class="ad-b g" onclick="adAnniv('${p.id}')">OK</button></div>`;
     }).join("");
     const c = adListe.find(p => p.id === adConfirme);
     const warn = c ? `<div class="ad-warn">⚠️ <b>Retirer « ${esc(c.pseudo)} » ?</b><br>Il disparaît de « Qui joue ? » et du classement. Ses données restent en base : tu peux le remettre.
@@ -1923,7 +2016,6 @@
         epingles = await sb("/events?select=emoji,texte,created_at,epingle_jusqu&epingle_jusqu=gte." + today() + "&order=created_at.desc&limit=10");
       } catch { colonneOk = false; }
       const evs = await sb("/events?select=emoji,texte,created_at&order=created_at.desc&limit=3" + (colonneOk ? "&epingle_jusqu=is.null" : ""));
-      if (!evs.length && !epingles.length) { $("exploits").hidden = true; return; }
       const jolieDate = d => { const [a, m, j] = d.split("-"); return parseInt(j) + " " + ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][parseInt(m) - 1]; };
       const pins = epingles.map(e => `
         <div class="exploit epingle"><span class="ee">${e.emoji}</span>
@@ -1931,9 +2023,21 @@
       const normaux = evs.map(e => `
         <div class="exploit"><span class="ee">${e.emoji}</span>
           <span class="et">${esc(e.texte)}<span class="eq">${tempsRelatif(e.created_at)}</span></span></div>`);
+      // résultats des votes terminés depuis moins de 3 jours
+      let resultats = [];
+      try {
+        const clos = await chargerVotesClos();
+        if (clos.length) {
+          const tous = (await fetchTous()).filter(p => !(p.stats || {}).retire);
+          resultats = clos.map(v => ({ v, c: comptesVote(v, tous) })).filter(x => x.c.max).map(({ v, c }) => `
+            <div class="exploit epingle"><span class="ee">🏆</span>
+              <span class="et"><span class="tag">RÉSULTAT DU VOTE</span>« ${esc(v.question)} » → ${c.gagnants.map(esc).join(" et ")} (${c.max} vote${c.max > 1 ? "s" : ""} sur ${c.votants.length})<span class="eq">terminé le ${jolieDate(v.fin)}</span></span></div>`);
+        }
+      } catch {}
       // 3 messages épinglés visibles, les suivants derrière « Voir plus »
       const vus = pins.slice(0, 3), reste = pins.slice(3);
-      $("exploitsList").innerHTML = vus.join("") +
+      if (!evs.length && !epingles.length && !resultats.length) { $("exploits").hidden = true; return; }
+      $("exploitsList").innerHTML = resultats.join("") + vus.join("") +
         (reste.length ? `<div id="pinsPlus" hidden style="display:grid;gap:8px;">${reste.join("")}</div>
           <button class="ad-b g" id="pinsBtn" style="width:100%;" onclick="basculerPins(${reste.length})">▼ Voir plus (${reste.length} autre${reste.length > 1 ? "s" : ""})</button>` : "") +
         normaux.join("");
@@ -1967,7 +2071,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "45";
+  const VERSION = "46";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
