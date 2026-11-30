@@ -1729,23 +1729,42 @@
   async function adVotes() {
     if (!estFeather()) return "";
     const actifs = await chargerVotes();
-    const jours = [3, 7, 14].map(j => `<option value="${j}" ${j === 7 ? "selected" : ""}>${j} jours</option>`).join("");
-    const liste = actifs && actifs.length ? `<div class="ad-card"><h3>Votes en cours</h3>${actifs.map(v => `<div class="ad-row"><span class="nm">${esc(v.question)}<small>jusqu'au ${v.fin}</small></span><button class="ad-b g" onclick="adClore('${v.id}')">Clore</button></div>`).join("")}</div>` : "";
+    const liste = actifs && actifs.length ? `<div class="ad-card"><h3>Votes en cours</h3>${actifs.map(v => `<div style="border-top:1px solid var(--border);padding:8px 0;"><div class="ad-row" style="border:0;padding:0 0 6px;"><span class="nm">${esc(v.question)}<small>${(v.options || []).length} choix · jusqu'au ${v.fin}</small></span><button class="ad-b g" onclick="adClore('${v.id}')">Clore</button></div>
+        <div style="display:flex;gap:6px;"><input class="ad-in" id="nc_${v.id}" maxlength="60" placeholder="➕ Nouveau choix (emoji + texte)"><button class="ad-b" onclick="adAjouterChoix('${v.id}')">Ajouter</button></div></div>`).join("")}</div>` : "";
     return `<div class="ad-card"><h3>Nouveau vote</h3>
       <input class="ad-in" id="vQ" maxlength="120" placeholder="La question…" style="margin-bottom:8px;">
       ${[1, 2, 3, 4, 5].map(i => `<input class="ad-in vo" maxlength="60" placeholder="Choix ${i}${i > 2 ? " (facultatif)" : ""}  — tu peux commencer par un emoji" style="margin-bottom:6px;">`).join("")}
-      <select class="ad-in" id="vJours" style="margin-top:4px;">${jours}</select>
+      <div id="voPlus"></div>
+      <button class="ad-b g" style="width:100%;margin:2px 0 6px;" onclick="adPlusChoix()">➕ Ajouter un choix</button>
+      <p class="vt-sub" style="margin:4px 0 0;">⏳ Chaque vote dure 7 jours.</p>
       <button class="ad-b" style="width:100%;padding:11px;margin-top:10px;" onclick="adLancerVote()">🗳️ Lancer le vote</button>${adInfoHTML()}</div>${liste}`;
   }
   async function adLancerVote() {
     const question = ($("vQ").value || "").trim();
     const options = [...document.querySelectorAll(".vo")].map(i => i.value.trim()).filter(Boolean);
     if (!question || options.length < 2) { adInfo = "⚠ Une question et au moins 2 choix."; return renderAdmin(); }
-    const fin = new Date(); fin.setDate(fin.getDate() + parseInt($("vJours").value || "7"));
+    const fin = new Date(); fin.setDate(fin.getDate() + 7); // chaque vote dure 7 jours
     try {
       await sb("/votes", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ question, options, fin: isoJour(fin) }) });
       adInfo = "✔ Vote lancé ! Il apparaît sur l'accueil de chaque joueur.";
     } catch { adInfo = "⚠ Échec : la table des votes existe-t-elle ? (lance votes.sql dans Supabase)"; }
+    renderAdmin();
+  }
+  function adPlusChoix() {
+    const n = document.querySelectorAll(".vo").length;
+    if (n >= 15) return;
+    $("voPlus").insertAdjacentHTML("beforeend", `<input class="ad-in vo" maxlength="60" placeholder="Choix ${n + 1} (facultatif)" style="margin-bottom:6px;">`);
+  }
+  // On ajoute toujours à la fin : les votes déjà faits (rangés par numéro de choix) restent justes.
+  async function adAjouterChoix(id) {
+    const champ = $("nc_" + id), texte = (champ.value || "").trim();
+    if (!texte) { adInfo = "⚠ Écris le nouveau choix d'abord."; return renderAdmin(); }
+    try {
+      const v = (await sb(`/votes?select=options&id=eq.${id}`))[0];
+      const options = [...(v.options || []), texte].slice(0, 20);
+      const r = await sb(`/votes?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ options }) });
+      adInfo = r && r.length ? `✔ Choix ajouté (${options.length} choix en tout).` : "⚠ Refusé par la base.";
+    } catch { adInfo = "⚠ Impossible d'ajouter ce choix."; }
     renderAdmin();
   }
   async function adClore(id) {
@@ -1948,7 +1967,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "44";
+  const VERSION = "45";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
