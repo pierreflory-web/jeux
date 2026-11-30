@@ -340,11 +340,15 @@ function piecesDe(k){let c=0;for(let j=1;j<=6;j++)if(gagnee(k*6+j))c++;return c}
 const puzzleFini=k=>piecesDe(k)===6;
 function serie(){
   if(apercu)return 24;
-  const n=ouvertes();if(!n)return 0;
-  const le=d=>etat.o[d]===`2026-12-${pad(d)}`;
-  let d=le(n)?n:n-1,c=0;
-  while(d>=1&&le(d)){c++;d--}
+  const n=ouvertes();let c=0;
+  for(let d=1;d<=n;d++)if(etat.o[d]===`2026-12-${pad(d)}`)c++;
   return c;
+}
+function aRattraper(){
+  if(apercu)return [];
+  const n=ouvertes(),r=[];
+  for(let d=1;d<n;d++)if(!etat.o[d])r.push(d);
+  return r;
 }
 function grillePuzzle(k,vole,larg){
   const p=PUZ[k];let h=`<div class="pz" style="width:${larg}px" aria-hidden="true">`;
@@ -429,8 +433,12 @@ function dessinerMascotte(){
   if(im.dataset.jour!==String(i)){
     im.dataset.jour=String(i);im.src=IMG[m.img];
     document.getElementById("m-nom").textContent=m.nom+" dit :";
-    document.getElementById("m-texte").textContent=PHRASES[i];
   }
+  const r=aRattraper();
+  let txt=PHRASES[i];
+  if(r.length===1)txt+=` Psst… la case ${r[0]} t'attend encore, avec sa pièce de puzzle ! 🧩`;
+  else if(r.length>1)txt+=` Psst… tu as ${r.length} cases à rattraper, avec leurs pièces de puzzle ! 🧩`;
+  document.getElementById("m-texte").textContent=txt;
 }
 
 let actx=null;
