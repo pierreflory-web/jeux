@@ -1772,14 +1772,19 @@
     adConfirme = null; renderAdmin();
   }
 
+  function basculerPins(n) {
+    const z = $("pinsPlus"), ouvert = z.hidden;
+    z.hidden = !ouvert;
+    $("pinsBtn").textContent = ouvert ? "▲ Voir moins" : `▼ Voir plus (${n} autre${n > 1 ? "s" : ""})`;
+  }
   async function chargerExploits() {
     try {
       // messages épinglés encore valides (colonne epingle_jusqu, absente = pas d'épinglés)
       let epingles = [], colonneOk = true;
       try {
-        epingles = await sb("/events?select=emoji,texte,created_at,epingle_jusqu&epingle_jusqu=gte." + today() + "&order=created_at.desc&limit=3");
+        epingles = await sb("/events?select=emoji,texte,created_at,epingle_jusqu&epingle_jusqu=gte." + today() + "&order=created_at.desc&limit=10");
       } catch { colonneOk = false; }
-      const evs = await sb("/events?select=emoji,texte,created_at&order=created_at.desc&limit=5" + (colonneOk ? "&epingle_jusqu=is.null" : ""));
+      const evs = await sb("/events?select=emoji,texte,created_at&order=created_at.desc&limit=3" + (colonneOk ? "&epingle_jusqu=is.null" : ""));
       if (!evs.length && !epingles.length) { $("exploits").hidden = true; return; }
       const jolieDate = d => { const [a, m, j] = d.split("-"); return parseInt(j) + " " + ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][parseInt(m) - 1]; };
       const pins = epingles.map(e => `
@@ -1788,7 +1793,12 @@
       const normaux = evs.map(e => `
         <div class="exploit"><span class="ee">${e.emoji}</span>
           <span class="et">${esc(e.texte)}<span class="eq">${tempsRelatif(e.created_at)}</span></span></div>`);
-      $("exploitsList").innerHTML = pins.concat(normaux).join("");
+      // 3 messages épinglés visibles, les suivants derrière « Voir plus »
+      const vus = pins.slice(0, 3), reste = pins.slice(3);
+      $("exploitsList").innerHTML = vus.join("") +
+        (reste.length ? `<div id="pinsPlus" hidden style="display:grid;gap:8px;">${reste.join("")}</div>
+          <button class="ad-b g" id="pinsBtn" style="width:100%;" onclick="basculerPins(${reste.length})">▼ Voir plus (${reste.length} autre${reste.length > 1 ? "s" : ""})</button>` : "") +
+        normaux.join("");
       $("exploits").hidden = false;
     } catch { $("exploits").hidden = true; }
   }
@@ -1819,7 +1829,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "41";
+  const VERSION = "42";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
