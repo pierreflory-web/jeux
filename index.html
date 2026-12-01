@@ -645,6 +645,19 @@
   @keyframes neige { to { transform: translateY(105vh) translateX(30px); } }
   @media (prefers-reduced-motion: reduce) { #neige { display: none; } }
 
+  .chip-champ { background: #4b2a8c; border: 1px solid var(--gold); border-radius: 12px; padding: 1px 7px; font-size: 12px; color: var(--gold); margin-left: 6px; white-space: nowrap; }
+  .rx { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+  .rxc { border: 1px solid var(--border); background: #241040; border-radius: 16px; padding: 3px 9px; font-size: 14px; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  .rxc.on { border-color: var(--gold); background: #4b2a8c; }
+  .rxc i { font-style: normal; color: var(--gold); font-size: 12px; margin-left: 4px; }
+  .rxpick { display: flex; gap: 4px; background: #1d0e33; border: 1px solid var(--gold); border-radius: 20px; padding: 4px 8px; font-size: 22px; }
+  .rxpick span { cursor: pointer; padding: 0 3px; }
+  #infoToast { position: fixed; left: 50%; bottom: 110px; transform: translateX(-50%); z-index: 99; max-width: 360px; background: #241040; border: 1px solid var(--gold); color: var(--cream); border-radius: 14px; padding: 10px 14px; font-size: 14px; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
+  .pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .pf-s { background: #241040; border: 1px solid var(--border); border-radius: 12px; text-align: center; padding: 10px 4px; }
+  .pf-s b { display: block; color: var(--gold); font-size: 19px; } .pf-s small { color: var(--muted); font-size: 11.5px; }
+  .pf-bars { display: flex; align-items: flex-end; gap: 6px; height: 80px; margin-top: 6px; }
+  .pf-bars div { flex: 1; background: #5a3d94; border-radius: 5px 5px 0 0; min-height: 3px; } .pf-bars .n { background: var(--gold); }
   /* Bannière de fête */
   .fete-card {
     width: 100%; max-width: 460px;
@@ -773,7 +786,7 @@
 <div id="scr-main" class="screen" hidden>
   <div class="topbar">
     <button class="avatar-btn" id="meAvatar" onclick="openAvatarModal()">🙂</button>
-    <div class="who" onclick="showBadges()" style="cursor:pointer;">
+    <div class="who" onclick="showProfil()" style="cursor:pointer;">
       <b id="meName">Salut !</b>
       <small id="meTitre" class="titre-line" hidden></small>
       <small id="mePoints">⭐ 0 point</small>
@@ -874,6 +887,14 @@
 </div>
 
 <div id="cadeauToast" hidden></div>
+<div id="infoToast" hidden></div>
+<div id="scr-profil" class="screen" hidden>
+  <div class="board-head">
+    <button class="back" onclick="showMain()">←</button>
+    <h1>🧑 Mon profil</h1>
+  </div>
+  <div class="ad-wrap" id="profilBody"></div>
+</div>
 <div id="neige" hidden></div>
 
 <!-- Modal boutique -->
@@ -1088,18 +1109,28 @@
       fond: "#332508", bord: "#ffd700", texte: "#f5e6c8", avatars: ["⛏️","💰","🌵","🐎","🏜️"] },
     { id: "noel", nom: "Le Noël du Saloon", emoji: "🎄", debut: "12-01", fin: "01-02",
       fond: "#0e2a3d", bord: "#7ec8e3", texte: "#cde8f5", avatars: ["🎅","🎄","⛄","🦌","🎁"] },
+    { id: "rois", nom: "Les Rois du Saloon", emoji: "👑", debut: "01-03", fin: "01-14",
+      fond: "#2e220e", bord: "#f0c040", texte: "#f5e6b8", avatars: ["🤴","🥧","🗝️","🍰","📖"] },
     { id: "hiver", nom: "Les Jeux d'Hiver du Saloon", emoji: "⛷️", debut: "01-15", fin: "01-31",
       fond: "#0e1f3d", bord: "#a8d8f0", texte: "#d5e9f5", avatars: ["⛷️","🏂","⛸️","☃️","🧣"] },
     { id: "carnaval", nom: "Le Carnaval du Saloon", emoji: "🎭", debut: "02-10", fin: "02-24",
       fond: "#3d0e2e", bord: "#ff9dd6", texte: "#f5cde8", avatars: ["🎭","🤹","🎪","🦜","🥳"] },
+    { id: "cinema", nom: "Le Festival du Cinéma", emoji: "🎬", debut: "03-01", fin: "03-15",
+      fond: "#1c1c22", bord: "#ff5c5c", texte: "#ecdada", avatars: ["🎬","🍿","🎥","🎞️","🎟️"] },
     { id: "paques", nom: "Pâques au Saloon", emoji: "🐰", debut: "03-28", fin: "04-12",
       fond: "#1e3d0e", bord: "#a8e67a", texte: "#dff5cd", avatars: ["🐰","🥚","🐣","🌷","🍫"] },
     { id: "printemps", nom: "Le Printemps du Saloon", emoji: "🌸", debut: "04-20", fin: "05-05",
       fond: "#2e0e30", bord: "#f0a8d8", texte: "#f5d5ec", avatars: ["🌸","🐝","🦋","🐞","🌼"] },
+    { id: "rodeo", nom: "Le Grand Rodéo du Saloon", emoji: "🐂", debut: "05-15", fin: "05-31",
+      fond: "#3a220e", bord: "#d9a066", texte: "#f0dcc0", avatars: ["🐂","🏇","🥇","🐄","🥾"] },
+    { id: "musique", nom: "La Fête de la Musique", emoji: "🎶", debut: "06-14", fin: "06-28",
+      fond: "#1e0e3d", bord: "#c08cff", texte: "#e4d5f8", avatars: ["🥁","🎺","🎻","🎤","🎷"] },
     { id: "foraine", nom: "La Fête Foraine du Saloon", emoji: "🎡", debut: "07-01", fin: "07-15",
       fond: "#3d0e0e", bord: "#ff6f61", texte: "#f5cdcd", avatars: ["🎡","🎢","🍭","🧸","😎"] },
     { id: "etoiles", nom: "La Nuit des Étoiles", emoji: "🌠", debut: "08-01", fin: "08-15",
-      fond: "#0d0b26", bord: "#b8a8f0", texte: "#ddd5f5", avatars: ["🔭","🌙","☄️","🛰️","👩‍🚀"] }
+      fond: "#0d0b26", bord: "#b8a8f0", texte: "#ddd5f5", avatars: ["🔭","🌙","☄️","🛰️","👩‍🚀"] },
+    { id: "rentree", nom: "La Rentrée du Saloon", emoji: "🎒", debut: "08-25", fin: "09-12",
+      fond: "#0e2a2a", bord: "#7ae0c8", texte: "#d2f3ec", avatars: ["🎒","📚","🍎","🚌","🖍️"] }
   ];
   const FETE_PRIX = 170;
   function feteActive() {
@@ -1195,7 +1226,7 @@
   const hashAnswer = (pseudo, a) => sha256("rep:" + pseudo.toLowerCase() + ":" + normAnswer(a));
 
   const $ = id => document.getElementById(id);
-  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote"];
+  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil"];
   function show(id) { SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0); }
 
   function getSession() {
@@ -1687,6 +1718,43 @@
     } catch {}
   }
 
+  // ——— Mon profil ———
+  async function showProfil() {
+    show("scr-profil");
+    $("profilBody").innerHTML = "<p class='subtitle'>Chargement…</p>";
+    let list = [];
+    try { list = await fetchPlayers(); } catch {}
+    const wk = MesJeux.weekId(), moi = list.find(p => p.id === me.id) || me;
+    const sem = [4, 3, 2, 1, 0].map(n => lundiAvant(wk, n));
+    const vals = sem.map(W => scoreSemaine(moi, W));
+    const max = Math.max(1, ...vals);
+    const meilleure = Math.max(0, ...Object.values((moi.stats || {}).histo || {}), moi.week_points || 0);
+    const classes = list.slice().sort((a, b) => scoreSemaine(b, wk) - scoreSemaine(a, wk));
+    const rang = scoreSemaine(moi, wk) > 0 ? classes.findIndex(p => p.id === me.id) + 1 : 0;
+    const nb = nbChamp(moi), st = moi.stats || {};
+    $("profilBody").innerHTML = `
+      <div class="ad-card" style="text-align:center;">
+        <div style="font-size:52px;line-height:1.1;">${moi.avatar || "🙂"}</div>
+        <h3 style="margin:4px 0 0;font-size:20px;">${esc(moi.pseudo)}</h3>
+        ${st.titre ? `<div style="color:#ff9dd6;font-style:italic;font-size:13px;">« ${esc(st.titre)} »</div>` : ""}
+        ${nb ? `<div style="color:var(--gold);margin-top:4px;">🏆 Champion ×${nb}</div>` : ""}
+      </div>
+      <div class="ad-card"><div class="pf-grid">
+        <div class="pf-s"><b>${moi.points || 0}</b><small>points</small></div>
+        <div class="pf-s"><b>${moi.coins || 0}</b><small>pièces</small></div>
+        <div class="pf-s"><b>${moi.days || 0} j</b><small>jours de jeu</small></div>
+        <div class="pf-s"><b>${(moi.badges || []).length} / ${Object.keys(MesJeux.BADGES).length}</b><small>badges</small></div>
+        <div class="pf-s"><b>${ownedAvatars(moi).length}</b><small>avatars</small></div>
+        <div class="pf-s"><b>${scoreSemaine(moi, wk)}</b><small>points cette semaine</small></div>
+      </div></div>
+      <div class="ad-card"><h3>Mes dernières semaines</h3>
+        <div class="pf-bars">${vals.map((v, i) => `<div class="${i === 4 ? "n" : ""}" style="height:${Math.max(4, Math.round(v * 100 / max))}%" title="${v} pts"></div>`).join("")}</div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;"><span>il y a 4 sem.</span><span>3</span><span>2</span><span>1</span><span>cette sem.</span></div>
+        <p style="font-size:13px;color:var(--muted);margin:8px 0 0;">Meilleure semaine : ${meilleure} pts${rang ? ` · Rang cette semaine : ${rang}${rang === 1 ? "ᵉʳ" : "ᵉ"}` : ""}</p>
+      </div>
+      <button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>`;
+  }
+
   // ——— Anniversaires ———
   // La date (« MM-JJ », sans année) est rangée dans players.stats.anniv, saisie par Feather dans le Coin de Feather.
   const ANNIV_PIECES = 30;
@@ -2029,30 +2097,74 @@
     z.hidden = !ouvert;
     $("pinsBtn").textContent = ouvert ? "▲ Voir moins" : `▼ Voir plus (${n} autre${n > 1 ? "s" : ""})`;
   }
+  // ——— Réactions aux nouvelles du saloon (un emoji par joueur et par message) ———
+  const REACTIONS = ["👏", "❤️", "😂", "🎉", "🔥"];
+  let newsTous = [], rxTimer = null;
+  const rxOk = id => id !== undefined && id !== null && /^[\w-]+$/.test(String(id));
+  function rxInterieur(nid) {
+    const par = {};
+    newsTous.forEach(p => { const e = ((p.stats || {}).reacts || {})[nid]; if (e) (par[e] = par[e] || []).push(p.pseudo); });
+    const mon = ((me.stats || {}).reacts || {})[nid];
+    return REACTIONS.filter(e => par[e]).map(e =>
+      `<span class="rxc ${mon === e ? "on" : ""}" onclick="reagir('${nid}','${e}')" onpointerdown="rxAppui('${nid}','${e}')" onpointerup="rxFin()" onpointerleave="rxFin()" oncontextmenu="return false">${e}<i>${par[e].length}</i></span>`).join("") +
+      `<span class="rxc" onclick="rxPlus('${nid}')">＋</span>` +
+      `<span class="rxpick" id="rxp_${nid}" hidden>${REACTIONS.map(e => `<span onclick="reagir('${nid}','${e}')">${e}</span>`).join("")}</span>`;
+  }
+  const rxBloc = nid => rxOk(nid) && me ? `<div class="rx" id="rx_${nid}">${rxInterieur(nid)}</div>` : "";
+  function rxPlus(nid) { const z = $("rxp_" + nid); if (z) z.hidden = !z.hidden; }
+  function rxAppui(nid, e) {
+    rxFin();
+    rxTimer = setTimeout(() => {
+      rxTimer = null;
+      const noms = newsTous.filter(p => ((p.stats || {}).reacts || {})[nid] === e).map(p => p.pseudo);
+      const t = $("infoToast"); t.textContent = `${e} ${noms.join(", ")}`; t.hidden = false;
+      setTimeout(() => { t.hidden = true; }, 3000);
+    }, 550);
+  }
+  function rxFin() { if (rxTimer) { clearTimeout(rxTimer); rxTimer = null; } }
+  async function reagir(nid, e) {
+    if (!rxOk(nid) || !REACTIONS.includes(e)) return;
+    try {
+      const row = await fetchPlayer(me.id);
+      const reacts = { ...((row.stats || {}).reacts || {}) };
+      if (reacts[nid] === e) delete reacts[nid]; else reacts[nid] = e;
+      const cles = Object.keys(reacts); // on ne garde que les 40 dernières réactions
+      if (cles.length > 40) cles.slice(0, cles.length - 40).forEach(k => delete reacts[k]);
+      const stats = { ...(row.stats || {}), reacts };
+      await updatePlayer(me.id, { stats });
+      me = { ...me, stats };
+      newsTous = newsTous.map(p => p.id === me.id ? { ...p, stats } : p);
+      const z = $("rx_" + nid); if (z) z.innerHTML = rxInterieur(nid);
+    } catch {}
+  }
+
   async function chargerExploits() {
     try {
       // messages épinglés encore valides (colonne epingle_jusqu, absente = pas d'épinglés)
       let epingles = [], colonneOk = true;
       try {
-        epingles = await sb("/events?select=emoji,texte,created_at,epingle_jusqu&epingle_jusqu=gte." + today() + "&order=created_at.desc&limit=10");
+        epingles = await sb("/events?select=id,emoji,texte,created_at,epingle_jusqu&epingle_jusqu=gte." + today() + "&order=created_at.desc&limit=10");
       } catch { colonneOk = false; }
-      const evs = await sb("/events?select=emoji,texte,created_at&order=created_at.desc&limit=3" + (colonneOk ? "&epingle_jusqu=is.null" : ""));
+      const evs = await sb("/events?select=id,emoji,texte,created_at&order=created_at.desc&limit=3" + (colonneOk ? "&epingle_jusqu=is.null" : ""));
       const jolieDate = d => { const [a, m, j] = d.split("-"); return parseInt(j) + " " + ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][parseInt(m) - 1]; };
+      // toutes les fiches (pour compter les réactions) ; en cas d'échec, pas de réactions
+      newsTous = [];
+      try { newsTous = (await fetchTous()).filter(p => !(p.stats || {}).retire); } catch {}
       const pins = epingles.map(e => `
         <div class="exploit epingle"><span class="ee">${e.emoji}</span>
-          <span class="et"><span class="tag">📌 ÉPINGLÉ — jusqu'au ${jolieDate(e.epingle_jusqu)}</span>${esc(e.texte).replace(/\n/g, "<br>")}<span class="eq">${tempsRelatif(e.created_at)}</span></span></div>`);
+          <span class="et"><span class="tag">📌 ÉPINGLÉ — jusqu'au ${jolieDate(e.epingle_jusqu)}</span>${esc(e.texte).replace(/\n/g, "<br>")}<span class="eq">${tempsRelatif(e.created_at)}</span>${rxBloc(e.id)}</span></div>`);
       const normaux = evs.map(e => `
         <div class="exploit"><span class="ee">${e.emoji}</span>
-          <span class="et">${esc(e.texte)}<span class="eq">${tempsRelatif(e.created_at)}</span></span></div>`);
+          <span class="et">${esc(e.texte)}<span class="eq">${tempsRelatif(e.created_at)}</span>${rxBloc(e.id)}</span></div>`);
       // résultats des votes terminés depuis moins de 3 jours
       let resultats = [];
       try {
         const clos = await chargerVotesClos();
         if (clos.length) {
-          const tous = (await fetchTous()).filter(p => !(p.stats || {}).retire);
+          const tous = newsTous;
           resultats = clos.map(v => ({ v, c: comptesVote(v, tous) })).filter(x => x.c.max).map(({ v, c }) => `
             <div class="exploit epingle"><span class="ee">🏆</span>
-              <span class="et"><span class="tag">RÉSULTAT DU VOTE</span>« ${esc(v.question)} » → ${c.gagnants.map(esc).join(" et ")} (${c.max} vote${c.max > 1 ? "s" : ""} sur ${c.votants.length})<span class="eq">terminé le ${jolieDate(v.fin)}</span></span></div>`);
+              <span class="et"><span class="tag">RÉSULTAT DU VOTE</span>« ${esc(v.question)} » → ${c.gagnants.map(esc).join(" et ")} (${c.max} vote${c.max > 1 ? "s" : ""} sur ${c.votants.length})<span class="eq">terminé le ${jolieDate(v.fin)}</span>${rxBloc("vote_" + v.id)}</span></div>`);
         }
       } catch {}
       // 3 messages épinglés visibles, les suivants derrière « Voir plus »
@@ -2092,7 +2204,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "48";
+  const VERSION = "49";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -2176,6 +2288,8 @@
     badgesFrom = "main";
     renderBadges(me.pseudo, me.badges || [], true);
   }
+  // nombre de fois champion (ceux qui ont déjà le badge comptent au moins 1)
+  const nbChamp = p => Math.max((p.stats || {}).champ_count || 0, (p.badges || []).includes("champion") ? 1 : 0);
   function showBadgesDe(id) {
     const p = boardRows.find(r => r.id === id);
     if (!p) return;
@@ -2489,7 +2603,7 @@
       <div class="brow ${me && p.id === me.id ? "me" : ""}">
         <span class="rk">${i + 1}</span>
         <span class="av" style="cursor:pointer;display:flex;" onclick="showBadgesDe('${p.id}')">${avatarHTML(p.avatar, (p.stats || {}).cadre, 40, 22)}</span>
-        <span class="nm" style="cursor:pointer;" onclick="showBadgesDe('${p.id}')">${esc(p.pseudo)}${me && p.id === me.id ? " (toi)" : ""}${marqueChamp(p) ? " 🏆" : ""}${(p.stats || {}).titre ? `<span style="display:block;font-size:11.5px;color:#ff9dd6;font-style:italic;">« ${esc(p.stats.titre)} »</span>` : ""}${marqueChamp(p) ? `<span style="display:block;font-size:12px;color:#2ee6a8;font-style:italic;">avance de champion</span>` : ""}</span>
+        <span class="nm" style="cursor:pointer;" onclick="showBadgesDe('${p.id}')">${esc(p.pseudo)}${me && p.id === me.id ? " (toi)" : ""}${marqueChamp(p) ? " 🏆" : ""}${nbChamp(p) ? `<span class="chip-champ">🏆 ×${nbChamp(p)}</span>` : ""}${(p.stats || {}).titre ? `<span style="display:block;font-size:11.5px;color:#ff9dd6;font-style:italic;">« ${esc(p.stats.titre)} »</span>` : ""}${marqueChamp(p) ? `<span style="display:block;font-size:12px;color:#2ee6a8;font-style:italic;">avance de champion</span>` : ""}</span>
         <span class="pt">${score(p)} pts</span>
         ${me && p.id !== me.id ? `<button class="gift" onclick="ouvrirCadeau('${p.id}')" title="Offrir des pièces">🎁</button>` : ""}
       </div>`).join("");
@@ -2513,7 +2627,8 @@
       if (!row || row.week_id === wk) return; // déjà couronné entre-temps
       const dejaBadge = (row.badges || []).includes("champion");
       const badges = dejaBadge ? (row.badges || []) : [...(row.badges || []), "champion"];
-      const stats = { ...(row.stats || {}), champ_week: wk, champ: { pts: row.week_points || 0, badge: !dejaBadge } };
+      const nbAvant = Math.max((row.stats || {}).champ_count || 0, dejaBadge ? 1 : 0);
+      const stats = { ...(row.stats || {}), champ_week: wk, champ_count: nbAvant + 1, champ: { pts: row.week_points || 0, badge: !dejaBadge } };
       await updatePlayer(gagnant.id, {
         badges,
         coins: (row.coins || 0) + 10 + (dejaBadge ? 0 : 10),
@@ -2600,13 +2715,14 @@
   }
 
   // ——— Jeux ———
-  // Répartition des jeux par ligne : 2 – 3 – 1 (le jeu « à la une », avec sa description) – puis des lignes de 3.
-  // Le jeu à la une est le dernier jeu ajouté (hors jeu de saison). Au-delà de 15 jeux, la dernière ligne monte à 4 jeux.
+  // Répartition des jeux par ligne : 2 – 3 – 1 (le jeu « à la une », avec sa description) – puis 2 – 3 – 4.
+  // Le jeu à la une est le dernier jeu ajouté (hors jeu de saison). Au-delà de 15 jeux, les lignes du bas montent à 4 jeux,
+  // puis de nouvelles lignes de 4 se créent.
   const lignesPour = n => {
     if (n < 7) return [2, 3, 4, 3].reduce((l, x) => (l.reduce((a, b) => a + b, 0) < n ? [...l, x] : l), []);
-    const l = [2, 3, 1];
-    for (let reste = n - 6; reste > 0; reste -= 3) l.push(Math.min(3, reste));
-    if (l.length > 4 && l[l.length - 1] === 1) { l.pop(); l[l.length - 1] = 4; }
+    const l = [2, 3, 1, 2, 3, 4];
+    for (let extra = n - 15, r = 3; extra > 0 && r < 6; r++) { const ajout = Math.min(extra, 4 - l[r]); l[r] += ajout; extra -= ajout; }
+    for (let reste = n - l.reduce((a, b) => a + b, 0); reste > 0; reste -= 4) l.push(Math.min(4, reste));
     return l;
   };
   // Jeu de saison : entre deux dates « MM-JJ » (peut chevaucher le nouvel an), chaque année
