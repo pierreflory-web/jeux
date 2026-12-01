@@ -594,7 +594,7 @@
   /* Coin de Feather */
   .ad-wrap { width: 100%; max-width: 460px; }
   .ad-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
-  .ad-tabs button { flex: 1; font-family: inherit; font-size: 14px; padding: 9px 2px; border: 1px solid var(--border); border-radius: 10px; background: #241040; color: var(--cream); cursor: pointer; }
+  .ad-tabs button { flex: 1; font-family: inherit; font-size: 12.5px; padding: 9px 1px; border: 1px solid var(--border); border-radius: 10px; background: #241040; color: var(--cream); cursor: pointer; }
   .ad-tabs button.on { background: var(--gold); color: #3a2300; font-weight: bold; }
   .ad-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; }
   .ad-card h3 { margin: 0 0 6px; color: var(--gold); font-size: 16px; }
@@ -890,8 +890,8 @@
 <div id="infoToast" hidden></div>
 <div id="scr-profil" class="screen" hidden>
   <div class="board-head">
-    <button class="back" onclick="showMain()">←</button>
-    <h1>🧑 Mon profil</h1>
+    <button class="back" id="profilBack" onclick="showMain()">←</button>
+    <h1 id="profilTitre">🧑 Mon profil</h1>
   </div>
   <div class="ad-wrap" id="profilBody"></div>
 </div>
@@ -1719,19 +1719,37 @@
   }
 
   // ——— Mon profil ———
-  async function showProfil() {
+  async function showProfil(id) {
+    const autre = !!id && id !== me.id;
     show("scr-profil");
+    $("profilBack").onclick = autre ? showBoard : showMain;
+    $("profilTitre").textContent = autre ? "🧑 Profil" : "🧑 Mon profil";
     $("profilBody").innerHTML = "<p class='subtitle'>Chargement…</p>";
     let list = [];
     try { list = await fetchPlayers(); } catch {}
-    const wk = MesJeux.weekId(), moi = list.find(p => p.id === me.id) || me;
+    const wk = MesJeux.weekId(), moi = list.find(p => p.id === (autre ? id : me.id)) || (autre ? null : me);
+    if (!moi) { $("profilBody").innerHTML = "<p class='subtitle'>Joueur introuvable.</p>"; return; }
     const sem = [4, 3, 2, 1, 0].map(n => lundiAvant(wk, n));
     const vals = sem.map(W => scoreSemaine(moi, W));
     const max = Math.max(1, ...vals);
     const meilleure = Math.max(0, ...Object.values((moi.stats || {}).histo || {}), moi.week_points || 0);
     const classes = list.slice().sort((a, b) => scoreSemaine(b, wk) - scoreSemaine(a, wk));
-    const rang = scoreSemaine(moi, wk) > 0 ? classes.findIndex(p => p.id === me.id) + 1 : 0;
+    const rang = scoreSemaine(moi, wk) > 0 ? classes.findIndex(p => p.id === moi.id) + 1 : 0;
     const nb = nbChamp(moi), st = moi.stats || {};
+    const pour = autre ? "Ses" : "Mes";
+    const actions = autre ? `
+      <div style="display:flex;gap:8px;margin-bottom:8px;">
+        <button class="ad-b" style="flex:1;padding:11px;" onclick="profilPieces('${moi.id}')">🪙 Offrir des pièces</button>
+        <button class="ad-b" style="flex:1;padding:11px;" onclick="showAvatarGift('${moi.id}')">🎁 Offrir un avatar</button>
+      </div>
+      <button class="ad-b g" style="width:100%;padding:11px;" onclick="badgesFrom='board';renderBadges(${JSON.stringify(moi.pseudo).replace(/"/g, "&quot;")}, ${JSON.stringify(moi.badges || []).replace(/"/g, "&quot;")}, false)">🎖️ Voir ses badges</button>`
+      : `<button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>
+      <div class="ad-card" style="margin-top:12px;"><h3>💡 Une idée pour le saloon ?</h3>
+        ${st.idee_day === MesJeux.today() ? `<p class="vt-sub" style="margin:0;">Merci ! Tu as déjà envoyé une idée aujourd'hui, reviens demain 😉</p>`
+          : `<textarea class="ad-in" id="ideeTexte" rows="3" maxlength="280" placeholder="Un jeu, une fête, une amélioration…"></textarea>
+             <button class="ad-b" style="width:100%;padding:11px;margin-top:8px;" onclick="envoyerIdee()">✉️ Envoyer à Feather</button>
+             <p class="vt-sub">Une idée par jour · 280 caractères maximum</p><div id="ideeMsg"></div>`}
+      </div>`;
     $("profilBody").innerHTML = `
       <div class="ad-card" style="text-align:center;">
         <div style="font-size:52px;line-height:1.1;">${moi.avatar || "🙂"}</div>
@@ -1741,18 +1759,107 @@
       </div>
       <div class="ad-card"><div class="pf-grid">
         <div class="pf-s"><b>${moi.points || 0}</b><small>points</small></div>
-        <div class="pf-s"><b>${moi.coins || 0}</b><small>pièces</small></div>
+        ${autre ? "" : `<div class="pf-s"><b>${moi.coins || 0}</b><small>pièces</small></div>`}
         <div class="pf-s"><b>${moi.days || 0} j</b><small>jours de jeu</small></div>
         <div class="pf-s"><b>${(moi.badges || []).length} / ${Object.keys(MesJeux.BADGES).length}</b><small>badges</small></div>
         <div class="pf-s"><b>${ownedAvatars(moi).length}</b><small>avatars</small></div>
         <div class="pf-s"><b>${scoreSemaine(moi, wk)}</b><small>points cette semaine</small></div>
       </div></div>
-      <div class="ad-card"><h3>Mes dernières semaines</h3>
+      <div class="ad-card"><h3>${pour} dernières semaines</h3>
         <div class="pf-bars">${vals.map((v, i) => `<div class="${i === 4 ? "n" : ""}" style="height:${Math.max(4, Math.round(v * 100 / max))}%" title="${v} pts"></div>`).join("")}</div>
         <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:4px;"><span>il y a 4 sem.</span><span>3</span><span>2</span><span>1</span><span>cette sem.</span></div>
         <p style="font-size:13px;color:var(--muted);margin:8px 0 0;">Meilleure semaine : ${meilleure} pts${rang ? ` · Rang cette semaine : ${rang}${rang === 1 ? "ᵉʳ" : "ᵉ"}` : ""}</p>
       </div>
-      <button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>`;
+      ${actions}`;
+  }
+  async function profilPieces(id) { await showBoard(); ouvrirCadeau(id); }
+
+  // ——— Offrir un avatar (au prix de la boutique) ———
+  let agCible = null, agTier = 0, agSel = null, agInfo = "";
+  function agTiers() {
+    const t = BOUTIQUE.map(b => ({ nom: b.prix + " 🪙", prix: b.prix, avatars: b.avatars }));
+    const f = feteActive();
+    if (f) t.push({ nom: "Fête " + FETE_PRIX, prix: FETE_PRIX, avatars: f.avatars });
+    return t;
+  }
+  async function showAvatarGift(id) {
+    show("scr-profil");
+    $("profilBack").onclick = () => showProfil(id);
+    $("profilTitre").textContent = "🎁 Offrir un avatar";
+    $("profilBody").innerHTML = "<p class='subtitle'>Chargement…</p>";
+    try { agCible = await fetchPlayer(id); } catch { $("profilBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
+    agTier = 0; agSel = null; agInfo = "";
+    renderAvatarGift();
+  }
+  function renderAvatarGift() {
+    const tiers = agTiers(), t = tiers[Math.min(agTier, tiers.length - 1)];
+    const possede = ownedAvatars(agCible);
+    const deja = (me.stats || {}).gift_day === MesJeux.today();
+    const sel = agSel && t.avatars.includes(agSel) ? agSel : null;
+    $("profilBody").innerHTML = `
+      <div class="ad-card"><h3>🎁 Offrir un avatar à ${esc(agCible.pseudo)}</h3>
+        <p class="vt-sub" style="margin:0 0 6px;">Tu paies le prix de la boutique ; ${esc(agCible.pseudo)} le reçoit dans sa collection. Tu as ${me.coins || 0} 🪙.</p>
+        ${deja && !agInfo.startsWith("✔") ? `<p class="ad-msg err">Tu as déjà offert un cadeau aujourd'hui — reviens demain !</p>` : ""}
+        <div class="ad-tabs" style="margin:8px 0;">${tiers.map((x, i) => `<button class="${i === agTier ? "on" : ""}" onclick="agTier=${i};agSel=null;renderAvatarGift()">${x.nom}</button>`).join("")}</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">${t.avatars.map(a => {
+          const own = possede.includes(a);
+          return `<button style="font-size:28px;padding:6px 0;border-radius:10px;border:1px solid ${sel === a ? "var(--gold)" : "var(--border)"};background:${sel === a ? "#4b2a8c" : "#241040"};${own ? "opacity:.3;" : "cursor:pointer;"}" ${own ? "disabled" : `onclick="agSel='${a}';renderAvatarGift()"`}>${a}</button>`;
+        }).join("")}</div>
+        <p class="vt-sub">Grisé = ${esc(agCible.pseudo)} l'a déjà</p>
+        ${sel ? `<div class="ad-warn" style="border-color:var(--gold);background:#3a2468;"><b>Offrir ${sel} à ${esc(agCible.pseudo)} pour ${t.prix} 🪙 ?</b>
+          ${(me.coins || 0) < t.prix ? `<p class="ad-msg err">Il te manque ${t.prix - (me.coins || 0)} 🪙.</p>` : ""}
+          <div style="display:flex;gap:8px;margin-top:8px;"><button class="ad-b g" style="flex:1;" onclick="agSel=null;renderAvatarGift()">Annuler</button>
+          <button class="ad-b" style="flex:1;" ${deja || (me.coins || 0) < t.prix ? "disabled" : ""} onclick="offrirAvatar(${t.prix})">🎁 Offrir</button></div></div>` : ""}
+        ${agInfo ? `<p class="ad-msg ${agInfo.startsWith("⚠") ? "err" : ""}">${agInfo}</p>` : ""}
+      </div>`;
+  }
+  async function offrirAvatar(prix) {
+    if (!agCible || !agSel) return;
+    const av = agSel;
+    try {
+      const moi = await fetchPlayer(me.id), cible = await fetchPlayer(agCible.id);
+      if ((moi.stats || {}).gift_day === MesJeux.today()) { agInfo = "⚠ Tu as déjà offert un cadeau aujourd'hui."; me = { ...me, ...moi }; return renderAvatarGift(); }
+      if ((moi.coins || 0) < prix) { agInfo = "⚠ Pas assez de pièces."; return renderAvatarGift(); }
+      if (ownedAvatars(cible).includes(av)) { agInfo = `⚠ ${cible.pseudo} a déjà cet avatar.`; agCible = cible; agSel = null; return renderAvatarGift(); }
+      const statsMoi = { ...(moi.stats || {}), gift_day: MesJeux.today() };
+      await updatePlayer(me.id, { coins: (moi.coins || 0) - prix, stats: statsMoi });
+      const statsCible = { ...(cible.stats || {}), cadeaux: [...((cible.stats || {}).cadeaux || []), { de: me.pseudo, n: 0, av }] };
+      await updatePlayer(cible.id, { avatars: [...new Set([...(cible.avatars || []), av])], stats: statsCible });
+      MesJeux.evenement("🎁", `${me.pseudo} a offert un avatar à ${cible.pseudo} !`);
+      me = { ...me, coins: (moi.coins || 0) - prix, stats: statsMoi };
+      agInfo = `✔ ${av} offert à ${cible.pseudo} — quel grand cœur !`; agSel = null; agCible = { ...cible, avatars: [...(cible.avatars || []), av] };
+      accorderBadge("genereux");
+    } catch { agInfo = "⚠ Petit souci, rien n'a été offert. Réessaie."; }
+    renderAvatarGift();
+  }
+
+  // ——— Boîte à idées ———
+  async function envoyerIdee() {
+    const texte = ($("ideeTexte").value || "").trim().slice(0, 280);
+    if (!texte) { $("ideeMsg").innerHTML = "<p class='ad-msg err'>⚠ Écris ton idée d'abord.</p>"; return; }
+    try {
+      await sb("/idees", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ pseudo: me.pseudo, texte }) });
+      const row = await fetchPlayer(me.id);
+      const stats = { ...(row.stats || {}), idee_day: MesJeux.today() };
+      await updatePlayer(me.id, { stats });
+      me = { ...me, stats };
+      showProfil();
+    } catch { $("ideeMsg").innerHTML = "<p class='ad-msg err'>⚠ Impossible pour l'instant, réessaie plus tard.</p>"; }
+  }
+  async function adIdees() {
+    if (!estFeather()) return "";
+    let liste = [];
+    try { liste = await sb("/idees?select=id,pseudo,texte,created_at&lu=eq.false&order=created_at.desc&limit=30"); }
+    catch { return `<p class="ad-msg err">⚠ La table des idées n'existe pas encore : lance idees.sql dans Supabase.</p>`; }
+    if (!liste.length) return `<div class="ad-card"><p class="vt-sub" style="margin:0;">Aucune idée pour l'instant 💤</p></div>`;
+    return `<div class="ad-card"><h3>💡 Idées des joueurs</h3>${liste.map(i => `<div class="ad-row"><span class="nm">${esc(i.texte)}<small>${esc(i.pseudo)} · ${tempsRelatif(i.created_at)}</small></span><button class="ad-b g" onclick="adIdeeLue('${i.id}')">Lu</button></div>`).join("")}</div>${adInfoHTML()}`;
+  }
+  async function adIdeeLue(id) {
+    try {
+      const r = await sb(`/idees?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ lu: true }) });
+      adInfo = r && r.length ? "" : "⚠ Refusé par la base.";
+    } catch { adInfo = "⚠ Impossible de marquer cette idée."; }
+    renderAdmin();
   }
 
   // ——— Anniversaires ———
@@ -1972,12 +2079,13 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["idees","💡 Idées"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
       if (adOnglet === "msg") corps = await adMessages(f);
       else if (adOnglet === "votes") corps = await adVotes();
+      else if (adOnglet === "idees") corps = await adIdees();
       else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adJoueurs(); }
     } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
     $("adBody").innerHTML = tabs + corps;
@@ -2204,7 +2312,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "49";
+  const VERSION = "50";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -2237,7 +2345,7 @@
     try { await updatePlayer(me.id, { stats }); } catch { return; }
     me = { ...me, stats };
     const lignes = cadeaux.map(c =>
-      `<b style="color:var(--gold);">${esc(c.de)}</b> t'a offert <b style="color:var(--gold);">${c.n} pièce${c.n > 1 ? "s" : ""} 🪙</b>` +
+      `<b style="color:var(--gold);">${esc(c.de)}</b> t'a offert ` + (c.av ? `l'avatar <b style="font-size:26px;">${c.av}</b>${c.n ? " et " : ""}` : "") + (c.n ? `<b style="color:var(--gold);">${c.n} pièce${c.n > 1 ? "s" : ""} 🪙</b>` : "") +
       (c.mot ? `<span style="display:block;margin:6px auto 10px;max-width:320px;padding:8px 14px;background:#3c2469;border:1px solid var(--border);border-radius:10px;color:#e8d9f5;font-style:italic;font-size:15px;">« ${esc(c.mot)} »</span>` : ""));
     $("revealBox").innerHTML = `
       <div style="font-size:34px;">🎁 ✨ 🎁</div>
@@ -2602,8 +2710,8 @@
     $("boardList").innerHTML = list.map((p, i) => `
       <div class="brow ${me && p.id === me.id ? "me" : ""}">
         <span class="rk">${i + 1}</span>
-        <span class="av" style="cursor:pointer;display:flex;" onclick="showBadgesDe('${p.id}')">${avatarHTML(p.avatar, (p.stats || {}).cadre, 40, 22)}</span>
-        <span class="nm" style="cursor:pointer;" onclick="showBadgesDe('${p.id}')">${esc(p.pseudo)}${me && p.id === me.id ? " (toi)" : ""}${marqueChamp(p) ? " 🏆" : ""}${nbChamp(p) ? `<span class="chip-champ">🏆 ×${nbChamp(p)}</span>` : ""}${(p.stats || {}).titre ? `<span style="display:block;font-size:11.5px;color:#ff9dd6;font-style:italic;">« ${esc(p.stats.titre)} »</span>` : ""}${marqueChamp(p) ? `<span style="display:block;font-size:12px;color:#2ee6a8;font-style:italic;">avance de champion</span>` : ""}</span>
+        <span class="av" style="cursor:pointer;display:flex;" onclick="showProfil('${p.id}')">${avatarHTML(p.avatar, (p.stats || {}).cadre, 40, 22)}</span>
+        <span class="nm" style="cursor:pointer;" onclick="showProfil('${p.id}')">${esc(p.pseudo)}${me && p.id === me.id ? " (toi)" : ""}${marqueChamp(p) ? " 🏆" : ""}${nbChamp(p) ? `<span class="chip-champ">🏆 ×${nbChamp(p)}</span>` : ""}${(p.stats || {}).titre ? `<span style="display:block;font-size:11.5px;color:#ff9dd6;font-style:italic;">« ${esc(p.stats.titre)} »</span>` : ""}${marqueChamp(p) ? `<span style="display:block;font-size:12px;color:#2ee6a8;font-style:italic;">avance de champion</span>` : ""}</span>
         <span class="pt">${score(p)} pts</span>
         ${me && p.id !== me.id ? `<button class="gift" onclick="ouvrirCadeau('${p.id}')" title="Offrir des pièces">🎁</button>` : ""}
       </div>`).join("");
