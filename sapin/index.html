@@ -541,8 +541,10 @@ function dessinerSapin(){
     r.forEach(d=>{
       const cat=CAT[C[d].c],ouverte=d<=n;
       const b=document.createElement("button");
-      b.className="boule"+(ouverte?"":" future");
-      b.style.background=ouverte?cat.vif:cat.pale;
+      const vue=ouverte&&!apercu&&!!etat.o[d];
+      b.className="boule"+(ouverte?(vue?" vue":""):" future");
+      b.style.background=!ouverte?`color-mix(in srgb, ${cat.pale} 55%, #F3EFE4)`:vue?cat.pale:cat.vif;
+      if(vue)b.style.color=cat.fonce;
       b.setAttribute("aria-label",`Case ${d}, ${ouverte?cat.nom+" : "+C[d].t:"pas encore ouverte"}`);
       b.innerHTML=d===24?'<span class="ti-etoile" aria-hidden="true">★</span>':d;
       b.addEventListener("click",()=>{
