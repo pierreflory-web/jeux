@@ -505,6 +505,9 @@
   .daily.defi { background: #3d1f5e; border: 2px solid #ff9dd6; }
   .daily.defi b { color: #ff9dd6; }
   .daily.defi span { color: #e8d9f5; }
+  .daily.obj { background: #3a2a10; border: 2px solid #ffd27a; cursor: pointer; }
+  .daily.obj b { color: #ffd27a; } .daily.obj span { color: #f0e2c0; }
+  .obj-aide { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid #ffd27a; background: #241040; color: #ffd27a; font-size: 18px; cursor: pointer; }
   .daily.mini { background: #153c30; border: 2px solid #2ee6a8; }
   .daily.mini b { color: #2ee6a8; }
   .daily.mini span { color: #c9e8dd; }
@@ -522,6 +525,7 @@
     border: 1px solid var(--border); background: var(--bg-card);
     color: var(--muted); font-family: inherit; font-size: 16px; cursor: pointer;
   }
+  .tabs button { padding: 12px 4px; font-size: 15px; }
   .tabs button.on { background: var(--gold); color: var(--bg); font-weight: bold; border-color: var(--gold); }
   .brow .gift {
     flex: none; width: 36px; height: 36px; border-radius: 50%;
@@ -597,8 +601,8 @@
 
   /* Coin de Feather */
   .ad-wrap { width: 100%; max-width: 460px; }
-  .ad-tabs { display: flex; gap: 6px; margin: 4px 0 12px; }
-  .ad-tabs button { flex: 1; font-family: inherit; font-size: 12.5px; padding: 9px 1px; border: 1px solid var(--border); border-radius: 10px; background: #241040; color: var(--cream); cursor: pointer; }
+  .ad-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 12px; }
+  .ad-tabs button { flex: 1 1 30%; font-family: inherit; font-size: 12.5px; padding: 9px 1px; border: 1px solid var(--border); border-radius: 10px; background: #241040; color: var(--cream); cursor: pointer; }
   .ad-tabs button.on { background: var(--gold); color: #3a2300; font-weight: bold; }
   .ad-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 12px 16px; margin-bottom: 12px; }
   .ad-card h3 { margin: 0 0 6px; color: var(--gold); font-size: 16px; }
@@ -804,6 +808,7 @@
   <div id="aventCard"></div>
   <div class="daily" id="defiCard"></div>
   <div class="daily" id="miniCard"></div>
+  <div id="objCard"></div>
   <header style="margin:20px 0 28px;">
     <span class="stars"><span>⭐️</span><span>⭐️</span><span>⭐️</span></span>
     <h1>Mes Jeux</h1>
@@ -834,6 +839,7 @@
   <div class="tabs">
     <button id="tabSemaine" class="on" onclick="boardTab('semaine')">Cette semaine</button>
     <button id="tabGeneral" onclick="boardTab('general')">Général</button>
+    <button id="tabDuos" onclick="boardTab('duos')">🤝 Duos</button>
   </div>
   <p class="subtitle" id="boardSub" style="margin:10px 0 0;"></p>
   <div class="podium" id="podium"></div>
@@ -1469,6 +1475,8 @@
     majNeige();
     majVoteBtn();
     majAnniv();
+    majObjCard();
+    verifierBonus();
     const defi = MesJeux.defiDuJour();
     $("defiCard").className = "daily defi";
     $("defiCard").innerHTML = `<span class="em">🎯</span><span class="tx"><b>Défi du jour</b><span>${defi.label}<br><b style="display:inline;color:#ffd27a;">Récompense : ${defi.texte}</b></span></span>`;
@@ -1550,6 +1558,161 @@
   // points d'un joueur pour la semaine W (semaine en cours : week_points ; passées : historique)
   const scoreSemaine = (p, W) => p.week_id === W ? (p.week_points || 0) : (((p.stats || {}).histo || {})[W] || 0);
   const totalSemaine = (list, W) => list.reduce((t, p) => t + scoreSemaine(p, W), 0);
+
+  // ——— Objectifs de la semaine + duos choisis par Feather ———
+  const OBJ_PIECES = 30, DUO_PIECES = 25;
+  // Duos annoncés d'avance { lundi de la semaine : [[pseudo, pseudo], …] } — Feather peut les changer dans son Coin.
+  const DUOS_PREVUS = { "2026-12-07": [["telya", "feather"], ["roro", "lélé"], ["mdacc", "manou"], ["paps", "purple lollipop"], ["clem", "chouchou"]] };
+  const normNom = t => String(t || "").normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  // 3 objectifs, les mêmes pour tout le monde, tirés d'après le lundi de la semaine
+  function objectifsSemaine(W) {
+    let h = 0; for (const c of W) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    const pts = [200, 300, 400, 500][h % 4], jeux = [2, 3, 3, 4][(h >> 3) % 4], jours = [3, 4, 4, 5][(h >> 6) % 4];
+    return [{ k: "pts", n: pts, t: `Gagne ${pts} points` }, { k: "jeux", n: jeux, t: `Gagne à ${jeux} jeux différents` }, { k: "jours", n: jours, t: `Joue ${jours} jours différents` }];
+  }
+  function objProgres(p, W) {
+    const ds = Object.entries(p.wins || {}).filter(([, d]) => typeof d === "string" && d >= W);
+    return { pts: scoreSemaine(p, W), jeux: ds.filter(([k]) => k !== "mini").length, jours: new Set(ds.map(([, d]) => d)).size };
+  }
+  // duos d'une semaine : ceux écrits par Feather (stats.duo), sinon ceux prévus d'avance
+  function duosSemaine(list, W) {
+    const vus = new Set(), explicite = new Set(), paires = [], manquants = [];
+    const par = id => list.find(p => p.id === id);
+    list.forEach(p => { const d = (p.stats || {}).duo; if (d && d.wk === W) explicite.add(p.id); });
+    list.forEach(p => {
+      const d = (p.stats || {}).duo;
+      if (d && d.wk === W && d.avec && par(d.avec) && !vus.has(p.id) && !vus.has(d.avec)) { vus.add(p.id); vus.add(d.avec); paires.push([p, par(d.avec)]); }
+    });
+    (DUOS_PREVUS[W] || []).forEach(([x, y]) => {
+      const a = list.find(p => normNom(p.pseudo) === normNom(x)), b = list.find(p => normNom(p.pseudo) === normNom(y));
+      if (!a || !b) { manquants.push(!a ? x : y); return; }
+      if (explicite.has(a.id) || explicite.has(b.id) || vus.has(a.id) || vus.has(b.id)) return;
+      vus.add(a.id); vus.add(b.id); paires.push([a, b]);
+    });
+    return { paires, manquants };
+  }
+  const scoreDuo = ([a, b], W) => scoreSemaine(a, W) + scoreSemaine(b, W);
+  // mon duo : cette semaine, sinon celui de la semaine prochaine
+  function monDuo(list) {
+    const wk = MesJeux.weekId(), nx = lundiAvant(wk, -1);
+    for (const [W, futur] of [[wk, false], [nx, true]]) {
+      const r = duosSemaine(list, W), mien = r.paires.find(([a, b]) => a.id === me.id || b.id === me.id);
+      if (mien) return { W, futur, r, paire: mien[0].id === me.id ? mien : [mien[1], mien[0]], mien };
+    }
+    return null;
+  }
+  function duoCarteHTML(list) {
+    const d = monDuo(list);
+    if (!d) return "";
+    const [moi, lui] = d.paire;
+    const tete = `<div style="display:flex;align-items:center;gap:10px;"><span style="font-size:34px;">${moi.avatar}</span><b>+</b><span style="font-size:34px;">${lui.avatar}</span><div style="font-size:14px;"><b>${esc(moi.pseudo)} &amp; ${esc(lui.pseudo)}</b>`;
+    if (d.futur) return `<div class="ad-card"><h3>🤝 Ton duo de la semaine prochaine</h3>${tete}<br><span style="color:var(--muted);">Dès lundi, vos points s'additionnent !</span></div></div></div>`;
+    const tri = d.r.paires.slice().sort((x, y) => scoreDuo(y, d.W) - scoreDuo(x, d.W));
+    const rang = tri.indexOf(d.mien) + 1;
+    return `<div class="ad-card"><h3>🤝 Mon duo de la semaine</h3>${tete}<br><span style="color:var(--gold);">${scoreDuo(d.paire, d.W)} pts ensemble</span> · ${rang}${rang === 1 ? "ᵉʳ" : "ᵉ"} sur ${tri.length}</div></div>
+      <p class="eq-sub" style="margin:8px 0 0;">${esc(moi.pseudo)} apporte ${scoreSemaine(moi, d.W)}, ${esc(lui.pseudo)} ${scoreSemaine(lui, d.W)}. Le duo n°1 gagne +${DUO_PIECES} 🪙 chacun lundi !</p></div>`;
+  }
+  function objCarteHTML() {
+    const wk = MesJeux.weekId(), obj = objectifsSemaine(wk), pr = objProgres(me, wk);
+    const lignes = obj.map(o => {
+      const v = Math.min(pr[o.k], o.n), ok = pr[o.k] >= o.n;
+      return `<div style="margin:9px 0;"><div style="display:flex;justify-content:space-between;font-size:14px;"><span>${o.t}</span><b style="color:${ok ? "#2ee6a8" : "var(--gold)"};">${ok ? "✔" : v + "/" + o.n}</b></div>
+        <div class="eq-bar" style="height:10px;margin-top:4px;"><div class="eq-fill" style="width:${Math.round(v * 100 / o.n)}%;${ok ? "background:#2ee6a8;" : ""}"></div></div></div>`;
+    }).join("");
+    const fait = (me.stats || {}).obj_ok === wk;
+    return `<div class="ad-card"><h3>🎯 Mes objectifs de la semaine</h3>${lignes}
+      <p class="eq-sub" style="margin:8px 0 0;text-align:center;">${fait ? `✔ Bonus de +${OBJ_PIECES} 🪙 reçu !` : `Les 3 réussis = <b style="color:var(--gold);">+${OBJ_PIECES} 🪙</b>`} · ${tempsRestantSemaine()}</p></div>`;
+  }
+  // carte compacte sur l'accueil
+  async function majObjCard() {
+    const z = $("objCard");
+    if (!me) return;
+    const wk = MesJeux.weekId(), obj = objectifsSemaine(wk), pr = objProgres(me, wk);
+    const faits = obj.filter(o => pr[o.k] >= o.n).length;
+    const rendu = duo => { z.innerHTML = `<div class="daily obj" onclick="showProfil()"><span class="em">🎯</span><span class="tx"><b>Objectifs de la semaine</b><span>${faits} sur 3 réussis${faits === 3 ? " 🎉" : " · touche pour voir"}${duo}</span></span><button class="obj-aide" onclick="event.stopPropagation();showAide()" aria-label="Comment ça marche ?">❓</button></div>`; };
+    rendu("");
+    try {
+      const d = monDuo(await fetchPlayers());
+      if (d) rendu(`<br>🤝 ${d.futur ? "Duo de la semaine prochaine" : "Ton duo"} : ${d.paire[1].avatar} ${esc(d.paire[1].pseudo)}`);
+    } catch {}
+  }
+  function renderDuosBoard(list) {
+    const wk = MesJeux.weekId();
+    let W = wk, futur = false, r = duosSemaine(list, wk);
+    if (!r.paires.length) { const nx = lundiAvant(wk, -1), r2 = duosSemaine(list, nx); if (r2.paires.length) { r = r2; W = nx; futur = true; } }
+    if (!r.paires.length) { $("boardList").innerHTML = `<p class="subtitle">Feather n'a pas encore formé les duos de la semaine 🤠</p>`; return; }
+    const sc = pr => futur ? 0 : scoreDuo(pr, W);
+    const tri = r.paires.slice().sort((x, y) => sc(y) - sc(x) || x[0].pseudo.localeCompare(y[0].pseudo));
+    $("boardList").innerHTML = (futur ? `<p class="subtitle" style="margin:0 0 10px;">Les duos de la semaine prochaine — départ lundi ! 🤝</p>` : "") +
+      tri.map(([a, b], i) => `<div class="brow ${me && (a.id === me.id || b.id === me.id) ? "me" : ""}"><span class="rk">${futur ? "🤝" : i + 1}</span><span class="av">${a.avatar}${b.avatar}</span><span class="nm">${esc(a.pseudo)} &amp; ${esc(b.pseudo)}</span>${futur ? "" : `<span class="pt">${sc([a, b])} pts</span>`}</div>`).join("") +
+      `<p class="subtitle" style="margin-top:14px;">Les points des deux joueurs s'additionnent. Le duo n°1 gagne +${DUO_PIECES} 🪙 chacun, versés lundi.</p>`;
+  }
+  // bonus : objectifs réussis (+30) et duo gagnant de la semaine passée (+25), une seule fois chacun
+  let bonusEnCours = false;
+  async function verifierBonus() {
+    if (bonusEnCours || !me || !$("revealModal").hidden) return;
+    bonusEnCours = true;
+    try {
+      const row = await fetchPlayer(me.id);
+      if (!row) return;
+      const wk = MesJeux.weekId(), st = row.stats || {}, stats = { ...st }, gains = [];
+      if (st.champ || (st.cadeaux && st.cadeaux.length)) return; // d'abord les annonces de champion et de cadeaux
+      let pieces = 0, annonce = null;
+      const obj = objectifsSemaine(wk), pr = objProgres(row, wk);
+      if (st.obj_ok !== wk && obj.every(o => pr[o.k] >= o.n)) { pieces += OBJ_PIECES; stats.obj_ok = wk; gains.push(`🎯 Tes 3 objectifs de la semaine sont réussis : <b style="color:var(--gold);">+${OBJ_PIECES} 🪙</b>`); }
+      const Wp = lundiAvant(wk, 1);
+      if (st.duo_ok !== Wp) {
+        try {
+          const list = await fetchPlayers(), { paires } = duosSemaine(list, Wp);
+          const mien = paires.find(([a, b]) => a.id === me.id || b.id === me.id);
+          if (mien) {
+            stats.duo_ok = Wp;
+            const best = Math.max(...paires.map(p => scoreDuo(p, Wp))), mon = scoreDuo(mien, Wp);
+            if (best > 0 && mon === best) {
+              pieces += DUO_PIECES;
+              const lui = mien[0].id === me.id ? mien[1] : mien[0];
+              gains.push(`🤝 Ton duo avec <b>${esc(lui.pseudo)}</b> a fini 1ᵉʳ la semaine dernière (${mon} pts) : <b style="color:var(--gold);">+${DUO_PIECES} 🪙</b>`);
+              if ((lui.stats || {}).duo_ok !== Wp) annonce = `${mien[0].pseudo} & ${mien[1].pseudo} remportent le duo de la semaine avec ${mon} points !`;
+            }
+          }
+        } catch {}
+      }
+      if (stats.obj_ok === st.obj_ok && stats.duo_ok === st.duo_ok) return;
+      const coins = (row.coins || 0) + pieces;
+      const r = await sb(`/players?id=eq.${me.id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ coins, stats }) });
+      if (!r || !r.length) return;
+      me = { ...me, coins, stats };
+      $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
+      majObjCard();
+      if (annonce) MesJeux.evenement("🤝", annonce);
+      if (gains.length && !$("revealModal").hidden) {
+        // une autre annonce est déjà à l'écran : on y ajoute les gains
+        const b = $("revealBox").querySelector(".btn");
+        if (b) b.insertAdjacentHTML("beforebegin", `<p style="color:var(--cream);font-size:16px;line-height:1.6;margin:10px 0;">${gains.join("<br>")}</p>`);
+      } else if (gains.length) {
+        $("revealBox").innerHTML = `
+          <div style="font-size:34px;">🎯 ✨ 🤝</div>
+          <h2 style="margin:10px 0 4px;">Bravo !</h2>
+          <p style="color:var(--cream);font-size:17px;margin:0;line-height:1.7;">${gains.join("<br>")}</p>
+          <p style="color:var(--muted);font-size:14px;margin:10px 0 16px;">Tu as maintenant ${coins} pièce${coins > 1 ? "s" : ""} 🪙</p>
+          <button class="btn" onclick="closeReveal()">Merci ! 💛</button>`;
+        $("revealModal").hidden = false;
+      }
+    } catch {} finally { bonusEnCours = false; }
+  }
+  function showAide() {
+    show("scr-profil");
+    $("profilBack").onclick = showMain;
+    $("profilTitre").textContent = "❓ Comment ça marche ?";
+    const bloc = (t, txt) => `<div class="ad-card"><h3>${t}</h3><p style="margin:0;font-size:14.5px;line-height:1.55;color:var(--cream);">${txt}</p></div>`;
+    $("profilBody").innerHTML =
+      bloc("🎯 Les objectifs de la semaine", `Chaque lundi, 3 nouveaux buts, les mêmes pour tout le monde : gagner des points, gagner à plusieurs jeux différents, jouer plusieurs jours. Les 3 réussis avant dimanche minuit = <b>+${OBJ_PIECES} 🪙</b>, versées tout de suite.`) +
+      bloc("🤝 Le duo", `Feather choisit ton binôme pour la semaine. Vos points de la semaine s'additionnent ! Le duo n°1 gagne <b>+${DUO_PIECES} 🪙 chacun</b>, versées le lundi suivant. Tous les duos sont dans l'onglet « 🤝 Duos » du classement.`) +
+      bloc("🌟 Le défi du jour", "Un jeu à gagner aujourd'hui avec un petit bonus : pièces doublées ou points en plus. Il change chaque jour.") +
+      bloc("👨‍👩‍👧 Le défi commun", `Toute la famille joue ensemble : quand le total des points de la semaine atteint l'objectif, chaque joueur qui a joué touche <b>+${EQUIPE_PIECES} 🪙</b> (un bouton apparaît sur l'accueil).`) +
+      bloc("🏆 Le champion", "Le n°1 de la semaine devient Champion·ne : un badge, +10 🪙 et 35 points d'avance pour la nouvelle semaine.") +
+      bloc("🪙 Les pièces", "Elles se gagnent en jouant. Tu peux les dépenser à la boutique (avatars, cadres) ou les offrir à un ami depuis son profil.");
+  }
   function tempsRestantSemaine() {
     const d = new Date(), fin = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (7 - d.getDay()) % 7 + 1);
     const h = Math.max(1, Math.round((fin - d) / 3600000));
@@ -1748,6 +1911,7 @@
       </div>
       <button class="ad-b g" style="width:100%;padding:11px;" onclick="badgesFrom='board';renderBadges(${JSON.stringify(moi.pseudo).replace(/"/g, "&quot;")}, ${JSON.stringify(moi.badges || []).replace(/"/g, "&quot;")}, false)">🎖️ Voir ses badges</button>`
       : `<button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>
+      <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAide()">❓ Comment ça marche ?</button>
       <div class="ad-card" style="margin-top:12px;"><h3>💡 Une idée pour le saloon ?</h3>
         ${st.idee_day === MesJeux.today() ? `<p class="vt-sub" style="margin:0;">Merci ! Tu as déjà envoyé une idée aujourd'hui, reviens demain 😉</p>`
           : `<textarea class="ad-in" id="ideeTexte" rows="3" maxlength="280" placeholder="Un jeu, une fête, une amélioration…"></textarea>
@@ -1761,6 +1925,7 @@
         ${st.titre ? `<div style="color:#ff9dd6;font-style:italic;font-size:13px;">« ${esc(st.titre)} »</div>` : ""}
         ${nb ? `<div style="color:var(--gold);margin-top:4px;">🏆 Champion ×${nb}</div>` : ""}
       </div>
+      ${autre ? "" : objCarteHTML() + duoCarteHTML(list)}
       <div class="ad-card"><div class="pf-grid">
         <div class="pf-s"><b>${moi.points || 0}</b><small>points</small></div>
         ${autre ? "" : `<div class="pf-s"><b>${moi.coins || 0}</b><small>pièces</small></div>`}
@@ -2083,16 +2248,67 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["idees","💡 Idées"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["idees","💡 Idées"],["duos","🤝 Duos"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
       if (adOnglet === "msg") corps = await adMessages(f);
       else if (adOnglet === "votes") corps = await adVotes();
       else if (adOnglet === "idees") corps = await adIdees();
-      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adJoueurs(); }
+      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adJoueurs(); }
     } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
     $("adBody").innerHTML = tabs + corps;
+  }
+  // ——— Coin de Feather : former les duos ———
+  let adDuoSem = 0, adDuoA = "", adDuoB = "";
+  const adDuoSemaineId = () => adDuoSem ? lundiAvant(MesJeux.weekId(), -1) : MesJeux.weekId();
+  function adDuos() {
+    const W = adDuoSemaineId(), actifs = adListe.filter(p => !(p.stats || {}).retire);
+    const { paires, manquants } = duosSemaine(actifs, W);
+    const pris = new Set(paires.flat().map(p => p.id)), libres = actifs.filter(p => !pris.has(p.id));
+    adDuoA = ""; adDuoB = "";
+    const opt = ph => `<option value="">${ph}</option>` + libres.map(p => `<option value="${p.id}">${p.avatar} ${esc(p.pseudo)}</option>`).join("");
+    return `<div class="ad-card"><div class="ad-chips">
+        <button class="${adDuoSem === 0 ? "on" : ""}" onclick="adDuoSemaine(0)">Cette semaine</button>
+        <button class="${adDuoSem === 1 ? "on" : ""}" onclick="adDuoSemaine(1)">Semaine prochaine</button></div>
+      <p class="vt-sub" style="margin:8px 0 0;">Semaine du ${W.split("-").reverse().join("/")}</p></div>
+      <div class="ad-card"><h3>Duos de la semaine</h3>
+        ${paires.length ? paires.map(([a, b]) => `<div class="ad-row"><span class="av">${a.avatar}${b.avatar}</span><span class="nm">${esc(a.pseudo)} &amp; ${esc(b.pseudo)}</span><button class="ad-b g" onclick="adDuoRetirer('${a.id}','${b.id}')">✖ Retirer</button></div>`).join("") : `<p class="vt-sub" style="margin:0;">Aucun duo pour l'instant.</p>`}
+        ${manquants.length ? `<p class="ad-msg err">⚠ Joueur introuvable (pseudo différent ?) : ${manquants.map(esc).join(", ")}</p>` : ""}</div>
+      <div class="ad-card"><h3>Former un duo</h3>
+        <div style="display:flex;gap:8px;"><select class="ad-in" onchange="adDuoA=this.value">${opt("Joueur 1…")}</select><select class="ad-in" onchange="adDuoB=this.value">${opt("Joueur 2…")}</select></div>
+        <button class="ad-b" style="width:100%;padding:11px;margin-top:10px;" onclick="adDuoFormer()">✔ Former le duo</button>
+        ${libres.length ? `<p class="vt-sub">Sans duo : ${libres.map(p => esc(p.pseudo)).join(", ")}</p>` : ""}${adInfoHTML()}</div>
+      ${paires.length ? `<button class="ad-b g" style="width:100%;padding:11px;" onclick="adDuoAnnoncer()">📣 Annoncer les duos dans le saloon</button>` : ""}`;
+  }
+  function adDuoSemaine(n) { adDuoSem = n; adInfo = ""; renderAdmin(); }
+  async function adDuoEcrire(id, W, avec) {
+    const row = await fetchPlayer(id);
+    const stats = { ...(row.stats || {}), duo: { wk: W, avec } };
+    const r = await sb(`/players?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ stats }) });
+    if (!r || !r.length) throw new Error("la base a refusé la modification (0 ligne changée)");
+  }
+  async function adDuoFormer() {
+    const W = adDuoSemaineId(), a = adDuoA, b = adDuoB;
+    if (!a || !b || a === b) { adInfo = "⚠ Choisis deux joueurs différents."; return renderAdmin(); }
+    try { await adDuoEcrire(a, W, b); await adDuoEcrire(b, W, a); adInfo = "✔ Duo formé !"; }
+    catch (e) { adInfo = "⚠ Rien n'a été enregistré : " + String((e && e.message) || e).slice(0, 160); }
+    await renderAdmin();
+  }
+  async function adDuoRetirer(a, b) {
+    const W = adDuoSemaineId();
+    try { await adDuoEcrire(a, W, null); await adDuoEcrire(b, W, null); adInfo = "✔ Duo retiré."; }
+    catch (e) { adInfo = "⚠ Rien n'a été modifié : " + String((e && e.message) || e).slice(0, 160); }
+    await renderAdmin();
+  }
+  async function adDuoAnnoncer() {
+    try {
+      const { paires } = duosSemaine((await fetchTous()).filter(p => !(p.stats || {}).retire), adDuoSemaineId());
+      if (!paires.length) return;
+      await MesJeux.evenement("🤝", `Les duos de la ${adDuoSem ? "semaine prochaine" : "semaine"} : ` + paires.map(([a, b]) => `${a.pseudo} & ${b.pseudo}`).join(", ") + " — bonne chance !");
+      adInfo = "✔ Annoncé dans les nouvelles du saloon.";
+    } catch { adInfo = "⚠ Annonce impossible pour l'instant."; }
+    await renderAdmin();
   }
   const adInfoHTML = () => adInfo ? `<p class="ad-msg ${adInfo.startsWith("⚠") ? "err" : ""}">${adInfo}</p>` : "";
   function adPieces() {
@@ -2443,7 +2659,7 @@
       <button class="btn" onclick="closeReveal()">Génial !</button>`;
     $("revealModal").hidden = false;
   }
-  function closeReveal() { $("revealModal").hidden = true; }
+  function closeReveal() { $("revealModal").hidden = true; if (me) setTimeout(verifierBonus, 500); }
 
   // ——— Boutique ———
   const COFFRE_PRIX = 40;
@@ -2689,7 +2905,8 @@
     show("scr-board");
     $("tabSemaine").className = boardMode === "semaine" ? "on" : "";
     $("tabGeneral").className = boardMode === "general" ? "on" : "";
-    $("boardSub").textContent = boardMode === "semaine" ? "Remise à zéro chaque lundi — que le meilleur gagne !" : "Depuis le tout début";
+    $("tabDuos").className = boardMode === "duos" ? "on" : "";
+    $("boardSub").textContent = boardMode === "semaine" ? "Remise à zéro chaque lundi — que le meilleur gagne !" : boardMode === "duos" ? "Deux joueurs, un seul score : la force du duo !" : "Depuis le tout début";
     $("podium").innerHTML = "";
     $("giftBar").innerHTML = "";
     $("boardList").innerHTML = "<p class='subtitle'>Chargement…</p>";
@@ -2697,6 +2914,7 @@
     try { list = await fetchPlayers(); }
     catch { $("boardList").innerHTML = "<p class='msg'>Impossible de charger le classement.</p>"; return; }
     couronnerChampion(list);
+    if (boardMode === "duos") { renderDuosBoard(list); return; }
     const wk = MesJeux.weekId();
     const score = p => boardMode === "semaine" ? (p.week_id === wk ? (p.week_points || 0) : 0) : p.points;
     list.sort((a, b) => score(b) - score(a) || a.pseudo.localeCompare(b.pseudo));
@@ -2740,7 +2958,7 @@
       const dejaBadge = (row.badges || []).includes("champion");
       const badges = dejaBadge ? (row.badges || []) : [...(row.badges || []), "champion"];
       const nbAvant = Math.max((row.stats || {}).champ_count || 0, dejaBadge ? 1 : 0);
-      const stats = { ...(row.stats || {}), champ_week: wk, champ_count: nbAvant + 1, champ: { pts: row.week_points || 0, badge: !dejaBadge } };
+      const stats = { ...(row.stats || {}), histo: { ...((row.stats || {}).histo || {}), [row.week_id]: row.week_points || 0 }, champ_week: wk, champ_count: nbAvant + 1, champ: { pts: row.week_points || 0, badge: !dejaBadge } };
       await updatePlayer(gagnant.id, {
         badges,
         coins: (row.coins || 0) + 10 + (dejaBadge ? 0 : 10),
