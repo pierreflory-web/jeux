@@ -85,7 +85,18 @@ button.obj{cursor:pointer}
 .share .row span:nth-child(2){flex:1}
 .toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;max-width:90vw;font-weight:700;font-size:14px;border-radius:12px;padding:10px 16px}
 .center-screen{min-height:70vh;display:flex;flex-direction:column;justify-content:center;gap:14px;text-align:center}
-@media (prefers-reduced-motion:reduce){.cell.aim,.cell.pop{animation:none}}
+/* Noël : carte enneigée et flocons */
+body.noel{background-color:#2A2340;background-image:linear-gradient(180deg,#2E3A5C,#1B2036)}
+body.noel::before{content:"";position:fixed;inset:-200px 0 0;pointer-events:none;z-index:40;opacity:.7;background-image:radial-gradient(2px 2px at 20px 30px,#fff,transparent),radial-gradient(3px 3px at 120px 80px,#fff,transparent),radial-gradient(2px 2px at 70px 150px,#fff,transparent),radial-gradient(2.5px 2.5px at 170px 190px,#fff,transparent);background-size:200px 200px;animation:neige 14s linear infinite}
+@keyframes neige{to{transform:translateY(200px)}}
+body.noel .map{background-color:#EEF5FA;background-image:radial-gradient(ellipse at 50% 40%,#FFFFFF,#D6E6F0 100%);box-shadow:inset 0 0 22px rgba(70,110,140,.45),0 4px 10px rgba(0,0,0,.55)}
+body.noel .cell{background:rgba(255,255,255,.7);border-color:rgba(90,130,160,.35)}
+body.noel .cell.dug{background:radial-gradient(circle at 50% 55%,#24344A 0 40%,var(--h) 44%);border-color:rgba(30,50,70,.6)}
+body.noel .cell.rock{background:rgba(190,225,242,.5)}
+body.noel .cell.chest{background:radial-gradient(circle,#FFFFFF 0 30%,#F2C46A 80%)}
+body.noel .leather{background-color:#7A1F1A;outline-color:rgba(255,255,255,.55)}
+body.noel h1{color:#FFFFFF;text-shadow:0 2px 0 #7A1F1A}
+@media (prefers-reduced-motion:reduce){body.noel::before{animation:none}.cell.aim,.cell.pop{animation:none}}
 </style>
 </head>
 <body>
@@ -118,6 +129,7 @@ const OBJ = {
   chien:   { n: "Chien renifleur", r: "r", e: "Te dit si le trésor est sur la ligne ou la colonne d’une case", cible: "case", svg: '<ellipse cx="12" cy="16" rx="4.5" ry="4" fill="#8A5A2E"/><ellipse cx="6" cy="10.5" rx="2" ry="2.6" fill="#8A5A2E"/><ellipse cx="10" cy="7" rx="2" ry="2.7" fill="#8A5A2E"/><ellipse cx="14" cy="7" rx="2" ry="2.7" fill="#8A5A2E"/><ellipse cx="18" cy="10.5" rx="2" ry="2.6" fill="#8A5A2E"/>' },
   pioche:  { n: "Pioche double", r: "r", e: "Creuse 2 cases côte à côte d’un coup", cible: "creuse", svg: '<path d="M12 7l-6 14" stroke="#8A5A2E" stroke-width="2.2" stroke-linecap="round"/><path d="M2.5 9C6 4 14 2.5 21.5 5.5 15 4.5 8 5.5 2.5 9z" fill="#A9B0B8" stroke="#5E646B"/>' },
   dynamite:{ n: "Dynamite", r: "l", e: "Fait sauter un carré de 4 cases", cible: "creuse", svg: '<rect x="5" y="9" width="4" height="12" rx="1.2" fill="#B8341F" stroke="#5A1A0E" stroke-width=".8"/><rect x="10" y="8" width="4" height="13" rx="1.2" fill="#C9432A" stroke="#5A1A0E" stroke-width=".8"/><rect x="15" y="9" width="4" height="12" rx="1.2" fill="#B8341F" stroke="#5A1A0E" stroke-width=".8"/><path d="M4.5 14h15" stroke="#3B2A1A" stroke-width="1.2"/><path d="M12 8c0-3 3-3 3-5.5" fill="none" stroke="#3B2A1A" stroke-width=".9"/><circle cx="15" cy="2.5" r="1.3" fill="#F7C95C"/>' },
+  cadeau:  { n: "Cadeau surprise", r: "c", e: "À Noël seulement : ouvre-le pour des pièces ou un objet", svg: '<rect x="4" y="10" width="16" height="11" rx="1" fill="#C0392B" stroke="#6E1A12"/><rect x="3" y="7" width="18" height="4" rx="1" fill="#E04A3A" stroke="#6E1A12"/><path d="M12 7v14" stroke="#F2C46A" stroke-width="2.4"/><path d="M12 7c-2-3-6-3-5 0zM12 7c2-3 6-3 5 0z" fill="#F2C46A" stroke="#8A6418" stroke-width=".7"/>' },
   pirate:  { n: "Carte du pirate", r: "l", e: "T’entoure la zone de 3 × 3 où dort le trésor", svg: '<rect x="4" y="5" width="16" height="14" rx="1" fill="#E6CF94" stroke="#8A5A2E"/><rect x="2.5" y="3.5" width="3" height="17" rx="1.5" fill="#B88A4A" stroke="#6B4423" stroke-width=".8"/><rect x="18.5" y="3.5" width="3" height="17" rx="1.5" fill="#B88A4A" stroke="#6B4423" stroke-width=".8"/><rect x="9" y="8.5" width="7" height="7" fill="none" stroke="#7A2E1A" stroke-width=".9" stroke-dasharray="1.2 1"/><path d="M11 10.5l3 3M14 10.5l-3 3" stroke="#A4442A" stroke-width="1.5" stroke-linecap="round"/>' }
 };
 const COMMUNS = ["pelle", "longue", "boussole", "fer", "sablier", "gourde"], RARES = ["morceau", "lanterne", "chien", "pioche"];
@@ -133,10 +145,13 @@ const today = () => fmt(new Date());
 function lundi(decal) { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * (decal || 0)); return fmt(d); }
 function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
 // Une carte refaite en cours de semaine prend un autre identifiant (nouveau coffre, carte vierge).
-const REFAITES = { "2026-11-30": { suffixe: "-2", nom: "La Mine abandonnée" } };
+const REFAITES = { "2026-11-30": { suffixe: "-2", nom: "La Mine enneigée" } };
+// Décembre : la carte de Noël (neige, la hotte du Père Noël à la place du coffre, blocs de glace, cadeaux surprises)
+const CARTES_NOEL = ["Le Village enneigé", "La Forêt des Sapins", "Le Lac gelé", "La Montagne des Lutins", "Le Pôle Nord"];
+function estNoel(w) { const d = new Date(w.slice(0, 10) + "T12:00:00"), fin = new Date(d); fin.setDate(d.getDate() + 6); return d.getMonth() === 11 || fin.getMonth() === 11; }
 const carteDe = w => w + (REFAITES[w] ? REFAITES[w].suffixe : "");
 const numeroCarte = w => Math.max(1, Math.round((new Date(w.slice(0, 10) + "T12:00:00") - new Date("2026-11-30T12:00:00")) / 6048e5) + 1);
-const nomCarte = w => { const lu = w.slice(0, 10); if (REFAITES[lu] && w === carteDe(lu)) return REFAITES[lu].nom; return CARTES[((numeroCarte(w) - 1) % CARTES.length + CARTES.length) % CARTES.length]; };
+const nomCarte = w => { const lu = w.slice(0, 10); if (REFAITES[lu] && w === carteDe(lu)) return REFAITES[lu].nom; if (estNoel(w)) return CARTES_NOEL[(numeroCarte(w) - 1) % CARTES_NOEL.length]; return CARTES[((numeroCarte(w) - 1) % CARTES.length + CARTES.length) % CARTES.length]; };
 const tresorDe = w => { const h = hash("tresor|" + w); return [h % N, (h >>> 8) % N]; };
 const nomCase = (r, c) => COL[c] + (r + 1);
 function chaleur(r, c, T) {
@@ -154,6 +169,11 @@ function sousCaillou(w, r, c) { // une fois sur deux, rien dessous ; sinon une b
   if (h < 6) return { pieces: 40, objet: null };
   return { pieces: 10, objet: h === 6 ? RARES[hash("rare|" + w + r + c) % RARES.length] : (hash("leg|" + w + r + c) % 3 ? "dynamite" : "pirate") };
 }
+const SVG_HOTTE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10c-1 4-1 8 1 11h12c2-3 2-7 1-11z" fill="#C0392B" stroke="#6E1A12" stroke-width=".8"/><path d="M4 9.5c3-1.2 13-1.2 16 0v2c-3-1-13-1-16 0z" fill="#FFFFFF" stroke="#C9D3DA" stroke-width=".5"/><rect x="7" y="4" width="5" height="5" rx=".6" fill="#2F7D4A" stroke="#1C4A2C" stroke-width=".5"/><path d="M9.5 4v5M7 6.5h5" stroke="#F2C46A" stroke-width=".9"/><rect x="12.5" y="3" width="4.5" height="6" rx=".6" fill="#F2C46A" stroke="#8A6418" stroke-width=".5"/><path d="M14.75 3v6" stroke="#C0392B" stroke-width=".9"/><path d="M10 15c1 .8 3 .8 4 0" stroke="#FFFFFF" stroke-width=".7" fill="none"/></svg>';
+const SVG_GLACE = n => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l1.5-9 6-4.5 7 2.5 2.5 7-3 5.5H6z" fill="#BFE3F2" stroke="#4E8FB0" stroke-width="1"/><path d="M8 9.5l3-2 4 1.5M7 14l4-1 3 2" stroke="#FFFFFF" fill="none" stroke-width="1.1"/>' +
+  (n >= 1 ? '<path d="M11 6l1 4.5-2 3 1 3.5" stroke="#1E4A66" fill="none" stroke-width="1.1"/>' : "") +
+  (n >= 2 ? '<path d="M12.5 13.5l3.5 1.5 1 3" stroke="#1E4A66" fill="none" stroke-width="1.1"/>' : "") +
+  (n >= 3 ? '<path d="M6.5 15.5l3-.8 1 2.6M15 8l2.6 2.2" stroke="#1E4A66" fill="none" stroke-width="1.1"/>' : "") + "</svg>";
 const SVG_CAILLOU = n => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 17.5l2.2-7.2 5-4.3 6.3 1.6 3.6 6.2-2 5.2H5.8z" fill="#8C8577" stroke="#3E3A33" stroke-width="1"/><path d="M8 11.5l3 .8 2-2.8M13.4 12.6l3.8.6" stroke="#B9B2A3" fill="none" stroke-width=".9"/>' +
   (n >= 1 ? '<path d="M11 7l1.2 4.2-2.2 3.2 1 3" stroke="#1E1B16" fill="none" stroke-width="1.1"/>' : "") +
   (n >= 2 ? '<path d="M12.6 13.6l3.4 1.4.8 2.8" stroke="#1E1B16" fill="none" stroke-width="1.1"/>' : "") +
@@ -163,7 +183,7 @@ function objetSous(w, r, c) { // environ 1 case sur 5 cache un objet (sous un ca
   const h = hash("objet|" + w + "|" + r + "," + c);
   if (h % 1000 >= 130) return null; // environ 1 case sur 8
   const y = (h >>> 12) % 1000;
-  if (y < 700) return COMMUNS[y % COMMUNS.length];
+  if (y < 700) return estNoel(w) && (h >>> 22) % 10 < 4 ? "cadeau" : COMMUNS[y % COMMUNS.length]; // à Noël, des cadeaux surprises
   if (y < 950) return RARES[y % RARES.length];
   return y < 995 ? "dynamite" : "pirate";
 }
@@ -233,6 +253,11 @@ let COUPS = [];           // les coups de pelle sur les cailloux (toute la famil
 const coupsSur = (r, c) => COUPS.reduce((m, x) => x.r === r && x.c === c ? Math.max(m, x.n) : m, 0);
 async function chargerCoups() { try { COUPS = await API.coups(SEMAINE); } catch (e) { COUPS = COUPS || []; } }
 let SEMAINE = carteDe(lundi(0)), T = tresorDe(SEMAINE);
+const NOEL = estNoel(SEMAINE);
+const COFFRE = NOEL ? "la hotte du Père Noël" : "le coffre", TROUVE = NOEL ? "trouvée" : "trouvé";
+const CAILLOU = NOEL ? "bloc de glace" : "caillou";
+const Maj = t => t.charAt(0).toUpperCase() + t.slice(1);
+const svgTresor = () => NOEL ? SVG_HOTTE : SVG_COFFRE;
 let ECRAN = "carte", MODE = null, MSG = null, DERNIERS = [];
 let occupe = false;
 
@@ -256,6 +281,7 @@ async function sauver() { try { await API.sauve(P); } catch (e) { toast("Pas de 
 async function demarrer() {
   ME = TEST ? { id: "test-moi", pseudo: "Pierre" } : (window.MesJeux && MesJeux.session && MesJeux.session());
   if (!ME) { try { ME = JSON.parse(localStorage.getItem("mesjeux_session")); } catch (e) {} }
+  document.body.classList.toggle("noel", NOEL);
   if (!ME || !ME.id) return ecranConnexion();
   $("#app").innerHTML = '<div class="center-screen"><h1>La Chasse au Trésor</h1><p class="muted">On déroule la carte…</p></div>';
   try {
@@ -276,7 +302,7 @@ async function demarrer() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) rafraichir(); });
 }
 function ecranConnexion() {
-  $("#app").innerHTML = '<div class="center-screen"><div style="width:110px;margin:0 auto">' + SVG_COFFRE + '</div><h1>La Chasse au Trésor</h1><p>Connecte-toi d’abord sur <b>Mes Jeux</b> : la carte est partagée avec toute la famille.</p><a class="btn brass" href="https://pierreflory-web.github.io/jeux/">Aller sur Mes Jeux</a><a class="btn ghost" href="?test">Essayer en mode test</a></div>';
+  $("#app").innerHTML = '<div class="center-screen"><div style="width:110px;margin:0 auto">' + svgTresor() + '</div><h1>La Chasse au Trésor</h1><p>Connecte-toi d’abord sur <b>Mes Jeux</b> : la carte est partagée avec toute la famille.</p><a class="btn brass" href="https://pierreflory-web.github.io/jeux/">Aller sur Mes Jeux</a><a class="btn ghost" href="?test">Essayer en mode test</a></div>';
 }
 async function rafraichir() {
   if (document.hidden || occupe) return;
@@ -323,7 +349,7 @@ async function partagerButins() {
 /* ========= Creuser ========= */
 async function creuser(cases, viaObjet) {
   if (occupe) return;
-  if (trouvaille()) return toast("Le coffre a déjà été trouvé : nouvelle carte lundi !");
+  if (trouvaille()) return toast(Maj(COFFRE) + " a déjà été " + TROUVE + " : nouvelle carte lundi !");
   if (restantes() <= 0) return toast("Plus de coup de pelle aujourd’hui : reviens demain !");
   cases = cases.filter(([r, c]) => r >= 0 && c >= 0 && r < N && c < N && !creusee(r, c));
   if (!cases.length) return toast("Cette case est déjà creusée.");
@@ -361,7 +387,7 @@ async function creuser(cases, viaObjet) {
     if (viaObjet) P.sac[viaObjet]--;
     P.used++; await sauver(); occupe = false;
     const reste = COUPS_CAILLOU - Math.max.apply(null, coups);
-    MSG = ["Tchac ! Le caillou se fissure", "Encore " + reste + " coup" + (reste > 1 ? "s" : "") + " de pelle pour le casser. Celui qui donne le dernier coup prend ce qu’il y a dessous… s’il y a quelque chose." + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
+    MSG = ["Tchac ! " + (NOEL ? "Le bloc de glace se fend" : "Le caillou se fissure"), "Encore " + reste + " coup" + (reste > 1 ? "s" : "") + " de pelle pour le casser. Celui qui donne le dernier coup prend ce qu’il y a dessous… s’il y a quelque chose." + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
     if (restantes() === 0) recompenser(false);
     afficher(); return;
   }
@@ -372,10 +398,10 @@ async function creuser(cases, viaObjet) {
   DERNIERS = faits.map(x => x.join(","));
   const t = chaleur(faits[faits.length - 1][0], faits[faits.length - 1][1], T);
   const phrases = { froid: "Le trésor n’est pas sur une case voisine.", tiede: "", chaud: "Le trésor est à 2 cases ou moins !", brulant: "Le trésor est juste à côté !" };
-  if (trouve) MSG = ["Tu as trouvé le coffre ! +" + gain + " pièces", "Le butin est partagé avec toute la famille."];
+  if (trouve) MSG = ["Tu as " + TROUVE + " " + COFFRE + " ! +" + gain + " pièces", "Le butin est partagé avec toute la famille."];
   else if (casses.length && faits.length === 1) {
     const d = casses[0];
-    MSG = ["Le caillou est cassé ! " + (d.rien ? "Rien dessous…" : "+" + gain + " pièces"), (d.rien ? "Pas de chance cette fois. " : d.objet ? "Dessous : " + OBJ[d.objet].n + " et " + gain + " pièces ! " : "Dessous : une bourse de " + gain + " pièces ! ") + CHALEUR[t][0] + " : " + phrases[t].charAt(0).toLowerCase() + phrases[t].slice(1) + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
+    MSG = ["Le " + CAILLOU + " est cassé ! " + (d.rien ? "Rien dessous…" : "+" + gain + " pièces"), (d.rien ? "Pas de chance cette fois. " : d.objet ? "Dessous : " + OBJ[d.objet].n + " et " + gain + " pièces ! " : "Dessous : une bourse de " + gain + " pièces ! ") + CHALEUR[t][0] + " : " + phrases[t].charAt(0).toLowerCase() + phrases[t].slice(1) + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
   }
   else MSG = [CHALEUR[t][0] + " ! +" + gain + " pièces", phrases[t] + (objets.length ? " Et tu as déterré : " + objets.map(o => OBJ[o].n).join(", ") + " !" : "") + (restantes() === 0 ? " Plus de pelle pour aujourd’hui : reviens demain." : "")];
   if (trouve) await partagerButins();
@@ -399,10 +425,16 @@ function utiliser(k) {
   if (!P.sac[k]) return;
   const o = OBJ[k];
   if (o.cible) {
-    if (o.cible === "creuse" && (restantes() <= 0 || trouvaille())) return toast(trouvaille() ? "Le coffre a déjà été trouvé." : "Il te faut un coup de pelle pour l’utiliser.");
+    if (o.cible === "creuse" && (restantes() <= 0 || trouvaille())) return toast(trouvaille() ? Maj(COFFRE) + " a déjà été " + TROUVE + "." : "Il te faut un coup de pelle pour l’utiliser.");
     MODE = k; ECRAN = "carte"; afficher(); return;
   }
   let txt;
+  if (k === "cadeau") {
+    P.sac.cadeau--;
+    if (Math.random() < .5) { const n = 20 + 10 * Math.floor(Math.random() * 4); MSG = ["Cadeau ouvert !", "Dedans : " + n + " pièces. Joyeux Noël !"]; API.pieces(n).then(v => { COINS = v; afficher(); }).catch(() => {}); }
+    else { const pool = COMMUNS.concat(RARES), o2 = pool[Math.floor(Math.random() * pool.length)]; P.sac[o2] = (P.sac[o2] || 0) + 1; MSG = ["Cadeau ouvert !", "Dedans : " + OBJ[o2].n + ". Il est dans ton sac !"]; }
+    sauver(); ECRAN = "carte"; afficher(); return;
+  }
   if (k === "pelle") { P.plusAuj++; txt = "+1 coup de pelle aujourd’hui !"; }
   if (k === "gourde") { P.plusDemain += 2; txt = "Demain, tu auras 2 coups de pelle en plus."; }
   if (k === "fer") { if (P.fer) return toast("Ton fer à cheval est déjà prêt."); P.fer = true; txt = "Ta prochaine case rapportera le double."; }
@@ -424,7 +456,7 @@ function viser(r, c) {
   const k = MODE; MODE = null;
   if (k === "longue") {
     const t = chaleur(r, c, T); P.notes.heat[r + "," + c] = t; P.sac.longue--;
-    MSG = ["Longue-vue sur " + nomCase(r, c), t === "tresor" ? "Le coffre est là, dessous ! Creuse vite." : "Cette case est " + CHALEUR[t][0].toLowerCase() + "."];
+    MSG = ["Longue-vue sur " + nomCase(r, c), t === "tresor" ? Maj(COFFRE) + " est là, dessous ! Creuse vite." : "Cette case est " + CHALEUR[t][0].toLowerCase() + "."];
   } else if (k === "lanterne") {
     for (let c2 = 0; c2 < N; c2++) P.notes.heat[r + "," + c2] = chaleur(r, c2, T);
     P.sac.lanterne--; MSG = ["Lanterne sur la ligne " + (r + 1), "Les cercles de couleur te montrent la chaleur de toute la ligne."];
@@ -458,11 +490,11 @@ function afficherCarte() {
     let inner = "", style = "", label = "Case " + nomCase(r, c);
     if (d) {
       const t = chaleur(r, c, T);
-      if (t === "tresor") { cls.push("chest"); inner = '<span style="width:80%">' + SVG_COFFRE + '</span>'; label += " : le coffre, trouvé par " + d.pseudo; }
+      if (t === "tresor") { cls.push("chest"); inner = '<span style="width:80%">' + svgTresor() + '</span>'; label += " : " + COFFRE + ", " + TROUVE + " par " + d.pseudo; }
       else { const autre = d.player_id !== ME.id; cls.push("dug"); style = "--h:" + (autre ? "#9C8B6E" : CHALEUR[t][1]); inner = '<span class="who" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span>"; label += autre ? " : creusée par " + d.pseudo + ", pas de trésor ici (sa chaleur est secrète)" : " : " + CHALEUR[t][0] + ", creusée par toi"; }
       if (DERNIERS.indexOf(key) !== -1) cls.push("pop");
     } else {
-      if (caillou(SEMAINE, r, c)) { const n = coupsSur(r, c); cls.push("rock"); inner = SVG_CAILLOU(n); label = "Caillou en " + nomCase(r, c) + " : encore " + (COUPS_CAILLOU - n) + " coups de pelle pour le casser"; }
+      if (caillou(SEMAINE, r, c)) { const n = coupsSur(r, c); cls.push("rock"); inner = NOEL ? SVG_GLACE(n) : SVG_CAILLOU(n); label = Maj(CAILLOU) + " en " + nomCase(r, c) + " : encore " + (COUPS_CAILLOU - n) + " coups de pelle pour le casser"; }
       const vu = P.notes.heat[key];
       if (vu) { cls.push("peek"); style = "--h:" + CHALEUR[vu][1]; label += " : " + CHALEUR[vu][0] + " (vu avec un objet)"; }
       if (vide.some(q => r >= q[0] && r < q[0] + 5 && c >= q[1] && c < q[1] + 5)) { cls.push("vide"); label += ", sans trésor"; }
@@ -477,17 +509,17 @@ function afficherCarte() {
   let pellesIc = ""; const totalJour = PELLES + P.plusAuj;
   for (let i = 0; i < totalJour; i++) pellesIc += SVG_PELLE(i < totalJour - P.used ? "#E2B544" : "#6E5236");
   let msg = MSG;
-  if (!msg) msg = f ? [(f.player_id === ME.id ? "Tu as" : f.pseudo + " a") + " trouvé le coffre !", "Nouvelle carte lundi. Tes objets non utilisés restent dans ton sac."]
-    : ["Touche une case pour creuser", "Tes trous te disent si le trésor est loin ou proche ; ceux de la famille montrent seulement où il n’est pas. Un caillou se casse en 4 coups de pelle, ceux de toute la famille comptent : le dernier coup gagne ce qu’il y a dessous."];
+  if (!msg) msg = f ? [(f.player_id === ME.id ? "Tu as" : f.pseudo + " a") + " " + TROUVE + " " + COFFRE + " !", "Nouvelle carte lundi. Tes objets non utilisés restent dans ton sac."]
+    : [NOEL ? "Joyeux Noël ! Touche une case pour creuser" : "Touche une case pour creuser", "Tes trous te disent si le trésor est loin ou proche ; ceux de la famille montrent seulement où il n’est pas. Un " + CAILLOU + " se casse en 4 coups de pelle, ceux de toute la famille comptent : le dernier coup gagne ce qu’il y a dessous."];
   const infos = [];
   if (P.notes.moitie) infos.push("Boussole : moitié " + P.notes.moitie);
   if (P.fer) infos.push("Fer à cheval prêt");
   $("#app").innerHTML = entete() +
-    '<div><h1>La Chasse au Trésor</h1><div class="muted" style="margin-top:4px">Carte n°' + numeroCarte(SEMAINE) + " · " + esc(nomCarte(SEMAINE)) + " · jusqu’à dimanche soir</div></div>" +
-    '<div class="leather pelles"><div style="font-size:14px;font-weight:700">' + (f ? "Le coffre est trouvé !" : "Tes coups de pelle aujourd’hui") + '</div><div class="ic" role="img" aria-label="' + n + ' coups de pelle restants">' + pellesIc + "</div></div>" +
+    '<div><h1>La Chasse au Trésor' + (NOEL ? " de Noël" : "") + '</h1><div class="muted" style="margin-top:4px">Carte n°' + numeroCarte(SEMAINE) + " · " + esc(nomCarte(SEMAINE)) + " · jusqu’à dimanche soir</div></div>" +
+    '<div class="leather pelles"><div style="font-size:14px;font-weight:700">' + (f ? Maj(COFFRE) + " est " + TROUVE + " !" : "Tes coups de pelle aujourd’hui") + '</div><div class="ic" role="img" aria-label="' + n + ' coups de pelle restants">' + pellesIc + "</div></div>" +
     (MODE ? '<div class="leather mode"><div><b style="color:var(--gold)">' + OBJ[MODE].n + "</b><div style=\"font-size:13px\">" + (MODE === "lanterne" ? "Touche une case de la ligne à éclairer." : OBJ[MODE].cible === "creuse" ? "Touche la case où creuser." : "Touche la case à examiner.") + '</div></div><button class="btn ghost" data-act="annuler">Annuler</button></div>' : "") +
     '<div class="parch map"><div class="grid">' + cells + "</div></div>" +
-    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant · le coffre est juste à côté</span><span><i class="dot" style="background:#9C8B6E"></i>Trou de la famille</span></div>' +
+    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant · ' + (NOEL ? "la hotte" : "le coffre") + ' est juste à côté</span><span><i class="dot" style="background:#9C8B6E"></i>Trou de la famille</span></div>' +
     '<div class="leather msg" aria-live="polite"><b>' + esc(msg[0]) + "</b><span>" + esc(msg[1]) + "</span>" + (infos.length ? '<span style="display:block;margin-top:4px;color:var(--gold)">' + esc(infos.join(" · ")) + "</span>" : "") + "</div>" +
     '<div class="family">' + joueurs.map(j => '<div><span class="av" style="background:' + fam[j.id] + '">' + esc(j.ini.charAt(0).toUpperCase()) + "</span>" + esc(j.nom) + " · " + j.n + "</div>").join("") + "</div>" +
     (f ? '<button class="btn brass" data-act="tresor">Voir le partage du butin</button>' : "") +
@@ -513,12 +545,12 @@ function afficherCarnet() {
   const fil = evts.slice(0, 12).map(d => {
     if (d.coup) {
       const q = new Date(d.created_at), hh = q.toLocaleDateString("fr-FR", { weekday: "long" }) + ", " + q.getHours() + " h " + String(q.getMinutes()).padStart(2, "0");
-      return '<div class="it"><span class="av" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span><div><b>" + (d.player_id === ME.id ? "Tu as" : esc(d.pseudo) + " a") + "</b> frappé le caillou en " + nomCase(d.r, d.c) + " (" + d.n + "/" + COUPS_CAILLOU + ")<small>" + hh + "</small></div></div>";
+      return '<div class="it"><span class="av" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span><div><b>" + (d.player_id === ME.id ? "Tu as" : esc(d.pseudo) + " a") + "</b> frappé le " + CAILLOU + " en " + nomCase(d.r, d.c) + " (" + d.n + "/" + COUPS_CAILLOU + ")<small>" + hh + "</small></div></div>";
     }
     const moi = d.player_id === ME.id, t = chaleur(d.r, d.c, T), o = moi && d.objet ? objetSous(SEMAINE, d.r, d.c) : null;
     const quand = new Date(d.created_at), h = quand.toLocaleDateString("fr-FR", { weekday: "long" }) + ", " + quand.getHours() + " h " + String(quand.getMinutes()).padStart(2, "0");
     const roc = caillou(SEMAINE, d.r, d.c);
-    const txt = "<b>" + (moi ? "Tu as" : esc(d.pseudo) + " a") + "</b> " + (roc && t !== "tresor" ? "cassé le caillou en " + nomCase(d.r, d.c) + (moi ? " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>" : "") + (d.objet ? "" : moi ? (sousCaillou(SEMAINE, d.r, d.c).rien ? ", rien dessous" : ", une bourse dessous") : "") : t === "tresor" ? "trouvé <b style=\"color:var(--gold)\">le coffre</b> en " + nomCase(d.r, d.c) + " !" :
+    const txt = "<b>" + (moi ? "Tu as" : esc(d.pseudo) + " a") + "</b> " + (roc && t !== "tresor" ? "cassé le " + CAILLOU + " en " + nomCase(d.r, d.c) + (moi ? " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>" : "") + (d.objet ? "" : moi ? (sousCaillou(SEMAINE, d.r, d.c).rien ? ", rien dessous" : ", une bourse dessous") : "") : t === "tresor" ? TROUVE + " <b style=\"color:var(--gold)\">" + COFFRE + "</b> en " + nomCase(d.r, d.c) + " !" :
       "creusé en " + nomCase(d.r, d.c) + (moi ? " : <b style=\"color:var(--gold)\">" + CHALEUR[t][0] + "</b>" : "")) +
       (d.objet && t !== "tresor" ? (moi ? " et trouvé : " + (o ? OBJ[o].n : "un objet") : "… et a trouvé un objet secret") : "");
     return '<div class="it"><span class="av" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span><div>" + txt + "<small>" + h + "</small></div></div>";
@@ -526,7 +558,7 @@ function afficherCarnet() {
   const pct = Math.min(100, P.total);
   $("#app").innerHTML = entete("carte") +
     '<div><h1>Mon carnet</h1><div class="muted" style="margin-top:4px">Ton sac secret, et ce que la famille a creusé sur la carte n°' + numeroCarte(SEMAINE) + "</div></div>" +
-    '<div class="top"><h2 style="margin:0">Mon sac</h2><button class="link" data-go="objets" style="color:var(--gold)">Les 12 objets ›</button></div>' +
+    '<div class="top"><h2 style="margin:0">Mon sac</h2><button class="link" data-go="objets" style="color:var(--gold)">Tous les objets ›</button></div>' +
     (sac.length ? '<div class="objs">' + sac.map(k => carteObjet(k, true)).join("") + "</div>" : '<p class="muted" style="margin:0">Ton sac est vide. Creuse : certaines cases cachent un objet !</p>') +
     (notes.length ? '<h2>Ce que tes objets t’ont appris</h2><div class="leather"><ul class="notes">' + notes.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul></div>" : "") +
     "<h2>Ce qui s’est passé</h2>" +
@@ -544,10 +576,10 @@ function montrerTresor() {
   const p = partage(DIGS, SEMAINE); if (!p) return;
   const fam = familles(), moiTrouve = p.trouveur.player_id === ME.id;
   $("#layer").innerHTML = '<div class="overlay" role="dialog" aria-modal="true" aria-label="Trésor trouvé"><div class="card">' +
-    '<div class="center"><div style="width:100px">' + SVG_COFFRE + "</div><h1>" + (moiTrouve ? "Tu as trouvé le trésor !" : esc(p.trouveur.pseudo) + " a trouvé le trésor !") + '</h1><div class="muted" style="font-size:14px">Après ' + p.total + " coups de pelle de toute la famille</div></div>" +
+    '<div class="center"><div style="width:100px">' + svgTresor() + "</div><h1>" + (moiTrouve ? "Tu as " + TROUVE + " " + (NOEL ? "la hotte du Père Noël" : "le trésor") + " !" : esc(p.trouveur.pseudo) + " a " + TROUVE + " " + (NOEL ? "la hotte du Père Noël" : "le trésor") + " !") + '</h1><div class="muted" style="font-size:14px">Après ' + p.total + " coups de pelle de toute la famille</div></div>" +
     '<div class="parch share"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:16px">Le partage du butin</b><b style="color:var(--red)">' + BUTIN + " pièces</b></div>" +
     '<div style="font-size:13px;color:#4A3420">' + PART_TROUVEUR + " pièces pour qui trouve, " + (BUTIN - PART_TROUVEUR) + " partagées selon les cases creusées par chacun. Chaque part est déjà versée dans la bourse de son joueur.</div>" +
-    p.joueurs.map(j => '<div class="row' + (j.id === ME.id ? " me" : "") + '"><span class="av" style="background:' + fam[j.id] + '">' + esc(j.pseudo.charAt(0).toUpperCase()) + "</span><span><b>" + (j.id === ME.id ? "Toi" : esc(j.pseudo)) + "</b> · " + j.cases + " case" + (j.cases > 1 ? "s" : "") + (j.id === p.trouveur.player_id ? " + le coffre" : "") + "</span><b>" + j.part + "</b></div>").join("") + "</div>" +
+    p.joueurs.map(j => '<div class="row' + (j.id === ME.id ? " me" : "") + '"><span class="av" style="background:' + fam[j.id] + '">' + esc(j.pseudo.charAt(0).toUpperCase()) + "</span><span><b>" + (j.id === ME.id ? "Toi" : esc(j.pseudo)) + "</b> · " + j.cases + " case" + (j.cases > 1 ? "s" : "") + (j.id === p.trouveur.player_id ? " + " + (NOEL ? "la hotte" : "le coffre") : "") + "</span><b>" + j.part + "</b></div>").join("") + "</div>" +
     (moiTrouve ? '<div class="leather" style="font-size:14px"><b style="color:var(--gold)">Badge Chercheur d’or</b><div style="font-size:13px">Il t’attend dans le lanceur Mes Jeux.</div></div>' : "") +
     '<div class="muted" style="text-align:center">Prochaine carte lundi : <b style="color:var(--cream)">' + esc(nomCarte(carteDe(lundi(1)))) + "</b>. Tes objets non utilisés te suivent.</div>" +
     '<button class="btn brass" data-act="fermer">Voir la carte révélée</button></div></div>';
