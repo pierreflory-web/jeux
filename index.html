@@ -253,6 +253,10 @@
   .game .ruban { position: absolute; top: 0; right: 0; width: 62px; height: 62px; overflow: hidden; border-radius: 0 14px 0 0; pointer-events: none; font-size: 0; }
   .game .ruban::after { content: "⭐ NOUVEAU"; position: absolute; top: 11px; right: -27px; width: 100px; transform: rotate(40deg); background: #ff9dd6; color: var(--bg); font: 800 7.5px -apple-system, sans-serif; letter-spacing: .5px; text-align: center; padding: 2px 0; white-space: nowrap; }
   .game .nouveau.saison { background: #2ee6a8; }
+  /* pastille du Sapin des surprises : cases à ouvrir aujourd'hui */
+  .game .pastille-sapin { position: absolute; top: -8px; right: -8px; z-index: 2; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #E24B4A; color: #fff; border: 2px solid var(--bg); font: 800 12.5px -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; animation: pastilleSapin 1.8s ease-in-out infinite; }
+  @keyframes pastilleSapin { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.25); } 90% { transform: scale(.95); } }
+  @media (prefers-reduced-motion: reduce) { .game .pastille-sapin { animation: none; } }
   .game:active { transform: scale(.98); background: var(--bg-card-hover); }
   .fiche { text-align: center; }
   .fiche .icon { width: 72px; height: 72px; border-radius: 15px; border: 1px solid var(--border); background: var(--bg); object-fit: cover; }
@@ -2312,7 +2316,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "50";
+  const VERSION = "51";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -2870,11 +2874,37 @@
     <a class="game r${parLigne[pos]}${saison ? " saison" : neuf ? " neuf" : ""}" style="grid-column: span ${12 / parLigne[pos]}" href="${g.url}"
        onclick="clicJeu(event, ${gi})" onpointerdown="debutAppui(${gi})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
       ${saison ? '<span class="nouveau saison">🎄 DE SAISON</span>' : neuf ? '<span class="ruban">NOUVEAU</span>' : ""}
+      ${g.url === "sapin/" ? '<span class="pastille-sapin" id="pastilleSapin" hidden></span>' : ""}
       <img class="icon" src="${g.icon}" alt="">
       ${parLigne[pos] === 1 ? `<span class="une"><h2>${g.title}</h2><span class="tag">${g.tag}</span><span class="desc">${g.description}</span></span>`
         : `<h2>${g.title}</h2><span class="tag">${g.tag}</span>`}
     </a>`;
   }).join("");
+
+  // ——— Pastille du Sapin des surprises : nombre de cases du calendrier à ouvrir ———
+  function sapinAOuvrir() {
+    try {
+      const p = new Intl.DateTimeFormat("fr-FR", { timeZone: "Europe/Paris", year: "numeric", month: "numeric", day: "numeric" }).formatToParts(new Date());
+      const v = t => +p.find(x => x.type === t).value;
+      if (v("year") !== 2026 || v("month") !== 12) return 0;
+      const n = Math.min(v("day"), 24);
+      const o = (JSON.parse(localStorage.getItem("sapin-surprises") || "null") || {}).o || {};
+      let c = 0;
+      for (let d = 1; d <= n; d++) if (!o[d]) c++;
+      return c;
+    } catch { return 0; }
+  }
+  function majPastilleSapin() {
+    const el = $("pastilleSapin");
+    if (!el) return;
+    const c = sapinAOuvrir();
+    el.hidden = !c;
+    el.textContent = c;
+    el.setAttribute("aria-label", c > 1 ? c + " cases à ouvrir" : "Une case à ouvrir");
+  }
+  majPastilleSapin();
+  addEventListener("pageshow", majPastilleSapin);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) majPastilleSapin(); });
 
   // ——— Fiche d'un jeu : description au premier clic (ensuite le jeu se lance directement) ———
   // Appui long sur une tuile = revoir la description.
