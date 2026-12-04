@@ -1662,7 +1662,7 @@
       citoyen: n(st.votes) >= 1, voix_peuple: n(st.votes) >= 5,
       pere_noel: av >= 24, inventeur: !!st.idee_day, reactif: n(st.reacts) >= 10,
       riche: (row.coins || 0) >= 500, centenaire: (row.days || 0) >= 100,
-      esprit_equipe: !!st.equipe_ok
+      esprit_equipe: !!st.equipe_ok, genereux_dix: (st.cadeaux_n || 0) >= 10
     };
     return Object.keys(cond).filter(id => cond[id] && tous[id] && !a.includes(id));
   }
@@ -2013,7 +2013,7 @@
       if ((moi.stats || {}).gift_day === MesJeux.today()) { agInfo = "⚠ Tu as déjà offert un cadeau aujourd'hui."; me = { ...me, ...moi }; return renderAvatarGift(); }
       if ((moi.coins || 0) < prix) { agInfo = "⚠ Pas assez de pièces."; return renderAvatarGift(); }
       if (ownedAvatars(cible).includes(av)) { agInfo = `⚠ ${cible.pseudo} a déjà cet avatar.`; agCible = cible; agSel = null; return renderAvatarGift(); }
-      const statsMoi = { ...(moi.stats || {}), gift_day: MesJeux.today() };
+      const statsMoi = { ...(moi.stats || {}), gift_day: MesJeux.today(), cadeaux_n: ((moi.stats || {}).cadeaux_n || 0) + 1 };
       await updatePlayer(me.id, { coins: (moi.coins || 0) - prix, stats: statsMoi });
       const statsCible = { ...(cible.stats || {}), cadeaux: [...((cible.stats || {}).cadeaux || []), { de: me.pseudo, n: 0, av }] };
       await updatePlayer(cible.id, { avatars: [...new Set([...(cible.avatars || []), av])], stats: statsCible });
@@ -3053,7 +3053,7 @@
   }
   async function offrir(n) {
     if ((me.coins || 0) < n || !giftCible) return;
-    const stats = { ...(me.stats || {}), gift_day: MesJeux.today() };
+    const stats = { ...(me.stats || {}), gift_day: MesJeux.today(), cadeaux_n: ((me.stats || {}).cadeaux_n || 0) + 1 };
     try {
       const mot = ($("giftMot") ? $("giftMot").value.trim() : "").slice(0, 80);
       const cible = await fetchPlayer(giftCible.id);

@@ -85,7 +85,8 @@
     esprit_equipe: ["👥", "Esprit d'équipe", "Réussir le défi commun"],
     tour_france:   ["🗺️", "Tour de France", "Parcourir 3 000 m d'une course (Courrier Express)"],
     facteur_or:    ["✉️", "Facteur en or", "Attraper 20 lettres d'une course (Courrier Express)"],
-    eleveur_legende:["🐑", "Éleveur de légende", "12 animaux au ranch"]
+    eleveur_legende:["🐑", "Éleveur de légende", "12 animaux au ranch"],
+    genereux_dix:  ["💝", "Grand cœur", "Offrir 10 cadeaux"]
   };
 
   // ——— Défi du jour ———
