@@ -1648,6 +1648,24 @@
       `<p class="subtitle" style="margin-top:14px;">Les points des deux joueurs s'additionnent. Le duo n°1 gagne +${DUO_PIECES} 🪙 chacun, versés lundi.</p>`;
   }
   // bonus : objectifs réussis (+30) et duo gagnant de la semaine passée (+25), une seule fois chacun
+  // badges qui se déduisent des données du joueur (pas besoin d'un événement précis)
+  function badgesVie(row, tous) {
+    const st = row.stats || {}, a = row.badges || [], n = o => Object.keys(o || {}).length;
+    const wins = Object.keys(row.wins || {}).filter(k => k !== "mini").length;
+    const av = st.avent && Array.isArray(st.avent.ok) ? st.avent.ok.length : 0;
+    const cond = {
+      objectif: (st.obj_n || 0) >= 1, maitre_objectifs: (st.obj_n || 0) >= 4,
+      bon_binome: (st.duo_gagne || 0) >= 1,
+      triple_couronne: (st.champ_count || 0) >= 3, legende: (st.champ_count || 0) >= 5,
+      etoile: (row.points || 0) >= 1000, grande_etoile: (row.points || 0) >= 5000,
+      globe_trotter: wins >= 5,
+      citoyen: n(st.votes) >= 1, voix_peuple: n(st.votes) >= 5,
+      pere_noel: av >= 24, inventeur: !!st.idee_day, reactif: n(st.reacts) >= 10,
+      riche: (row.coins || 0) >= 500, centenaire: (row.days || 0) >= 100,
+      esprit_equipe: !!st.equipe_ok
+    };
+    return Object.keys(cond).filter(id => cond[id] && tous[id] && !a.includes(id));
+  }
   let bonusEnCours = false;
   async function verifierBonus() {
     if (bonusEnCours || !me || !$("revealModal").hidden) return;
@@ -1659,7 +1677,7 @@
       if (st.champ || (st.cadeaux && st.cadeaux.length)) return; // d'abord les annonces de champion et de cadeaux
       let pieces = 0, annonce = null;
       const obj = objectifsSemaine(wk), pr = objProgres(row, wk);
-      if (st.obj_ok !== wk && obj.every(o => pr[o.k] >= o.n)) { pieces += OBJ_PIECES; stats.obj_ok = wk; gains.push(`🎯 Tes 3 objectifs de la semaine sont réussis : <b style="color:var(--gold);">+${OBJ_PIECES} 🪙</b>`); }
+      if (st.obj_ok !== wk && obj.every(o => pr[o.k] >= o.n)) { pieces += OBJ_PIECES; stats.obj_ok = wk; stats.obj_n = (st.obj_n || 0) + 1; gains.push(`🎯 Tes 3 objectifs de la semaine sont réussis : <b style="color:var(--gold);">+${OBJ_PIECES} 🪙</b>`); }
       const Wp = lundiAvant(wk, 1);
       if (st.duo_ok !== Wp) {
         try {
@@ -1669,7 +1687,7 @@
             stats.duo_ok = Wp;
             const best = Math.max(...paires.map(p => scoreDuo(p, Wp))), mon = scoreDuo(mien, Wp);
             if (best > 0 && mon === best) {
-              pieces += DUO_PIECES;
+              pieces += DUO_PIECES; stats.duo_gagne = (st.duo_gagne || 0) + 1;
               const lui = mien[0].id === me.id ? mien[1] : mien[0];
               gains.push(`🤝 Ton duo avec <b>${esc(lui.pseudo)}</b> a fini 1ᵉʳ la semaine dernière (${mon} pts) : <b style="color:var(--gold);">+${DUO_PIECES} 🪙</b>`);
               if ((lui.stats || {}).duo_ok !== Wp) annonce = `${mien[0].pseudo} & ${mien[1].pseudo} remportent le duo de la semaine avec ${mon} points !`;
@@ -1677,11 +1695,16 @@
           }
         } catch {}
       }
-      if (stats.obj_ok === st.obj_ok && stats.duo_ok === st.duo_ok) return;
+      // badges de la vie du saloon, tous d'un coup (+10 🪙 chacun)
+      const nvB = badgesVie({ ...row, stats }, MesJeux.BADGES);
+      if (stats.obj_ok === st.obj_ok && stats.duo_ok === st.duo_ok && !nvB.length) return;
+      nvB.forEach(id => { const [em, nom] = MesJeux.BADGES[id]; pieces += 10; gains.push(`🎖️ Nouveau badge : <b>${em} ${nom}</b> <b style="color:var(--gold);">+10 🪙</b>`); });
+      const badges = (row.badges || []).concat(nvB);
       const coins = (row.coins || 0) + pieces;
-      const r = await sb(`/players?id=eq.${me.id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ coins, stats }) });
+      const r = await sb(`/players?id=eq.${me.id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(nvB.length ? { coins, stats, badges } : { coins, stats }) });
       if (!r || !r.length) return;
-      me = { ...me, coins, stats };
+      me = { ...me, coins, stats, badges };
+      nvB.forEach(id => MesJeux.evenement("🎖️", `${me.pseudo} a gagné le badge ${MesJeux.BADGES[id][0]} ${MesJeux.BADGES[id][1]} !`));
       $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
       majObjCard();
       if (annonce) MesJeux.evenement("🤝", annonce);
@@ -2532,7 +2555,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "51";
+  const VERSION = "52";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -2587,6 +2610,10 @@
     me = { ...me, badges, coins: coinsApres };
     if (!$("scr-main").hidden) showMain();
     const [em, nom] = MesJeux.BADGES[id];
+    if (!$("revealModal").hidden) { // une annonce est déjà à l'écran : on y ajoute le badge
+      const bt = $("revealBox").querySelector(".btn");
+      if (bt) { bt.insertAdjacentHTML("beforebegin", `<p style="color:var(--cream);font-size:16px;margin:10px 0;">🎖️ Nouveau badge : <b>${em} ${nom}</b> <b style="color:var(--gold);">+10 🪙</b></p>`); return; }
+    }
     $("revealBox").innerHTML = `
       <div style="font-size:34px;">🎖️ ✨ 🎖️</div>
       <h2 style="margin:10px 0 4px;">Nouveau badge !</h2>

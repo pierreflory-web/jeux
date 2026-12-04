@@ -66,7 +66,23 @@
     grand_terrassier:["⛏️", "Grand Terrassier", "Creuser 100 cases à la Chasse au Trésor"],
     brise_glace:   ["🧊", "Brise-glace", "Casser un caillou ou un bloc de glace à la Chasse au Trésor"],
     fouineur:      ["🎒", "Fouineur", "Déterrer 10 objets à la Chasse au Trésor"],
-    legende_pirates:["🏴‍☠️", "Légende des pirates", "Trouver un objet légendaire à la Chasse au Trésor"]
+    legende_pirates:["🏴‍☠️", "Légende des pirates", "Trouver un objet légendaire à la Chasse au Trésor"],
+    objectif:      ["🎯", "Objectif réussi", "Réussir les 3 objectifs d'une semaine"],
+    maitre_objectifs:["🎖️", "Maître des objectifs", "Réussir les objectifs 4 semaines"],
+    bon_binome:    ["🤝", "Bon binôme", "Finir 1er du classement des duos"],
+    triple_couronne:["🏆", "Triple couronne", "3 fois champion de la semaine"],
+    legende:       ["👑", "Légende", "5 fois champion de la semaine"],
+    etoile:        ["⭐", "Étoile montante", "1 000 points au total"],
+    grande_etoile: ["🌟", "Grande étoile", "5 000 points au total"],
+    globe_trotter: ["🌍", "Globe-trotter", "Gagner à 5 jeux différents"],
+    citoyen:       ["🗳️", "Citoyen du saloon", "Voter pour la 1ʳᵉ fois"],
+    voix_peuple:   ["📣", "Voix du peuple", "Voter 5 fois"],
+    pere_noel:     ["🎅", "Père Noël", "Ouvrir les 24 cases de l'Avent"],
+    inventeur:     ["💡", "Inventeur", "Envoyer une idée à Feather"],
+    reactif:       ["😀", "Réactif", "Réagir à 10 nouvelles du saloon"],
+    riche:         ["🪙", "Riche", "500 pièces en poche"],
+    centenaire:    ["📆", "Centenaire", "100 jours de jeu"],
+    esprit_equipe: ["👥", "Esprit d'équipe", "Réussir le défi commun"]
   };
 
   // ——— Défi du jour ———
