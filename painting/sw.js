@@ -1,4 +1,4 @@
-const CACHE = 'painting-v25';
+const CACHE = 'painting-v26';
 const ASSETS = [
   '.',
   'index.html',

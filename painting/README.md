@@ -28,7 +28,7 @@ Compte à rebours « 3, 2, 1, Peins ! », petite musique jouée par le navigateu
 
 ## Avatars
 
-35 avatars en 5 familles (Couleurs, Animaux, Véhicules, Aliments, Rigolos). Chacun a sa
+41 avatars en 6 familles (Couleurs, Animaux, Véhicules, Aliments, Rigolos, Noël). Chacun a sa
 peinture et sa trace. 5 sont ouverts au départ, les autres se débloquent avec des missions
 (gagner, effacer des adversaires, atteindre un % du terrain…). Les statistiques sont gardées
 dans le navigateur (`localStorage`, clé `painting_stats_<id joueur>`) et, pour un joueur connecté,

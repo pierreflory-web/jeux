@@ -379,6 +379,9 @@
   function damier(s, a, b) {
     return function () { return tuile(2 * s, 2 * s, function (x, y) { return ((Math.floor(x / s) + Math.floor(y / s)) % 2) ? b : a; }); };
   }
+  function croix(fond, ruban, p, l) {
+    return function () { return tuile(p, p, function (x, y) { var a = Math.abs(x - p / 2) < l / 2, b = Math.abs(y - p / 2) < l / 2; return a || b ? ruban : fond; }); };
+  }
   var fromage = taches('#FFD23F', '#E3A400', 36, [[8, 9, 5], [25, 21, 7], [12, 28, 3.5], [30, 5, 3]]);
   function feuilles() {
     return tuile(24, 24, function (x, y) {
@@ -434,9 +437,16 @@
 
     { id: 'coeur', cat: 'rigolos', nom: 'Cœur', c: '#FF4F7A', extra: 'heart', motif: pois('#FF4F7A', '#FF8FAE', 22, 4), mission: ['Joue 7 jours différents', 'days', 7] },
     { id: 'fleur', cat: 'rigolos', nom: 'Fleur', c: '#FF6FAE', extra: 'flower', motif: pois('#FF8FC7', '#FFD23F', 22, 3.5), corps: uni('#FFD23F'), trace: feuilles, mission: ['Joue 3 jours différents', 'days', 3] },
-    { id: 'caca', cat: 'rigolos', nom: 'Caca', c: '#7A4A2A', extra: 'swirl', motif: bandesH([['#7A4A2A', 11], ['#5E3820', 4]]), mission: ['Perds 10 parties', 'losses', 10] }
+    { id: 'caca', cat: 'rigolos', nom: 'Caca', c: '#7A4A2A', extra: 'swirl', motif: bandesH([['#7A4A2A', 11], ['#5E3820', 4]]), mission: ['Perds 10 parties', 'losses', 10] },
+
+    { id: 'sapin', cat: 'noel', nom: 'Sapin', c: '#2E8B3A', extra: 'tree', motif: taches('#2E8B3A', '#FF5A4E', 30, [[8, 8, 3.5], [22, 20, 3.5, '#FFD23F'], [22, 6, 2.5, '#2EC4F1']]), trace: diag(24, 5, '#2E8B3A', '#FFD23F'), mission: ['Joue 1 partie en décembre', 'decGames', 1] },
+    { id: 'bonhomme', cat: 'noel', nom: 'Bonhomme de neige', c: '#FFFFFF', extra: 'snowman', motif: pois('#FFFFFF', '#CFE8FF', 20, 3.5), mission: ['Joue 5 parties en décembre', 'decGames', 5] },
+    { id: 'cadeau', cat: 'noel', nom: 'Cadeau', c: '#E63B2E', extra: 'gift', motif: croix('#E63B2E', '#2E8B3A', 32, 7), corps: uni('#E63B2E'), mission: ['Prends le carré bonus 3 fois', 'bonus', 3] },
+    { id: 'sucre', cat: 'noel', nom: 'Sucre d’orge', c: '#E63B2E', extra: 'cane', motif: diag(20, 10, '#FFFFFF', '#E63B2E'), mission: ['Gagne 2 parties en décembre', 'decWins', 2] },
+    { id: 'renne', cat: 'noel', nom: 'Renne', c: '#8B5A2B', extra: 'reindeer', motif: pois('#8B5A2B', '#A9743F', 24, 5), trace: taches('#8B5A2B', '#FFFFFF', 30, [[8, 8, 2], [22, 19, 2.5]]), mission: ['Gagne une partie en niveau Difficile', 'winsDifficile', 1] },
+    { id: 'perenoel', cat: 'noel', nom: 'Père Noël', c: '#D62839', extra: 'santa', motif: taches('#D62839', '#FFFFFF', 28, [[7, 7, 3], [21, 20, 2.5]]), corps: uni('#D62839'), trace: bandesH([['#D62839', 8], ['#FFFFFF', 5]]), mission: ['Débloque les 5 autres avatars de Noël', 'noelUnlocked', 5] }
   ];
-  var CATS = [['tous', 'Tous'], ['couleurs', 'Couleurs'], ['animaux', 'Animaux'], ['vehicules', 'Véhicules'], ['aliments', 'Aliments'], ['rigolos', 'Rigolos']];
+  var CATS = [['tous', 'Tous'], ['couleurs', 'Couleurs'], ['animaux', 'Animaux'], ['vehicules', 'Véhicules'], ['aliments', 'Aliments'], ['rigolos', 'Rigolos'], ['noel', 'Noël 🎄']];
   function avatarParId(id) { for (var i = 0; i < AV.length; i++) if (AV[i].id === id) return AV[i]; return null; }
 
   // tuiles et motifs mis en cache
@@ -529,6 +539,28 @@
     }
     if (av.id === 'tracteur') { pave(16, -62, 9, 26, 2, '#3A3F5C'); ovale(32, -67, 7, 6, 0, '#D9DCEB'); ovale(43, -72, 9, 7, 0, '#E8EAF3'); }
     if (av.id === 'bus') { pave(-32, -51, 11, 8, 4, '#FF8A1F'); pave(21, -51, 11, 8, 4, '#FF8A1F'); }
+    // ——— Noël : derrière le corps ———
+    if (ex === 'reindeer') {
+      ctx.strokeStyle = '#8B5A2B'; ctx.lineWidth = 6 * s; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-18 * s, -36 * s); ctx.lineTo(-32 * s, -74 * s); ctx.moveTo(-27 * s, -60 * s); ctx.lineTo(-44 * s, -66 * s);
+      ctx.moveTo(18 * s, -36 * s); ctx.lineTo(32 * s, -74 * s); ctx.moveTo(27 * s, -60 * s); ctx.lineTo(44 * s, -66 * s);
+      ctx.stroke();
+      ovale(-38, -26, 11, 7, -0.5, '#8B5A2B'); ovale(38, -26, 11, 7, 0.5, '#8B5A2B');
+    }
+    if (ex === 'tree') {
+      pave(-6, 36, 12, 18, 2, '#6B4423');
+      ctx.fillStyle = '#FFD23F'; ctx.beginPath();
+      for (var et = 0; et < 10; et++) { var ae = -Math.PI / 2 + et * Math.PI / 5, re = (et % 2 ? 6 : 14) * s; ctx.lineTo(Math.cos(ae) * re, -56 * s + Math.sin(ae) * re); }
+      ctx.closePath(); ctx.fill();
+    }
+    if (ex === 'cane') {
+      ctx.lineCap = 'round'; ctx.lineWidth = 11 * s;
+      ctx.strokeStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(26 * s, -40 * s, 15 * s, Math.PI * 1.05, Math.PI * 2.05); ctx.stroke();
+      ctx.strokeStyle = '#E63B2E'; ctx.lineWidth = 11 * s; ctx.setLineDash([7 * s, 7 * s]);
+      ctx.beginPath(); ctx.arc(26 * s, -40 * s, 15 * s, Math.PI * 1.05, Math.PI * 2.05); ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (ex === 'gift') { ovale(-12, -50, 12, 8, -0.3, '#2E8B3A'); ovale(12, -50, 12, 8, 0.3, '#2E8B3A'); rond(0, -47, 5, '#1F6B2A'); }
     // ——— le corps ———
     ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2);
     ctx.save();
@@ -552,6 +584,20 @@
     if (ex === 'mouse') { ovale(0, 20, 5, 4, 0, '#FF8FAE'); }
     if (ex === 'dog') { ovale(18, -18, 12, 10, 0, '#8B5A2B'); ovale(0, 22, 8, 6, 0, '#0E1128'); }
     if (ex === 'banana') { ovale(-26, 26, 5, 3, 0.6, '#B88A1A'); ovale(24, -24, 4, 3, 0.4, '#B88A1A'); }
+    // ——— Noël : sur le corps ———
+    if (ex === 'gift') {
+      ctx.save(); ctx.beginPath(); ctx.arc(0, 0, r - ep / 2, 0, Math.PI * 2); ctx.clip();
+      pave(-6, -44, 12, 88, 0, '#2E8B3A'); pave(-44, -6, 88, 12, 0, '#2E8B3A');
+      ctx.restore();
+    }
+    if (ex === 'santa') {
+      ovale(0, 28, 31, 18, 0, '#FFFFFF');
+      ctx.fillStyle = '#D62839'; ctx.beginPath(); ctx.moveTo(-30 * s, -36 * s); ctx.lineTo(30 * s, -36 * s); ctx.lineTo(28 * s, -70 * s); ctx.closePath(); ctx.fill();
+      pave(-34, -44, 68, 13, 6, '#FFFFFF'); rond(28, -71, 8, '#FFFFFF');
+    }
+    if (ex === 'snowman') {
+      pave(-34, -48, 68, 8, 3, '#0E1128'); pave(-21, -78, 42, 32, 4, '#0E1128'); pave(-21, -54, 42, 6, 0, '#E63B2E');
+    }
     // les yeux
     var oy = (ex === 'cow') ? -8 : 0;
     if (o.content) {
@@ -562,6 +608,10 @@
       ovale(-15, oy, 9, 12, 0, '#F4F1FF'); ovale(15, oy, 9, 12, 0, '#F4F1FF');
       var px = o.regard ? Math.cos(o.regard) * 3 : 0, py = o.regard ? Math.sin(o.regard) * 3 + 2 : 4;
       ovale(-15 + px, oy + py, 4.5, 5, 0, '#0E1128'); ovale(15 + px, oy + py, 4.5, 5, 0, '#0E1128');
+    }
+    if (ex === 'reindeer') { rond(0, 22, 8, '#E63B2E'); rond(-2.5, 19.5, 2.5, '#FF9A9A'); }
+    if (ex === 'snowman') {
+      ctx.fillStyle = '#FF8A1F'; ctx.beginPath(); ctx.moveTo(0, 12 * s); ctx.lineTo(0, 22 * s); ctx.lineTo(24 * s, 17 * s); ctx.closePath(); ctx.fill();
     }
     // ——— devant le corps ———
     if (av.id === 'bolide') { rond(0, 23, 11, '#FFFFFF'); texte('1', 0, 24, 15, '#E63B2E'); }
@@ -591,7 +641,8 @@
   // ——— Statistiques et missions ———
   var DEFAUT = { games: 0, wins: 0, losses: 0, streak: 0, bestStreak: 0, kills: 0, maxKills: 0, maxPct: 0, maxLoop: 0,
                  dist: 0, stolen: 0, bestTime: 0, winAv: [], days: [], animalGames: 0, foodGames: 0, loops: 0, quick: 0,
-                 bestFacile: 0, bestNormal: 0, bestDifficile: 0 };
+                 bestFacile: 0, bestNormal: 0, bestDifficile: 0,
+                 decGames: 0, decWins: 0, bonus: 0, winsDifficile: 0 };
   var stats = Object.assign({}, DEFAUT, lire(CLE_STATS, {}));
   function valeur(st, cle, sauf) {
     switch (cle) {
@@ -601,13 +652,14 @@
       case 'winAv': return st.winAv.length;
       case 'days': return st.days.length;
       case 'unlocked': return AV.filter(function (a) { return a.id !== sauf && debloque(a, st, 1); }).length;
+      case 'noelUnlocked': return AV.filter(function (a) { return a.cat === 'noel' && a.id !== sauf && debloque(a, st, 1); }).length;
       case 'foodUnlocked': return AV.filter(function (a) { return a.cat === 'aliments' && a.id !== sauf && a.mission && debloque(a, st, 1); }).length;
       default: return st[cle] || 0;
     }
   }
   function debloque(av, st, prof) {
     if (!av.mission) return true;
-    if (prof && (av.mission[1] === 'unlocked' || av.mission[1] === 'foodUnlocked')) return false;
+    if (prof && (av.mission[1] === 'unlocked' || av.mission[1] === 'foodUnlocked' || av.mission[1] === 'noelUnlocked')) return false;
     return valeur(st || stats, av.mission[1], av.id) >= av.mission[2];
   }
   function listeDebloques(st) { return AV.filter(function (a) { return debloque(a, st); }).map(function (a) { return a.id; }); }
@@ -1177,6 +1229,7 @@
   function prendreBonus(qui) {
     var b = G.bonus, cx = (b.cases[0] % COLS) * CELL + CELL, cy = Math.floor(b.cases[0] / COLS) * CELL + CELL;
     b.cases = null; b.pris = true;
+    if (!qui.bot) G.bonusParMoi = true;
     // ta tache s'étend tout autour d'elle jusqu'à gagner 10 % du terrain
     var id = qui.id, O = G.owner, but = Math.round(N * 0.10), vu = new Uint8Array(N), file = [], pris = 0;
     for (var i = 0; i < N; i++) if (O[i] === id) { vu[i] = 1; file.push(i); }
@@ -1460,6 +1513,10 @@
     if (stats.days.indexOf(aujourdhui()) === -1) stats.days.push(aujourdhui());
     if (av.cat === 'animaux') stats.animalGames++;
     if (av.cat === 'aliments') stats.foodGames++;
+    var enDecembre = new Date().getMonth() === 11;
+    if (enDecembre) { stats.decGames++; if (gagne) stats.decWins++; }
+    if (G.bonusParMoi) stats.bonus++;
+    if (gagne && G.nv.nom === 'Difficile') stats.winsDifficile++;
     stats.dist += G.dist; stats.kills += G.kills; stats.maxKills = Math.max(stats.maxKills, G.kills);
     stats.maxPct = Math.max(stats.maxPct, gagne ? 100 : G.maxPct);
     stats.maxLoop = Math.max(stats.maxLoop, G.maxLoop);
