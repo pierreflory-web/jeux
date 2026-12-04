@@ -63,7 +63,10 @@
     genereux:      ["🎁", "Généreux", "Offrir un cadeau"],
     champion:      ["🏆", "Champion", "1ᵉʳ du classement de la semaine"],
     chercheur_or:  ["💰", "Chercheur d'or", "Trouver le coffre de la Chasse au Trésor"],
-    grand_terrassier:["⛏️", "Grand Terrassier", "Creuser 100 cases à la Chasse au Trésor"]
+    grand_terrassier:["⛏️", "Grand Terrassier", "Creuser 100 cases à la Chasse au Trésor"],
+    brise_glace:   ["🧊", "Brise-glace", "Casser un caillou ou un bloc de glace à la Chasse au Trésor"],
+    fouineur:      ["🎒", "Fouineur", "Déterrer 10 objets à la Chasse au Trésor"],
+    legende_pirates:["🏴‍☠️", "Légende des pirates", "Trouver un objet légendaire à la Chasse au Trésor"]
   };
 
   // ——— Défi du jour ———
@@ -143,6 +146,9 @@
       // les badges de la Chasse au Trésor : le coffre trouvé, et 100 cases creusées au total
       if (gameId === "tresor" && extra.tresor) gagne("chercheur_or");
       if (gameId === "tresor" && extra.cases >= 100) gagne("grand_terrassier");
+      if (gameId === "tresor" && extra.casses >= 1) gagne("brise_glace");
+      if (gameId === "tresor" && extra.objets >= 10) gagne("fouineur");
+      if (gameId === "tresor" && extra.legende) gagne("legende_pirates");
       // la Grande Voltige offre le cadre Or de la boutique
       let statsMaj = null;
       if (nouveaux.indexOf("grande_voltige") !== -1) {

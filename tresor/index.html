@@ -374,11 +374,11 @@ async function creuser(cases, viaObjet) {
       try { await API.creuse({ week_id: SEMAINE, r, c, player_id: ME.id, pseudo: ME.pseudo, objet: !!o }); }
       catch (e) { if (e.pris) continue; throw e; }
       faits.push([r, c]);
-      if (roc) casses.push(sousCaillou(SEMAINE, r, c));
+      if (roc) { casses.push(sousCaillou(SEMAINE, r, c)); P.casses = (P.casses || 0) + 1; }
       let g = roc ? sousCaillou(SEMAINE, r, c).pieces : piecesCase(SEMAINE, r, c);
       if (P.fer) { g *= 2; P.fer = false; }
       gain += g;
-      if (o) { objets.push(o); P.sac[o] = (P.sac[o] || 0) + 1; }
+      if (o) { objets.push(o); P.sac[o] = (P.sac[o] || 0) + 1; P.objets = (P.objets || 0) + 1; if (OBJ[o].r === "l") P.legende = true; }
       if (r === T[0] && c === T[1]) trouve = true;
       DIGS.push({ r, c, player_id: ME.id, pseudo: ME.pseudo, objet: !!o, created_at: new Date().toISOString() });
     }
@@ -417,7 +417,7 @@ function recompenser(trouve) {
   const n = P.casesAuj, lignes = [[Math.max(10, n * 10), n + " case" + (n > 1 ? "s" : "") + " creusée" + (n > 1 ? "s" : "") + " aujourd’hui"]];
   if (trouve) lignes.push([50, "Trésor trouvé"]);
   P.awardDay = today(); sauver();
-  try { MesJeux.award("tresor", lignes, { cases: P.total, jour: n, tresor: trouve ? 1 : 0 }); } catch (e) {}
+  try { MesJeux.award("tresor", lignes, { cases: P.total, jour: n, tresor: trouve ? 1 : 0, casses: P.casses || 0, objets: P.objets || 0, legende: P.legende ? 1 : 0 }); } catch (e) {}
 }
 
 /* ========= Objets ========= */
