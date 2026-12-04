@@ -82,7 +82,10 @@
     reactif:       ["😀", "Réactif", "Réagir à 10 nouvelles du saloon"],
     riche:         ["🪙", "Riche", "500 pièces en poche"],
     centenaire:    ["📆", "Centenaire", "100 jours de jeu"],
-    esprit_equipe: ["👥", "Esprit d'équipe", "Réussir le défi commun"]
+    esprit_equipe: ["👥", "Esprit d'équipe", "Réussir le défi commun"],
+    tour_france:   ["🗺️", "Tour de France", "Parcourir 3 000 m d'une course (Courrier Express)"],
+    facteur_or:    ["✉️", "Facteur en or", "Attraper 20 lettres d'une course (Courrier Express)"],
+    eleveur_legende:["🐑", "Éleveur de légende", "12 animaux au ranch"]
   };
 
   // ——— Défi du jour ———
@@ -147,6 +150,7 @@
         if (gameId === "quest" && lines.some(function (l) { return l[1].indexOf("premier coup") !== -1; })) gagne("sansfaute");
         if (gameId === "ranch") gagne("fermier");
         if (gameId === "ranch" && extra.animaux >= 8) gagne("eleveur");
+        if (gameId === "ranch" && extra.animaux >= 12) gagne("eleveur_legende");
       }
       // les badges de Witch dépendent du score du vol, même en repartie
       if (gameId === "witch" && extra.anneaux >= 10) gagne("voltigeuse");
@@ -159,6 +163,8 @@
       if (gameId === "courrier" && extra.lettres >= 10) gagne("postier");
       if (gameId === "courrier" && extra.m >= 1000) gagne("grand_galop");
       if (gameId === "courrier" && extra.m >= 2000) gagne("messager");
+      if (gameId === "courrier" && extra.m >= 3000) gagne("tour_france");
+      if (gameId === "courrier" && extra.lettres >= 20) gagne("facteur_or");
       // les badges de la Chasse au Trésor : le coffre trouvé, et 100 cases creusées au total
       if (gameId === "tresor" && extra.tresor) gagne("chercheur_or");
       if (gameId === "tresor" && extra.cases >= 100) gagne("grand_terrassier");
