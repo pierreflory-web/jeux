@@ -1660,7 +1660,7 @@
       etoile: (row.points || 0) >= 1000, grande_etoile: (row.points || 0) >= 5000,
       globe_trotter: wins >= 5,
       citoyen: n(st.votes) >= 1, voix_peuple: n(st.votes) >= 5,
-      pere_noel: av >= 24, inventeur: !!st.idee_day, reactif: n(st.reacts) >= 10,
+      pere_noel: av >= 24, reactif: n(st.reacts) >= 10,
       riche: (row.coins || 0) >= 500, centenaire: (row.days || 0) >= 100,
       esprit_equipe: !!st.equipe_ok, genereux_dix: (st.cadeaux_n || 0) >= 10
     };
@@ -1934,13 +1934,7 @@
       </div>
       <button class="ad-b g" style="width:100%;padding:11px;" onclick="badgesFrom='board';renderBadges(${JSON.stringify(moi.pseudo).replace(/"/g, "&quot;")}, ${JSON.stringify(moi.badges || []).replace(/"/g, "&quot;")}, false)">🎖️ Voir ses badges</button>`
       : `<button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>
-      <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAide()">❓ Comment ça marche ?</button>
-      <div class="ad-card" style="margin-top:12px;"><h3>💡 Une idée pour le saloon ?</h3>
-        ${st.idee_day === MesJeux.today() ? `<p class="vt-sub" style="margin:0;">Merci ! Tu as déjà envoyé une idée aujourd'hui, reviens demain 😉</p>`
-          : `<textarea class="ad-in" id="ideeTexte" rows="3" maxlength="280" placeholder="Un jeu, une fête, une amélioration…"></textarea>
-             <button class="ad-b" style="width:100%;padding:11px;margin-top:8px;" onclick="envoyerIdee()">✉️ Envoyer à Feather</button>
-             <p class="vt-sub">Une idée par jour · 280 caractères maximum</p><div id="ideeMsg"></div>`}
-      </div>`;
+      <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAide()">❓ Comment ça marche ?</button>`;
     $("profilBody").innerHTML = `
       <div class="ad-card" style="text-align:center;">
         <div style="font-size:52px;line-height:1.1;">${moi.avatar || "🙂"}</div>
@@ -2023,35 +2017,6 @@
       accorderBadge("genereux");
     } catch { agInfo = "⚠ Petit souci, rien n'a été offert. Réessaie."; }
     renderAvatarGift();
-  }
-
-  // ——— Boîte à idées ———
-  async function envoyerIdee() {
-    const texte = ($("ideeTexte").value || "").trim().slice(0, 280);
-    if (!texte) { $("ideeMsg").innerHTML = "<p class='ad-msg err'>⚠ Écris ton idée d'abord.</p>"; return; }
-    try {
-      await sb("/idees", { method: "POST", headers: { Prefer: "return=representation" }, body: JSON.stringify({ pseudo: me.pseudo, texte }) });
-      const row = await fetchPlayer(me.id);
-      const stats = { ...(row.stats || {}), idee_day: MesJeux.today() };
-      await updatePlayer(me.id, { stats });
-      me = { ...me, stats };
-      showProfil();
-    } catch { $("ideeMsg").innerHTML = "<p class='ad-msg err'>⚠ Impossible pour l'instant, réessaie plus tard.</p>"; }
-  }
-  async function adIdees() {
-    if (!estFeather()) return "";
-    let liste = [];
-    try { liste = await sb("/idees?select=id,pseudo,texte,created_at&lu=eq.false&order=created_at.desc&limit=30"); }
-    catch { return `<p class="ad-msg err">⚠ La table des idées n'existe pas encore : lance idees.sql dans Supabase.</p>`; }
-    if (!liste.length) return `<div class="ad-card"><p class="vt-sub" style="margin:0;">Aucune idée pour l'instant 💤</p></div>`;
-    return `<div class="ad-card"><h3>💡 Idées des joueurs</h3>${liste.map(i => `<div class="ad-row"><span class="nm">${esc(i.texte)}<small>${esc(i.pseudo)} · ${tempsRelatif(i.created_at)}</small></span><button class="ad-b g" onclick="adIdeeLue('${i.id}')">Lu</button></div>`).join("")}</div>${adInfoHTML()}`;
-  }
-  async function adIdeeLue(id) {
-    try {
-      const r = await sb(`/idees?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ lu: true }) });
-      adInfo = r && r.length ? "" : "⚠ Refusé par la base.";
-    } catch { adInfo = "⚠ Impossible de marquer cette idée."; }
-    renderAdmin();
   }
 
   // ——— Anniversaires ———
@@ -2271,13 +2236,12 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["idees","💡 Idées"],["duos","🤝 Duos"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
       if (adOnglet === "msg") corps = await adMessages(f);
       else if (adOnglet === "votes") corps = await adVotes();
-      else if (adOnglet === "idees") corps = await adIdees();
       else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adJoueurs(); }
     } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
     $("adBody").innerHTML = tabs + corps;
@@ -2557,7 +2521,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "54";
+  const VERSION = "55";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
