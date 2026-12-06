@@ -2424,23 +2424,25 @@
     const rows = adListe.map(p => {
       const ret = (p.stats || {}).retire;
       const moi = p.id === me.id;
-      return `<div class="ad-row" style="${ret ? "opacity:.55" : ""}"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>${p.points || 0} pts · 🪙 ${p.coins || 0}${ret ? " · retiré" : ""}<br>🎂 ${(p.stats || {}).anniv ? jourMois(p.stats.anniv) : "pas de date"}</small></span>${moi ? "" : ret ? `<button class="ad-b g" onclick="adRetirerJoueur('${p.id}',false)">Remettre</button>` : `<button class="ad-b r" onclick="adConfirme='${p.id}';renderAdmin()">Retirer</button>`}</div>
+      return `<div class="ad-row" style="${ret ? "opacity:.55" : ""}"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>${p.points || 0} pts · 🪙 ${p.coins || 0}${ret ? " · retiré" : ""}<br>🎂 ${(p.stats || {}).anniv ? jourMois(p.stats.anniv) : "pas de date"}</small></span>${moi ? "" : ret ? `<button class="ad-b g" onclick="adRetirerJoueur('${p.id}',false)">Remettre</button>` : `<button class="ad-b r" onclick="adConfirme='${p.id}';adInfo='';renderAdmin();window.scrollTo(0,0)">Retirer</button>`}</div>
         <div style="display:flex;gap:6px;padding:0 0 8px 34px;"><input class="ad-in" id="an_${p.id}" placeholder="🎂 JJ/MM" maxlength="5" style="width:110px;" value="${(p.stats || {}).anniv ? p.stats.anniv.slice(3) + "/" + p.stats.anniv.slice(0, 2) : ""}"><button class="ad-b g" onclick="adAnniv('${p.id}')">OK</button></div>`;
     }).join("");
     const c = adListe.find(p => p.id === adConfirme);
     const warn = c ? `<div class="ad-warn">⚠️ <b>Retirer « ${esc(c.pseudo)} » ?</b><br>Il disparaît de « Qui joue ? » et du classement. Ses données restent en base : tu peux le remettre.
       <div style="display:flex;gap:8px;margin-top:8px;"><button class="ad-b g" onclick="adConfirme=null;renderAdmin()">Annuler</button><button class="ad-b r" onclick="adRetirerJoueur('${c.id}',true)">Oui, retirer</button></div></div>` : "";
-    return `<div class="ad-card">${rows}</div>${warn}${adInfoHTML()}`;
+    // confirmation et résultat EN HAUT, pour qu'on les voie sans descendre toute la liste
+    return `${warn}${adInfoHTML()}<div class="ad-card">${rows}</div>`;
   }
   async function adRetirerJoueur(id, retirer) {
     if (!estFeather() || id === me.id) return;
     try {
       const row = await fetchPlayer(id); const stats = { ...(row.stats || {}) };
       if (retirer) stats.retire = true; else delete stats.retire;
-      await updatePlayer(id, { stats });
+      const r = await sb(`/players?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ stats }) });
+      if (!r || !r.length) throw new Error("la base a refusé la modification (0 ligne changée)");
       adInfo = retirer ? `✔ ${row.pseudo} est retiré.` : `✔ ${row.pseudo} est remis.`;
-    } catch { adInfo = "⚠ Échec."; }
-    adConfirme = null; renderAdmin();
+    } catch (e) { adInfo = "⚠ Rien n'a été modifié : " + String((e && e.message) || e).slice(0, 160); }
+    adConfirme = null; await renderAdmin(); window.scrollTo(0, 0);
   }
 
   function basculerPins(n) {
@@ -2555,7 +2557,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "53";
+  const VERSION = "54";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
