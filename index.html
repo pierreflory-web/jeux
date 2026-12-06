@@ -2065,7 +2065,7 @@
   function renderAvatarGift() {
     const tiers = agTiers(), t = tiers[Math.min(agTier, tiers.length - 1)];
     const possede = ownedAvatars(agCible);
-    const deja = (me.stats || {}).gift_day === MesJeux.today();
+    const deja = false; // plus de limite : autant de cadeaux qu'on veut
     const sel = agSel && t.avatars.includes(agSel) ? agSel : null;
     $("profilBody").innerHTML = `
       <div class="ad-card"><h3>🎁 Offrir un avatar à ${esc(agCible.pseudo)}</h3>
@@ -2089,7 +2089,6 @@
     const av = agSel;
     try {
       const moi = await fetchPlayer(me.id), cible = await fetchPlayer(agCible.id);
-      if ((moi.stats || {}).gift_day === MesJeux.today()) { agInfo = "⚠ Tu as déjà offert un cadeau aujourd'hui."; me = { ...me, ...moi }; return renderAvatarGift(); }
       if ((moi.coins || 0) < prix) { agInfo = "⚠ Pas assez de pièces."; return renderAvatarGift(); }
       if (ownedAvatars(cible).includes(av)) { agInfo = `⚠ ${cible.pseudo} a déjà cet avatar.`; agCible = cible; agSel = null; return renderAvatarGift(); }
       const statsMoi = { ...(moi.stats || {}), gift_day: MesJeux.today(), cadeaux_n: ((moi.stats || {}).cadeaux_n || 0) + 1 };
@@ -3136,7 +3135,7 @@
     $("giftBar").scrollIntoView({ block: "nearest" });
   }
   function renderGiftBar() {
-    const dejaOffert = (me.stats || {}).gift_day === MesJeux.today();
+    const dejaOffert = false; // plus de limite : autant de cadeaux qu'on veut
     $("giftBar").innerHTML = `<div class="gift-bar">
       <b>🎁 Offrir des pièces à ${esc(giftCible.pseudo)} ?</b>
       ${dejaOffert
@@ -3150,7 +3149,7 @@
            </div>
            <input class="field" id="giftMot" maxlength="80" autocomplete="off"
              placeholder="✏️ un petit mot ? (facultatif)" style="margin-top:10px;padding:10px 14px;font-size:15px;">
-           <p class="msg2" id="giftMsg">Un cadeau par jour — tu as ${me.coins || 0} 🪙</p>`}
+           <p class="msg2" id="giftMsg">Autant de cadeaux que tu veux — tu as ${me.coins || 0} 🪙</p>`}
       <button class="btn-ghost" onclick="giftCible=null;$('giftBar').innerHTML='';">annuler</button>
     </div>`;
   }
