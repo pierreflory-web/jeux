@@ -321,6 +321,20 @@
   }
   .fab:active { transform: scale(.94); }
 
+  .pastille { position: absolute; right: -4px; top: -4px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; background: #e74c3c; color: #fff; border-radius: 12px; font: bold 13px/22px Georgia, serif; text-align: center; box-shadow: 0 2px 6px #0006; pointer-events: none; }
+  .topbar .tbadges { position: relative; }
+  .topbar .tbadges .pastille { min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; right: -3px; top: -3px; }
+  /* Aujourd'hui (replié par défaut) */
+  .auj { width: 100%; max-width: 460px; margin-top: 10px; }
+  .auj-h { width: 100%; position: relative; text-align: left; background: var(--bg-card); border: 1.5px solid var(--border); border-radius: 16px; padding: 11px 14px; color: var(--cream); font-family: inherit; cursor: pointer; display: block; }
+  .auj-h b { color: var(--gold); font-size: 16px; }
+  .auj-h .fl { float: right; color: var(--muted); }
+  .auj-h .ch { display: block; margin-top: 4px; color: var(--muted); font-size: 13.5px; line-height: 1.5; }
+  #aujBody { margin-top: 8px; }
+  .av-mini { border-color: #ff9f43; }
+  .av-mini button { background: var(--gold); color: #2a1445; border: 0; border-radius: 12px; padding: 9px 12px; font: bold 14px Georgia, serif; cursor: pointer; flex: none; }
+  .av-mini .av-more { background: transparent; border: 1px solid var(--border); color: var(--muted); padding: 9px 11px; }
+  .brech { display: none; }
   /* Classement */
   .board-head { display: flex; align-items: center; width: 100%; max-width: 460px; }
   .board-head .back { background: none; border: 0; color: var(--muted); font-size: 26px; cursor: pointer; padding: 6px 12px 6px 0; }
@@ -799,16 +813,22 @@
       <small id="meTitre" class="titre-line" hidden></small>
       <small id="mePoints">⭐ 0 point</small>
     </div>
-    <button class="tbadges" onclick="showBadges()" title="Tes badges">🎖️</button>
+    <button class="tbadges" id="badgeBtn" onclick="showBadges()" title="Tes badges">🎖️</button>
     <button class="switch" onclick="logout()">changer<br>de joueur</button>
   </div>
   <div id="majBar" hidden></div>
+  <div id="fkZone"></div>
   <div id="feteCard"></div>
   <div id="annivCard"></div>
-  <div id="aventCard"></div>
-  <div class="daily" id="defiCard"></div>
-  <div class="daily" id="miniCard"></div>
-  <div id="objCard"></div>
+  <div class="auj" id="auj">
+    <button class="auj-h" id="aujH" onclick="basculerAuj()"></button>
+    <div id="aujBody" hidden>
+      <div id="aventCard"></div>
+      <div class="daily" id="defiCard"></div>
+      <div class="daily" id="miniCard"></div>
+      <div id="objCard"></div>
+    </div>
+  </div>
   <header style="margin:20px 0 28px;">
     <span class="stars"><span>⭐️</span><span>⭐️</span><span>⭐️</span></span>
     <h1>Mes Jeux</h1>
@@ -819,15 +839,25 @@
   <footer style="margin-top:22px;padding-top:0;">Bonne partie à toi</footer>
   <section id="equipeZone" class="eq-zone" hidden></section>
   <div id="adminZone" class="eq-zone"></div>
-  <section id="exploits" style="width:100%;max-width:460px;margin-top:26px;" hidden>
+  <div class="fabs">
+    <button class="fab" id="newsBtn" onclick="showNews()" title="Les nouvelles du saloon" aria-label="Les nouvelles du saloon">📰</button>
+    <button class="fab" onclick="showBoard()" title="Classement" aria-label="Classement">🏆</button>
+    <button class="fab" id="voteBtn" onclick="showVotes()" title="Le vote du saloon" aria-label="Le vote du saloon" hidden>🗳️</button>
+    <button class="fab" id="calBtn" onclick="openCalendrier()" title="Le calendrier des fêtes" aria-label="Le calendrier des fêtes">📅</button>
+  </div>
+</div>
+
+<!-- Nouvelles du saloon -->
+<div id="scr-news" class="screen" hidden>
+  <div class="board-head">
+    <button class="back" onclick="showMain()">←</button>
+    <h1>📰 Les nouvelles</h1>
+  </div>
+  <section id="exploits" style="width:100%;max-width:460px;margin-top:14px;" hidden>
     <p style="margin:0 0 10px;color:#ff9dd6;font-size:17px;font-weight:bold;">📰 Les nouvelles du Saloon</p>
     <div id="exploitsList" style="display:grid;gap:8px;"></div>
   </section>
-  <div class="fabs">
-    <button class="fab" onclick="showBoard()" title="Classement" aria-label="Classement">🏆</button>
-    <button class="fab" id="voteBtn" onclick="showVotes()" title="Le vote du saloon" aria-label="Le vote du saloon" hidden>🗳️</button>
-    <button class="fab" onclick="openCalendrier()" title="Le calendrier des fêtes" aria-label="Le calendrier des fêtes">📅</button>
-  </div>
+  <p class="subtitle" id="newsVide" hidden>Rien de neuf pour l'instant 💤</p>
 </div>
 
 <!-- Classement -->
@@ -842,6 +872,7 @@
     <button id="tabDuos" onclick="boardTab('duos')">🤝 Duos</button>
   </div>
   <p class="subtitle" id="boardSub" style="margin:10px 0 0;"></p>
+  <input class="ad-in" id="boardRech" placeholder="🔍 Chercher un joueur…" autocomplete="off" oninput="filtrerBoard()" style="width:100%;max-width:460px;margin-top:10px;">
   <div class="podium" id="podium"></div>
   <div class="board-list" id="boardList"></div>
   <div id="giftBar"></div>
@@ -864,6 +895,7 @@
     <h1 id="badgesTitre">🎖️ Tes badges</h1>
   </div>
   <p class="subtitle" id="badgesSub" style="margin:4px 0 0;"></p>
+  <div class="tabs" id="badgesTabs" style="margin-top:10px;"></div>
   <div class="badges-grid" id="badgesGrid"></div>
   <button class="btn" id="badgesStatsBtn" style="max-width:300px;margin-top:24px;" onclick="showStats()">📊 Tes stats</button>
 </div>
@@ -1157,6 +1189,8 @@
 
   // Le calendrier des fêtes, ouvert par le bouton en bas de l'accueil
   function openCalendrier() {
+    const fv = feteActive(); if (fv) memoEcrire("mesjeux_vu_fete", fv.id + "-" + new Date().getFullYear());
+    pastille("calBtn", 0);
     const dm = md => md.slice(3) + "/" + md.slice(0, 2);
     const active = feteActive();
     $("revealBox").innerHTML = `
@@ -1236,7 +1270,7 @@
   const hashAnswer = (pseudo, a) => sha256("rep:" + pseudo.toLowerCase() + ":" + normAnswer(a));
 
   const $ = id => document.getElementById(id);
-  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil"];
+  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil","scr-news"];
   function show(id) { SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0); }
 
   function getSession() {
@@ -1485,7 +1519,50 @@
     $("miniCard").className = "daily mini";
     $("miniCard").innerHTML = `<span class="em">${mj.emoji}</span><span class="tx"><b>${mj.nom}</b><span>${fait ? "✓ Réussi aujourd'hui — reviens demain !" : "Ton mini-jeu du jour t'attend !"}</span></span>
       ${fait ? "" : `<button onclick="showMini()">Jouer</button>`}`;
+    majAuj(); majPastilles();
     show("scr-main");
+  }
+
+  // ——— Mémoire locale, pastilles rouges, bloc « Aujourd'hui » ———
+  const memoLire = k => { try { return localStorage.getItem(k); } catch { return null; } };
+  const memoEcrire = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  let objFaits = 0, avOuvert = false, newsRecent = "";
+  function pastille(id, n) {
+    const b = $(id); if (!b) return;
+    let p = b.querySelector(".pastille");
+    if (!n) { if (p) p.remove(); return; }
+    if (!p) { p = document.createElement("span"); p.className = "pastille"; b.appendChild(p); }
+    p.textContent = n > 9 ? "9+" : n;
+  }
+  function majPastilles() {
+    const f = feteActive();
+    pastille("calBtn", f && memoLire("mesjeux_vu_fete") !== f.id + "-" + new Date().getFullYear() ? 1 : 0);
+    const nb = (me.badges || []).length, vus = memoLire("mesjeux_badges_vus");
+    if (vus === null) { memoEcrire("mesjeux_badges_vus", String(nb)); pastille("badgeBtn", 0); }
+    else pastille("badgeBtn", Math.max(0, nb - (parseInt(vus) || 0)));
+  }
+  function basculerAvent() { avOuvert = !avOuvert; majAvent(); }
+  const aujOuvert = () => memoLire("mesjeux_auj") === "ouvert";
+  function basculerAuj() { memoEcrire("mesjeux_auj", aujOuvert() ? "ferme" : "ouvert"); majAuj(); }
+  function majAuj() {
+    const h = $("aujH"); if (!h || !me) return;
+    const ouvert = aujOuvert(), e = aventEtat(), chips = [];
+    const faire = (e && prochaineCase(e)) ? 1 : 0;
+    if (e) chips.push(faire ? `🎁 case du ${prochaineCase(e)}` : "🎁 ✔");
+    const mj = MiniJeux.jeuDuJour(), mfait = (me.wins || {}).mini === MesJeux.today();
+    chips.push(`${mj.emoji} ${mfait ? "✔" : "à jouer"}`, "🎯 défi", `🏅 ${objFaits}/3`);
+    const afaire = faire + (mfait ? 0 : 1);
+    h.innerHTML = `<b>📅 Aujourd'hui</b><span class="fl">${ouvert ? "▴" : "▾"}</span><span class="ch">${chips.join(" · ")}</span>`;
+    $("aujBody").hidden = !ouvert;
+    pastille("aujH", ouvert ? 0 : afaire);
+  }
+  async function showNews() {
+    show("scr-news");
+    if (newsRecent) memoEcrire("mesjeux_news_vu", newsRecent);
+    pastille("newsBtn", 0);
+    $("newsVide").hidden = true;
+    await chargerExploits();
+    $("newsVide").hidden = !$("exploits").hidden;
   }
 
   // ——— Mini-jeu du jour ———
@@ -1629,6 +1706,7 @@
     if (!me) return;
     const wk = MesJeux.weekId(), obj = objectifsSemaine(wk), pr = objProgres(me, wk);
     const faits = obj.filter(o => pr[o.k] >= o.n).length;
+    objFaits = faits; majAuj();
     const rendu = duo => { z.innerHTML = `<div class="daily obj" onclick="showProfil()"><span class="em">🎯</span><span class="tx"><b>Objectifs de la semaine</b><span>${faits} sur 3 réussis${faits === 3 ? " 🎉" : " · touche pour voir"}${duo}</span></span><button class="obj-aide" onclick="event.stopPropagation();showAide()" aria-label="Comment ça marche ?">❓</button></div>`; };
     rendu("");
     try {
@@ -1836,13 +1914,20 @@
       return `<button class="av-d ${cls} ${gros ? "gros" : ""}" ${!ouverte && n <= j ? `onclick="ouvrirCase(${n})"` : ""}>${etiq}</button>`;
     }).join("");
     const bonus25 = e.jour === 25 && !e.ok.includes(25);
+    if (!avOuvert) {
+      const txt = bonus25 ? "Ton bonus de Noël t'attend !" : prochaine ? `Case du ${prochaine} à ouvrir !` : e.jour > 24 ? "Joyeux Noël !" : "Case du jour ouverte ✔ — reviens demain";
+      zone.innerHTML = `<div class="daily av-mini"><span class="em">🎁</span><span class="tx"><b>Calendrier de l'Avent</b><span>${txt}</span></span>${bonus25 || prochaine ? `<button onclick="ouvrirCase(${bonus25 ? 25 : prochaine})">Ouvrir</button>` : ""}<button class="av-more" onclick="basculerAvent()" aria-label="Voir le calendrier">▾</button></div>`;
+      majAuj(); return;
+    }
     let neige = true; try { neige = localStorage.getItem("mesjeux_neige") !== "non"; } catch {}
     zone.innerHTML = `<div class="av-card"><h3>🎁 Le calendrier de l'Avent</h3>
       <p>${e.jour > 24 ? "Joyeux Noël !" : "Une surprise à ouvrir chaque jour jusqu'au 24 !"}${e.der === today() ? " Reviens demain pour la suivante ✨" : ""}</p>
       <div class="av-grid">${cases}</div>
       ${bonus25 ? `<button class="av-btn" onclick="ouvrirCase(25)">🎄 Ton bonus de Noël !</button>`
         : prochaine ? `<button class="av-btn" onclick="ouvrirCase(${prochaine})">🎁 Ouvrir la case du ${prochaine} !</button>` : ""}
-      <button class="av-neige" onclick="basculerNeige()">❄️ Neige : ${neige ? "oui" : "non"}</button></div>`;
+      <button class="av-neige" onclick="basculerNeige()">❄️ Neige : ${neige ? "oui" : "non"}</button>
+      <button class="av-neige" onclick="basculerAvent()">▴ Replier</button></div>`;
+    majAuj();
   }
   function basculerNeige() {
     try { localStorage.setItem("mesjeux_neige", localStorage.getItem("mesjeux_neige") === "non" ? "oui" : "non"); } catch {}
@@ -2225,7 +2310,14 @@
   // Seul « Feather » voit tout l'écran ; les autres joueurs n'ont que l'onglet Messages.
   const estFeather = () => !!me && String(me.pseudo || "").trim().toLowerCase() === "feather";
   let adOnglet = "msg", adSel = null, adMontant = 50, adListe = [], adInfo = "", adConfirme = null;
+  function majFk() {
+    const z = $("fkZone"); if (!z) return;
+    if (!estFeather()) { z.innerHTML = ""; return; }
+    const b = (t, onc) => `<button class="ad-b g" style="padding:8px 10px;font-size:13px;" onclick="${onc}">${t}</button>`;
+    z.innerHTML = `<div class="ad-card" style="margin:10px 0 0;border-color:var(--gold);"><b style="color:var(--gold);font-size:14px;">🔧 Raccourcis Feather</b><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${b("🪙 Donner des pièces", "showAdmin('coins')")}${b("🚫 Retirer un joueur", "showAdmin('joueurs')")}${b("🤝 Duos", "showAdmin('duos')")}${b("📌 Message", "showAdmin('msg')")}</div></div>`;
+  }
   function majAdminBtn() {
+    majFk();
     $("adminZone").innerHTML = `<button class="ad-b g" style="width:100%;margin-top:14px;padding:11px;font-size:15px;" onclick="showAdmin()">${estFeather() ? "🔧 Coin de Feather" : "✉️ Écrire un message au saloon"}</button>`;
   }
   function showAdmin(tab) {
@@ -2384,18 +2476,20 @@
     } catch { adInfo = "⚠ Impossible de retirer ce message."; }
     renderAdmin();
   }
+  let adRech = "";
+  function adFiltrer() { const q = normNom(adRech); document.querySelectorAll("#adBody .ad-pj").forEach(r => { r.style.display = !q || r.dataset.n.includes(q) ? "" : "none"; }); }
   function adJoueurs() {
     const rows = adListe.map(p => {
       const ret = (p.stats || {}).retire;
       const moi = p.id === me.id;
-      return `<div class="ad-row" style="${ret ? "opacity:.55" : ""}"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>${p.points || 0} pts · 🪙 ${p.coins || 0}${ret ? " · retiré" : ""}<br>🎂 ${(p.stats || {}).anniv ? jourMois(p.stats.anniv) : "pas de date"}</small></span>${moi ? "" : ret ? `<button class="ad-b g" onclick="adRetirerJoueur('${p.id}',false)">Remettre</button>` : `<button class="ad-b r" onclick="adConfirme='${p.id}';adInfo='';renderAdmin();window.scrollTo(0,0)">Retirer</button>`}</div>
-        <div style="display:flex;gap:6px;padding:0 0 8px 34px;"><input class="ad-in" id="an_${p.id}" placeholder="🎂 JJ/MM" maxlength="5" style="width:110px;" value="${(p.stats || {}).anniv ? p.stats.anniv.slice(3) + "/" + p.stats.anniv.slice(0, 2) : ""}"><button class="ad-b g" onclick="adAnniv('${p.id}')">OK</button></div>`;
+      return `<div class="ad-pj" data-n="${normNom(p.pseudo)}" style="${normNom(p.pseudo).includes(normNom(adRech)) ? "" : "display:none"}"><div class="ad-row" style="${ret ? "opacity:.55" : ""}"><span class="av">${p.avatar}</span><span class="nm">${esc(p.pseudo)}<small>${p.points || 0} pts · 🪙 ${p.coins || 0}${ret ? " · retiré" : ""}<br>🎂 ${(p.stats || {}).anniv ? jourMois(p.stats.anniv) : "pas de date"}</small></span>${moi ? "" : ret ? `<button class="ad-b g" onclick="adRetirerJoueur('${p.id}',false)">Remettre</button>` : `<button class="ad-b r" onclick="adConfirme='${p.id}';adInfo='';renderAdmin();window.scrollTo(0,0)">Retirer</button>`}</div>
+        <div style="display:flex;gap:6px;padding:0 0 8px 34px;"><input class="ad-in" id="an_${p.id}" placeholder="🎂 JJ/MM" maxlength="5" style="width:110px;" value="${(p.stats || {}).anniv ? p.stats.anniv.slice(3) + "/" + p.stats.anniv.slice(0, 2) : ""}"><button class="ad-b g" onclick="adAnniv('${p.id}')">OK</button></div></div>`;
     }).join("");
     const c = adListe.find(p => p.id === adConfirme);
     const warn = c ? `<div class="ad-warn">⚠️ <b>Retirer « ${esc(c.pseudo)} » ?</b><br>Il disparaît de « Qui joue ? » et du classement. Ses données restent en base : tu peux le remettre.
       <div style="display:flex;gap:8px;margin-top:8px;"><button class="ad-b g" onclick="adConfirme=null;renderAdmin()">Annuler</button><button class="ad-b r" onclick="adRetirerJoueur('${c.id}',true)">Oui, retirer</button></div></div>` : "";
     // confirmation et résultat EN HAUT, pour qu'on les voie sans descendre toute la liste
-    return `${warn}${adInfoHTML()}<div class="ad-card">${rows}</div>`;
+    return `${warn}${adInfoHTML()}<input class="ad-in" placeholder="🔍 Chercher un joueur…" autocomplete="off" value="${esc(adRech)}" oninput="adRech=this.value;adFiltrer()" style="width:100%;margin-bottom:8px;"><div class="ad-card">${rows}</div>`;
   }
   async function adRetirerJoueur(id, retirer) {
     if (!estFeather() || id === me.id) return;
@@ -2463,6 +2557,11 @@
         epingles = await sb("/events?select=id,emoji,texte,created_at,epingle_jusqu&epingle_jusqu=gte." + today() + "&order=created_at.desc&limit=10");
       } catch { colonneOk = false; }
       const evs = await sb("/events?select=id,emoji,texte,created_at&order=created_at.desc&limit=3" + (colonneOk ? "&epingle_jusqu=is.null" : ""));
+      try {
+        const vu = memoLire("mesjeux_news_vu"), tousEv = epingles.concat(evs);
+        newsRecent = tousEv.map(e => e.created_at).sort().pop() || "";
+        pastille("newsBtn", tousEv.filter(e => !vu || e.created_at > vu).length);
+      } catch {}
       const jolieDate = d => { const [a, m, j] = d.split("-"); return parseInt(j) + " " + ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][parseInt(m) - 1]; };
       // toutes les fiches (pour compter les réactions) ; en cas d'échec, pas de réactions
       newsTous = [];
@@ -2591,22 +2690,61 @@
   }
   let badgesFrom = "main";
   function badgesRetour() { badgesFrom === "board" ? showBoard() : showMain(); }
+  // catégories : les badges des jeux sont le « reste » (les autres conversations en ajoutent)
+  const CAT_EQUIPE = ["champion", "triple_couronne", "legende", "bon_binome", "esprit_equipe", "objectif", "maitre_objectifs", "genereux", "genereux_dix"];
+  const CAT_SALOON = ["fidele", "veteran", "collectionneur", "econome", "etoile", "grande_etoile", "globe_trotter", "citoyen", "voix_peuple", "pere_noel", "inventeur", "reactif", "riche", "centenaire"];
+  const CATS = [["jeux", "🎮 Jeux"], ["saloon", "🤠 Saloon"], ["equipe", "👥 Équipe"]];
+  const badgeCat = id => CAT_EQUIPE.includes(id) ? "equipe" : CAT_SALOON.includes(id) ? "saloon" : "jeux";
+  let badgesCtx = null, badgesCat = "tous";
+  // les badges les plus proches : ce qu'il manque pour y arriver
+  function badgesProches(acquis) {
+    const st = me.stats || {}, n = o => Object.keys(o || {}).length;
+    const wins = Object.keys(me.wins || {}).filter(k => k !== "mini").length;
+    const c = [
+      ["etoile", me.points || 0, 1000, "points"], ["grande_etoile", me.points || 0, 5000, "points"],
+      ["riche", me.coins || 0, 500, "pièces"], ["fidele", me.days || 0, 7, "jours"], ["veteran", me.days || 0, 30, "jours"],
+      ["centenaire", me.days || 0, 100, "jours"], ["genereux_dix", st.cadeaux_n || 0, 10, "cadeaux"],
+      ["voix_peuple", n(st.votes), 5, "votes"], ["reactif", n(st.reacts), 10, "réactions"],
+      ["triple_couronne", st.champ_count || 0, 3, "victoires"], ["legende", st.champ_count || 0, 5, "victoires"],
+      ["maitre_objectifs", st.obj_n || 0, 4, "semaines"], ["globe_trotter", wins, 5, "jeux"]
+    ];
+    return c.filter(([id, v, cible]) => MesJeux.BADGES[id] && !acquis.includes(id) && v < cible)
+      .map(([id, v, cible, u]) => ({ id, ratio: v / cible, txt: `il te manque ${(cible - v).toLocaleString("fr-FR")} ${u}` }))
+      .sort((a, b) => b.ratio - a.ratio).slice(0, 3);
+  }
   function renderBadges(pseudo, acquis, estMoi) {
+    badgesCtx = { pseudo, acquis, estMoi }; badgesCat = "tous"; dessinerBadges(); show("scr-badges");
+  }
+  function badgesOnglet(c) { badgesCat = c; dessinerBadges(); }
+  function dessinerBadges() {
+    const { pseudo, acquis, estMoi } = badgesCtx;
     const tous = Object.entries(MesJeux.BADGES);
     $("badgesTitre").textContent = estMoi ? "🎖️ Tes badges" : `🎖️ Badges de ${pseudo}`;
     $("badgesSub").textContent = estMoi
       ? `${acquis.length} sur ${tous.length} — continue, ${pseudo} !`
       : `${acquis.length} sur ${tous.length}`;
-    $("badgesGrid").innerHTML = tous.map(([id, [em, nom, desc]]) => `
+    const de = c => tous.filter(([id]) => badgeCat(id) === c);
+    const nbA = l => l.filter(([id]) => acquis.includes(id)).length;
+    $("badgesTabs").innerHTML = [["tous", `Tous ${acquis.length}/${tous.length}`], ...CATS.map(([k, l]) => [k, `${l} ${nbA(de(k))}/${de(k).length}`])]
+      .map(([k, l]) => `<button class="${badgesCat === k ? "on" : ""}" onclick="badgesOnglet('${k}')" style="font-size:12px;padding:9px 2px;">${l}</button>`).join("");
+    const carte = ([id, [em, nom, desc]]) => `
       <div class="badge ${acquis.includes(id) ? "" : "verrou"}">
-        <span class="be">${em}</span>
-        <span class="bn">${nom}</span>
-        <span class="bd">${desc}</span>
-      </div>`).join("");
-    show("scr-badges");
+        <span class="be">${em}</span><span class="bn">${nom}</span><span class="bd">${desc}</span>
+      </div>`;
+    const barre = l => `<div style="height:8px;border-radius:5px;background:#1d0e33;overflow:hidden;margin:4px 0 8px;"><i style="display:block;height:100%;width:${Math.round(100 * nbA(l) / Math.max(1, l.length))}%;background:linear-gradient(90deg,#ff9f43,#ffd27a);"></i></div>`;
+    const section = ([k, l]) => { const lst = de(k); return `<div style="grid-column:1/-1;margin-top:6px;"><b style="color:var(--gold);">${l}</b> <span style="color:var(--muted);font-size:13px;">${nbA(lst)} / ${lst.length}</span>${barre(lst)}</div>` + lst.map(carte).join(""); };
+    let html = "";
+    if (estMoi && badgesCat === "tous") {
+      const pr = badgesProches(acquis);
+      if (pr.length) html += `<div class="ad-card" style="grid-column:1/-1;border-color:var(--gold);"><b style="color:var(--gold);">⏭️ Les plus proches</b>` +
+        pr.map(x => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;"><span style="font-size:26px;">${MesJeux.BADGES[x.id][0]}</span><span><b>${MesJeux.BADGES[x.id][1]}</b><br><span style="color:var(--muted);font-size:13px;">${MesJeux.BADGES[x.id][2]} · ${x.txt}</span></span></div>`).join("") + `</div>`;
+    }
+    html += badgesCat === "tous" ? CATS.map(section).join("") : section(CATS.find(c => c[0] === badgesCat));
+    $("badgesGrid").innerHTML = html;
   }
   function showBadges() {
     badgesFrom = "main";
+    memoEcrire("mesjeux_badges_vus", String((me.badges || []).length)); pastille("badgeBtn", 0);
     renderBadges(me.pseudo, me.badges || [], true);
   }
   // nombre de fois champion (ceux qui ont déjà le badge comptent au moins 1)
@@ -2930,7 +3068,12 @@
         <span class="pt">${score(p)} pts</span>
         ${me && p.id !== me.id ? `<button class="gift" onclick="ouvrirCadeau('${p.id}')" title="Offrir des pièces">🎁</button>` : ""}
       </div>`).join("");
+    filtrerBoard();
     if (giftCible) renderGiftBar();
+  }
+  function filtrerBoard() {
+    const q = normNom(($("boardRech") || {}).value || "");
+    [...$("boardList").children].forEach(r => { r.style.display = !q || normNom(r.textContent).includes(q) ? "" : "none"; });
   }
 
   // Champion : à la bascule de semaine, couronne le meilleur de la semaine passée.
