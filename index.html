@@ -1743,7 +1743,7 @@
     const t = f => list.map(p => ({ p, v: f(p) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v || a.p.pseudo.localeCompare(b.p.pseudo));
     return { pts: t(p => pointsMois(p, M)), c: t(p => valMois(p, M, "c")), j: t(p => valMois(p, M, "j")) };
   }
-  const HONNEURS = [["pts", "🎮 Joueur·se du mois", "pts"], ["c", "💝 Le·la plus généreux·se", "cadeaux"], ["j", "📅 Le·la plus assidu·e", "jours"]];
+  const HONNEURS = [["pts", "🎮 Joueur·se du mois", "pts"], ["c", "💝 Le·la plus généreux·se", "cadeaux"], ["j", "📅 Celui·celle qui vient le plus souvent", "jours"]];
   function honneursMois(list, M) {
     const c = classementsMois(list, M);
     return HONNEURS.map(([k, label]) => c[k].length ? { id: c[k][0].p.id, label, val: c[k][0].v } : null).filter(Boolean);
@@ -2293,7 +2293,7 @@
       bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
       bloc("🏷️ La promo du jour", `Chaque jour, un avatar est à <b>−${PROMO_PCT} %</b> dans la boutique. Il change à minuit, et le prix baissé vaut aussi quand tu l'offres.`) +
-      bloc("🏛️ Le podium du mois", "Chaque mois, 3 honneurs : le plus de points, le plus généreux, le plus assidu. Chaque gagnant reçoit +20 🪙 et un titre pendant le mois suivant.") +
+      bloc("🏛️ Le podium du mois", "Chaque mois, 3 honneurs : le plus de points, le plus généreux, celui ou celle qui est venu(e) jouer le plus de jours différents. Chaque gagnant reçoit +20 🪙 et un titre pendant le mois suivant.") +
       bloc("🐷 La cagnotte de famille", "Feather lance un objectif collectif. Mets-y des pièces : si on l'atteint avant la date de fin, tous les donateurs reçoivent la récompense. Sinon, tes pièces te sont rendues.") +
       bloc("⚔️ Les défis", `Depuis le profil d'un joueur, lance un défi : <b>qui gagne le plus de points en ${DUEL_JOURS} jours ?</b> Chacun met la même mise, le vainqueur ramasse tout. Égalité : on récupère sa mise.`) +
       bloc("🪙 Les pièces", "Elles se gagnent en jouant. Tu peux les dépenser à la boutique (avatars, cadres) ou les offrir à un ami depuis son profil.");
@@ -3527,7 +3527,7 @@
     $("tabGeneral").className = boardMode === "general" ? "on" : "";
     $("tabDuos").className = boardMode === "duos" ? "on" : "";
     $("tabMois").className = boardMode === "mois" ? "on" : "";
-    $("boardSub").textContent = boardMode === "mois" ? "Les honneurs du mois : points, générosité, assiduité" : boardMode === "semaine" ? "Remise à zéro chaque lundi — que le meilleur gagne !" : boardMode === "duos" ? "Deux joueurs, un seul score : la force du duo !" : "Depuis le tout début";
+    $("boardSub").textContent = boardMode === "mois" ? "Les honneurs du mois : points, cadeaux offerts, jours de présence" : boardMode === "semaine" ? "Remise à zéro chaque lundi — que le meilleur gagne !" : boardMode === "duos" ? "Deux joueurs, un seul score : la force du duo !" : "Depuis le tout début";
     $("podium").innerHTML = "";
     $("giftBar").innerHTML = "";
     $("boardList").innerHTML = "<p class='subtitle'>Chargement…</p>";
