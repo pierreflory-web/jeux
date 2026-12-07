@@ -326,6 +326,18 @@
   .topbar .tbadges .pastille { min-width: 18px; height: 18px; font-size: 11px; line-height: 18px; right: -3px; top: -3px; }
   /* Aujourd'hui (replié par défaut) */
   .pv { position: absolute; right: -2px; bottom: -2px; width: 12px; height: 12px; border-radius: 50%; background: #3ddc84; border: 2px solid var(--bg-card); box-sizing: border-box; }
+  .av-eclat { animation: avEclat 2s ease-in-out infinite; }
+  .av-tourne { background-size: 300% 300% !important; animation: avFlow 3s linear infinite; }
+  .av-feu { animation: avFeu .9s ease-in-out infinite alternate; }
+  .av-neon { animation: avNeon 1.6s ease-in-out infinite; }
+  @keyframes avEclat { 0%,100% { box-shadow: 0 0 3px #ffd27a; } 50% { box-shadow: 0 0 14px 3px #ffd27a; } }
+  @keyframes avFlow { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+  @keyframes avFeu { 0% { box-shadow: 0 0 4px #ff8c42; } 100% { box-shadow: 0 0 15px 3px #ff3d00; } }
+  @keyframes avNeon { 0%,100% { box-shadow: 0 0 4px #39ffd0, 0 0 8px #39ffd0; } 50% { box-shadow: 0 0 10px #39ffd0, 0 0 20px #39ffd0; } }
+  .carte-x { display: block; margin-top: 10px; background: var(--bg-card); border: 2px solid var(--gold); border-radius: 18px; padding: 12px 14px; }
+  .carte-x .bt { background: var(--gold); color: #2a1445; border: 0; border-radius: 12px; padding: 9px 13px; font: bold 14px Georgia, serif; cursor: pointer; margin: 6px 6px 0 0; }
+  .carte-x .bt.g { background: transparent; color: var(--cream); border: 1px solid var(--border); }
+  .carte-x .bt:disabled { opacity: .4; cursor: default; }
   .tombola .montants { display: flex; gap: 8px; }
   .tombola .montants button { flex: 1; background: var(--gold); color: #2a1445; border: 0; border-radius: 12px; padding: 10px; font: bold 14px Georgia, serif; cursor: pointer; }
   .tombola .montants button:disabled { opacity: .4; cursor: default; }
@@ -832,6 +844,9 @@
       <div class="daily" id="defiCard"></div>
       <div class="daily" id="miniCard"></div>
       <div id="objCard"></div>
+      <div id="promoCard"></div>
+      <div id="duelCard"></div>
+      <div id="cagCard"></div>
       <div id="tombolaCard"></div>
     </div>
   </div>
@@ -876,6 +891,7 @@
     <button id="tabSemaine" class="on" onclick="boardTab('semaine')">Cette semaine</button>
     <button id="tabGeneral" onclick="boardTab('general')">Général</button>
     <button id="tabDuos" onclick="boardTab('duos')">🤝 Duos</button>
+    <button id="tabMois" onclick="boardTab('mois')">🏛️ Mois</button>
   </div>
   <p class="subtitle" id="boardSub" style="margin:10px 0 0;"></p>
   <input class="ad-in" id="boardRech" placeholder="🔍 Chercher un joueur…" autocomplete="off" oninput="filtrerBoard()" style="width:100%;max-width:460px;margin-top:10px;">
@@ -1143,13 +1159,21 @@
     galaxie: { nom: "Galaxie",     prix: 200, ring: "linear-gradient(135deg,#8f6fe8,#2a1445,#3de1e8)", orne: "🌌" },
     royal:   { nom: "Royal",       prix: 200, ring: "linear-gradient(180deg,#ffd27a,#b8862f)", orne: "👑" },
     etoiles: { nom: "Étoiles",     prix: 200, ring: "linear-gradient(45deg,#ffd27a,#fff4c2,#ffd27a)", orne: "✨" },
-    coeurs:  { nom: "Cœurs",       prix: 200, ring: "linear-gradient(135deg,#ff9dd6,#ff5c9e)", orne: "💗" }
+    coeurs:  { nom: "Cœurs",       prix: 200, ring: "linear-gradient(135deg,#ff9dd6,#ff5c9e)", orne: "💗" },
+    eclat:   { nom: "Éclat doré",  prix: 150, ring: "#ffd27a", anim: "av-eclat" },
+    arcvif:  { nom: "Arc-en-ciel vivant", prix: 250, ring: "linear-gradient(90deg,#d94f3d,#ffd27a,#2ee6a8,#4f8fd9,#ff9dd6,#d94f3d)", anim: "av-tourne" },
+    brasier: { nom: "Brasier",     prix: 250, ring: "linear-gradient(0deg,#d94f3d,#ff8c42,#ffd27a)", anim: "av-feu" },
+    neon:    { nom: "Néon",        prix: 300, ring: "#39ffd0", anim: "av-neon" },
+    couronne:{ nom: "Couronne",    badge: "legende", ring: "linear-gradient(180deg,#ffd27a,#b8862f)", orne: "👑", anim: "av-eclat" },
+    duodor:  { nom: "Duo d'or",    badge: "bon_binome", ring: "linear-gradient(135deg,#ffd27a,#fff4c2,#ffd27a)", orne: "🤝", anim: "av-eclat" }
   };
+  // cadres possédés : achetés + ceux que donne un badge
+  const cadresDe = row => [...new Set([...(((row || {}).stats || {}).cadres || []), ...Object.keys(CADRES).filter(id => CADRES[id].badge && ((row || {}).badges || []).includes(CADRES[id].badge))])];
   function avatarHTML(avatar, cadreId, taille, fontPx) {
     const c = CADRES[cadreId];
     const ring = c ? c.ring : "transparent";
     const orne = c && c.orne ? ` data-orne="${c.orne}"` : "";
-    return `<span class="avwrap" style="width:${taille}px;height:${taille}px;background:${ring};"${orne}>
+    return `<span class="avwrap ${c && c.anim ? c.anim : ""}" style="width:${taille}px;height:${taille}px;background:${ring};"${orne}>
       <span class="avin" style="font-size:${fontPx}px;">${avatar}</span></span>`;
   }
 
@@ -1524,7 +1548,7 @@
     majVoteBtn();
     majAnniv();
     majObjCard();
-    verifierBonus();
+    verifierBonus().finally(majCartes);
     const defi = MesJeux.defiDuJour();
     $("defiCard").className = "daily defi";
     $("defiCard").innerHTML = `<span class="em">🎯</span><span class="tx"><b>Défi du jour</b><span>${defi.label}<br><b style="display:inline;color:#ffd27a;">Récompense : ${defi.texte}</b></span></span>`;
@@ -1533,7 +1557,7 @@
     $("miniCard").className = "daily mini";
     $("miniCard").innerHTML = `<span class="em">${mj.emoji}</span><span class="tx"><b>${mj.nom}</b><span>${fait ? "✓ Réussi aujourd'hui — reviens demain !" : "Ton mini-jeu du jour t'attend !"}</span></span>
       ${fait ? "" : `<button onclick="showMini()">Jouer</button>`}`;
-    majAuj(); majPastilles(); majTombola();
+    majAuj(); majPastilles();
     show("scr-main");
   }
 
@@ -1619,9 +1643,9 @@
   }
   const jolieDate = k => { const [, m, d] = k.split("-").map(Number); return `${d} ${["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][m - 1]}`; };
   let tombolaMsg = "";
-  async function majTombola() {
+  async function majTombola(liste) {
     const z = $("tombolaCard"); if (!z || !me) return;
-    let list = []; try { list = await fetchPlayers(); } catch { z.innerHTML = ""; return; }
+    let list = liste; if (!list) { try { list = await fetchPlayers(); } catch { z.innerHTML = ""; return; } }
     const per = tombPeriode(), wk = per.debut, mien = ((me.stats || {}).tombola || {})[wk] || 0;
     const nb = list.reduce((a, p) => a + (((p.stats || {}).tombola || {})[wk] || 0), 0), joueurs = list.filter(p => (((p.stats || {}).tombola || {})[wk] || 0) > 0).length;
     const prec = tirageTombola(list, tombPeriode(-1).debut);
@@ -1656,6 +1680,273 @@
     majTombola();
   }
 
+  // ——— Utilitaires v61 ———
+  async function patchV(id, body) {
+    const r = await sb(`/players?id=eq.${id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(body) });
+    if (!r || !r.length) throw new Error("refusé");
+    return r[0];
+  }
+  const isoPlus = (iso, n) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return isoJour(d); };
+  const MOIS_NOMS = ["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"];
+  const moisNom = M => { const [y, m] = M.split("-").map(Number); return `${MOIS_NOMS[m - 1]} ${y}`; };
+  const MOIS_DEPART = "2026-12";
+  const moisCle = () => MesJeux.today().slice(0, 7);
+  const moisPrecedent = () => { const [y, m] = moisCle().split("-").map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`; };
+  function moisInc(st, k, n) {
+    const m = moisCle(), mo = { ...(st.mois || {}) }; mo[m] = { ...(mo[m] || {}), [k]: ((mo[m] || {})[k] || 0) + (n || 1) };
+    const r = {}; Object.keys(mo).sort().slice(-4).forEach(x => { r[x] = mo[x]; });
+    return { ...st, mois: r };
+  }
+  async function majCartes() {
+    if (!me) return;
+    let list = []; try { list = await fetchPlayers(); } catch { return; }
+    try { await majDefis(list); } catch {}
+    majPromo(); majCagnotte(list); majTombola(list);
+  }
+
+  // ——— Promo du jour ———
+  const PROMO_PCT = 20;
+  function promoPour(row) {
+    const c = BOUTIQUE.filter(t => t.prix >= 50).flatMap(t => t.avatars.map(a => ({ a, prix: t.prix }))), poss = ownedAvatars(row || me);
+    const i0 = Math.imul(MesJeux.daySeed(), 2654435761) >>> 0;
+    for (let k = 0; k < c.length; k++) { const x = c[(i0 + k) % c.length]; if (!poss.includes(x.a)) return { a: x.a, prix: x.prix, promo: Math.round(x.prix * (100 - PROMO_PCT) / 100) }; }
+    return null;
+  }
+  const prixCadeau = (t, sel) => { const p = promoPour(agCible); return p && p.a === sel ? p.promo : t.prix; };
+  function resteJour() { const n = new Date(), f = new Date(n.getFullYear(), n.getMonth(), n.getDate() + 1), m = Math.max(0, Math.floor((f - n) / 60000)); return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`; }
+  function promoBoutiqueHTML() {
+    const p = promoPour(me); if (!p) return "";
+    return `<div style="border:2px solid #ff6b6b;background:linear-gradient(135deg,#4a1d3d,#6b2a5a);border-radius:16px;padding:12px;text-align:center;margin-bottom:12px;">
+      <span style="background:#ff6b6b;color:#fff;font:bold 12px sans-serif;padding:3px 9px;border-radius:9px;">🏷️ PROMO DU JOUR −${PROMO_PCT} %</span>
+      <div style="font-size:50px;margin:6px 0;">${p.a}</div>
+      <s style="color:var(--muted);">${p.prix} 🪙</s> &nbsp; <b style="color:var(--gold);font-size:20px;">${p.promo} 🪙</b>
+      <div style="font:12px sans-serif;color:#ffb3b3;margin-top:4px;">⏳ Plus que ${resteJour()} — change à minuit</div>
+      <button class="btn" style="margin-top:8px;" onclick="preparerAchat('avatar','${p.a}',${p.promo},'${p.a} (promo)')">Acheter pour ${p.promo} 🪙</button></div>`;
+  }
+  function majPromo() {
+    const z = $("promoCard"); if (!z) return;
+    const p = promoPour(me);
+    if (!p) { z.innerHTML = ""; return; }
+    z.className = "carte-x"; z.style.borderColor = "#ff6b6b"; z.style.cursor = "pointer"; z.onclick = () => { boutiqueTab = "avatars"; openAvatarModal(); };
+    z.innerHTML = `<b style="color:#ff9a9a;">🏷️ Promo du jour −${PROMO_PCT} %</b><br><span style="font-size:15px;"><span style="font-size:26px;">${p.a}</span> à <b style="color:var(--gold);">${p.promo} 🪙</b> <s style="color:var(--muted);">${p.prix}</s></span><br><small style="color:var(--muted);">Touche pour ouvrir la boutique · plus que ${resteJour()}</small>`;
+  }
+
+  // ——— Podium du mois ———
+  function lundisDuMois(M) {
+    const [y, m] = M.split("-").map(Number), r = [];
+    for (let d = 1; d <= 31; d++) { const x = new Date(y, m - 1, d, 12); if (x.getMonth() !== m - 1) break; if (x.getDay() === 1) r.push(isoJour(x)); }
+    return r;
+  }
+  const pointsMois = (p, M) => lundisDuMois(M).reduce((a, W) => a + scoreSemaine(p, W), 0);
+  const valMois = (p, M, k) => ((((p.stats || {}).mois || {})[M]) || {})[k] || 0;
+  function classementsMois(list, M) {
+    const t = f => list.map(p => ({ p, v: f(p) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v || a.p.pseudo.localeCompare(b.p.pseudo));
+    return { pts: t(p => pointsMois(p, M)), c: t(p => valMois(p, M, "c")), j: t(p => valMois(p, M, "j")) };
+  }
+  const HONNEURS = [["pts", "🎮 Joueur·se du mois", "pts"], ["c", "💝 Le·la plus généreux·se", "cadeaux"], ["j", "📅 Le·la plus assidu·e", "jours"]];
+  function honneursMois(list, M) {
+    const c = classementsMois(list, M);
+    return HONNEURS.map(([k, label]) => c[k].length ? { id: c[k][0].p.id, label, val: c[k][0].v } : null).filter(Boolean);
+  }
+  function titreMoisHTML(st) {
+    const t = st.titre_mois; if (!t || (t.m !== moisPrecedent() && t.m !== moisCle())) return "";
+    return `<div style="color:#ff9dd6;font-size:13px;margin-top:3px;">🏛️ ${t.t.map(esc).join(" · ")} — ${moisNom(t.m)}</div>`;
+  }
+  function renderMoisBoard(list) {
+    const M = moisCle(), prec = moisPrecedent(), c = classementsMois(list, M);
+    const lignes = (cl, u) => cl.slice(0, 3).map((x, i) => `<div class="brow ${me && x.p.id === me.id ? "me" : ""}"><span class="rk">${["🥇", "🥈", "🥉"][i]}</span><span class="av">${x.p.avatar}</span><span class="nm">${esc(x.p.pseudo)}</span><span class="pt">${x.v} ${x.v === 1 && u === "jours" ? "jour" : x.v === 1 && u === "cadeaux" ? "cadeau" : u}</span></div>`).join("") || `<p class="subtitle" style="margin:4px 0;">Personne pour l'instant…</p>`;
+    let html = `<div class="ad-card"><h3>🏛️ ${moisNom(M)} — en cours</h3>` + HONNEURS.map(([k, l, u]) => `<b style="color:var(--gold);font-size:14px;">${l}</b>${lignes(c[k], u)}`).join("") + `</div>`;
+    if (prec >= MOIS_DEPART) {
+      const h = honneursMois(list, prec);
+      html += `<div class="ad-card"><h3>🏛️ ${moisNom(prec)} — les honneurs</h3>` + (h.length ? h.map(x => { const p = list.find(q => q.id === x.id); return `<div class="brow"><span class="av">${p ? p.avatar : "🙂"}</span><span class="nm">${p ? esc(p.pseudo) : "?"}<small style="display:block;color:var(--muted);">${x.label}</small></span><span class="pt">${x.val}</span></div>`; }).join("") : `<p class="subtitle">Pas de gagnant ce mois-là.</p>`) + `</div>`;
+    }
+    html += `<p class="subtitle" style="margin-top:10px;">Chaque gagnant reçoit +20 🪙 et un titre. Les cadeaux et les jours de présence comptent depuis décembre 2026 ; les points comptent par semaines commençant dans le mois.</p>`;
+    $("boardList").innerHTML = html;
+  }
+
+  // ——— Cagnotte de famille ———
+  const featherRow = list => list.find(p => String(p.pseudo || "").trim().toLowerCase() === "feather");
+  const cagDefs = list => { const f = featherRow(list), st = (f && f.stats) || {}; return [st.cagnotte, st.cagnotte_prec].filter(d => d && d.id); };
+  const cagTotal = (list, id) => list.reduce((a, p) => a + ((((p.stats || {}).cag) || {})[id] || 0), 0);
+  let cagMsg = "";
+  function majCagnotte(list) {
+    const z = $("cagCard"); if (!z) return;
+    const d = cagDefs(list)[0], tot = d ? cagTotal(list, d.id) : 0;
+    const finie = d && MesJeux.today() > d.fin, atteint = d && tot >= d.objectif;
+    if (!d || (finie && !atteint)) { z.innerHTML = ""; z.className = ""; z.style.cssText = ""; return; }
+    const mien = ((me.stats || {}).cag || {})[d.id] || 0, coins = me.coins || 0, ouvert = !atteint && !finie;
+    const donateurs = list.filter(p => ((((p.stats || {}).cag) || {})[d.id] || 0) > 0).sort((a, b) => cagVal(b, d.id) - cagVal(a, d.id));
+    const b = n => `<button class="bt" ${coins < n || !ouvert ? "disabled" : ""} onclick="donnerCag(${n})">+${n} 🪙</button>`;
+    z.className = "carte-x"; z.style.cssText = "";
+    z.innerHTML = `<b style="color:var(--gold);">🐷 Cagnotte de famille</b><div style="font-size:14px;margin-top:4px;">Objectif <b>${d.objectif} 🪙</b> → l'avatar <span style="font-size:24px;">${d.avatar}</span> pour tous les donateurs !</div>
+      <div style="height:11px;border-radius:6px;background:#1d0e33;overflow:hidden;margin:8px 0;"><i style="display:block;height:100%;width:${Math.min(100, Math.round(100 * tot / d.objectif))}%;background:linear-gradient(90deg,#ff9f43,#ffd27a);"></i></div>
+      <div style="display:flex;justify-content:space-between;font-size:13.5px;"><b>${tot} / ${d.objectif} 🪙</b><small style="color:var(--muted);">${atteint ? "🎉 objectif atteint !" : `jusqu'au ${jolieDate(d.fin)}`}</small></div>
+      ${ouvert ? `<div>${b(5)}${b(20)}<input class="field" id="cagLibre" type="number" inputmode="numeric" min="1" placeholder="autre…" style="width:92px;padding:8px;margin:6px 6px 0 0;"><button class="bt g" ${coins < 1 ? "disabled" : ""} onclick="donnerCagLibre()">Donner</button></div>` : `<p style="font-size:13px;margin:6px 0 0;">${atteint ? "Les donateurs reçoivent leur avatar à leur prochaine visite." : ""}</p>`}
+      ${mien ? `<p style="font-size:12.5px;color:var(--muted);margin:6px 0 0;">Tu as donné ${mien} 🪙.</p>` : ""}
+      ${donateurs.length ? `<small style="display:block;color:var(--muted);margin-top:6px;">👥 ${donateurs.map(p => esc(p.pseudo) + " " + cagVal(p, d.id)).join(" · ")}</small>` : ""}
+      ${cagMsg ? `<p style="font-size:13px;margin:6px 0 0;">${cagMsg}</p>` : ""}`;
+  }
+  const cagVal = (p, id) => ((((p.stats || {}).cag) || {})[id] || 0);
+  function donnerCagLibre() { const n = parseInt(($("cagLibre") || {}).value || "0", 10); if (n > 0) donnerCag(n); }
+  async function donnerCag(n) {
+    cagMsg = "";
+    try {
+      const liste = await fetchPlayers(), d = cagDefs(liste)[0];
+      if (!d || MesJeux.today() > d.fin || cagTotal(liste, d.id) >= d.objectif) { cagMsg = "⚠ Cette cagnotte est terminée."; return majCartes(); }
+      const row = await fetchPlayer(me.id);
+      if ((row.coins || 0) < n) { cagMsg = "⚠ Pas assez de pièces."; return majCartes(); }
+      const st = { ...(row.stats || {}), cag: { ...((row.stats || {}).cag || {}), [d.id]: cagVal(row, d.id) + n } };
+      await patchV(me.id, { coins: (row.coins || 0) - n, stats: st });
+      me = { ...me, coins: (row.coins || 0) - n, stats: st };
+      $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
+      cagMsg = `✔ Merci ! ${n} 🪙 dans la cagnotte.`;
+      if (cagTotal(liste, d.id) + n >= d.objectif) MesJeux.evenement("🐷", `La cagnotte de famille est remplie : ${d.avatar} pour tous les donateurs !`);
+    } catch { cagMsg = "⚠ Rien n'a été donné, réessaie."; }
+    majCartes();
+  }
+  function adCagnotte() {
+    const f = featherRow(adListe), d = f && (f.stats || {}).cagnotte, tot = d ? cagTotal(adListe, d.id) : 0;
+    const actif = d && MesJeux.today() <= d.fin && tot < d.objectif;
+    return `${adInfoHTML()}<div class="ad-card"><h3>🐷 Cagnotte de famille</h3>
+      ${d ? `<p style="margin:0 0 8px;">En cours : <b>${tot} / ${d.objectif} 🪙</b> pour ${d.avatar}, jusqu'au ${jolieDate(d.fin)}${actif ? "" : " <b>(terminée)</b>"}.</p>${actif ? `<button class="ad-b g" onclick="adCagArreter()">⏹ Arrêter la cagnotte</button>` : ""}` : `<p style="margin:0;color:var(--muted);">Aucune cagnotte pour l'instant.</p>`}
+    </div>
+    <div class="ad-card"><h3>Lancer une nouvelle cagnotte</h3>
+      <label class="vt-sub">Objectif (pièces)</label><input class="ad-in" id="cagObj" inputmode="numeric" value="500" style="width:100%;margin-bottom:8px;">
+      <label class="vt-sub">Avatar offert aux donateurs (colle un emoji)</label><input class="ad-in" id="cagAv" value="🐲" style="width:100%;margin-bottom:8px;">
+      <label class="vt-sub">Date de fin</label><input class="ad-in" id="cagFin" type="date" value="${isoPlus(MesJeux.today(), 14)}" style="width:100%;margin-bottom:8px;">
+      <button class="ad-b" style="width:100%;" ${actif ? "disabled" : ""} onclick="adCagLancer()">🐷 Lancer la cagnotte</button>
+      ${actif ? `<p class="vt-sub">Arrête d'abord la cagnotte en cours.</p>` : ""}</div>`;
+  }
+  async function adCagLancer() {
+    const objectif = parseInt($("cagObj").value, 10), avatar = $("cagAv").value.trim(), fin = $("cagFin").value;
+    if (!(objectif >= 10) || !avatar || !fin || fin < MesJeux.today()) { adInfo = "⚠ Vérifie l'objectif (10 au moins), l'avatar et la date de fin."; return renderAdmin(); }
+    try {
+      const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) };
+      st.cagnotte_prec = st.cagnotte || null;
+      st.cagnotte = { id: Date.now().toString(36), objectif, avatar, fin };
+      await patchV(me.id, { stats: st }); me = { ...me, stats: st };
+      MesJeux.evenement("🐷", `Nouvelle cagnotte de famille : ${objectif} 🪙 pour l'avatar ${avatar}, jusqu'au ${jolieDate(fin)} !`);
+      adInfo = "✔ Cagnotte lancée !";
+    } catch { adInfo = "⚠ Rien n'a été enregistré, réessaie."; }
+    renderAdmin();
+  }
+  async function adCagArreter() {
+    try {
+      const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) };
+      if (st.cagnotte) st.cagnotte = { ...st.cagnotte, fin: isoPlus(MesJeux.today(), -1) };
+      await patchV(me.id, { stats: st }); me = { ...me, stats: st };
+      adInfo = "✔ Cagnotte arrêtée : les donateurs seront remboursés à leur prochaine visite.";
+    } catch { adInfo = "⚠ Rien n'a été modifié, réessaie."; }
+    renderAdmin();
+  }
+
+  // ——— Défis entre deux joueurs ———
+  const DUEL_JOURS = 3, DUEL_MISES = [10, 20, 50];
+  let duelsRecus = 0, duelMsg = "", dfCible = null, dfMise = 20, dfMsg = "";
+  const duelsDe = row => (((row || {}).stats || {}).duels) || [];
+  const duelEntree = (row, id) => duelsDe(row).find(d => d.id === id);
+  const duelsMaj = (st, duel) => ({ ...st, duels: [...(st.duels || []).filter(d => d.id !== duel.id), duel].slice(-8) });
+  const duelOuvert = d => d.etat === "propose" || d.etat === "en_cours";
+  async function showDefi(id) {
+    show("scr-profil"); $("profilBack").onclick = () => showProfil(id); $("profilTitre").textContent = "⚔️ Défi";
+    try { dfCible = await fetchPlayer(id); const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch { $("profilBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
+    dfMise = 20; dfMsg = ""; renderDefi();
+  }
+  function renderDefi() {
+    $("profilBody").innerHTML = `<div class="ad-card"><h3>⚔️ Défier ${esc(dfCible.pseudo)}</h3>
+      <p class="vt-sub" style="margin:0 0 8px;">Qui gagne le plus de points pendant ${DUEL_JOURS} jours ? Chacun met la même mise, le vainqueur ramasse tout. Égalité : chacun récupère sa mise. Tu as ${me.coins || 0} 🪙.</p>
+      <div class="ad-tabs">${DUEL_MISES.map(m => `<button class="${m === dfMise ? "on" : ""}" ${(me.coins || 0) < m ? "disabled" : ""} onclick="dfMise=${m};renderDefi()">${m} 🪙</button>`).join("")}</div>
+      <button class="ad-b" style="width:100%;" ${(me.coins || 0) < dfMise ? "disabled" : ""} onclick="defierEnvoyer()">⚔️ Envoyer le défi (${dfMise} 🪙)</button>
+      ${dfMsg ? `<p class="ad-msg ${dfMsg.startsWith("⚠") ? "err" : ""}">${dfMsg}</p>` : ""}</div>`;
+  }
+  async function defierEnvoyer() {
+    try {
+      const moi = await fetchPlayer(me.id), vs = await fetchPlayer(dfCible.id);
+      if (duelsDe(moi).filter(duelOuvert).length >= 2) { dfMsg = "⚠ Tu as déjà 2 défis en cours."; return renderDefi(); }
+      if (duelsDe(moi).some(d => duelOuvert(d) && (d.a === vs.id || d.b === vs.id))) { dfMsg = `⚠ Un défi est déjà en cours avec ${vs.pseudo}.`; return renderDefi(); }
+      if ((moi.coins || 0) < dfMise) { dfMsg = "⚠ Pas assez de pièces."; return renderDefi(); }
+      const duel = { id: Date.now().toString(36), a: moi.id, b: vs.id, na: moi.pseudo, nb: vs.pseudo, mise: dfMise, etat: "propose", cree: MesJeux.today() };
+      const stMoi = duelsMaj(moi.stats || {}, duel), coins = (moi.coins || 0) - dfMise;
+      await patchV(moi.id, { coins, stats: stMoi });
+      try { await patchV(vs.id, { stats: duelsMaj(vs.stats || {}, duel) }); }
+      catch (e) { await patchV(moi.id, { coins: moi.coins || 0, stats: moi.stats || {} }); throw e; }
+      me = { ...me, coins, stats: stMoi };
+      $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
+      dfMsg = `✔ Défi envoyé à ${vs.pseudo} ! Il·elle le verra à sa prochaine visite.`;
+    } catch { dfMsg = "⚠ Rien n'a été envoyé, réessaie."; }
+    renderDefi();
+  }
+  async function duelRelever(id) {
+    duelMsg = "";
+    try {
+      const moi = await fetchPlayer(me.id), d = duelEntree(moi, id);
+      if (!d || d.etat !== "propose" || d.b !== me.id) return majCartes();
+      if ((moi.coins || 0) < d.mise) { duelMsg = "⚠ Pas assez de pièces pour relever ce défi."; return majCartes(); }
+      const A = await fetchPlayer(d.a), nd = { ...d, etat: "en_cours", debut: MesJeux.today(), fin: isoPlus(MesJeux.today(), DUEL_JOURS), pa0: A.points || 0, pb0: moi.points || 0 };
+      const coins = (moi.coins || 0) - d.mise, stats = duelsMaj(moi.stats || {}, nd);
+      await patchV(moi.id, { coins, stats }); await patchV(A.id, { stats: duelsMaj(A.stats || {}, nd) });
+      me = { ...me, coins, stats }; $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
+      MesJeux.evenement("⚔️", `${me.pseudo} relève le défi de ${A.pseudo} : ${d.mise} 🪙 chacun !`);
+    } catch { duelMsg = "⚠ Petit souci, réessaie."; }
+    majCartes();
+  }
+  async function duelFermer(id, etat) { // refuser (B), annuler (A) ou expirer : la mise de A lui revient
+    duelMsg = "";
+    try {
+      const moi = await fetchPlayer(me.id), d = duelEntree(moi, id);
+      if (!d || d.etat !== "propose") return majCartes();
+      const A = d.a === me.id ? moi : await fetchPlayer(d.a), B = d.b === me.id ? moi : await fetchPlayer(d.b), nd = { ...d, etat };
+      const coinsA = (A.coins || 0) + d.mise;
+      await patchV(A.id, { coins: coinsA, stats: duelsMaj(A.stats || {}, nd) }); await patchV(B.id, { stats: duelsMaj(B.stats || {}, nd) });
+      me = me.id === A.id ? { ...me, coins: coinsA, stats: duelsMaj(A.stats || {}, nd) } : { ...me, stats: duelsMaj(B.stats || {}, nd) };
+      $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
+    } catch { duelMsg = "⚠ Petit souci, réessaie."; }
+    majCartes();
+  }
+  async function duelResoudre(id) {
+    const moi = await fetchPlayer(me.id), d = duelEntree(moi, id);
+    if (!d || d.etat !== "en_cours" || MesJeux.today() < d.fin) return false;
+    const A = d.a === me.id ? moi : await fetchPlayer(d.a), B = d.b === me.id ? moi : await fetchPlayer(d.b), dA = duelEntree(A, id);
+    const gain = (r, x) => (x.gagnant === null ? x.mise : x.gagnant === r.id ? 2 * x.mise : 0);
+    if (dA && dA.etat === "fini") { // l'autre a déjà réglé : je prends ma part
+      const c = (moi.coins || 0) + gain(moi, dA);
+      await patchV(moi.id, { coins: c, stats: duelsMaj(moi.stats || {}, dA) }); me = { ...me, coins: c, stats: duelsMaj(moi.stats || {}, dA) }; return true;
+    }
+    const gA = (A.points || 0) - d.pa0, gB = (B.points || 0) - d.pb0, nd = { ...d, etat: "fini", gA, gB, gagnant: gA === gB ? null : gA > gB ? A.id : B.id };
+    const cA = (A.coins || 0) + gain(A, nd), cB = (B.coins || 0) + gain(B, nd);
+    await patchV(A.id, { coins: cA, stats: duelsMaj(A.stats || {}, nd) }); await patchV(B.id, { coins: cB, stats: duelsMaj(B.stats || {}, nd) });
+    const moiNouv = me.id === A.id ? { coins: cA, stats: duelsMaj(A.stats || {}, nd) } : { coins: cB, stats: duelsMaj(B.stats || {}, nd) };
+    me = { ...me, ...moiNouv };
+    MesJeux.evenement("⚔️", nd.gagnant === null ? `Égalité au défi ${A.pseudo} contre ${B.pseudo} !` : `${nd.gagnant === A.id ? A.pseudo : B.pseudo} gagne le défi contre ${nd.gagnant === A.id ? B.pseudo : A.pseudo} et ramasse ${2 * d.mise} 🪙 !`);
+    return true;
+  }
+  async function majDefis(list) {
+    const z = $("duelCard"); if (!z) return;
+    let moi = list.find(p => p.id === me.id), change = false;
+    for (const d of duelsDe(moi)) {
+      if (d.etat === "en_cours" && MesJeux.today() >= d.fin) change = (await duelResoudre(d.id)) || change;
+      else if (d.etat === "propose" && d.cree < isoPlus(MesJeux.today(), -3)) { await duelFermer(d.id, "expire"); change = true; }
+    }
+    if (change) { list = await fetchPlayers(); moi = list.find(p => p.id === me.id); $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`; }
+    const lignes = [], recus = [];
+    duelsDe(moi).slice().reverse().forEach(d => {
+      const autre = d.a === me.id ? d.nb : d.na;
+      if (d.etat === "propose" && d.b === me.id) { recus.push(d.id); lignes.push(`<div style="margin-top:8px;"><b style="color:#ff9a9a;">⚔️ Défi reçu !</b> ${esc(d.na)} te défie : ${DUEL_JOURS} jours, ${d.mise} 🪙 chacun.<br><button class="bt" onclick="duelRelever('${d.id}')">Relever !</button><button class="bt g" onclick="duelFermer('${d.id}','refuse')">Refuser</button></div>`); }
+      else if (d.etat === "propose") lignes.push(`<div style="margin-top:8px;">⏳ Défi envoyé à <b>${esc(autre)}</b> (mise ${d.mise} 🪙) <button class="bt g" onclick="duelFermer('${d.id}','annule')">Annuler</button></div>`);
+      else if (d.etat === "en_cours") {
+        const A = list.find(p => p.id === d.a), B = list.find(p => p.id === d.b), gA = A ? (A.points || 0) - d.pa0 : 0, gB = B ? (B.points || 0) - d.pb0 : 0, reste = Math.max(0, Math.round((new Date(d.fin) - new Date(MesJeux.today())) / 86400000));
+        lignes.push(`<div style="margin-top:8px;"><b>⚔️ En cours</b> · fin dans ${reste} j · pot ${2 * d.mise} 🪙<div style="display:flex;justify-content:space-around;text-align:center;margin-top:4px;"><div><span style="font-size:30px;">${A ? A.avatar : "🙂"}</span><br><b>${esc(d.na)}</b><br>+${gA}</div><b style="align-self:center;">VS</b><div><span style="font-size:30px;">${B ? B.avatar : "🙂"}</span><br><b>${esc(d.nb)}</b><br>+${gB}</div></div></div>`);
+      } else if (d.etat === "fini" && d.fin >= isoPlus(MesJeux.today(), -4)) {
+        lignes.push(`<div style="margin-top:8px;">⚔️ Défi terminé : ${d.gagnant === null ? "égalité, chacun récupère sa mise" : d.gagnant === me.id ? `<b style="color:#3ddc84;">tu as gagné +${2 * d.mise} 🪙 !</b>` : `<b>${esc(d.gagnant === d.a ? d.na : d.nb)}</b> l'emporte (${d.gA} contre ${d.gB})`}</div>`);
+      }
+    });
+    duelsRecus = recus.length;
+    if (!lignes.length && !duelMsg) { z.innerHTML = ""; z.className = ""; z.style.cssText = ""; majAuj(); return; }
+    z.className = "carte-x"; z.style.cssText = "";
+    z.innerHTML = `<b style="color:var(--gold);">⚔️ Défis</b>${lignes.join("")}${duelMsg ? `<p style="font-size:13px;margin:6px 0 0;">${duelMsg}</p>` : ""}`;
+    majAuj();
+  }
+
   // ——— Mémoire locale, pastilles rouges, bloc « Aujourd'hui » ———
   const memoLire = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const memoEcrire = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
@@ -1685,7 +1976,7 @@
     const mj = MiniJeux.jeuDuJour(), mfait = (me.wins || {}).mini === MesJeux.today();
     chips.push(`${mj.emoji} ${mfait ? "✔" : "à jouer"}`, "🎯 défi", `🏅 ${objFaits}/3`);
     const tk = ((me.stats || {}).tombola || {})[tombPeriode().debut] || 0; if (tk) chips.push(`🎟️ ${tk}`);
-    const afaire = faire + (mfait ? 0 : 1);
+    const afaire = faire + (mfait ? 0 : 1) + duelsRecus;
     h.innerHTML = `<b>📅 Aujourd'hui</b><span class="fl">${ouvert ? "▴" : "▾"}</span><span class="ch">${chips.join(" · ")}</span>`;
     $("aujBody").hidden = !ouvert;
     pastille("aujH", ouvert ? 0 : afaire);
@@ -1923,15 +2214,51 @@
           } catch { stats.tombola_ok = st.tombola_ok; }
         }
       }
+      let LST = null; const lst = async () => LST || (LST = await fetchPlayers());
+      const avatarsPlus = [];
+      // compteur de jours de présence du mois
+      if (st.mois_der !== MesJeux.today()) Object.assign(stats, moisInc(stats, "j"), { mois_der: MesJeux.today() });
+      // honneurs du mois passé
+      const Mp = moisPrecedent();
+      if (Mp >= MOIS_DEPART && st.mois_ok !== Mp) {
+        try {
+          const h = honneursMois(await lst(), Mp), miens = h.filter(x => x.id === me.id);
+          stats.mois_ok = Mp;
+          if (miens.length) {
+            pieces += 20 * miens.length; stats.titre_mois = { m: Mp, t: miens.map(x => x.label) };
+            gains.push(`🏛️ <b>Podium de ${moisNom(Mp)}</b> : ${miens.map(x => x.label).join(", ")} <b style="color:var(--gold);">+${20 * miens.length} 🪙</b>`);
+            MesJeux.evenement("🏛️", `${me.pseudo} : ${miens.map(x => x.label).join(", ")} de ${moisNom(Mp)} !`);
+          }
+        } catch {}
+      }
+      // cagnotte de famille : récompense ou remboursement
+      {
+        const defs = [], done = [...(st.cag_ok || [])], cg = st.cag || {};
+        const reste = Object.keys(cg).filter(id => cg[id] > 0 && !done.includes(id));
+        if (reste.length) {
+          try {
+            const liste = await lst();
+            for (const d of cagDefs(liste)) {
+              if (!reste.includes(d.id)) continue;
+              const tot = cagTotal(liste, d.id);
+              if (tot >= d.objectif) { avatarsPlus.push(d.avatar); done.push(d.id); gains.push(`🐷 <b>La cagnotte est remplie !</b> Tu reçois l'avatar <b style="font-size:26px;">${d.avatar}</b>`); }
+              else if (MesJeux.today() > d.fin) { pieces += cg[d.id]; done.push(d.id); gains.push(`🐷 La cagnotte n'a pas atteint son objectif : tes <b style="color:var(--gold);">${cg[d.id]} 🪙</b> te sont rendues.`); }
+            }
+            stats.cag_ok = done.slice(-6);
+          } catch {}
+        }
+      }
       // badges de la vie du saloon, tous d'un coup (+10 🪙 chacun)
       const nvB = badgesVie({ ...row, stats }, MesJeux.BADGES);
-      if (stats.obj_ok === st.obj_ok && stats.duo_ok === st.duo_ok && stats.tombola_ok === st.tombola_ok && !nvB.length) return;
+      if (!nvB.length && !pieces && !avatarsPlus.length && JSON.stringify(stats) === JSON.stringify(st)) return;
       nvB.forEach(id => { const [em, nom] = MesJeux.BADGES[id]; pieces += 10; gains.push(`🎖️ Nouveau badge : <b>${em} ${nom}</b> <b style="color:var(--gold);">+10 🪙</b>`); });
       const badges = (row.badges || []).concat(nvB);
       const coins = (row.coins || 0) + pieces;
-      const r = await sb(`/players?id=eq.${me.id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(nvB.length ? { coins, stats, badges } : { coins, stats }) });
+      const avatars = [...new Set([...(row.avatars || []), ...avatarsPlus])];
+      const corpsMaj = { coins, stats }; if (nvB.length) corpsMaj.badges = badges; if (avatarsPlus.length) corpsMaj.avatars = avatars;
+      const r = await sb(`/players?id=eq.${me.id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(corpsMaj) });
       if (!r || !r.length) return;
-      me = { ...me, coins, stats, badges };
+      me = { ...me, coins, stats, badges, avatars };
       nvB.forEach(id => MesJeux.evenement("🎖️", `${me.pseudo} a gagné le badge ${MesJeux.BADGES[id][0]} ${MesJeux.BADGES[id][1]} !`));
       $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
       majObjCard();
@@ -1965,6 +2292,10 @@
       bloc("🏆 Le champion", "Le n°1 de la semaine devient Champion·ne : un badge, +10 🪙 et 35 points d'avance pour la nouvelle semaine.") +
       bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
+      bloc("🏷️ La promo du jour", `Chaque jour, un avatar est à <b>−${PROMO_PCT} %</b> dans la boutique. Il change à minuit, et le prix baissé vaut aussi quand tu l'offres.`) +
+      bloc("🏛️ Le podium du mois", "Chaque mois, 3 honneurs : le plus de points, le plus généreux, le plus assidu. Chaque gagnant reçoit +20 🪙 et un titre pendant le mois suivant.") +
+      bloc("🐷 La cagnotte de famille", "Feather lance un objectif collectif. Mets-y des pièces : si on l'atteint avant la date de fin, tous les donateurs reçoivent la récompense. Sinon, tes pièces te sont rendues.") +
+      bloc("⚔️ Les défis", `Depuis le profil d'un joueur, lance un défi : <b>qui gagne le plus de points en ${DUEL_JOURS} jours ?</b> Chacun met la même mise, le vainqueur ramasse tout. Égalité : on récupère sa mise.`) +
       bloc("🪙 Les pièces", "Elles se gagnent en jouant. Tu peux les dépenser à la boutique (avatars, cadres) ou les offrir à un ami depuis son profil.");
   }
   function tempsRestantSemaine() {
@@ -2167,6 +2498,7 @@
         <button class="ad-b" style="flex:1;padding:11px;" onclick="profilPieces('${moi.id}')">🪙 Offrir des pièces</button>
         <button class="ad-b" style="flex:1;padding:11px;" onclick="showAvatarGift('${moi.id}')">🎁 Offrir un avatar</button>
       </div>
+      <button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="showDefi('${moi.id}')">⚔️ Défier ${esc(moi.pseudo)}</button>
       <button class="ad-b g" style="width:100%;padding:11px;" onclick="badgesFrom='board';renderBadges(${JSON.stringify(moi.pseudo).replace(/"/g, "&quot;")}, ${JSON.stringify(moi.badges || []).replace(/"/g, "&quot;")}, false)">🎖️ Voir ses badges</button>`
       : `<button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>
       <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAide()">❓ Comment ça marche ?</button>`;
@@ -2177,6 +2509,7 @@
         ${aJoue(moi) ? `<div style="color:#3ddc84;font-size:12.5px;">🟢 est passé aujourd'hui</div>` : ""}
         ${st.titre ? `<div style="color:#ff9dd6;font-style:italic;font-size:13px;">« ${esc(st.titre)} »</div>` : ""}
         ${nb ? `<div style="color:var(--gold);margin-top:4px;">🏆 Champion ×${nb}</div>` : ""}
+        ${titreMoisHTML(st)}
       </div>
       ${autre ? "" : objCarteHTML() + duoCarteHTML(list)}
       <div class="ad-card"><div class="pf-grid">
@@ -2222,14 +2555,15 @@
         ${deja && !agInfo.startsWith("✔") ? `<p class="ad-msg err">Tu as déjà offert un cadeau aujourd'hui — reviens demain !</p>` : ""}
         <div class="ad-tabs" style="margin:8px 0;">${tiers.map((x, i) => `<button class="${i === agTier ? "on" : ""}" onclick="agTier=${i};agSel=null;renderAvatarGift()">${x.nom}</button>`).join("")}</div>
         <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:6px;">${t.avatars.slice().sort((x, y) => (souhaitsDe(agCible).includes(y) ? 1 : 0) - (souhaitsDe(agCible).includes(x) ? 1 : 0)).map(a => {
+          const pr = promoPour(agCible), lab = pr && pr.a === a ? "🏷️" : "";
           const own = possede.includes(a), vx = souhaitsDe(agCible).includes(a);
           return `<button style="font-size:28px;padding:6px 0;border-radius:10px;border:1px solid ${sel === a ? "var(--gold)" : "var(--border)"};background:${sel === a ? "#4b2a8c" : "#241040"};${own ? "opacity:.3;" : "cursor:pointer;"}" ${own ? "disabled" : `onclick="agSel='${a}';renderAvatarGift()"`}>${a}</button>`;
         }).join("")}</div>
-        <p class="vt-sub">Grisé = ${esc(agCible.pseudo)} l'a déjà${souhaitsDe(agCible).length ? " · 💝 = il·elle le voudrait" : ""}</p>
-        ${sel ? `<div class="ad-warn" style="border-color:var(--gold);background:#3a2468;"><b>Offrir ${sel} à ${esc(agCible.pseudo)} pour ${t.prix} 🪙 ?</b>
-          ${(me.coins || 0) < t.prix ? `<p class="ad-msg err">Il te manque ${t.prix - (me.coins || 0)} 🪙.</p>` : ""}
+        <p class="vt-sub">Grisé = ${esc(agCible.pseudo)} l'a déjà${souhaitsDe(agCible).length ? " · 💝 = il·elle le voudrait" : ""}${promoPour(agCible) ? " · 🏷️ = promo du jour (−" + PROMO_PCT + " %)" : ""}</p>
+        ${sel ? `<div class="ad-warn" style="border-color:var(--gold);background:#3a2468;"><b>Offrir ${sel} à ${esc(agCible.pseudo)} pour ${prixCadeau(t, sel)} 🪙 ?${prixCadeau(t, sel) < t.prix ? ` <s style="color:var(--muted);">${t.prix}</s> 🏷️` : ""}</b>
+          ${(me.coins || 0) < prixCadeau(t, sel) ? `<p class="ad-msg err">Il te manque ${prixCadeau(t, sel) - (me.coins || 0)} 🪙.</p>` : ""}
           <div style="display:flex;gap:8px;margin-top:8px;"><button class="ad-b g" style="flex:1;" onclick="agSel=null;renderAvatarGift()">Annuler</button>
-          <button class="ad-b" style="flex:1;" ${deja || (me.coins || 0) < t.prix ? "disabled" : ""} onclick="offrirAvatar(${t.prix})">🎁 Offrir</button></div></div>` : ""}
+          <button class="ad-b" style="flex:1;" ${deja || (me.coins || 0) < prixCadeau(t, sel) ? "disabled" : ""} onclick="offrirAvatar(${prixCadeau(t, sel)})">🎁 Offrir</button></div></div>` : ""}
         ${agInfo ? `<p class="ad-msg ${agInfo.startsWith("⚠") ? "err" : ""}">${agInfo}</p>` : ""}
       </div>`;
   }
@@ -2240,7 +2574,7 @@
       const moi = await fetchPlayer(me.id), cible = await fetchPlayer(agCible.id);
       if ((moi.coins || 0) < prix) { agInfo = "⚠ Pas assez de pièces."; return renderAvatarGift(); }
       if (ownedAvatars(cible).includes(av)) { agInfo = `⚠ ${cible.pseudo} a déjà cet avatar.`; agCible = cible; agSel = null; return renderAvatarGift(); }
-      const statsMoi = { ...(moi.stats || {}), gift_day: MesJeux.today(), cadeaux_n: ((moi.stats || {}).cadeaux_n || 0) + 1 };
+      const statsMoi = moisInc({ ...(moi.stats || {}), gift_day: MesJeux.today(), cadeaux_n: ((moi.stats || {}).cadeaux_n || 0) + 1 }, "c");
       await updatePlayer(me.id, { coins: (moi.coins || 0) - prix, stats: statsMoi });
       const statsCible = { ...(cible.stats || {}), cadeaux: [...((cible.stats || {}).cadeaux || []), { de: me.pseudo, n: 0, av }], souhaits: souhaitsDe(cible).filter(x => x !== av) };
       await updatePlayer(cible.id, { avatars: [...new Set([...(cible.avatars || []), av])], stats: statsCible });
@@ -2476,13 +2810,13 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
       if (adOnglet === "msg") corps = await adMessages(f);
       else if (adOnglet === "votes") corps = await adVotes();
-      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adJoueurs(); }
+      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adOnglet === "cag" ? adCagnotte() : adJoueurs(); }
     } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
     $("adBody").innerHTML = tabs + corps;
   }
@@ -3000,7 +3334,7 @@
     const owned = ownedAvatars(me);
     const days = me.days || 0;
     const coins = me.coins || 0;
-    let html = `<p class="sect">Tes avatars — touche pour choisir</p>
+    let html = promoBoutiqueHTML() + `<p class="sect">Tes avatars — touche pour choisir</p>
       <div class="shop-grid">` +
       owned.map(a => `<div class="it"><button class="${a === me.avatar ? "sel" : ""}" onclick="chooseAvatar('${a}')">${a}</button></div>`).join("") +
       `</div>`;
@@ -3066,7 +3400,7 @@
   }
 
   function boutiqueCadres() {
-    const possedes = (me.stats || {}).cadres || [];
+    const possedes = cadresDe(me);
     const actif = (me.stats || {}).cadre || "";
     const rendu = (id, selectionne) => `
       <div class="it" style="text-align:center;">
@@ -3077,7 +3411,10 @@
       [`<div onclick="choisirCadre('')" style="cursor:pointer;">${rendu("", !actif)}</div>`,
         ...possedes.map(id => `<div onclick="choisirCadre('${id}')" style="cursor:pointer;">${rendu(id, id === actif)}</div>`)
       ].join("") + `</div>`;
-    const aVendre = Object.keys(CADRES).filter(id => !possedes.includes(id));
+    const aVendre = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].prix);
+    const verrous = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].badge);
+    if (verrous.length) html += `<p class="sect">À débloquer avec un badge</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
+      verrous.map(id => `<div style="text-align:center;opacity:.6;"><div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div><small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br>🔒 ${MesJeux.BADGES[CADRES[id].badge] ? MesJeux.BADGES[CADRES[id].badge][1] : "badge"}</small></div>`).join("") + `</div>`;
     if (aVendre.length) {
       html += `<p class="sect">À acheter</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
         aVendre.map(id => `<div onclick="preparerAchat('cadre','${id}',${CADRES[id].prix},'le cadre ${CADRES[id].nom}')" style="cursor:pointer;text-align:center;">
@@ -3189,7 +3526,8 @@
     $("tabSemaine").className = boardMode === "semaine" ? "on" : "";
     $("tabGeneral").className = boardMode === "general" ? "on" : "";
     $("tabDuos").className = boardMode === "duos" ? "on" : "";
-    $("boardSub").textContent = boardMode === "semaine" ? "Remise à zéro chaque lundi — que le meilleur gagne !" : boardMode === "duos" ? "Deux joueurs, un seul score : la force du duo !" : "Depuis le tout début";
+    $("tabMois").className = boardMode === "mois" ? "on" : "";
+    $("boardSub").textContent = boardMode === "mois" ? "Les honneurs du mois : points, générosité, assiduité" : boardMode === "semaine" ? "Remise à zéro chaque lundi — que le meilleur gagne !" : boardMode === "duos" ? "Deux joueurs, un seul score : la force du duo !" : "Depuis le tout début";
     $("podium").innerHTML = "";
     $("giftBar").innerHTML = "";
     $("boardList").innerHTML = "<p class='subtitle'>Chargement…</p>";
@@ -3198,6 +3536,7 @@
     catch { $("boardList").innerHTML = "<p class='msg'>Impossible de charger le classement.</p>"; return; }
     couronnerChampion(list);
     if (boardMode === "duos") { renderDuosBoard(list); return; }
+    if (boardMode === "mois") { renderMoisBoard(list); return; }
     const wk = MesJeux.weekId();
     const score = p => boardMode === "semaine" ? (p.week_id === wk ? (p.week_points || 0) : 0) : p.points;
     list.sort((a, b) => score(b) - score(a) || a.pseudo.localeCompare(b.pseudo));
@@ -3314,7 +3653,7 @@
   }
   async function offrir(n) {
     if ((me.coins || 0) < n || !giftCible) return;
-    const stats = { ...(me.stats || {}), gift_day: MesJeux.today(), cadeaux_n: ((me.stats || {}).cadeaux_n || 0) + 1 };
+    const stats = moisInc({ ...(me.stats || {}), gift_day: MesJeux.today(), cadeaux_n: ((me.stats || {}).cadeaux_n || 0) + 1 }, "c");
     try {
       const mot = ($("giftMot") ? $("giftMot").value.trim() : "").slice(0, 80);
       const cible = await fetchPlayer(giftCible.id);
