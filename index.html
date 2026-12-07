@@ -1610,33 +1610,41 @@
     const r = ((x ^ (x >>> 14)) >>> 0) / 4294967296;
     return { gagnant: list.find(p => p.id === t[Math.floor(r * t.length)]), pot, nb: t.length, joueurs };
   }
+  // une période = 4 jours, à partir du lundi 7 décembre 2026 ; son nom = sa date de départ
+  const TOMB_JOURS = 4, TOMB_DEPART = Date.UTC(2026, 11, 7);
+  const iso = ms => new Date(ms).toISOString().slice(0, 10);
+  function tombPeriode(decal) {
+    const [y, m, d] = MesJeux.today().split("-").map(Number), j = Math.floor((Date.UTC(y, m - 1, d) - TOMB_DEPART) / 86400000);
+    return { debut: iso(TOMB_DEPART + (j - (((j % TOMB_JOURS) + TOMB_JOURS) % TOMB_JOURS) + (decal || 0) * TOMB_JOURS) * 86400000), reste: TOMB_JOURS - (((j % TOMB_JOURS) + TOMB_JOURS) % TOMB_JOURS) };
+  }
+  const jolieDate = k => { const [, m, d] = k.split("-").map(Number); return `${d} ${["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"][m - 1]}`; };
   let tombolaMsg = "";
   async function majTombola() {
     const z = $("tombolaCard"); if (!z || !me) return;
     let list = []; try { list = await fetchPlayers(); } catch { z.innerHTML = ""; return; }
-    const wk = MesJeux.weekId(), mien = ((me.stats || {}).tombola || {})[wk] || 0;
+    const per = tombPeriode(), wk = per.debut, mien = ((me.stats || {}).tombola || {})[wk] || 0;
     const nb = list.reduce((a, p) => a + (((p.stats || {}).tombola || {})[wk] || 0), 0), joueurs = list.filter(p => (((p.stats || {}).tombola || {})[wk] || 0) > 0).length;
-    const prec = tirageTombola(list, lundiAvant(wk, 1));
+    const prec = tirageTombola(list, tombPeriode(-1).debut);
     const coins = me.coins || 0, b = k => `<button ${mien + k > TOMB_MAX || coins < TOMB_PRIX * k ? "disabled" : ""} onclick="acheterTickets(${k})">+${k} ticket${k > 1 ? "s" : ""}</button>`;
     z.className = "tombola"; z.style.cssText = "display:block;margin-top:10px;background:var(--bg-card);border:2px solid var(--gold);border-radius:18px;padding:12px 14px;";
-    z.innerHTML = `<b style="color:var(--gold);">🎟️ Tombola de la semaine</b>
+    z.innerHTML = `<b style="color:var(--gold);">🎟️ Tombola</b> <small style="color:var(--muted);">(un tirage tous les ${TOMB_JOURS} jours)</small>
       <div style="font-size:13.5px;margin-top:4px;">Un ticket = <b>${TOMB_PRIX} 🪙</b> · ${TOMB_MAX} tickets maximum</div>
       <div class="tk">${mien ? "🎫".repeat(mien) : "<span style='font-size:13px;color:var(--muted);'>Tu n'as pas encore de ticket</span>"}</div>
       <div style="background:#1d0e33;border-radius:10px;padding:8px;text-align:center;font-size:13.5px;">Pot actuel : <b style="color:var(--gold);font-size:19px;">${nb * TOMB_PRIX} 🪙</b><br><small style="color:var(--muted);">${nb} ticket${nb > 1 ? "s" : ""} · ${joueurs} joueur${joueurs > 1 ? "s" : ""}</small></div>
       <div class="montants" style="margin-top:8px;">${b(1)}${b(3)}</div>
-      <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted);">Tirage au sort <b>dimanche minuit</b> : un seul gagnant ramasse tout le pot.</p>
+      <p style="margin:8px 0 0;font-size:12.5px;color:var(--muted);">Prochain tirage au sort : <b>${per.reste === 1 ? "ce soir à minuit" : `dans ${per.reste} jours (à minuit)`}</b>. Un seul gagnant ramasse tout le pot.</p>
       ${tombolaMsg ? `<p style="margin:6px 0 0;font-size:13px;">${tombolaMsg}</p>` : ""}
-      ${prec && prec.gagnant ? `<p style="margin:8px 0 0;font-size:13px;">🎉 Semaine dernière : <b>${esc(prec.gagnant.pseudo)}</b> a gagné <b style="color:var(--gold);">${prec.pot} 🪙</b> (${prec.nb} tickets).</p>` : ""}`;
+      ${prec && prec.gagnant ? `<p style="margin:8px 0 0;font-size:13px;">🎉 Dernier tirage : <b>${esc(prec.gagnant.pseudo)}</b> a gagné <b style="color:var(--gold);">${prec.pot} 🪙</b> (${prec.nb} tickets).</p>` : ""}`;
     majAuj();
   }
   async function acheterTickets(k) {
     tombolaMsg = "";
     try {
-      const row = await fetchPlayer(me.id), wk = MesJeux.weekId(), st = { ...(row.stats || {}) }, tb = { ...(st.tombola || {}) };
+      const row = await fetchPlayer(me.id), wk = tombPeriode().debut, st = { ...(row.stats || {}) }, tb = { ...(st.tombola || {}) };
       const n = tb[wk] || 0;
-      if (n + k > TOMB_MAX) { tombolaMsg = `⚠ ${TOMB_MAX} tickets maximum par semaine.`; return majTombola(); }
+      if (n + k > TOMB_MAX) { tombolaMsg = `⚠ ${TOMB_MAX} tickets maximum par tirage.`; return majTombola(); }
       if ((row.coins || 0) < TOMB_PRIX * k) { tombolaMsg = "⚠ Pas assez de pièces."; return majTombola(); }
-      tb[wk] = n + k; const vieux = lundiAvant(wk, 6); Object.keys(tb).forEach(w => { if (w < vieux) delete tb[w]; });
+      tb[wk] = n + k; const vieux = iso(Date.parse(wk) - 28 * 86400000); Object.keys(tb).forEach(w => { if (w < vieux) delete tb[w]; });
       st.tombola = tb;
       const coins = (row.coins || 0) - TOMB_PRIX * k;
       const r = await sb(`/players?id=eq.${me.id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ coins, stats: st }) });
@@ -1676,7 +1684,7 @@
     if (e) chips.push(faire ? `🎁 case du ${prochaineCase(e)}` : "🎁 ✔");
     const mj = MiniJeux.jeuDuJour(), mfait = (me.wins || {}).mini === MesJeux.today();
     chips.push(`${mj.emoji} ${mfait ? "✔" : "à jouer"}`, "🎯 défi", `🏅 ${objFaits}/3`);
-    const tk = ((me.stats || {}).tombola || {})[MesJeux.weekId()] || 0; if (tk) chips.push(`🎟️ ${tk}`);
+    const tk = ((me.stats || {}).tombola || {})[tombPeriode().debut] || 0; if (tk) chips.push(`🎟️ ${tk}`);
     const afaire = faire + (mfait ? 0 : 1);
     h.innerHTML = `<b>📅 Aujourd'hui</b><span class="fl">${ouvert ? "▴" : "▾"}</span><span class="ch">${chips.join(" · ")}</span>`;
     $("aujBody").hidden = !ouvert;
@@ -1899,15 +1907,21 @@
           }
         } catch {}
       }
-      // tombola de la semaine passée
-      if ((st.tombola || {})[Wp] && st.tombola_ok !== Wp) {
-        try {
-          const t = tirageTombola(await fetchPlayers(), Wp);
-          stats.tombola_ok = Wp;
-          if (t && t.rembourse) { const r = (st.tombola[Wp] || 0) * TOMB_PRIX; pieces += r; gains.push(`🎟️ Tombola : tu étais seul·e, tes tickets sont remboursés : <b style="color:var(--gold);">+${r} 🪙</b>`); }
-          else if (t && t.gagnant && t.gagnant.id === me.id) { pieces += t.pot; gains.push(`🎟️ <b>Tu as gagné la tombola !</b> Tout le pot : <b style="color:var(--gold);">+${t.pot} 🪙</b>`); annonceT = `${me.pseudo} remporte la tombola et ses ${t.pot} 🪙 !`; }
-          else if (t && t.gagnant) gains.push(`🎟️ Tombola : <b>${esc(t.gagnant.pseudo)}</b> a gagné ${t.pot} 🪙 — pas de chance cette fois !`);
-        } catch {}
+      // tombola : tous les tirages terminés (4 jours chacun) qu'on n'a pas encore réglés
+      {
+        const cur = tombPeriode().debut;
+        const dus = Object.keys(st.tombola || {}).filter(k => k < cur && (!st.tombola_ok || k > st.tombola_ok)).sort();
+        if (dus.length) {
+          try {
+            const liste = await fetchPlayers();
+            for (const k of dus) {
+              const t = tirageTombola(liste, k); stats.tombola_ok = k;
+              if (t && t.rembourse) { const r = (st.tombola[k] || 0) * TOMB_PRIX; pieces += r; gains.push(`🎟️ Tombola du ${jolieDate(k)} : tu étais seul·e, tes tickets sont remboursés : <b style="color:var(--gold);">+${r} 🪙</b>`); }
+              else if (t && t.gagnant && t.gagnant.id === me.id) { pieces += t.pot; gains.push(`🎟️ <b>Tu as gagné la tombola du ${jolieDate(k)} !</b> Tout le pot : <b style="color:var(--gold);">+${t.pot} 🪙</b>`); annonceT = `${me.pseudo} remporte la tombola et ses ${t.pot} 🪙 !`; }
+              else if (t && t.gagnant) gains.push(`🎟️ Tombola du ${jolieDate(k)} : <b>${esc(t.gagnant.pseudo)}</b> a gagné ${t.pot} 🪙 — pas de chance cette fois !`);
+            }
+          } catch { stats.tombola_ok = st.tombola_ok; }
+        }
       }
       // badges de la vie du saloon, tous d'un coup (+10 🪙 chacun)
       const nvB = badgesVie({ ...row, stats }, MesJeux.BADGES);
@@ -1949,7 +1963,7 @@
       bloc("🌟 Le défi du jour", "Un jeu à gagner aujourd'hui avec un petit bonus : pièces doublées ou points en plus. Il change chaque jour.") +
       bloc("👨‍👩‍👧 Le défi commun", `Toute la famille joue ensemble : quand le total des points de la semaine atteint l'objectif, chaque joueur qui a joué touche <b>+${EQUIPE_PIECES} 🪙</b> (un bouton apparaît sur l'accueil).`) +
       bloc("🏆 Le champion", "Le n°1 de la semaine devient Champion·ne : un badge, +10 🪙 et 35 points d'avance pour la nouvelle semaine.") +
-      bloc("🎟️ La tombola", `Chaque semaine, achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. Le lundi, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
+      bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
       bloc("🪙 Les pièces", "Elles se gagnent en jouant. Tu peux les dépenser à la boutique (avatars, cadres) ou les offrir à un ami depuis son profil.");
   }
