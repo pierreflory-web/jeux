@@ -1723,8 +1723,8 @@
   let codeMsg = "";
   function codeBoutiqueHTML() {
     const c = codeActifDe(me);
-    if (c) return `<div style="border:2px dashed #7fd99a;background:#16301f;border-radius:14px;padding:9px 12px;margin:10px 0;text-align:center;font-size:14px;">🎟️ Code <b>${esc(c.code)}</b> actif : <b>−${c.pct} %</b> sur ton prochain achat <small style="color:var(--muted);">(jusqu'au ${jolieDate(c.fin)})</small><br><button class="btn-ghost" style="margin-top:6px;padding:4px 12px;" onclick="codeRetirer()">retirer</button></div>`;
-    return `<div style="margin:10px 0;"><div style="display:flex;gap:6px;"><input id="codeIn" class="ad-in" placeholder="🎟️ Un code promo ?" autocapitalize="characters" style="flex:1;text-transform:uppercase;"><button class="btn" style="padding:8px 14px;" onclick="codeEntrer()">OK</button></div>${codeMsg ? `<div style="font-size:13px;margin-top:5px;text-align:center;">${codeMsg}</div>` : ""}</div>`;
+    if (c) return `<div style="border:2px dashed #7fd99a;background:#16301f;border-radius:14px;padding:9px 12px;margin:10px 0;text-align:center;font-size:14px;">🍀 Code <b>${esc(c.code)}</b> actif : <b>−${c.pct} %</b> sur ton prochain achat <small style="color:var(--muted);">(jusqu'au ${jolieDate(c.fin)})</small><br><button class="btn-ghost" style="margin-top:6px;padding:4px 12px;" onclick="codeRetirer()">retirer</button></div>`;
+    return `<div style="margin:10px 0;"><div style="display:flex;gap:6px;"><input id="codeIn" class="ad-in" placeholder="🍀 Un code promo ?" autocapitalize="characters" style="flex:1;text-transform:uppercase;"><button class="btn" style="padding:8px 14px;" onclick="codeEntrer()">OK</button></div>${codeMsg ? `<div style="font-size:13px;margin-top:5px;text-align:center;">${codeMsg}</div>` : ""}</div>`;
   }
   async function codeEntrer() {
     const v = ($("codeIn").value || "").trim().toUpperCase();
@@ -1746,17 +1746,17 @@
     const codes = codesDefs(adListe), auj = MesJeux.today();
     const emploi = id => adListe.filter(p => (((p.stats || {}).code_ok) || {})[id]).length;
     const vivants = codes.filter(c => c.fin >= auj);
-    return `${adInfoHTML()}<div class="ad-card"><h3>🎟️ Codes en cours</h3>${vivants.length ? vivants.map(c => `<p style="margin:0 0 6px;">🎟️ <b>${esc(c.code)}</b> −${c.pct} % · jusqu'au ${jolieDate(c.fin)} · utilisé ${emploi(c.id)} fois <button class="ad-b g" style="float:right;" onclick="adCodeArreter('${c.id}')">Arrêter</button></p>`).join("") : `<p class="vt-sub">Aucun code pour l'instant.</p>`}</div>
+    return `${adInfoHTML()}<div class="ad-card"><h3>🍀 Codes en cours</h3>${vivants.length ? vivants.map(c => `<p style="margin:0 0 6px;">🍀 <b>${esc(c.code)}</b> −${c.pct} % · jusqu'au ${jolieDate(c.fin)} · utilisé ${emploi(c.id)} fois <button class="ad-b g" style="float:right;" onclick="adCodeArreter('${c.id}')">Arrêter</button></p>`).join("") : `<p class="vt-sub">Aucun code pour l'instant.</p>`}</div>
     <div class="ad-card"><h3>Nouveau code</h3>
-      <label class="vt-sub">Le code (lettres et chiffres, 3 à 12)</label><input class="ad-in" id="codeNom" placeholder="NOEL" style="width:100%;margin-bottom:8px;text-transform:uppercase;">
+      <label class="vt-sub">Le code (un mot de 3 à 12 lettres/chiffres, ou simplement un emoji comme 🍀)</label><input class="ad-in" id="codeNom" placeholder="NOEL" style="width:100%;margin-bottom:8px;text-transform:uppercase;">
       <label class="vt-sub">Réduction en %</label><input class="ad-in" id="codePct" inputmode="numeric" value="10" style="width:100%;margin-bottom:8px;">
       <label class="vt-sub">Valable jusqu'au</label><input class="ad-in" id="codeFin" type="date" value="${isoPlus(auj, 14)}" style="width:100%;margin-bottom:8px;">
-      <button class="ad-b" style="width:100%;" onclick="adCodeCreer()">🎟️ Créer le code</button>
+      <button class="ad-b" style="width:100%;" onclick="adCodeCreer()">🍀 Créer le code</button>
       <p class="vt-sub">Chaque joueur ne peut l'utiliser qu'une fois. Il se cumule avec la promo du jour. Dis le code à voix haute ou par message : il n'est pas affiché aux joueurs.</p></div>`;
   }
   async function adCodeCreer() {
     const code = ($("codeNom").value || "").trim().toUpperCase(), pct = parseInt($("codePct").value, 10), fin = $("codeFin").value;
-    if (!/^[A-Z0-9]{3,12}$/.test(code) || !(pct >= 1 && pct <= 90) || !fin || fin < MesJeux.today()) { adInfo = "⚠ Vérifie : code de 3 à 12 lettres/chiffres, réduction de 1 à 90 %, date à venir."; return renderAdmin(); }
+    if (!(/^[A-Z0-9]{3,12}$/.test(code) || /^\p{Extended_Pictographic}\uFE0F?$/u.test(code)) || !(pct >= 1 && pct <= 90) || !fin || fin < MesJeux.today()) { adInfo = "⚠ Vérifie : code de 3 à 12 lettres/chiffres ou un emoji, réduction de 1 à 90 %, date à venir."; return renderAdmin(); }
     try {
       const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) }, auj = MesJeux.today();
       if ((st.codes || []).some(c => c.code === code && c.fin >= auj)) { adInfo = "⚠ Ce code existe déjà."; return renderAdmin(); }
@@ -2354,7 +2354,7 @@
       bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
       bloc("🏷️ La promo du jour", `Chaque jour, un avatar est à <b>−${PROMO_PCT} %</b> dans la boutique. Il change à minuit, et le prix baissé vaut aussi quand tu l'offres.`) +
-      bloc("🎟️ Les codes promo", "De temps en temps, Feather te donne un code. Tape-le dans la boutique (case « Un code promo ? ») : le prix de ton <b>prochain achat</b> baisse, et ça se cumule avec la promo du jour. Un code ne marche qu'une fois par joueur, et il baisse aussi le prix quand tu offres un avatar.") +
+      bloc("🍀 Les codes promo", "De temps en temps, Feather te donne un code. Tape-le dans la boutique (case « Un code promo ? ») : le prix de ton <b>prochain achat</b> baisse, et ça se cumule avec la promo du jour. Un code ne marche qu'une fois par joueur, et il baisse aussi le prix quand tu offres un avatar.") +
       bloc("🏛️ Le podium du mois", "Chaque mois, 3 honneurs : le plus de points, le plus généreux, celui ou celle qui est venu(e) jouer le plus de jours différents. Chaque gagnant reçoit +20 🪙 et un titre pendant le mois suivant.") +
       bloc("🐷 La cagnotte de famille", "Feather lance un objectif collectif. Mets-y des pièces : si on l'atteint avant la date de fin, tous les donateurs reçoivent la récompense. Sinon, tes pièces te sont rendues.") +
       bloc("⚔️ Les défis", `Depuis le profil d'un joueur, lance un défi : <b>qui gagne le plus de points en ${DUEL_JOURS} jours ?</b> Chacun met la même mise, le vainqueur ramasse tout. Égalité : on récupère sa mise.`) +
@@ -2872,7 +2872,7 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["codes","🎟️ Codes"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["codes","🍀 Codes"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
