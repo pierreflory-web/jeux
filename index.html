@@ -1716,15 +1716,15 @@
 
   // ——— Codes promo (créés par Feather) ———
   const codesDefs = list => { const f = featherRow(list); return ((f && f.stats) || {}).codes || []; };
-  const codeActifDe = row => { const c = ((row || {}).stats || {}).code_actif; return c && c.fin >= MesJeux.today() && !(((row.stats || {}).code_ok) || {})[c.id] ? c : null; };
-  const codeRemise = prix => { const c = codeActifDe(me); return c ? Math.max(1, Math.round(prix * (100 - c.pct) / 100)) : prix; };
-  // consomme le code actif dans un objet stats
-  const codeConsommer = st => { const c = st.code_actif; if (!c) return st; const n = { ...st, code_ok: { ...(st.code_ok || {}), [c.id]: 1 } }; delete n.code_actif; return n; };
+  const codesActifsDe = row => { const st = (row || {}).stats || {}; return (st.codes_actifs || []).filter(c => c.fin >= MesJeux.today() && !(st.code_ok || {})[c.id]); };
+  const codeRemise = prix => { const f = codesActifsDe(me).reduce((a, c) => a * (100 - c.pct) / 100, 1); return f === 1 ? prix : Math.max(1, Math.round(prix * f)); };
+  // consomme tous les codes actifs dans un objet stats
+  const codeConsommer = st => { const l = st.codes_actifs || []; if (!l.length) return st; const n = { ...st, code_ok: { ...(st.code_ok || {}) } }; l.forEach(c => n.code_ok[c.id] = 1); delete n.codes_actifs; return n; };
   let codeMsg = "";
   function codeBoutiqueHTML() {
-    const c = codeActifDe(me);
-    if (c) return `<div style="border:2px dashed #7fd99a;background:#16301f;border-radius:14px;padding:9px 12px;margin:10px 0;text-align:center;font-size:14px;">🍀 Code <b>${esc(c.code)}</b> actif : <b>−${c.pct} %</b> sur ton prochain achat <small style="color:var(--muted);">(jusqu'au ${jolieDate(c.fin)})</small><br><button class="btn-ghost" style="margin-top:6px;padding:4px 12px;" onclick="codeRetirer()">retirer</button></div>`;
-    return `<div style="margin:10px 0;"><div style="display:flex;gap:6px;"><input id="codeIn" class="ad-in" placeholder="🍀 Un code promo ?" autocapitalize="characters" style="flex:1;text-transform:uppercase;"><button class="btn" style="padding:8px 14px;" onclick="codeEntrer()">OK</button></div>${codeMsg ? `<div style="font-size:13px;margin-top:5px;text-align:center;">${codeMsg}</div>` : ""}</div>`;
+    const l = codesActifsDe(me), tot = l.length ? Math.round((1 - l.reduce((a, c) => a * (100 - c.pct) / 100, 1)) * 100) : 0;
+    const act = l.length ? `<div style="border:2px dashed #7fd99a;background:#16301f;border-radius:14px;padding:9px 12px;margin-bottom:6px;font-size:14px;">${l.map(c => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">🍀 <b>${esc(c.code)}</b> −${c.pct} % <button class="btn-ghost" style="padding:2px 10px;" onclick="codeRetirer('${c.id}')">retirer</button></div>`).join("")}<div style="text-align:center;margin-top:5px;">Sur ton prochain achat : <b>−${tot} %</b> en tout${l.length > 1 ? " (les codes se cumulent)" : ""} · ça s'ajoute à la promo du jour</div></div>` : "";
+    return `<div style="margin:10px 0;">${act}<div style="display:flex;gap:6px;"><input id="codeIn" class="ad-in" placeholder="🍀 ${l.length ? "Un autre code ?" : "Un code promo ?"}" autocapitalize="characters" style="flex:1;text-transform:uppercase;"><button class="btn" style="padding:8px 14px;" onclick="codeEntrer()">OK</button></div>${codeMsg ? `<div style="font-size:13px;margin-top:5px;text-align:center;">${codeMsg}</div>` : ""}</div>`;
   }
   async function codeEntrer() {
     const v = ($("codeIn").value || "").trim().toUpperCase();
@@ -1734,12 +1734,13 @@
       const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) };
       if (!d || d.fin < MesJeux.today()) codeMsg = "❌ Ce code n'existe pas ou n'est plus valable.";
       else if ((st.code_ok || {})[d.id]) codeMsg = "⚠ Tu as déjà utilisé ce code.";
-      else { st.code_actif = { id: d.id, code: d.code, pct: d.pct, fin: d.fin }; await patchV(me.id, { stats: st }); me = { ...me, stats: st }; codeMsg = ""; }
+      else if ((st.codes_actifs || []).some(c => c.id === d.id)) codeMsg = "⚠ Ce code est déjà actif.";
+      else { st.codes_actifs = [...(st.codes_actifs || []), { id: d.id, code: d.code, pct: d.pct, fin: d.fin }]; await patchV(me.id, { stats: st }); me = { ...me, stats: st }; codeMsg = ""; }
     } catch { codeMsg = "⚠ Petit souci, réessaie."; }
     renderBoutique();
   }
-  async function codeRetirer() {
-    try { const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) }; delete st.code_actif; await patchV(me.id, { stats: st }); me = { ...me, stats: st }; } catch {}
+  async function codeRetirer(id) {
+    try { const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) }; st.codes_actifs = (st.codes_actifs || []).filter(c => c.id !== id); await patchV(me.id, { stats: st }); me = { ...me, stats: st }; } catch {}
     renderBoutique();
   }
   function adCodes() {
@@ -1752,7 +1753,7 @@
       <label class="vt-sub">Réduction en %</label><input class="ad-in" id="codePct" inputmode="numeric" value="10" style="width:100%;margin-bottom:8px;">
       <label class="vt-sub">Valable jusqu'au</label><input class="ad-in" id="codeFin" type="date" value="${isoPlus(auj, 14)}" style="width:100%;margin-bottom:8px;">
       <button class="ad-b" style="width:100%;" onclick="adCodeCreer()">🍀 Créer le code</button>
-      <p class="vt-sub">Chaque joueur ne peut l'utiliser qu'une fois. Il se cumule avec la promo du jour. Dis le code à voix haute ou par message : il n'est pas affiché aux joueurs.</p></div>`;
+      <p class="vt-sub">Chaque joueur ne peut l'utiliser qu'une fois. Il se cumule avec la promo du jour et avec les autres codes. Dis le code à voix haute ou par message : il n'est pas affiché aux joueurs.</p></div>`;
   }
   async function adCodeCreer() {
     const code = ($("codeNom").value || "").trim().toUpperCase(), pct = parseInt($("codePct").value, 10), fin = $("codeFin").value;
@@ -1760,7 +1761,7 @@
     try {
       const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) }, auj = MesJeux.today();
       if ((st.codes || []).some(c => c.code === code && c.fin >= auj)) { adInfo = "⚠ Ce code existe déjà."; return renderAdmin(); }
-      st.codes = [...(st.codes || []), { id: Date.now().toString(36), code, pct, fin }].slice(-12);
+      st.codes = [...(st.codes || []), { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), code, pct, fin }].slice(-12);
       await patchV(me.id, { stats: st }); me = { ...me, stats: st };
       adInfo = `✔ Code ${code} créé : −${pct} % jusqu'au ${jolieDate(fin)}.`;
     } catch { adInfo = "⚠ Rien n'a été enregistré, réessaie."; }
@@ -2354,7 +2355,7 @@
       bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
       bloc("🏷️ La promo du jour", `Chaque jour, un avatar est à <b>−${PROMO_PCT} %</b> dans la boutique. Il change à minuit, et le prix baissé vaut aussi quand tu l'offres.`) +
-      bloc("🍀 Les codes promo", "De temps en temps, Feather te donne un code. Tape-le dans la boutique (case « Un code promo ? ») : le prix de ton <b>prochain achat</b> baisse, et ça se cumule avec la promo du jour. Un code ne marche qu'une fois par joueur, et il baisse aussi le prix quand tu offres un avatar.") +
+      bloc("🍀 Les codes promo", "De temps en temps, Feather te donne un code. Tape-le dans la boutique (case « Un code promo ? ») : le prix de ton <b>prochain achat</b> baisse, et ça se cumule avec la promo du jour. Tu peux en cumuler plusieurs. Un code ne marche qu'une fois par joueur, et il baisse aussi le prix quand tu offres un avatar.") +
       bloc("🏛️ Le podium du mois", "Chaque mois, 3 honneurs : le plus de points, le plus généreux, celui ou celle qui est venu(e) jouer le plus de jours différents. Chaque gagnant reçoit +20 🪙 et un titre pendant le mois suivant.") +
       bloc("🐷 La cagnotte de famille", "Feather lance un objectif collectif. Mets-y des pièces : si on l'atteint avant la date de fin, tous les donateurs reçoivent la récompense. Sinon, tes pièces te sont rendues.") +
       bloc("⚔️ Les défis", `Depuis le profil d'un joueur, lance un défi : <b>qui gagne le plus de points en ${DUEL_JOURS} jours ?</b> Chacun met la même mise, le vainqueur ramasse tout. Égalité : on récupère sa mise.`) +
@@ -3489,8 +3490,7 @@
   }
 
   function preparerAchat(type, id, prix, label) {
-    const c = codeActifDe(me);
-    panier = { type, id, prix: codeRemise(prix), label, base: prix, code: c ? c.code : "" };
+    panier = { type, id, prix: codeRemise(prix), label, base: prix, code: codesActifsDe(me).map(c => c.code).join(" + ") };
     renderBoutique();
     const box = $("boutiqueBox");
     box.scrollTop = box.scrollHeight;
