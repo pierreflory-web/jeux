@@ -1705,7 +1705,7 @@
   }
 
   // ——— Promo du jour ———
-  const PROMO_PCT = 20;
+  const PROMO_PCT = 5;
   function promoPour(row) {
     const c = BOUTIQUE.filter(t => t.prix >= 50).flatMap(t => t.avatars.map(a => ({ a, prix: t.prix }))), poss = ownedAvatars(row || me);
     const i0 = Math.imul(MesJeux.daySeed(), 2654435761) >>> 0;
