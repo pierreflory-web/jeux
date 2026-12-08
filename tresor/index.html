@@ -158,7 +158,7 @@ const tresorDe = w => { const h = hash("tresor|" + w); return [h % N, (h >>> 8) 
 const nomCase = (r, c) => COL[c] + (r + 1);
 function chaleur(r, c, T) {
   const d = Math.max(Math.abs(r - T[0]), Math.abs(c - T[1]));
-  return d === 0 ? "tresor" : d === 1 ? "brulant" : "froid"; // plus dur : seule une case voisine du coffre est « brûlante »
+  return d === 0 ? "tresor" : d === 1 ? "brulant" : d === 2 ? "chaud" : "froid"; // brûlant = case voisine, chaud (orange) = à 2 cases
 }
 const piecesCase = (w, r, c) => 5 + (hash("pieces|" + w + "|" + r + "," + c) % 4) * 5;
 // Les cailloux : environ 8 par carte, jamais sur le coffre. Il faut 4 coups de pelle pour en casser un ;
@@ -399,7 +399,7 @@ async function creuser(cases, viaObjet) {
   if (gain) { try { COINS = await API.pieces(gain); } catch (e) {} }
   DERNIERS = faits.map(x => x.join(","));
   const t = chaleur(faits[faits.length - 1][0], faits[faits.length - 1][1], T);
-  const phrases = { froid: "Le trésor n’est pas sur une case voisine.", tiede: "", chaud: "Le trésor est à 2 cases ou moins !", brulant: "Le trésor est juste à côté !" };
+  const phrases = { froid: "Le trésor est à plus de 2 cases d’ici.", tiede: "", chaud: "Le trésor est à 2 cases d’ici !", brulant: "Le trésor est juste à côté !" };
   if (trouve) MSG = ["Tu as " + TROUVE + " " + COFFRE + " ! +" + gain + " pièces", "Le butin est partagé avec toute la famille."];
   else if (casses.length && faits.length === 1) {
     const d = casses[0];
@@ -512,7 +512,7 @@ function afficherCarte() {
   for (let i = 0; i < totalJour; i++) pellesIc += SVG_PELLE(i < totalJour - P.used ? "#E2B544" : "#6E5236");
   let msg = MSG;
   if (!msg) msg = f ? [(f.player_id === ME.id ? "Tu as" : f.pseudo + " a") + " " + TROUVE + " " + COFFRE + " !", "Nouvelle carte lundi. Tes objets non utilisés restent dans ton sac."]
-    : [NOEL ? "Joyeux Noël ! Touche une case pour creuser" : "Touche une case pour creuser", "Chaque trou, le tien comme ceux de la famille, dit si le trésor est juste à côté (brûlant) ou non (froid). Un " + CAILLOU + " se casse en 4 coups de pelle, ceux de toute la famille comptent : le dernier coup gagne ce qu’il y a dessous."];
+    : [NOEL ? "Joyeux Noël ! Touche une case pour creuser" : "Touche une case pour creuser", "Chaque trou, le tien comme ceux de la famille, dit si le trésor est juste à côté (brûlant), à 2 cases (chaud) ou plus loin (froid). Un " + CAILLOU + " se casse en 4 coups de pelle, ceux de toute la famille comptent : le dernier coup gagne ce qu’il y a dessous."];
   const infos = [];
   if (P.notes.moitie) infos.push("Boussole : moitié " + P.notes.moitie);
   if (P.fer) infos.push("Fer à cheval prêt");
@@ -521,7 +521,7 @@ function afficherCarte() {
     '<div class="leather pelles"><div style="font-size:14px;font-weight:700">' + (f ? Maj(COFFRE) + " est " + TROUVE + " !" : "Tes coups de pelle aujourd’hui") + '</div><div class="ic" role="img" aria-label="' + n + ' coups de pelle restants">' + pellesIc + "</div></div>" +
     (MODE ? '<div class="leather mode"><div><b style="color:var(--gold)">' + OBJ[MODE].n + "</b><div style=\"font-size:13px\">" + (MODE === "lanterne" ? "Touche une case de la ligne à éclairer." : OBJ[MODE].cible === "creuse" ? "Touche la case où creuser." : "Touche la case à examiner.") + '</div></div><button class="btn ghost" data-act="annuler">Annuler</button></div>' : "") +
     '<div class="parch map"><div class="grid">' + cells + "</div></div>" +
-    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant · ' + (NOEL ? "la hotte" : "le coffre") + ' est juste à côté</span><span><i class="dot" style="background:radial-gradient(circle,#2A180C 0 35%,#E2B544 45%);border:1px solid #B8862E;box-shadow:0 0 4px #F2C46A"></i>Doré · un objet était caché</span></div>' +
+    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--chaud)"></i>Chaud · à 2 cases</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant · juste à côté</span><span><i class="dot" style="background:radial-gradient(circle,#2A180C 0 35%,#E2B544 45%);border:1px solid #B8862E;box-shadow:0 0 4px #F2C46A"></i>Doré · un objet était caché</span></div>' +
     '<div class="leather msg" aria-live="polite"><b>' + esc(msg[0]) + "</b><span>" + esc(msg[1]) + "</span>" + (infos.length ? '<span style="display:block;margin-top:4px;color:var(--gold)">' + esc(infos.join(" · ")) + "</span>" : "") + "</div>" +
     '<div class="family">' + joueurs.map(j => '<div><span class="av" style="background:' + fam[j.id] + '">' + esc(j.ini.charAt(0).toUpperCase()) + "</span>" + esc(j.nom) + " · " + j.n + "</div>").join("") + "</div>" +
     (f ? '<button class="btn brass" data-act="tresor">Voir le partage du butin</button>' : "") +
