@@ -1724,7 +1724,7 @@
   function codeBoutiqueHTML() {
     const l = codesActifsDe(me), tot = l.length ? Math.round((1 - l.reduce((a, c) => a * (100 - c.pct) / 100, 1)) * 100) : 0;
     const act = l.length ? `<div style="border:2px dashed #7fd99a;background:#16301f;border-radius:14px;padding:9px 12px;margin-bottom:6px;font-size:14px;">${l.map(c => `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">🍀 <b>${esc(c.code)}</b> −${c.pct} % <button class="btn-ghost" style="padding:2px 10px;" onclick="codeRetirer('${c.id}')">retirer</button></div>`).join("")}<div style="text-align:center;margin-top:5px;">Sur ton prochain achat : <b>−${tot} %</b> en tout${l.length > 1 ? " (les codes se cumulent)" : ""} · ça s'ajoute à la promo du jour</div></div>` : "";
-    return `<div style="margin:10px 0;">${act}<div style="display:flex;gap:6px;"><input id="codeIn" class="ad-in" placeholder="🍀 ${l.length ? "Un autre code ?" : "Un code promo ?"}" autocapitalize="characters" style="flex:1;text-transform:uppercase;"><button class="btn" style="padding:8px 14px;" onclick="codeEntrer()">OK</button></div>${codeMsg ? `<div style="font-size:13px;margin-top:5px;text-align:center;">${codeMsg}</div>` : ""}</div>`;
+    return `<div style="margin:10px 0;width:100%;box-sizing:border-box;align-self:stretch;">${act}<div style="display:flex;gap:6px;width:100%;"><input id="codeIn" class="ad-in" placeholder="🍀 ${l.length ? "Un autre code ?" : "Un code promo ?"}" autocapitalize="characters" style="flex:1;min-width:0;width:auto;text-transform:uppercase;"><button class="btn" style="padding:8px 14px;width:auto;flex:none;" onclick="codeEntrer()">OK</button></div>${codeMsg ? `<div style="font-size:13px;margin-top:5px;text-align:center;">${codeMsg}</div>` : ""}</div>`;
   }
   async function codeEntrer() {
     const v = ($("codeIn").value || "").trim().toUpperCase();
@@ -3165,7 +3165,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "62";
+  const VERSION = "63";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
