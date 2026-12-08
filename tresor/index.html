@@ -40,6 +40,8 @@ h2{margin:6px 0 0;font-size:16px;font-weight:800}
 .cell:disabled{cursor:default}
 .cell.dug{border-color:rgba(42,24,12,.6);background:radial-gradient(circle at 50% 55%,#2A180C 0 40%,var(--h) 44%);box-shadow:inset 0 2px 4px rgba(0,0,0,.45)}
 .cell .who{width:58%;height:58%;border-radius:50%;color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;border:1px solid var(--cream)}
+body .cell.dug.objet,body.noel .cell.dug.objet{border:2px solid #B8862E;background:radial-gradient(circle at 50% 55%,#2A180C 0 32%,var(--h) 36% 56%,#F7DE8E 60%,#E2B544 80%,#C9962B 100%);box-shadow:inset 0 2px 4px rgba(0,0,0,.35),0 0 8px rgba(242,196,106,.95)}
+.cell.objet::after{content:"";position:absolute;top:-4px;right:-4px;width:11px;height:11px;background:#F2D27A;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);filter:drop-shadow(0 0 2px #fff)}
 .cell.peek{box-shadow:inset 0 0 0 3px var(--h)}
 .cell.rock{background:rgba(160,150,130,.35)}.cell.rock svg{width:100%;height:100%}
 .cell.vide{background:repeating-linear-gradient(45deg,rgba(90,60,30,.28) 0 3px,transparent 3px 7px)}
@@ -491,7 +493,7 @@ function afficherCarte() {
     if (d) {
       const t = chaleur(r, c, T);
       if (t === "tresor") { cls.push("chest"); inner = '<span style="width:80%">' + svgTresor() + '</span>'; label += " : " + COFFRE + ", " + TROUVE + " par " + d.pseudo; }
-      else { cls.push("dug"); style = "--h:" + CHALEUR[t][1]; /* chaleur visible par toute la famille */ inner = '<span class="who" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span>"; label += " : " + CHALEUR[t][0] + ", creusée par " + (d.player_id === ME.id ? "toi" : d.pseudo); }
+      else { cls.push("dug"); style = "--h:" + CHALEUR[t][1]; /* chaleur visible par toute la famille */ if (d.objet) cls.push("objet"); inner = '<span class="who" style="background:' + fam[d.player_id] + '">' + esc((d.pseudo || "?").charAt(0).toUpperCase()) + "</span>"; label += " : " + CHALEUR[t][0] + ", creusée par " + (d.player_id === ME.id ? "toi" : d.pseudo) + (d.objet ? ", un objet y était caché" : ""); }
       if (DERNIERS.indexOf(key) !== -1) cls.push("pop");
     } else {
       if (caillou(SEMAINE, r, c)) { const n = coupsSur(r, c); cls.push("rock"); inner = NOEL ? SVG_GLACE(n) : SVG_CAILLOU(n); label = Maj(CAILLOU) + " en " + nomCase(r, c) + " : encore " + (COUPS_CAILLOU - n) + " coups de pelle pour le casser"; }
@@ -519,7 +521,7 @@ function afficherCarte() {
     '<div class="leather pelles"><div style="font-size:14px;font-weight:700">' + (f ? Maj(COFFRE) + " est " + TROUVE + " !" : "Tes coups de pelle aujourd’hui") + '</div><div class="ic" role="img" aria-label="' + n + ' coups de pelle restants">' + pellesIc + "</div></div>" +
     (MODE ? '<div class="leather mode"><div><b style="color:var(--gold)">' + OBJ[MODE].n + "</b><div style=\"font-size:13px\">" + (MODE === "lanterne" ? "Touche une case de la ligne à éclairer." : OBJ[MODE].cible === "creuse" ? "Touche la case où creuser." : "Touche la case à examiner.") + '</div></div><button class="btn ghost" data-act="annuler">Annuler</button></div>' : "") +
     '<div class="parch map"><div class="grid">' + cells + "</div></div>" +
-    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant · ' + (NOEL ? "la hotte" : "le coffre") + ' est juste à côté</span></div>' +
+    '<div class="legend"><span><i class="dot" style="background:var(--froid)"></i>Froid</span><span><i class="dot" style="background:var(--brulant)"></i>Brûlant · ' + (NOEL ? "la hotte" : "le coffre") + ' est juste à côté</span><span><i class="dot" style="background:radial-gradient(circle,#2A180C 0 35%,#E2B544 45%);border:1px solid #B8862E;box-shadow:0 0 4px #F2C46A"></i>Doré · un objet était caché</span></div>' +
     '<div class="leather msg" aria-live="polite"><b>' + esc(msg[0]) + "</b><span>" + esc(msg[1]) + "</span>" + (infos.length ? '<span style="display:block;margin-top:4px;color:var(--gold)">' + esc(infos.join(" · ")) + "</span>" : "") + "</div>" +
     '<div class="family">' + joueurs.map(j => '<div><span class="av" style="background:' + fam[j.id] + '">' + esc(j.ini.charAt(0).toUpperCase()) + "</span>" + esc(j.nom) + " · " + j.n + "</div>").join("") + "</div>" +
     (f ? '<button class="btn brass" data-act="tresor">Voir le partage du butin</button>' : "") +
