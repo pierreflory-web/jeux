@@ -845,6 +845,7 @@
       <div class="daily" id="miniCard"></div>
       <div id="objCard"></div>
       <div id="promoCard"></div>
+      <div id="carteCard"></div>
       <div id="duelCard"></div>
       <div id="cagCard"></div>
       <div id="tombolaCard"></div>
@@ -1705,7 +1706,7 @@
     if (!me) return;
     let list = []; try { list = await fetchPlayers(); } catch { return; }
     try { await majDefis(list); } catch {}
-    majPromo(); majCagnotte(list); majTombola(list);
+    majPromo(); majCagnotte(list); majTombola(list); majCartesRecues(list);
   }
 
   // ——— Promo du jour ———
@@ -1906,6 +1907,74 @@
     renderAdmin();
   }
 
+  // ——— Cartes postales ———
+  const CARTE_MAX = 60, CARTE_PHRASES = ["Bravo ! 👏", "Merci ! 💛", "Bon courage ! 💪", "Je pense à toi 💌", "À bientôt au saloon ! 🤠"];
+  let cpCible = null, cpAv = "", cpMsg = "", cpInfo = "", cartesNonLues = 0;
+  const cartesDe = row => (((row || {}).stats || {}).cartes) || [];
+  async function showCarte(id) {
+    show("scr-profil"); $("profilBack").onclick = () => showProfil(id); $("profilTitre").textContent = "💌 Carte postale";
+    try { cpCible = await fetchPlayer(id); const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch { $("profilBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
+    cpAv = me.avatar || ownedAvatars(me)[0]; cpMsg = ""; cpInfo = ""; renderCarte();
+  }
+  function renderCarte() {
+    const deja = (me.stats || {}).carte_day === MesJeux.today();
+    $("profilBody").innerHTML = `<div class="ad-card"><h3>💌 Carte postale pour ${esc(cpCible.pseudo)}</h3>
+      <p class="vt-sub" style="margin:0 0 6px;">Choisis l'image de ta carte (parmi tes avatars)</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;margin-bottom:8px;">${ownedAvatars(me).map(a => `<button class="btn-ghost" style="font-size:26px;padding:3px 8px;${a === cpAv ? "outline:2px solid var(--gold);" : ""}" onclick="cpAv='${a}';renderCarte()">${a}</button>`).join("")}</div>
+      <p class="vt-sub" style="margin:0 0 4px;">Ton petit mot (${CARTE_MAX} lettres max)</p>
+      <input class="ad-in" id="cpMsg" maxlength="${CARTE_MAX}" value="${esc(cpMsg)}" oninput="cpMsg=this.value" style="margin-bottom:6px;">
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${CARTE_PHRASES.map((t, i) => `<button class="btn-ghost" style="padding:4px 10px;font-size:13px;" onclick="cpMsg=CARTE_PHRASES[${i}];renderCarte()">${esc(t)}</button>`).join("")}</div>
+      <button class="ad-b" style="width:100%;" ${deja ? "disabled" : ""} onclick="carteEnvoyer()">💌 Envoyer (gratuit · 1 par jour)</button>
+      <p class="vt-sub" style="text-align:center;margin:6px 0 0;">Aujourd'hui : ${deja ? 1 : 0} carte envoyée sur 1</p>
+      ${cpInfo ? `<p class="ad-msg ${cpInfo.startsWith("⚠") ? "err" : ""}">${cpInfo}</p>` : ""}</div>`;
+  }
+  async function carteEnvoyer() {
+    const msg = (cpMsg || "").trim().slice(0, CARTE_MAX);
+    if (!msg) { cpInfo = "⚠ Écris un petit mot, ou touche une phrase."; return renderCarte(); }
+    try {
+      const moi = await fetchPlayer(me.id), vs = await fetchPlayer(cpCible.id);
+      if ((moi.stats || {}).carte_day === MesJeux.today()) { cpInfo = "⚠ Tu as déjà envoyé ta carte du jour."; me = { ...me, stats: moi.stats }; return renderCarte(); }
+      if (!ownedAvatars(moi).includes(cpAv)) { cpInfo = "⚠ Choisis un de tes avatars."; return renderCarte(); }
+      const carte = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), de: moi.id, nom: moi.pseudo, av: cpAv, msg, jour: MesJeux.today(), lu: false };
+      const stMoi = { ...(moi.stats || {}), carte_day: MesJeux.today() };
+      await patchV(moi.id, { stats: stMoi });
+      try { await patchV(vs.id, { stats: { ...(vs.stats || {}), cartes: [...cartesDe(vs), carte].slice(-10) } }); }
+      catch (e) { await patchV(moi.id, { stats: moi.stats || {} }); throw e; }
+      me = { ...me, stats: stMoi };
+      cpInfo = `✔ Ta carte est partie chez ${vs.pseudo} !`; cpMsg = "";
+    } catch { cpInfo = "⚠ Petit souci, rien n'a été envoyé. Réessaie."; }
+    renderCarte();
+  }
+  function majCartesRecues(list) {
+    const z = $("carteCard"); if (!z) return;
+    const row = (list || []).find(p => p.id === me.id), nl = cartesDe(row).filter(c => !c.lu);
+    cartesNonLues = nl.length;
+    if (!nl.length) { z.innerHTML = ""; z.className = ""; majAuj(); return; }
+    const c = nl[nl.length - 1];
+    z.className = "carte-x"; z.style.borderColor = "#ff9dd6";
+    z.innerHTML = `<div style="font-size:12px;color:#ffb3d9;">💌 CARTE POSTALE · de ${esc(c.nom)}${nl.length > 1 ? ` (+${nl.length - 1} autre${nl.length > 2 ? "s" : ""})` : ""}</div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:6px;"><span style="font-size:44px;">${c.av}</span><div style="font-size:15px;">« ${esc(c.msg)} »</div></div>
+      <div style="text-align:right;margin-top:6px;"><button class="btn-ghost" style="padding:4px 12px;" onclick="showCarte('${c.de}')">Répondre 💌</button> <button class="btn-ghost" style="padding:4px 12px;" onclick="carteRanger()">Ranger</button></div>`;
+    majAuj();
+  }
+  async function carteRanger() {
+    try {
+      const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) };
+      st.cartes = cartesDe(row).map(c => ({ ...c, lu: true }));
+      await patchV(me.id, { stats: st }); me = { ...me, stats: st };
+    } catch {}
+    majCartesRecues([me]);
+  }
+  function cartesRecuesHTML(st) {
+    const l = (st.cartes || []).slice(-5).reverse();
+    if (!l.length) return "";
+    return `<div class="ad-card"><h3>💌 Cartes reçues</h3>${l.map(c => `<div style="margin:6px 0;"><span style="font-size:24px;">${c.av}</span> <b>${esc(c.nom)}</b> — « ${esc(c.msg)} » <small style="color:var(--muted);">· ${jolieDate(c.jour)}</small></div>`).join("")}</div>`;
+  }
+  function adCartes() {
+    const toutes = adListe.flatMap(p => cartesDe(p).map(c => ({ ...c, pour: p.pseudo }))).sort((a, b) => (b.jour + b.id).localeCompare(a.jour + a.id)).slice(0, 40);
+    return `${adInfoHTML()}<div class="ad-card"><h3>💌 Cartes postales récentes</h3>${toutes.length ? toutes.map(c => `<p style="margin:0 0 6px;">${c.av} <b>${esc(c.nom)}</b> → <b>${esc(c.pour)}</b> : « ${esc(c.msg)} » <small style="color:var(--muted);">· ${jolieDate(c.jour)}</small></p>`).join("") : `<p class="vt-sub">Aucune carte pour l'instant.</p>`}<p class="vt-sub">Tu vois ici les 10 dernières cartes reçues par chacun.</p></div>`;
+  }
+
   // ——— Défis entre deux joueurs ———
   const DUEL_JOURS = 3, DUEL_MISES = [10, 20, 50];
   let duelsRecus = 0, duelMsg = "", dfCible = null, dfMise = 20, dfMsg = "";
@@ -2042,7 +2111,7 @@
     const mj = MiniJeux.jeuDuJour(), mfait = (me.wins || {}).mini === MesJeux.today();
     chips.push(`${mj.emoji} ${mfait ? "✔" : "à jouer"}`, "🎯 défi", `🏅 ${objFaits}/3`);
     const tk = ((me.stats || {}).tombola || {})[tombPeriode().debut] || 0; if (tk) chips.push(`🎟️ ${tk}`);
-    const afaire = faire + (mfait ? 0 : 1) + duelsRecus;
+    const afaire = faire + (mfait ? 0 : 1) + duelsRecus + cartesNonLues;
     h.innerHTML = `<b>📅 Aujourd'hui</b><span class="fl">${ouvert ? "▴" : "▾"}</span><span class="ch">${chips.join(" · ")}</span>`;
     $("aujBody").hidden = !ouvert;
     pastille("aujH", ouvert ? 0 : afaire);
@@ -2359,6 +2428,7 @@
       bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
       bloc("🏷️ La promo du jour", `Chaque jour, un avatar est à <b>−${PROMO_PCT} %</b> dans la boutique. Il change à minuit, et le prix baissé vaut aussi quand tu l'offres.`) +
+      bloc("💌 Les cartes postales", "Sur le profil d'un joueur, touche « Carte postale » : choisis un de tes avatars comme image, écris un petit mot (ou touche une phrase toute faite) et envoie. C'est gratuit, une carte par jour. Ton avatar reste à toi : c'est seulement l'image de la carte. Tu retrouves les 5 dernières cartes reçues sur ton profil.") +
       bloc("🍀 Les codes promo", "De temps en temps, Feather te donne un code. Tape-le dans la boutique (case « Un code promo ? ») : le prix de ton <b>prochain achat</b> baisse, et ça se cumule avec la promo du jour. Tu peux en cumuler plusieurs. Un code ne marche qu'une fois par joueur, et il baisse aussi le prix quand tu offres un avatar.") +
       bloc("🏛️ Le podium du mois", "Chaque mois, 3 honneurs : le plus de points, le plus généreux, celui ou celle qui est venu(e) jouer le plus de jours différents. Chaque gagnant reçoit +20 🪙 et un titre pendant le mois suivant.") +
       bloc("🐷 La cagnotte de famille", "Feather lance un objectif collectif. Mets-y des pièces : si on l'atteint avant la date de fin, tous les donateurs reçoivent la récompense. Sinon, tes pièces te sont rendues.") +
@@ -2566,6 +2636,7 @@
         <button class="ad-b" style="flex:1;padding:11px;" onclick="showAvatarGift('${moi.id}')">🎁 Offrir un avatar</button>
       </div>
       <button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="showDefi('${moi.id}')">⚔️ Défier ${esc(moi.pseudo)}</button>
+      <button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="showCarte('${moi.id}')">💌 Carte postale</button>
       <button class="ad-b g" style="width:100%;padding:11px;" onclick="badgesFrom='board';renderBadges(${JSON.stringify(moi.pseudo).replace(/"/g, "&quot;")}, ${JSON.stringify(moi.badges || []).replace(/"/g, "&quot;")}, false)">🎖️ Voir ses badges</button>`
       : `<button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>
       <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAide()">❓ Comment ça marche ?</button>`;
@@ -2578,7 +2649,7 @@
         ${nb ? `<div style="color:var(--gold);margin-top:4px;">🏆 Champion ×${nb}</div>` : ""}
         ${titreMoisHTML(st)}
       </div>
-      ${autre ? "" : objCarteHTML() + duoCarteHTML(list)}
+      ${autre ? "" : objCarteHTML() + duoCarteHTML(list) + cartesRecuesHTML(st)}
       <div class="ad-card"><div class="pf-grid">
         <div class="pf-s"><b>${moi.points || 0}</b><small>points</small></div>
         ${autre ? "" : `<div class="pf-s"><b>${moi.coins || 0}</b><small>pièces</small></div>`}
@@ -2877,13 +2948,13 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["codes","🍀 Codes"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["codes","🍀 Codes"],["cartes","💌 Cartes"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
       if (adOnglet === "msg") corps = await adMessages(f);
       else if (adOnglet === "votes") corps = await adVotes();
-      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adOnglet === "cag" ? adCagnotte() : adOnglet === "codes" ? adCodes() : adJoueurs(); }
+      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adOnglet === "cag" ? adCagnotte() : adOnglet === "codes" ? adCodes() : adOnglet === "cartes" ? adCartes() : adJoueurs(); }
     } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
     $("adBody").innerHTML = tabs + corps;
   }
@@ -3169,7 +3240,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "64";
+  const VERSION = "65";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
