@@ -6,6 +6,7 @@
 <title>Mes Jeux</title>
 <meta name="description" content="Lanceur de jeux">
 <link rel="manifest" href="manifest.json">
+<link rel="preload" as="image" href="splash.jpg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -25,6 +26,19 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  /* écran de chargement (une fois par session) */
+  #splash { position: fixed; inset: 0; z-index: 200; background: #12081f url(splash.jpg) 62% center / cover no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14vh 20px 12vh; text-align: center; transition: opacity .6s ease; }
+  #splash::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #12081fcc 0%, #12081f00 38%, #12081f00 58%, #12081fee 100%); }
+  #splash .titre { position: relative; color: #ffd27a; animation: splashTitre .9s ease both; }
+  #splash .titre b { display: block; font: 700 clamp(34px, 11vw, 54px)/1.1 Georgia, serif; letter-spacing: .14em; text-shadow: 0 3px 14px #12081f; }
+  #splash .titre span { font-size: 28px; letter-spacing: .5em; }
+  @keyframes splashTitre { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+  #splash .bas { position: relative; color: #f0eaff; font: italic 18px Georgia, serif; text-shadow: 0 2px 8px #12081f; }
+  #splash .barre { margin: 14px auto 0; width: 200px; height: 8px; background: #ffffff33; border-radius: 5px; overflow: hidden; }
+  #splash .barre i { display: block; height: 100%; width: 40%; background: #ffd27a; border-radius: 5px; animation: splashBarre 1.3s ease-in-out infinite; }
+  @keyframes splashBarre { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+  @media (prefers-reduced-motion: reduce) { #splash .barre i, #splash .titre { animation: none; } }
+
   html, body { min-height: 100%; }
   body {
     margin: 0;
@@ -749,6 +763,22 @@
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true">  <div class="titre"><span>★ ★ ★</span><b>MES JEUX</b></div>
+  <div class="bas">Le saloon ouvre ses portes…<div class="barre"><i></i></div></div></div>
+<script>
+// écran de chargement : une seule fois par session, au moins ~1 s, au plus ~4 s
+(function () {
+  var el = document.getElementById("splash"), t0 = Date.now();
+  var vu = false; try { vu = sessionStorage.getItem("mesjeux_splash") === "1"; } catch (e) {}
+  if (vu) { el.remove(); return; }
+  try { sessionStorage.setItem("mesjeux_splash", "1"); } catch (e) {}
+  var fini = false;
+  function fermer() { if (fini) return; fini = true; el.style.opacity = "0"; el.style.pointerEvents = "none"; setTimeout(function () { el.remove(); }, 700); }
+  function pret() { setTimeout(fermer, Math.max(0, 1100 - (Date.now() - t0))); }
+  if (document.readyState === "complete") pret(); else window.addEventListener("load", pret);
+  setTimeout(fermer, 4000);
+})();
+</script>
 
 <!-- Chargement -->
 <div id="scr-load" class="screen"><p class="spin">Un instant, étranger…</p></div>
@@ -3249,7 +3279,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "66";
+  const VERSION = "67";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
