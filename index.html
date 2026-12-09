@@ -1968,7 +1968,8 @@
   const CARTE_FONDS = [
     { id: "ouest", nom: "Far West", e: "🤠" }, { id: "plage", nom: "Plage", e: "🌅" }, { id: "lac", nom: "Lac", e: "🏞️" },
     { id: "cheminee", nom: "Cheminée de Noël", e: "🔥" }, { id: "lutin", nom: "Lutin de Noël", e: "🎅" },
-    { id: "coupe", nom: "Coupe", e: "🏆" }, { id: "printemps", nom: "Printemps", e: "🌸" }
+    { id: "coupe", nom: "Coupe", e: "🏆" }, { id: "printemps", nom: "Printemps", e: "🌸" },
+    { id: "lune", nom: "Pleine lune", e: "🌕" }, { id: "pirate", nom: "Pirate", e: "🏴‍☠️" }, { id: "ballon", nom: "Ballon", e: "🎈" }, { id: "ours", nom: "Ours", e: "🐻" }
   ];
   const fondOk = f => CARTE_FONDS.some(x => x.id === f);
   let cpCible = null, cpAv = "", cpMsg = "", cpFond = "ouest", cpInfo = "", cpEnvoi = false, cartesNonLues = 0;
@@ -3916,7 +3917,7 @@
     { v: 64, l: "🐉 <b>75 nouveaux avatars</b> dans la boutique" },
     { v: 65, l: "💌 Les <b>cartes postales</b> : écris un mot à un ami" },
     { v: 66, l: "⭐ <b>Jeux favoris</b> : touche l'étoile sur un jeu pour le mettre en tête" },
-    { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, printemps…), à envoyer sans limite" }
+    { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, pirate, ours, lune…), à envoyer sans limite" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
