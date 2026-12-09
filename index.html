@@ -2845,7 +2845,7 @@
     try { return await sb(`/votes?select=*&fin=lt.${today()}&fin=gte.${isoJour(d)}&order=fin.desc&limit=3`); } catch { return []; }
   }
   function comptesVote(v, tous) {
-    const opts = v.options || [];
+    const opts = Array.isArray(v.options) ? v.options : [];
     const votants = tous.filter(p => ((p.stats || {}).votes || {})[v.id] !== undefined);
     const compte = opts.map((_, i) => votants.filter(p => p.stats.votes[v.id] === i).length);
     const max = Math.max(0, ...compte);
@@ -2868,7 +2868,12 @@
     votesCache = v;
     votesClos = await chargerVotesClos();
     try { votesTous = (await fetchTous()).filter(p => !(p.stats || {}).retire); } catch { votesTous = []; }
-    renderVotes();
+    voteAfficher();
+  }
+  // affiche les votes ; si quelque chose cloche, on le dit au lieu de laisser une page vide
+  function voteAfficher() {
+    try { renderVotes(); if (!$("voteBody").innerHTML.trim()) throw new Error("page vide"); }
+    catch (e) { $("voteBody").innerHTML = `<div class="ad-card"><p class="subtitle">⚠ Petit souci d'affichage du vote.</p><p class="vt-sub">${esc(String((e && e.message) || e))}</p><button class="ad-b" style="width:100%;" onclick="showVotes()">🔁 Réessayer</button></div>`; }
   }
   function renderVotes() {
     if (!votesCache.length && !votesClos.length) { $("voteBody").innerHTML = "<p class='subtitle'>Pas de vote en cours. Reviens bientôt !</p>"; return; }
@@ -2881,7 +2886,7 @@
         <p class="vt-sub">${c.votants.length} vote${c.votants.length > 1 ? "s" : ""} sur ${votesTous.length} joueurs</p></div>`;
     }).join("");
     $("voteBody").innerHTML = votesCache.map(v => {
-      const opts = v.options || [], mine = mesVotes()[v.id], aVote = mine !== undefined;
+      const opts = Array.isArray(v.options) ? v.options : [], mine = mesVotes()[v.id], aVote = mine !== undefined;
       if (!aVote || voteEdit === v.id) {
         const sel = voteSel[v.id] !== undefined ? voteSel[v.id] : mine;
         return `<div class="ad-card"><p class="vt-q">${esc(v.question)}</p>
@@ -2896,14 +2901,14 @@
         ${opts.map((o, i) => `<div class="vt-bar ${mine === i ? "mine" : ""}"><i style="width:${Math.round(compte[i] * 100 / total)}%"></i><span><span>${esc(o)}${mine === i ? " ✔ ton vote" : ""}</span><b>${compte[i]}</b></span></div>`).join("")}
         <p class="vt-sub">${votants.length} vote${votants.length > 1 ? "s" : ""} sur ${votesTous.length} joueurs · se termine le ${jolie(v.fin)}</p>
         <p class="vt-sub">Ont voté : ${votesTous.map(p => `<span style="${((p.stats || {}).votes || {})[v.id] === undefined ? "opacity:.35" : ""}" title="${esc(p.pseudo)}">${p.avatar}</span>`).join(" ")}</p>
-        <button class="ad-b g" style="width:100%;margin-top:10px;" onclick="voteEdit='${v.id}';renderVotes()">Changer mon vote</button></div>`;
+        <button class="ad-b g" style="width:100%;margin-top:10px;" onclick="voteEdit='${v.id}';voteAfficher()">Changer mon vote</button></div>`;
     }).join("") + closHTML;
   }
-  function voteChoisir(id, i) { voteSel[id] = i; renderVotes(); }
+  function voteChoisir(id, i) { voteSel[id] = i; voteAfficher(); }
   async function voteEnvoyer(id) {
     const v = votesCache.find(x => x.id === id), choix = voteSel[id] !== undefined ? voteSel[id] : mesVotes()[id];
     if (!v || choix === undefined) return;
-    if (v.fin < today()) { votesCache = votesCache.filter(x => x.id !== id); return renderVotes(); }
+    if (v.fin < today()) { votesCache = votesCache.filter(x => x.id !== id); return voteAfficher(); }
     try {
       const row = await fetchPlayer(me.id);
       const stats = { ...(row.stats || {}), votes: { ...((row.stats || {}).votes || {}), [id]: choix } };
@@ -2912,7 +2917,7 @@
       voteEdit = null; delete voteSel[id];
       votesTous = (await fetchTous()).filter(p => !(p.stats || {}).retire);
     } catch { $("voteBody").insertAdjacentHTML("afterbegin", "<p class='ad-msg err'>⚠ Petit souci, ton vote n'est pas parti. Réessaie.</p>"); return; }
-    renderVotes();
+    voteAfficher();
   }
   // — création et clôture, dans le Coin de Feather —
   async function adVotes() {
@@ -3279,7 +3284,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "67";
+  const VERSION = "68";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
