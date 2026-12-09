@@ -254,6 +254,8 @@
   .game .ruban::after { content: "⭐ NOUVEAU"; position: absolute; top: 11px; right: -27px; width: 100px; transform: rotate(40deg); background: #ff9dd6; color: var(--bg); font: 800 7.5px -apple-system, sans-serif; letter-spacing: .5px; text-align: center; padding: 2px 0; white-space: nowrap; }
   .game .nouveau.saison { background: #2ee6a8; }
   /* pastille du Sapin des surprises : cases à ouvrir aujourd'hui */
+  .game .fav { position: absolute; top: 4px; left: 4px; z-index: 2; width: 30px; height: 30px; padding: 0; border: 0; border-radius: 50%; background: #12081fcc; color: #ffd27a; font-size: 18px; line-height: 30px; cursor: pointer; }
+  .game .fav.off { color: #c9b3e8; opacity: .75; }
   .game .pastille-sapin { position: absolute; top: -8px; right: -8px; z-index: 2; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: #E24B4A; color: #fff; border: 2px solid var(--bg); font: 800 12.5px -apple-system, sans-serif; display: flex; align-items: center; justify-content: center; animation: pastilleSapin 1.8s ease-in-out infinite; }
   @keyframes pastilleSapin { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.25); } 90% { transform: scale(.95); } }
   @media (prefers-reduced-motion: reduce) { .game .pastille-sapin { animation: none; } }
@@ -962,6 +964,11 @@
 </div>
 <div id="neige" hidden></div>
 
+<!-- Quoi de neuf -->
+<div class="modal" id="newsModal" hidden>
+  <div class="box" id="newsBox" style="border:2px solid var(--gold);"></div>
+</div>
+
 <!-- Modal boutique -->
 <div class="modal" id="avatarModal" hidden>
   <div class="box" id="boutiqueBox"></div>
@@ -1544,6 +1551,8 @@
       $("feteCard").innerHTML = "";
     }
 
+    if (JSON.stringify(favorisJeux()) !== favRendu) renderGames();
+    setTimeout(afficherNouveautes, 1500);
     chargerExploits();
     chargerEquipe();
     majAdminBtn();
@@ -3240,7 +3249,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "65";
+  const VERSION = "66";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -3835,36 +3844,96 @@
     const jours = (Date.UTC(y2, m2 - 1, d2) - Date.UTC(y, m - 1, d)) / 86400000;
     return jours >= 0 && jours < 14;
   };
-  // ordre d'affichage : les jeux de saison d'abord, les autres dans l'ordre de la liste
-  const ordre = GAMES.map((g, i) => i).sort((a, b) => (enSaison(GAMES[b]) ? 1 : 0) - (enSaison(GAMES[a]) ? 1 : 0) || a - b);
-  // jeu à la une : le dernier ajouté (date « ajoute » la plus récente, le dernier de la liste en cas d'égalité)
-  let aLaUne = -1;
-  if (ordre.length >= 7) {
-    for (const gi of ordre) {
-      const g = GAMES[gi];
-      if (enSaison(g) || !g.ajoute) continue;
-      if (aLaUne < 0 || g.ajoute >= GAMES[aLaUne].ajoute) aLaUne = gi;
+  // ——— Quoi de neuf : une fenêtre, une seule fois, après une mise à jour ———
+  // (à compléter à chaque nouvelle version importante : { v: numéro, l: "une ligne" })
+  const NOUVEAUTES = [
+    { v: 61, l: "⚔️ <b>Défis</b> entre joueurs, 🐷 <b>cagnotte</b> de famille et 🏛️ <b>podium du mois</b>" },
+    { v: 62, l: "🍀 Les <b>codes promo</b> de Feather (ils se cumulent !)" },
+    { v: 64, l: "🐉 <b>75 nouveaux avatars</b> dans la boutique" },
+    { v: 65, l: "💌 Les <b>cartes postales</b> : écris un mot à un ami" },
+    { v: 66, l: "⭐ <b>Jeux favoris</b> : touche l'étoile sur un jeu pour le mettre en tête" }
+  ];
+  const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
+  let nouvEssais = 0;
+  async function afficherNouveautes() {
+    if (!me || !$("scr-main") || $("scr-main").hidden || !$("newsModal").hidden) return;
+    // une autre fenêtre (bonus, badge…) est ouverte : on attend qu'elle soit fermée
+    if (!$("revealModal").hidden || !$("avatarModal").hidden) { if (nouvEssais++ < 8) setTimeout(afficherNouveautes, 2500); return; }
+    nouvEssais = 0;
+    const st = me.stats || {};
+    let vu = st.vu_v;
+    if (vu == null) {
+      // joueur tout neuf : rien à raconter, on note simplement la version
+      if ((me.days || 0) < 2) { vu = NOUV_V; try { const row = await fetchPlayer(me.id), s2 = { ...(row.stats || {}), vu_v: NOUV_V }; await patchV(me.id, { stats: s2 }); me = { ...me, stats: s2 }; } catch {} return; }
+      vu = 62;
     }
-    if (aLaUne >= 0) { ordre.splice(ordre.indexOf(aLaUne), 1); ordre.splice(5, 0, aLaUne); }
+    const l = NOUVEAUTES.filter(n => n.v > vu).slice(-4);
+    if (!l.length) return;
+    $("newsBox").innerHTML = `<h2 style="text-align:center;color:var(--gold);margin:0 0 4px;">📰 Quoi de neuf, partenaire ?</h2>
+      <p style="text-align:center;font-size:12.5px;color:var(--muted);margin:0 0 10px;">Ce qui vient d'arriver au saloon</p>
+      ${l.map(n => `<p style="margin:7px 0;font-size:15px;line-height:1.45;">${n.l}</p>`).join("")}
+      <button class="btn" style="margin-top:12px;" onclick="fermerNouveautes()">Compris, merci ! 🤠</button>`;
+    $("newsModal").hidden = false;
   }
-  const LIGNES = lignesPour(ordre.length);
-  const parLigne = [];
-  for (let i = 0, l = 0; i < ordre.length; l++) {
-    const n = LIGNES[l] || 3;
-    for (let k = 0; k < n && i < ordre.length; k++, i++) parLigne.push(n);
+  async function fermerNouveautes() {
+    $("newsModal").hidden = true;
+    try { const row = await fetchPlayer(me.id), st = { ...(row.stats || {}), vu_v: NOUV_V }; await patchV(me.id, { stats: st }); me = { ...me, stats: st }; } catch {}
   }
-  $("games").innerHTML = ordre.map((gi, pos) => {
-    const g = GAMES[gi], saison = enSaison(g), neuf = !saison && estNouveau(g);
-    return `
-    <a class="game r${parLigne[pos]}${saison ? " saison" : neuf ? " neuf" : ""}" style="grid-column: span ${12 / parLigne[pos]}" href="${g.url}"
-       onclick="clicJeu(event, ${gi})" onpointerdown="debutAppui(${gi})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
-      ${saison ? '<span class="nouveau saison">🎄 DE SAISON</span>' : neuf ? '<span class="ruban">NOUVEAU</span>' : ""}
-      ${g.url === "sapin/" ? '<span class="pastille-sapin" id="pastilleSapin" hidden></span>' : ""}
-      <img class="icon" src="${g.icon}" alt="">
-      ${parLigne[pos] === 1 ? `<span class="une"><h2>${g.title}</h2><span class="tag">${g.tag}</span><span class="desc">${g.description}</span></span>`
-        : `<h2>${g.title}</h2><span class="tag">${g.tag}</span>`}
-    </a>`;
-  }).join("");
+
+  // ——— Jeux favoris : l'étoile d'une tuile la fait monter en tête de la liste ———
+  let favRendu = "";
+  function favorisJeux() {
+    const st = (me && me.stats) || {};
+    if (Array.isArray(st.favoris)) return st.favoris;
+    try { return JSON.parse(localStorage.getItem("mesjeux_favs") || "[]"); } catch { return []; }
+  }
+  async function basculerFavori(ev, i) {
+    ev.preventDefault(); ev.stopPropagation();
+    const url = GAMES[i].url, l = favorisJeux(), n = l.includes(url) ? l.filter(x => x !== url) : [...l, url];
+    try { localStorage.setItem("mesjeux_favs", JSON.stringify(n)); } catch {}
+    if (me) me = { ...me, stats: { ...(me.stats || {}), favoris: n } };
+    renderGames();
+    if (!me) return;
+    try { const row = await fetchPlayer(me.id), st = { ...(row.stats || {}), favoris: n }; await patchV(me.id, { stats: st }); me = { ...me, stats: st }; } catch {}
+  }
+  function renderGames() {
+    const favs = favorisJeux(); favRendu = JSON.stringify(favs);
+    // ordre d'affichage : les jeux de saison d'abord, les autres dans l'ordre de la liste
+    let ordre = GAMES.map((g, i) => i).sort((a, b) => (enSaison(GAMES[b]) ? 1 : 0) - (enSaison(GAMES[a]) ? 1 : 0) || a - b);
+    // jeu à la une : le dernier ajouté (date « ajoute » la plus récente, le dernier de la liste en cas d'égalité)
+    let aLaUne = -1;
+    if (ordre.length >= 7) {
+      for (const gi of ordre) {
+        const g = GAMES[gi];
+        if (enSaison(g) || !g.ajoute) continue;
+        if (aLaUne < 0 || g.ajoute >= GAMES[aLaUne].ajoute) aLaUne = gi;
+      }
+      if (aLaUne >= 0) { ordre.splice(ordre.indexOf(aLaUne), 1); ordre.splice(5, 0, aLaUne); }
+    }
+    // les favoris passent devant (sans changer leur ordre entre eux)
+    ordre = [...ordre.filter(gi => favs.includes(GAMES[gi].url)), ...ordre.filter(gi => !favs.includes(GAMES[gi].url))];
+    const LIGNES = lignesPour(ordre.length);
+    const parLigne = [];
+    for (let i = 0, l = 0; i < ordre.length; l++) {
+      const n = LIGNES[l] || 3;
+      for (let k = 0; k < n && i < ordre.length; k++, i++) parLigne.push(n);
+    }
+    $("games").innerHTML = ordre.map((gi, pos) => {
+      const g = GAMES[gi], saison = enSaison(g), neuf = !saison && estNouveau(g), fav = favs.includes(g.url);
+      return `
+      <a class="game r${parLigne[pos]}${saison ? " saison" : neuf ? " neuf" : ""}" style="grid-column: span ${12 / parLigne[pos]}" href="${g.url}"
+         onclick="clicJeu(event, ${gi})" onpointerdown="debutAppui(${gi})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
+        ${saison ? '<span class="nouveau saison">🎄 DE SAISON</span>' : neuf ? '<span class="ruban">NOUVEAU</span>' : ""}
+        ${g.url === "sapin/" ? '<span class="pastille-sapin" id="pastilleSapin" hidden></span>' : ""}
+        <button class="fav${fav ? "" : " off"}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}" onpointerdown="event.stopPropagation();finAppui()" onclick="basculerFavori(event, ${gi})">${fav ? "★" : "☆"}</button>
+        <img class="icon" src="${g.icon}" alt="">
+        ${parLigne[pos] === 1 ? `<span class="une"><h2>${g.title}</h2><span class="tag">${g.tag}</span><span class="desc">${g.description}</span></span>`
+          : `<h2>${g.title}</h2><span class="tag">${g.tag}</span>`}
+      </a>`;
+    }).join("");
+    if (typeof majPastilleSapin === "function") majPastilleSapin();
+  }
+  renderGames();
 
   // ——— Pastille du Sapin des surprises : nombre de cases du calendrier à ouvrir ———
   function sapinAOuvrir() {
