@@ -1965,41 +1965,54 @@
 
   // ——— Cartes postales ———
   const CARTE_MAX = 60, CARTE_PHRASES = ["Bravo ! 👏", "Merci ! 💛", "Bon courage ! 💪", "Je pense à toi 💌", "À bientôt au saloon ! 🤠"];
-  let cpCible = null, cpAv = "", cpMsg = "", cpInfo = "", cartesNonLues = 0;
+  const CARTE_FONDS = [
+    { id: "ouest", nom: "Far West", e: "🤠" }, { id: "plage", nom: "Plage", e: "🌅" }, { id: "lac", nom: "Lac", e: "🏞️" },
+    { id: "cheminee", nom: "Cheminée de Noël", e: "🔥" }, { id: "lutin", nom: "Lutin de Noël", e: "🎅" },
+    { id: "coupe", nom: "Coupe", e: "🏆" }, { id: "printemps", nom: "Printemps", e: "🌸" }
+  ];
+  const fondOk = f => CARTE_FONDS.some(x => x.id === f);
+  let cpCible = null, cpAv = "", cpMsg = "", cpFond = "ouest", cpInfo = "", cpEnvoi = false, cartesNonLues = 0;
   const cartesDe = row => (((row || {}).stats || {}).cartes) || [];
   async function showCarte(id) {
     show("scr-profil"); $("profilBack").onclick = () => showProfil(id); $("profilTitre").textContent = "💌 Carte postale";
     try { cpCible = await fetchPlayer(id); const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch { $("profilBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
     cpAv = me.avatar || ownedAvatars(me)[0]; cpMsg = ""; cpInfo = ""; renderCarte();
   }
+  // texte + avatar posés sur la photo (aperçu et carte reçue)
+  function carteVisuel(fond, av, msg, haut, hauteur) {
+    const f = fondOk(fond) ? fond : "ouest";
+    return `<div style="position:relative;height:${hauteur}px;border-radius:14px;overflow:hidden;background:#2a1445 url(postales/${f}.jpg) center/cover;border:2px solid #ffd27a;">
+      <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(0deg,#12081fdd,#12081f22 65%);"></div>
+      ${haut ? `<div style="position:absolute;left:12px;top:8px;font-size:12px;color:#ffd0ea;text-shadow:0 1px 6px #000;">${haut}</div>` : ""}
+      <div style="position:absolute;right:10px;top:6px;font-size:34px;text-shadow:0 2px 8px #000;">${av}</div>
+      <div style="position:absolute;left:12px;right:12px;bottom:10px;font-size:17px;line-height:1.35;color:#fff;text-shadow:0 2px 8px #000;">« <span id="cpTxt">${esc(msg)}</span> »</div></div>`;
+  }
   function renderCarte() {
-    const deja = (me.stats || {}).carte_day === MesJeux.today();
     $("profilBody").innerHTML = `<div class="ad-card"><h3>💌 Carte postale pour ${esc(cpCible.pseudo)}</h3>
-      <p class="vt-sub" style="margin:0 0 6px;">Choisis l'image de ta carte (parmi tes avatars)</p>
-      <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;margin-bottom:8px;">${ownedAvatars(me).map(a => `<button class="btn-ghost" style="font-size:26px;padding:3px 8px;${a === cpAv ? "outline:2px solid var(--gold);" : ""}" onclick="cpAv='${a}';renderCarte()">${a}</button>`).join("")}</div>
-      <p class="vt-sub" style="margin:0 0 4px;">Ton petit mot (${CARTE_MAX} lettres max)</p>
-      <input class="ad-in" id="cpMsg" maxlength="${CARTE_MAX}" value="${esc(cpMsg)}" oninput="cpMsg=this.value" style="margin-bottom:6px;">
+      <p class="vt-sub" style="margin:0 0 6px;text-align:left;">1. Choisis la photo de ta carte</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">${CARTE_FONDS.map(f => `<button style="padding:0;border:0;background:none;cursor:pointer;" aria-label="${esc(f.nom)}" onclick="cpFond='${f.id}';renderCarte()"><img src="postales/t_${f.id}.jpg" alt="${esc(f.nom)}" width="56" height="56" style="border-radius:10px;object-fit:cover;display:block;${f.id === cpFond ? "outline:3px solid var(--gold);" : "opacity:.8;"}"></button>`).join("")}</div>
+      <p class="vt-sub" style="margin:0 0 6px;text-align:left;">2. Ton avatar sur la carte</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:110px;overflow-y:auto;margin-bottom:10px;">${ownedAvatars(me).map(a => `<button class="btn-ghost" style="font-size:24px;padding:2px 7px;${a === cpAv ? "outline:2px solid var(--gold);" : ""}" onclick="cpAv='${a}';renderCarte()">${a}</button>`).join("")}</div>
+      <p class="vt-sub" style="margin:0 0 4px;text-align:left;">3. Ton petit mot (${CARTE_MAX} lettres max)</p>
+      <input class="ad-in" id="cpMsg" maxlength="${CARTE_MAX}" value="${esc(cpMsg)}" oninput="cpMsg=this.value;$('cpTxt').textContent=cpMsg||'…'" style="margin-bottom:6px;">
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${CARTE_PHRASES.map((t, i) => `<button class="btn-ghost" style="padding:4px 10px;font-size:13px;" onclick="cpMsg=CARTE_PHRASES[${i}];renderCarte()">${esc(t)}</button>`).join("")}</div>
-      <button class="ad-b" style="width:100%;" ${deja ? "disabled" : ""} onclick="carteEnvoyer()">💌 Envoyer (gratuit · 1 par jour)</button>
-      <p class="vt-sub" style="text-align:center;margin:6px 0 0;">Aujourd'hui : ${deja ? 1 : 0} carte envoyée sur 1</p>
+      ${carteVisuel(cpFond, cpAv, cpMsg || "…", "💌 APERÇU · de " + esc(me.pseudo), 170)}
+      <button class="ad-b" style="width:100%;margin-top:10px;" ${cpEnvoi ? "disabled" : ""} onclick="carteEnvoyer()">💌 Envoyer (gratuit · autant que tu veux)</button>
       ${cpInfo ? `<p class="ad-msg ${cpInfo.startsWith("⚠") ? "err" : ""}">${cpInfo}</p>` : ""}</div>`;
   }
   async function carteEnvoyer() {
     const msg = (cpMsg || "").trim().slice(0, CARTE_MAX);
+    if (cpEnvoi) return;
     if (!msg) { cpInfo = "⚠ Écris un petit mot, ou touche une phrase."; return renderCarte(); }
+    cpEnvoi = true;
     try {
       const moi = await fetchPlayer(me.id), vs = await fetchPlayer(cpCible.id);
-      if ((moi.stats || {}).carte_day === MesJeux.today()) { cpInfo = "⚠ Tu as déjà envoyé ta carte du jour."; me = { ...me, stats: moi.stats }; return renderCarte(); }
-      if (!ownedAvatars(moi).includes(cpAv)) { cpInfo = "⚠ Choisis un de tes avatars."; return renderCarte(); }
-      const carte = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), de: moi.id, nom: moi.pseudo, av: cpAv, msg, jour: MesJeux.today(), lu: false };
-      const stMoi = { ...(moi.stats || {}), carte_day: MesJeux.today() };
-      await patchV(moi.id, { stats: stMoi });
-      try { await patchV(vs.id, { stats: { ...(vs.stats || {}), cartes: [...cartesDe(vs), carte].slice(-10) } }); }
-      catch (e) { await patchV(moi.id, { stats: moi.stats || {} }); throw e; }
-      me = { ...me, stats: stMoi };
-      cpInfo = `✔ Ta carte est partie chez ${vs.pseudo} !`; cpMsg = "";
+      if (!ownedAvatars(moi).includes(cpAv)) { cpInfo = "⚠ Choisis un de tes avatars."; cpEnvoi = false; return renderCarte(); }
+      const carte = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), de: moi.id, nom: moi.pseudo, av: cpAv, fond: cpFond, msg, jour: MesJeux.today(), lu: false };
+      await patchV(vs.id, { stats: { ...(vs.stats || {}), cartes: [...cartesDe(vs), carte].slice(-10) } });
+      cpInfo = `✔ Ta carte est partie chez ${vs.pseudo} ! Tu peux en envoyer une autre quand tu veux.`; cpMsg = "";
     } catch { cpInfo = "⚠ Petit souci, rien n'a été envoyé. Réessaie."; }
-    renderCarte();
+    cpEnvoi = false; renderCarte();
   }
   function majCartesRecues(list) {
     const z = $("carteCard"); if (!z) return;
@@ -2007,10 +2020,9 @@
     cartesNonLues = nl.length;
     if (!nl.length) { z.innerHTML = ""; z.className = ""; majAuj(); return; }
     const c = nl[nl.length - 1];
-    z.className = "carte-x"; z.style.borderColor = "#ff9dd6";
-    z.innerHTML = `<div style="font-size:12px;color:#ffb3d9;">💌 CARTE POSTALE · de ${esc(c.nom)}${nl.length > 1 ? ` (+${nl.length - 1} autre${nl.length > 2 ? "s" : ""})` : ""}</div>
-      <div style="display:flex;gap:12px;align-items:center;margin-top:6px;"><span style="font-size:44px;">${c.av}</span><div style="font-size:15px;">« ${esc(c.msg)} »</div></div>
-      <div style="text-align:right;margin-top:6px;"><button class="btn-ghost" style="padding:4px 12px;" onclick="showCarte('${c.de}')">Répondre 💌</button> <button class="btn-ghost" style="padding:4px 12px;" onclick="carteRanger()">Ranger</button></div>`;
+    z.className = "carte-x"; z.style.cssText = "padding:0;border:0;background:none;";
+    z.innerHTML = `${carteVisuel(c.fond, c.av, c.msg, "💌 CARTE POSTALE · de " + esc(c.nom) + (nl.length > 1 ? ` (+${nl.length - 1} autre${nl.length > 2 ? "s" : ""})` : ""), 200)}
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;"><button class="btn-ghost" style="padding:5px 14px;" onclick="showCarte('${c.de}')">Répondre 💌</button><button class="btn-ghost" style="padding:5px 14px;" onclick="carteRanger()">Ranger</button></div>`;
     majAuj();
   }
   async function carteRanger() {
@@ -2024,7 +2036,7 @@
   function cartesRecuesHTML(st) {
     const l = (st.cartes || []).slice(-5).reverse();
     if (!l.length) return "";
-    return `<div class="ad-card"><h3>💌 Cartes reçues</h3>${l.map(c => `<div style="margin:6px 0;"><span style="font-size:24px;">${c.av}</span> <b>${esc(c.nom)}</b> — « ${esc(c.msg)} » <small style="color:var(--muted);">· ${jolieDate(c.jour)}</small></div>`).join("")}</div>`;
+    return `<div class="ad-card"><h3>💌 Cartes reçues</h3>${l.map(c => `<div style="margin:8px 0;display:flex;gap:10px;align-items:center;"><span style="position:relative;flex:none;"><img src="postales/t_${fondOk(c.fond) ? c.fond : "ouest"}.jpg" alt="" width="48" height="48" style="border-radius:10px;object-fit:cover;display:block;"><span style="position:absolute;right:-4px;bottom:-4px;font-size:20px;">${c.av}</span></span><span><b>${esc(c.nom)}</b> — « ${esc(c.msg)} » <small style="color:var(--muted);">· ${jolieDate(c.jour)}</small></span></div>`).join("")}</div>`;
   }
   function adCartes() {
     const toutes = adListe.flatMap(p => cartesDe(p).map(c => ({ ...c, pour: p.pseudo }))).sort((a, b) => (b.jour + b.id).localeCompare(a.jour + a.id)).slice(0, 40);
@@ -2484,7 +2496,7 @@
       bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
       bloc("🏷️ La promo du jour", `Chaque jour, un avatar est à <b>−${PROMO_PCT} %</b> dans la boutique. Il change à minuit, et le prix baissé vaut aussi quand tu l'offres.`) +
-      bloc("💌 Les cartes postales", "Sur le profil d'un joueur, touche « Carte postale » : choisis un de tes avatars comme image, écris un petit mot (ou touche une phrase toute faite) et envoie. C'est gratuit, une carte par jour. Ton avatar reste à toi : c'est seulement l'image de la carte. Tu retrouves les 5 dernières cartes reçues sur ton profil.") +
+      bloc("💌 Les cartes postales", "Sur le profil d'un joueur, touche « Carte postale » : choisis un de tes avatars comme image, écris un petit mot (ou touche une phrase toute faite) et envoie. Tu choisis aussi une photo (Far West, plage, lac, Noël, printemps…). C'est gratuit et tu peux en envoyer autant que tu veux. Ton avatar reste à toi : il est seulement posé sur la carte. Tu retrouves les 5 dernières cartes reçues sur ton profil.") +
       bloc("🍀 Les codes promo", "De temps en temps, Feather te donne un code. Tape-le dans la boutique (case « Un code promo ? ») : le prix de ton <b>prochain achat</b> baisse, et ça se cumule avec la promo du jour. Tu peux en cumuler plusieurs. Un code ne marche qu'une fois par joueur, et il baisse aussi le prix quand tu offres un avatar.") +
       bloc("🏛️ Le podium du mois", "Chaque mois, 3 honneurs : le plus de points, le plus généreux, celui ou celle qui est venu(e) jouer le plus de jours différents. Chaque gagnant reçoit +20 🪙 et un titre pendant le mois suivant.") +
       bloc("🐷 La cagnotte de famille", "Feather lance un objectif collectif. Mets-y des pièces : si on l'atteint avant la date de fin, tous les donateurs reçoivent la récompense. Sinon, tes pièces te sont rendues.") +
@@ -3301,7 +3313,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "70";
+  const VERSION = "71";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -3903,7 +3915,8 @@
     { v: 62, l: "🍀 Les <b>codes promo</b> de Feather (ils se cumulent !)" },
     { v: 64, l: "🐉 <b>75 nouveaux avatars</b> dans la boutique" },
     { v: 65, l: "💌 Les <b>cartes postales</b> : écris un mot à un ami" },
-    { v: 66, l: "⭐ <b>Jeux favoris</b> : touche l'étoile sur un jeu pour le mettre en tête" }
+    { v: 66, l: "⭐ <b>Jeux favoris</b> : touche l'étoile sur un jeu pour le mettre en tête" },
+    { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, printemps…), à envoyer sans limite" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
