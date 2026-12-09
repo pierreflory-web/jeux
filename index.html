@@ -27,8 +27,8 @@
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   /* écran de chargement (une fois par session) */
-  #splash { position: fixed; inset: 0; z-index: 200; background: #12081f url(splash.jpg) 62% center / cover no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14vh 20px 12vh; text-align: center; transition: opacity .6s ease; }
-  #splash::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #12081fcc 0%, #12081f00 38%, #12081f00 58%, #12081fee 100%); }
+  #splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; background: #12081f url(splash.jpg) 62% center / cover no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14vh 20px 12vh; text-align: center; transition: opacity .6s ease; }
+  #splash::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, #12081fcc 0%, #12081f00 38%, #12081f00 58%, #12081fee 100%); }
   #splash .titre { position: relative; color: #ffd27a; animation: splashTitre .9s ease both; }
   #splash .titre b { display: block; font: 700 clamp(34px, 11vw, 54px)/1.1 Georgia, serif; letter-spacing: .14em; text-shadow: 0 3px 14px #12081f; }
   #splash .titre span { font-size: 28px; letter-spacing: .5em; }
@@ -55,7 +55,7 @@
   body::before {
     content: "";
     position: fixed;
-    inset: 0;
+    top: 0; right: 0; bottom: 0; left: 0;
     pointer-events: none;
     background-image:
       radial-gradient(1.6px 1.6px at 22px 34px, #ffffff, transparent),
@@ -71,7 +71,7 @@
   }
   .screen {
     position: relative;
-    min-height: 100dvh;
+    min-height: 100vh; min-height: 100dvh;
     padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
     display: flex;
     flex-direction: column;
@@ -436,7 +436,7 @@
 
   /* Modal avatar */
   .modal {
-    position: fixed; inset: 0; z-index: 20;
+    position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 20;
     background: #12081fd9;
     display: flex; align-items: center; justify-content: center;
     padding: 24px;
@@ -672,7 +672,7 @@
   .vt-o { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font-family: inherit; font-size: 15px; color: var(--cream); border: 1px solid var(--border); background: #241040; border-radius: 12px; padding: 12px; margin-bottom: 8px; cursor: pointer; }
   .vt-o.on { border-color: var(--gold); background: #4b2a8c; }
   .vt-bar { position: relative; border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; overflow: hidden; background: #241040; }
-  .vt-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #7a4fd0, #b06ae0); }
+  .vt-bar i { position: absolute; top: 0; bottom: 0; left: 0; background: linear-gradient(90deg, #7a4fd0, #b06ae0); }
   .vt-bar.mine i { background: linear-gradient(90deg, rgba(255,210,122,.55), rgba(255,157,214,.65)); }
   .vt-bar > span { position: relative; display: flex; justify-content: space-between; gap: 10px; padding: 11px 12px; font-size: 15px; }
   .vt-q { font-size: 17px; margin: 2px 0 12px; text-align: center; }
@@ -695,7 +695,7 @@
   .av-d.gros.ok { background: #153c30; border-color: #2ee6a8; color: #2ee6a8; }
   .av-btn { width: 100%; margin-top: 10px; padding: 11px; border: 0; border-radius: 10px; background: var(--gold); color: #3a2300; font-family: inherit; font-weight: bold; font-size: 15px; cursor: pointer; }
   .av-neige { background: none; border: 0; color: #9fc4d6; font-family: inherit; font-size: 12px; margin-top: 8px; cursor: pointer; padding: 0; }
-  #neige { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+  #neige { position: fixed; top: 0; right: 0; bottom: 0; left: 0; pointer-events: none; z-index: 5; overflow: hidden; }
   #neige span { position: absolute; top: -20px; color: #fff; opacity: .75; animation: neige linear infinite; }
   @keyframes neige { to { transform: translateY(105vh) translateX(30px); } }
   @media (prefers-reduced-motion: reduce) { #neige { display: none; } }
@@ -3301,7 +3301,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "69";
+  const VERSION = "70";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
