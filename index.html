@@ -766,6 +766,23 @@
 <div id="splash" aria-hidden="true">  <div class="titre"><span>★ ★ ★</span><b>MES JEUX</b></div>
   <div class="bas">Le saloon ouvre ses portes…<div class="barre"><i></i></div></div></div>
 <script>
+// filet de sécurité : si une page plante, on affiche le message au lieu de ne rien montrer
+(function () {
+  function bandeau(msg) {
+    msg = String(msg || "");
+    if (!msg || /^Script error|ResizeObserver|Failed to fetch|Load failed|NetworkError|AbortError/i.test(msg)) return;
+    var b = document.getElementById("bugBandeau");
+    if (!b) {
+      b = document.createElement("div"); b.id = "bugBandeau";
+      b.style.cssText = "position:fixed;left:8px;right:8px;bottom:8px;z-index:500;background:#7a1f1f;color:#fff;border:2px solid #ffb3b3;border-radius:12px;padding:10px 12px;font:13px/1.4 -apple-system,sans-serif;box-shadow:0 6px 20px #000a;";
+      b.onclick = function () { b.remove(); };
+      document.body.appendChild(b);
+    }
+    b.textContent = "⚠ Petit bug : " + msg.slice(0, 220) + " (touche pour fermer, et dis-le à Paps)";
+  }
+  window.addEventListener("error", function (e) { bandeau((e.message || "erreur") + (e.lineno ? " · ligne " + e.lineno : "")); });
+  window.addEventListener("unhandledrejection", function (e) { bandeau(e.reason && e.reason.message ? e.reason.message : e.reason); });
+})();
 // écran de chargement : une seule fois par session, au moins ~1 s, au plus ~4 s
 (function () {
   var el = document.getElementById("splash"), t0 = Date.now();
@@ -3284,7 +3301,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "68";
+  const VERSION = "69";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
