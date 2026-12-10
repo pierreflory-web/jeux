@@ -26,6 +26,14 @@
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  /* transitions douces entre les pages et à l'ouverture des fenêtres */
+  @keyframes entreePage { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes entreeFenetre { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+  .screen.entre { animation: entreePage .25s ease both; }
+  .modal:not([hidden]) > .box, .modal:not([hidden]) > div { animation: entreeFenetre .22s ease both; }
+  html.sans-anim .screen.entre, html.sans-anim .modal > .box, html.sans-anim .modal > div { animation: none; }
+  @media (prefers-reduced-motion: reduce) { .screen.entre, .modal > .box, .modal > div { animation: none; } }
+  html[style*="zoom"] .screen { min-height: calc(100vh / var(--z, 1)); }
   /* écran de chargement (une fois par session) */
   #splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; background: #12081f url(splash.jpg) 62% center / cover no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14vh 20px 12vh; text-align: center; transition: opacity .6s ease; }
   #splash::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, #12081fcc 0%, #12081f00 38%, #12081f00 58%, #12081fee 100%); }
@@ -766,6 +774,14 @@
 <div id="splash" aria-hidden="true">  <div class="titre"><span>★ ★ ★</span><b>MES JEUX</b></div>
   <div class="bas">Le saloon ouvre ses portes…<div class="barre"><i></i></div></div></div>
 <script>
+// réglages de confort de ce téléphone : taille du texte et transitions (appliqués avant l'affichage)
+(function () {
+  try {
+    var t = localStorage.getItem("mesjeux_taille"), z = t === "p" ? 0.9 : t === "g" ? 1.18 : 1;
+    if (z !== 1) { document.documentElement.style.zoom = z; document.documentElement.style.setProperty("--z", z); }
+    if (localStorage.getItem("mesjeux_anim") === "0") document.documentElement.classList.add("sans-anim");
+  } catch (e) {}
+})();
 // filet de sécurité : si une page plante, on affiche le message au lieu de ne rien montrer
 (function () {
   function bandeau(msg) {
@@ -1368,7 +1384,10 @@
 
   const $ = id => document.getElementById(id);
   const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil","scr-news"];
-  function show(id) { SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0); }
+  function show(id) {
+    SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0);
+    const el = $(id); if (el) { el.classList.remove("entre"); void el.offsetWidth; el.classList.add("entre"); }
+  }
 
   function getSession() {
     try { return JSON.parse(localStorage.getItem(SESSION_KEY)); } catch { return null; }
@@ -1973,32 +1992,53 @@
     { id: "merci", nom: "Merci", e: "💛" }, { id: "bravo", nom: "Bravo", e: "👏" }, { id: "paques", nom: "Pâques", e: "🐰" }
   ];
   const fondOk = f => CARTE_FONDS.some(x => x.id === f);
-  let cpCible = null, cpAv = "", cpMsg = "", cpFond = "ouest", cpInfo = "", cpEnvoi = false, cartesNonLues = 0;
+  let cpCible = null, cpAv = "", cpMsg = "", cpFond = "ouest", cpCadre = "", cpInfo = "", cpEnvoi = false, cartesNonLues = 0;
+  const CARTES_MAX = 30;
   const cartesDe = row => (((row || {}).stats || {}).cartes) || [];
+  // on garde les 30 dernières ; les favorites ne s'effacent jamais (sauf si tout est favori)
+  function garderCartes(l) {
+    l = [...l];
+    while (l.length > CARTES_MAX) { const i = l.findIndex(c => !c.fav); l.splice(i < 0 ? 0 : i, 1); }
+    return l;
+  }
   async function showCarte(id) {
     show("scr-profil"); $("profilBack").onclick = () => showProfil(id); $("profilTitre").textContent = "💌 Carte postale";
     try { cpCible = await fetchPlayer(id); const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch { $("profilBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
-    cpAv = me.avatar || ownedAvatars(me)[0]; cpMsg = ""; cpInfo = ""; renderCarte();
+    cpAv = me.avatar || ownedAvatars(me)[0]; cpMsg = ""; cpInfo = ""; cpCadre = ""; renderCarte();
   }
+  // bordures de fête (juste un cadre autour de la carte)
+  const CARTE_CADRES = [
+    { id: "", nom: "Aucun", e: "▫️" },
+    { id: "noel", nom: "Noël", e: "🎄", bg: "repeating-linear-gradient(45deg,#c8323c 0 9px,#1f7a3f 9px 18px)" },
+    { id: "anniv", nom: "Anniversaire", e: "🎂", bg: "linear-gradient(90deg,#ff6b9d,#ffb347,#ffe66d,#7bed9f,#70a1ff,#a29bfe,#ff6b9d)" },
+    { id: "bravo", nom: "Bravo", e: "🏆", bg: "linear-gradient(135deg,#8a6a12,#ffd966,#fff3b0,#e0a800,#8a6a12)" },
+    { id: "amour", nom: "Je t'aime", e: "❤️", bg: "#ff7aa8", ombre: "0 0 0 3px #2a1445,0 0 0 5px #ff7aa8" },
+    { id: "annee", nom: "Bonne année", e: "🎆", bg: "linear-gradient(135deg,#0b1d51,#c0c8d8,#0b1d51,#e8ecf5,#0b1d51)" }
+  ];
+  const cadreDe = id => CARTE_CADRES.find(c => c.id === id && c.id);
   // texte + avatar posés sur la photo (aperçu et carte reçue)
-  function carteVisuel(fond, av, msg, haut, hauteur) {
-    const f = fondOk(fond) ? fond : "ouest";
-    return `<div style="position:relative;height:${hauteur}px;border-radius:14px;overflow:hidden;background:#2a1445 url(postales/${f}.jpg) center/cover;border:2px solid #ffd27a;">
+  function carteVisuel(fond, av, msg, haut, hauteur, cadre, mini) {
+    const f = fondOk(fond) ? fond : "ouest", cd = cadreDe(cadre);
+    const img = `postales/${mini ? "m_" : ""}${f}.jpg`;
+    const interieur = `<div style="position:relative;height:${hauteur}px;border-radius:14px;overflow:hidden;background:#2a1445 url(${img}) center/cover;${cd ? "" : "border:2px solid #ffd27a;"}">
       <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(0deg,#12081fdd,#12081f22 65%);"></div>
       ${haut ? `<div style="position:absolute;left:12px;top:8px;font-size:12px;color:#ffd0ea;text-shadow:0 1px 6px #000;">${haut}</div>` : ""}
       <div style="position:absolute;right:10px;top:6px;font-size:34px;text-shadow:0 2px 8px #000;">${av}</div>
       <div style="position:absolute;left:12px;right:12px;bottom:10px;font-size:17px;line-height:1.35;color:#fff;text-shadow:0 2px 8px #000;">« <span id="cpTxt">${esc(msg)}</span> »</div></div>`;
+    return cd ? `<div style="padding:6px;border-radius:20px;background:${cd.bg};${cd.ombre ? "box-shadow:" + cd.ombre + ";margin:5px;" : ""}">${interieur}</div>` : interieur;
   }
   function renderCarte() {
     $("profilBody").innerHTML = `<div class="ad-card"><h3>💌 Carte postale pour ${esc(cpCible.pseudo)}</h3>
       <p class="vt-sub" style="margin:0 0 6px;text-align:left;">1. Choisis la photo de ta carte</p>
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px;">${CARTE_FONDS.map(f => `<button style="padding:0;border:0;background:none;cursor:pointer;" aria-label="${esc(f.nom)}" onclick="cpFond='${f.id}';renderCarte()"><img src="postales/t_${f.id}.jpg" alt="${esc(f.nom)}" width="56" height="56" style="border-radius:10px;object-fit:cover;display:block;${f.id === cpFond ? "outline:3px solid var(--gold);" : "opacity:.8;"}"></button>`).join("")}</div>
-      <p class="vt-sub" style="margin:0 0 6px;text-align:left;">2. Ton avatar sur la carte</p>
+      <p class="vt-sub" style="margin:0 0 6px;text-align:left;">2. Un cadre de fête ?</p>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${CARTE_CADRES.map(c => `<button class="btn-ghost" style="padding:5px 11px;font-size:13px;${c.id === cpCadre ? "outline:2px solid var(--gold);" : ""}" onclick="cpCadre='${c.id}';renderCarte()">${c.e} ${esc(c.nom)}</button>`).join("")}</div>
+      <p class="vt-sub" style="margin:0 0 6px;text-align:left;">3. Ton avatar sur la carte</p>
       <div style="display:flex;flex-wrap:wrap;gap:6px;max-height:110px;overflow-y:auto;margin-bottom:10px;">${ownedAvatars(me).map(a => `<button class="btn-ghost" style="font-size:24px;padding:2px 7px;${a === cpAv ? "outline:2px solid var(--gold);" : ""}" onclick="cpAv='${a}';renderCarte()">${a}</button>`).join("")}</div>
-      <p class="vt-sub" style="margin:0 0 4px;text-align:left;">3. Ton petit mot (${CARTE_MAX} lettres max)</p>
+      <p class="vt-sub" style="margin:0 0 4px;text-align:left;">4. Ton petit mot (${CARTE_MAX} lettres max)</p>
       <input class="ad-in" id="cpMsg" maxlength="${CARTE_MAX}" value="${esc(cpMsg)}" oninput="cpMsg=this.value;$('cpTxt').textContent=cpMsg||'…'" style="margin-bottom:6px;">
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${CARTE_PHRASES.map((t, i) => `<button class="btn-ghost" style="padding:4px 10px;font-size:13px;" onclick="cpMsg=CARTE_PHRASES[${i}];renderCarte()">${esc(t)}</button>`).join("")}</div>
-      ${carteVisuel(cpFond, cpAv, cpMsg || "…", "💌 APERÇU · de " + esc(me.pseudo), 170)}
+      ${carteVisuel(cpFond, cpAv, cpMsg || "…", "💌 APERÇU · de " + esc(me.pseudo), 170, cpCadre)}
       <button class="ad-b" style="width:100%;margin-top:10px;" ${cpEnvoi ? "disabled" : ""} onclick="carteEnvoyer()">💌 Envoyer (gratuit · autant que tu veux)</button>
       ${cpInfo ? `<p class="ad-msg ${cpInfo.startsWith("⚠") ? "err" : ""}">${cpInfo}</p>` : ""}</div>`;
   }
@@ -2010,8 +2050,8 @@
     try {
       const moi = await fetchPlayer(me.id), vs = await fetchPlayer(cpCible.id);
       if (!ownedAvatars(moi).includes(cpAv)) { cpInfo = "⚠ Choisis un de tes avatars."; cpEnvoi = false; return renderCarte(); }
-      const carte = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), de: moi.id, nom: moi.pseudo, av: cpAv, fond: cpFond, msg, jour: MesJeux.today(), lu: false };
-      await patchV(vs.id, { stats: { ...(vs.stats || {}), cartes: [...cartesDe(vs), carte].slice(-10) } });
+      const carte = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 4), de: moi.id, nom: moi.pseudo, av: cpAv, fond: cpFond, cadre: cpCadre, msg, jour: MesJeux.today(), lu: false };
+      await patchV(vs.id, { stats: { ...(vs.stats || {}), cartes: garderCartes([...cartesDe(vs), carte]) } });
       cpInfo = `✔ Ta carte est partie chez ${vs.pseudo} ! Tu peux en envoyer une autre quand tu veux.`; cpMsg = "";
     } catch { cpInfo = "⚠ Petit souci, rien n'a été envoyé. Réessaie."; }
     cpEnvoi = false; renderCarte();
@@ -2023,7 +2063,7 @@
     if (!nl.length) { z.innerHTML = ""; z.className = ""; majAuj(); return; }
     const c = nl[nl.length - 1];
     z.className = "carte-x"; z.style.cssText = "padding:0;border:0;background:none;";
-    z.innerHTML = `${carteVisuel(c.fond, c.av, c.msg, "💌 CARTE POSTALE · de " + esc(c.nom) + (nl.length > 1 ? ` (+${nl.length - 1} autre${nl.length > 2 ? "s" : ""})` : ""), 200)}
+    z.innerHTML = `${carteVisuel(c.fond, c.av, c.msg, "💌 CARTE POSTALE · de " + esc(c.nom) + (nl.length > 1 ? ` (+${nl.length - 1} autre${nl.length > 2 ? "s" : ""})` : ""), 200, c.cadre)}
       <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px;"><button class="btn-ghost" style="padding:5px 14px;" onclick="showCarte('${c.de}')">Répondre 💌</button><button class="btn-ghost" style="padding:5px 14px;" onclick="carteRanger()">Ranger</button></div>`;
     majAuj();
   }
@@ -2040,6 +2080,68 @@
     if (!l.length) return "";
     return `<div class="ad-card"><h3>💌 Cartes reçues</h3>${l.map(c => `<div style="margin:8px 0;display:flex;gap:10px;align-items:center;"><span style="position:relative;flex:none;"><img src="postales/t_${fondOk(c.fond) ? c.fond : "ouest"}.jpg" alt="" width="48" height="48" style="border-radius:10px;object-fit:cover;display:block;"><span style="position:absolute;right:-4px;bottom:-4px;font-size:20px;">${c.av}</span></span><span><b>${esc(c.nom)}</b> — « ${esc(c.msg)} » <small style="color:var(--muted);">· ${jolieDate(c.jour)}</small></span></div>`).join("")}</div>`;
   }
+  // ——— Album des cartes reçues ———
+  let albFiltre = "toutes", albOuverte = null;
+  async function showAlbum() {
+    show("scr-profil"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "📚 Mes cartes";
+    $("profilBody").innerHTML = "<p class='subtitle'>Chargement…</p>";
+    try { const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch {}
+    albFiltre = "toutes"; albOuverte = null; renderAlbum();
+  }
+  function renderAlbum() {
+    const tout = (me.stats || {}).cartes || [], l = tout.filter(c => albFiltre === "fav" ? c.fav : albFiltre === "nl" ? !c.lu : true).slice().reverse();
+    const nbF = tout.filter(c => c.fav).length, nbN = tout.filter(c => !c.lu).length;
+    const onglet = (k, t) => `<button class="${albFiltre === k ? "ad-b" : "ad-b g"}" style="padding:6px 12px;font-size:13px;" onclick="albFiltre='${k}';renderAlbum()">${t}</button>`;
+    const ouv = albOuverte && tout.find(c => c.id === albOuverte);
+    $("profilBody").innerHTML = `<div class="ad-card"><h3>📚 Mes cartes (${tout.length})</h3>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${onglet("toutes", "Toutes · " + tout.length)}${onglet("fav", "⭐ Favorites · " + nbF)}${onglet("nl", "Non lues · " + nbN)}</div>
+      ${l.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${l.map(c => `<button style="padding:0;border:0;background:none;text-align:left;cursor:pointer;color:#fff;" onclick="albOuvrir('${c.id}')"><div style="position:relative;height:120px;border-radius:12px;overflow:hidden;background:#2a1445 url(postales/m_${fondOk(c.fond) ? c.fond : "ouest"}.jpg) center/cover;${!c.lu ? "outline:2px solid #ff9dd6;" : ""}">
+        <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(0deg,#12081fe0,#12081f00 70%);"></div>
+        <span style="position:absolute;top:4px;right:6px;font-size:18px;">${c.fav ? "⭐" : ""}</span><span style="position:absolute;top:4px;left:6px;font-size:22px;text-shadow:0 1px 6px #000;">${c.av}</span>
+        <span style="position:absolute;left:7px;right:6px;bottom:20px;font-size:12px;text-shadow:0 1px 5px #000;">${esc(c.nom)} · ${jolieDate(c.jour)}${!c.lu ? " 🆕" : ""}</span>
+        <span style="position:absolute;left:7px;right:6px;bottom:5px;font-size:11px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px #000;">« ${esc(c.msg)} »</span></div></button>`).join("")}</div>
+      <p class="vt-sub" style="text-align:center;margin-top:8px;">Touche une carte pour l'ouvrir · on garde tes ${CARTES_MAX} dernières cartes, les favorites ⭐ ne s'effacent jamais</p>` : `<p class="vt-sub">${albFiltre === "toutes" ? "Tu n'as pas encore reçu de carte." : "Rien ici pour l'instant."}</p>`}</div>
+      ${ouv ? `<div class="modal" id="albModal" onclick="if(event.target===this){albOuverte=null;renderAlbum()}"><div class="box" style="max-width:420px;padding:14px;">
+        ${carteVisuel(ouv.fond, ouv.av, ouv.msg, "💌 de " + esc(ouv.nom) + " · " + jolieDate(ouv.jour), 300, ouv.cadre)}
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:10px;">
+          <button class="ad-b" style="padding:8px 14px;" onclick="albFav('${ouv.id}')">${ouv.fav ? "★ Retirer des favorites" : "☆ Garder en favorite"}</button>
+          <button class="ad-b g" style="padding:8px 14px;" onclick="showCarte('${ouv.de}')">Répondre 💌</button>
+          <button class="ad-b g" style="padding:8px 14px;" onclick="albSuppr('${ouv.id}')">🗑️ Supprimer</button>
+          <button class="ad-b g" style="padding:8px 14px;" onclick="albOuverte=null;renderAlbum()">Fermer</button></div></div></div>` : ""}`;
+  }
+  async function albMaj(fn) {
+    try { const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) }; st.cartes = fn(cartesDe(row)); await patchV(me.id, { stats: st }); me = { ...me, stats: st }; } catch {}
+    renderAlbum();
+  }
+  function albOuvrir(id) { albOuverte = id; const c = ((me.stats || {}).cartes || []).find(x => x.id === id); renderAlbum(); if (c && !c.lu) albMaj(l => l.map(x => x.id === id ? { ...x, lu: true } : x)); }
+  function albFav(id) { albMaj(l => l.map(x => x.id === id ? { ...x, fav: !x.fav } : x)); }
+  function albSuppr(id) { albOuverte = null; albMaj(l => l.filter(x => x.id !== id)); }
+
+  // ——— Réglages de confort (taille du texte, transitions) : gardés sur ce téléphone ———
+  function showReglages() {
+    show("scr-profil"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "⚙️ Réglages"; renderReglages();
+  }
+  function renderReglages() {
+    let t = "n", a = "1"; try { t = localStorage.getItem("mesjeux_taille") || "n"; a = localStorage.getItem("mesjeux_anim") === "0" ? "0" : "1"; } catch {}
+    const bt = (k, nom, px) => `<button class="${t === k ? "ad-b" : "ad-b g"}" style="flex:1;padding:10px 4px;font-size:${px}px;" onclick="reglerTaille('${k}')">${nom}<br><b>Aa</b></button>`;
+    const ba = (k, nom) => `<button class="${a === k ? "ad-b" : "ad-b g"}" style="flex:1;padding:10px 4px;" onclick="reglerAnim('${k}')">${nom}</button>`;
+    $("profilBody").innerHTML = `<div class="ad-card"><h3>🔠 Taille du texte</h3>
+      <div style="display:flex;gap:8px;">${bt("p", "Petit", 13)}${bt("n", "Normal", 15)}${bt("g", "Grand", 18)}</div>
+      <p class="vt-sub">S'applique à tout « Mes Jeux » (pas à l'intérieur des jeux). Gardé sur ce téléphone.</p></div>
+      <div class="ad-card"><h3>🎞️ Transitions</h3>
+      <div style="display:flex;gap:8px;">${ba("1", "Douces ✨")}${ba("0", "Aucune")}</div>
+      <p class="vt-sub">Un petit fondu entre les pages et à l'ouverture des fenêtres. Coupé automatiquement si ton téléphone est réglé sur « réduire les animations ».</p></div>`;
+  }
+  function reglerTaille(k) {
+    try { localStorage.setItem("mesjeux_taille", k); } catch {}
+    const z = k === "p" ? 0.9 : k === "g" ? 1.18 : 1, h = document.documentElement;
+    h.style.zoom = z === 1 ? "" : z; h.style.setProperty("--z", z); renderReglages();
+  }
+  function reglerAnim(k) {
+    try { localStorage.setItem("mesjeux_anim", k); } catch {}
+    document.documentElement.classList.toggle("sans-anim", k === "0"); renderReglages();
+  }
+
   function adCartes() {
     const toutes = adListe.flatMap(p => cartesDe(p).map(c => ({ ...c, pour: p.pseudo }))).sort((a, b) => (b.jour + b.id).localeCompare(a.jour + a.id)).slice(0, 40);
     return `${adInfoHTML()}<div class="ad-card"><h3>💌 Cartes postales récentes</h3>${toutes.length ? toutes.map(c => `<p style="margin:0 0 6px;">${c.av} <b>${esc(c.nom)}</b> → <b>${esc(c.pour)}</b> : « ${esc(c.msg)} » <small style="color:var(--muted);">· ${jolieDate(c.jour)}</small></p>`).join("") : `<p class="vt-sub">Aucune carte pour l'instant.</p>`}<p class="vt-sub">Tu vois ici les 10 dernières cartes reçues par chacun.</p></div>`;
@@ -2498,7 +2600,7 @@
       bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
       bloc("🏷️ La promo du jour", `Chaque jour, un avatar est à <b>−${PROMO_PCT} %</b> dans la boutique. Il change à minuit, et le prix baissé vaut aussi quand tu l'offres.`) +
-      bloc("💌 Les cartes postales", "Sur le profil d'un joueur, touche « Carte postale » : choisis un de tes avatars comme image, écris un petit mot (ou touche une phrase toute faite) et envoie. Tu choisis aussi une photo (Far West, plage, lac, Noël, printemps…). C'est gratuit et tu peux en envoyer autant que tu veux. Ton avatar reste à toi : il est seulement posé sur la carte. Tu retrouves les 5 dernières cartes reçues sur ton profil.") +
+      bloc("💌 Les cartes postales", "Sur le profil d'un joueur, touche « Carte postale » : choisis un de tes avatars comme image, écris un petit mot (ou touche une phrase toute faite) et envoie. Tu choisis aussi une photo (Far West, plage, lac, Noël, printemps…). C'est gratuit et tu peux en envoyer autant que tu veux. Ton avatar reste à toi : il est seulement posé sur la carte. Tu peux aussi choisir un cadre de fête (Noël, anniversaire…). Tes cartes reçues sont rangées dans « 📚 Mes cartes postales » sur ton profil : garde les plus belles en favorites ⭐.") +
       bloc("🍀 Les codes promo", "De temps en temps, Feather te donne un code. Tape-le dans la boutique (case « Un code promo ? ») : le prix de ton <b>prochain achat</b> baisse, et ça se cumule avec la promo du jour. Tu peux en cumuler plusieurs. Un code ne marche qu'une fois par joueur, et il baisse aussi le prix quand tu offres un avatar.") +
       bloc("🏛️ Le podium du mois", "Chaque mois, 3 honneurs : le plus de points, le plus généreux, celui ou celle qui est venu(e) jouer le plus de jours différents. Chaque gagnant reçoit +20 🪙 et un titre pendant le mois suivant.") +
       bloc("🐷 La cagnotte de famille", "Feather lance un objectif collectif. Mets-y des pièces : si on l'atteint avant la date de fin, tous les donateurs reçoivent la récompense. Sinon, tes pièces te sont rendues.") +
@@ -2709,7 +2811,9 @@
       <button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="showCarte('${moi.id}')">💌 Carte postale</button>
       <button class="ad-b g" style="width:100%;padding:11px;" onclick="badgesFrom='board';renderBadges(${JSON.stringify(moi.pseudo).replace(/"/g, "&quot;")}, ${JSON.stringify(moi.badges || []).replace(/"/g, "&quot;")}, false)">🎖️ Voir ses badges</button>`
       : `<button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>
-      <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAide()">❓ Comment ça marche ?</button>`;
+      <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAlbum()">📚 Mes cartes postales</button>
+      <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAide()">❓ Comment ça marche ?</button>
+      <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showReglages()">⚙️ Réglages (taille du texte, transitions)</button>`;
     $("profilBody").innerHTML = `
       <div class="ad-card" style="text-align:center;">
         <div style="font-size:52px;line-height:1.1;">${moi.avatar || "🙂"}</div>
@@ -3315,7 +3419,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "72";
+  const VERSION = "73";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -3918,7 +4022,8 @@
     { v: 64, l: "🐉 <b>75 nouveaux avatars</b> dans la boutique" },
     { v: 65, l: "💌 Les <b>cartes postales</b> : écris un mot à un ami" },
     { v: 66, l: "⭐ <b>Jeux favoris</b> : touche l'étoile sur un jeu pour le mettre en tête" },
-    { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, pirate, ours, lune…), à envoyer sans limite" }
+    { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, pirate, ours, lune…), à envoyer sans limite" },
+    { v: 73, l: "📚 L'<b>album de tes cartes</b>, 🎀 des <b>cadres de fête</b>, 🔠 la <b>taille du texte</b> et ✨ des transitions douces (⚙️ sur ton profil)" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
