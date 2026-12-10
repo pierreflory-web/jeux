@@ -34,6 +34,7 @@
   html.sans-anim .screen.entre, html.sans-anim .modal > .box, html.sans-anim .modal > div { animation: none; }
   @media (prefers-reduced-motion: reduce) { .screen.entre, .modal > .box, .modal > div { animation: none; } }
   html[style*="zoom"] .screen { min-height: calc(100vh / var(--z, 1)); }
+  html[style*="zoom"] .topbar, html[style*="zoom"] #majBar { width: calc(100vw / var(--z, 1)); }
   /* écran de chargement (une fois par session) */
   #splash { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 200; background: #12081f url(splash.jpg) 62% center / cover no-repeat; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 14vh 20px 12vh; text-align: center; transition: opacity .6s ease; }
   #splash::before { content: ""; position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: linear-gradient(180deg, #12081fcc 0%, #12081f00 38%, #12081f00 58%, #12081fee 100%); }
@@ -3430,7 +3431,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "74";
+  const VERSION = "75";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
