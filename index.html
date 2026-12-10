@@ -315,25 +315,19 @@
     font-style: italic;
     text-align: center;
   }
-  .fabs {
-    position: fixed;
-    right: 20px;
-    bottom: max(24px, env(safe-area-inset-bottom));
-    display: flex; flex-direction: column-reverse; gap: 12px;
-    z-index: 6;
-  }
-  .fab {
-    position: relative;
-    width: 68px; height: 68px;
-    border-radius: 50%;
-    border: 0;
-    background: var(--gold);
-    font-size: 34px;
-    cursor: pointer;
-    box-shadow: 0 6px 20px #00000055;
-    z-index: 6;
-  }
-  .fab:active { transform: scale(.94); }
+  #navBar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; display: flex; justify-content: space-around; align-items: stretch; background: #1a0b30f2; border-top: 2px solid var(--gold); padding: 6px 4px max(6px, env(safe-area-inset-bottom)); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  #navBar[hidden] { display: none; }
+  #navBar .nv { position: relative; flex: 1; min-width: 0; border: 0; background: none; color: var(--cream); font: inherit; font-size: 12px; opacity: .8; padding: 4px 0 2px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; -webkit-tap-highlight-color: transparent; }
+  #navBar .nv span.ic { font-size: 26px; line-height: 1.15; position: relative; }
+  #navBar .nv.on { color: var(--gold); opacity: 1; font-weight: bold; }
+  #navBar .nv.on::after { content: ""; width: 26px; height: 3px; background: var(--gold); border-radius: 2px; margin-top: 2px; }
+  #navBar .nv:active { transform: scale(.95); }
+  #navBar .nv .pastille { right: calc(50% - 30px); top: 0; }
+  body.avecnav .screen { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .newsliens { width: 100%; max-width: 460px; display: grid; gap: 8px; margin-top: 14px; }
+  .newsliens button { position: relative; width: 100%; padding: 14px 16px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--bg-card); color: var(--cream); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+  .newsliens button[hidden] { display: none; }
+  .newsliens .pastille { right: 12px; top: 12px; }
 
   .pastille { position: absolute; right: -4px; top: -4px; min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; background: #e74c3c; color: #fff; border-radius: 12px; font: bold 13px/22px Georgia, serif; text-align: center; box-shadow: 0 2px 6px #0006; pointer-events: none; }
   .topbar .tbadges { position: relative; }
@@ -916,19 +910,25 @@
   <footer style="margin-top:22px;padding-top:0;">Bonne partie à toi</footer>
   <section id="equipeZone" class="eq-zone" hidden></section>
   <div id="adminZone" class="eq-zone"></div>
-  <div class="fabs">
-    <button class="fab" id="newsBtn" onclick="showNews()" title="Les nouvelles du saloon" aria-label="Les nouvelles du saloon">📰</button>
-    <button class="fab" onclick="showBoard()" title="Classement" aria-label="Classement">🏆</button>
-    <button class="fab" id="voteBtn" onclick="showVotes()" title="Le vote du saloon" aria-label="Le vote du saloon" hidden>🗳️</button>
-    <button class="fab" id="calBtn" onclick="openCalendrier()" title="Le calendrier des fêtes" aria-label="Le calendrier des fêtes">📅</button>
-  </div>
 </div>
+
+<nav id="navBar" hidden aria-label="Navigation">
+  <button class="nv" id="navJeux" onclick="showMain()"><span class="ic">🏠</span>Jeux</button>
+  <button class="nv" id="navClass" onclick="showBoard()"><span class="ic">🏆</span>Classement</button>
+  <button class="nv" id="navBout" onclick="openAvatarModal()"><span class="ic">🛒</span>Boutique</button>
+  <button class="nv" id="newsBtn" onclick="showNews()"><span class="ic">📰</span>Nouvelles</button>
+  <button class="nv" id="navMoi" onclick="showProfil()"><span class="ic">🙂</span>Moi</button>
+</nav>
 
 <!-- Nouvelles du saloon -->
 <div id="scr-news" class="screen" hidden>
   <div class="board-head">
     <button class="back" onclick="showMain()">←</button>
     <h1>📰 Les nouvelles</h1>
+  </div>
+  <div class="newsliens">
+    <button id="voteBtn" onclick="showVotes()" hidden>🗳️ Le vote du saloon</button>
+    <button id="calBtn" onclick="openCalendrier()">📅 Le calendrier des fêtes</button>
   </div>
   <section id="exploits" style="width:100%;max-width:460px;margin-top:14px;" hidden>
     <p style="margin:0 0 10px;color:#ff9dd6;font-size:17px;font-weight:bold;">📰 Les nouvelles du Saloon</p>
@@ -1377,6 +1377,15 @@
   function show(id) {
     SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0);
     const el = $(id); if (el) { el.classList.remove("entre"); void el.offsetWidth; el.classList.add("entre"); }
+    majNav(id);
+  }
+  const NAV_ECRANS = { "scr-main": "navJeux", "scr-board": "navClass", "scr-news": "newsBtn", "scr-vote": "newsBtn", "scr-profil": "navMoi", "scr-badges": "navMoi", "scr-stats": "navMoi", "scr-admin": "" };
+  function majNav(id) {
+    const nb = $("navBar"); if (!nb) return;
+    const visible = id in NAV_ECRANS && !!me;
+    nb.hidden = !visible; document.body.classList.toggle("avecnav", visible);
+    nb.querySelectorAll(".nv").forEach(b => b.classList.toggle("on", visible && b.id === NAV_ECRANS[id]));
+    if (id === "scr-profil" && me && $("profilTitre") && /Profil$/.test($("profilTitre").textContent)) nb.querySelectorAll(".nv").forEach(b => b.classList.remove("on"));
   }
 
   function getSession() {
@@ -1584,6 +1593,7 @@
     const btn = $("meAvatar");
     btn.innerHTML = `<span class="avin" style="width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg-card);">${me.avatar}</span>`;
     btn.style.background = c ? c.ring : "";
+    try { const ic = $("navMoi").querySelector(".ic"); if (ic) ic.textContent = me.avatar || "🙂"; } catch {}
     btn.style.border = c ? "none" : "";
     btn.style.padding = c ? "3px" : "";
     $("meName").textContent = `Salut ${me.pseudo} !`;
@@ -2050,7 +2060,7 @@
   function majCartesRecues(list) {
     const z = $("carteCard"); if (!z) return;
     const row = (list || []).find(p => p.id === me.id), nl = cartesDe(row).filter(c => !c.lu);
-    cartesNonLues = nl.length;
+    cartesNonLues = nl.length; pastille("navMoi", nl.length);
     if (!nl.length) { z.innerHTML = ""; z.className = ""; majAuj(); return; }
     const c = nl[nl.length - 1];
     z.className = "carte-x"; z.style.cssText = "padding:0;border:0;background:none;";
@@ -2249,12 +2259,21 @@
   const memoLire = k => { try { return localStorage.getItem(k); } catch { return null; } };
   const memoEcrire = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
   let objFaits = 0, avOuvert = false, newsRecent = "";
-  function pastille(id, n) {
+  const pCompte = {};
+  function pastilleBrut(id, n) {
     const b = $(id); if (!b) return;
+    const t = b.querySelector(".ic") || b;
     let p = b.querySelector(".pastille");
     if (!n) { if (p) p.remove(); return; }
     if (!p) { p = document.createElement("span"); p.className = "pastille"; b.appendChild(p); }
     p.textContent = n > 9 ? "9+" : n;
+  }
+  function pastille(id, n) {
+    pCompte[id] = n || 0;
+    if (id === "newsBtn" || id === "calBtn" || id === "voteBtn") {
+      if (id !== "newsBtn") pastilleBrut(id, n);
+      pastilleBrut("newsBtn", (pCompte.newsBtn || 0) + (pCompte.calBtn || 0) + (pCompte.voteBtn || 0));
+    } else pastilleBrut(id, n);
   }
   function majPastilles() {
     const f = feteActive();
@@ -2981,10 +3000,11 @@
     const b = $("voteBtn");
     let v = await chargerVotes();
     if (v && !v.length) { const clos = await chargerVotesClos(); if (clos.length) v = clos; }
-    if (!v || !v.length) { b.hidden = true; return; }
+    if (!v || !v.length) { b.hidden = true; pastille("voteBtn", 0); return; }
     const reste = v.filter(x => x.fin >= today() && mesVotes()[x.id] === undefined).length;
     b.hidden = false;
-    b.innerHTML = "🗳️" + (reste ? `<span style="position:absolute;right:-4px;top:-4px;min-width:24px;background:#e74c3c;color:#fff;border-radius:12px;font-size:14px;font-weight:bold;padding:2px 7px;line-height:1.2;">${reste}</span>` : "");
+    b.textContent = "🗳️ Le vote du saloon";
+    pastille("voteBtn", reste);
   }
   async function showVotes() {
     show("scr-vote"); voteEdit = null; voteSel = {};
@@ -3410,7 +3430,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "73";
+  const VERSION = "74";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4014,7 +4034,8 @@
     { v: 65, l: "💌 Les <b>cartes postales</b> : écris un mot à un ami" },
     { v: 66, l: "⭐ <b>Jeux favoris</b> : touche l'étoile sur un jeu pour le mettre en tête" },
     { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, pirate, ours, lune…), à envoyer sans limite" },
-    { v: 73, l: "📚 L'<b>album de tes cartes</b> (+3 photos : Happy, Cœur, Forêt), 🎀 des <b>cadres de fête</b>, 🔠 la <b>taille du texte</b> et ✨ des transitions douces (⚙️ sur ton profil)" }
+    { v: 73, l: "📚 L'<b>album de tes cartes</b> (+3 photos : Happy, Cœur, Forêt), 🎀 des <b>cadres de fête</b>, 🔠 la <b>taille du texte</b> et ✨ des transitions douces (⚙️ sur ton profil)" },
+    { v: 74, l: "🧭 Une <b>barre en bas</b> : Jeux, Classement, Boutique, Nouvelles et Moi. Le 🗳️ vote et le 📅 calendrier sont dans « Nouvelles »" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
