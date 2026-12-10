@@ -1989,7 +1989,8 @@
     { id: "cheminee", nom: "Cheminée de Noël", e: "🔥" }, { id: "lutin", nom: "Lutin de Noël", e: "🎅" },
     { id: "coupe", nom: "Coupe", e: "🏆" }, { id: "printemps", nom: "Printemps", e: "🌸" },
     { id: "lune", nom: "Pleine lune", e: "🌕" }, { id: "pirate", nom: "Pirate", e: "🏴‍☠️" }, { id: "ballon", nom: "Ballon", e: "🎈" }, { id: "ours", nom: "Ours", e: "🐻" }, { id: "anniversaire", nom: "Anniversaire", e: "🎂" },
-    { id: "merci", nom: "Merci", e: "💛" }, { id: "bravo", nom: "Bravo", e: "👏" }, { id: "paques", nom: "Pâques", e: "🐰" }
+    { id: "merci", nom: "Merci", e: "💛" }, { id: "bravo", nom: "Bravo", e: "👏" }, { id: "paques", nom: "Pâques", e: "🐰" },
+    { id: "happy", nom: "Happy", e: "☀️" }, { id: "coeur", nom: "Cœur", e: "💖" }, { id: "foret", nom: "Forêt", e: "🌲" }
   ];
   const fondOk = f => CARTE_FONDS.some(x => x.id === f);
   let cpCible = null, cpAv = "", cpMsg = "", cpFond = "ouest", cpCadre = "", cpInfo = "", cpEnvoi = false, cartesNonLues = 0;
@@ -4023,7 +4024,7 @@
     { v: 65, l: "💌 Les <b>cartes postales</b> : écris un mot à un ami" },
     { v: 66, l: "⭐ <b>Jeux favoris</b> : touche l'étoile sur un jeu pour le mettre en tête" },
     { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, pirate, ours, lune…), à envoyer sans limite" },
-    { v: 73, l: "📚 L'<b>album de tes cartes</b>, 🎀 des <b>cadres de fête</b>, 🔠 la <b>taille du texte</b> et ✨ des transitions douces (⚙️ sur ton profil)" }
+    { v: 73, l: "📚 L'<b>album de tes cartes</b> (+3 photos : Happy, Cœur, Forêt), 🎀 des <b>cadres de fête</b>, 🔠 la <b>taille du texte</b> et ✨ des transitions douces (⚙️ sur ton profil)" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
