@@ -895,6 +895,13 @@ const lacher = e => { if (e.pointerId !== joyId) return; joyId = null; S.kx = 0;
 joy.addEventListener("pointerup", lacher); joy.addEventListener("pointercancel", lacher);
 window.addEventListener("keydown", e => { S.keys[e.key] = true; if (e.key === " " || e.key === "Enter") { if (!$("#act").hidden && !document.querySelector(".sheet")) $("#act").click(); } });
 window.addEventListener("keyup", e => { S.keys[e.key] = false; });
+function ramasser(rayon) {
+  const h = S.hero, avant = S.dechets.length;
+  S.dechets = S.dechets.filter(d => Math.hypot(d.x - h.x, d.y - h.y) >= rayon);
+  const n = avant - S.dechets.length;
+  if (n) S.popups.push({ x: h.x, y: h.y - 30, t: 0, txt: n > 1 ? "Propre ! ×" + n : "Propre !", c: "#9FE3E3" });
+  return n;
+}
 function majHero(dt) {
   let kx = S.kx, ky = S.ky;
   if (S.keys.ArrowLeft || S.keys.q) kx = -1; if (S.keys.ArrowRight || S.keys.d) kx = 1; if (S.keys.ArrowUp || S.keys.z) ky = -1; if (S.keys.ArrowDown || S.keys.s) ky = 1;
@@ -905,13 +912,14 @@ function majHero(dt) {
     h.x = Math.max(20, Math.min(maxX, h.x + kx / m * v * dt)); h.y = Math.max(40, Math.min(H - 20, h.y + ky / m * v * dt));
     if (Math.abs(kx) > 0.1) h.face = kx > 0 ? 1 : -1; h.walk += dt * 11;
   } else h.walk = 0;
+  if (!VISITE && S.dechets.length) ramasser(22);
   const px = h.x - h.face * 22, py = h.y + 6, d = Math.hypot(px - S.pet.x, py - S.pet.y);
   if (d > 4) { S.pet.x += (px - S.pet.x) * Math.min(1, dt * 4); S.pet.y += (py - S.pet.y) * Math.min(1, dt * 4); }
 }
 function actionProche() {
   const h = S.hero, p = PK();
-  const dch = S.dechets.find(d => Math.hypot(d.x - h.x, d.y - h.y) < 36);
-  if (dch && !VISITE) return { txt: "Ramasser", info: "Un déchet traîne par terre", go: () => { S.dechets.splice(S.dechets.indexOf(dch), 1); S.popups.push({ x: h.x, y: h.y - 30, t: 0, txt: "Propre !", c: "#9FE3E3" }); } };
+  const proches = S.dechets.filter(d => Math.hypot(d.x - h.x, d.y - h.y) < 80);
+  if (proches.length && !VISITE) return { txt: "Ramasser", info: proches.length > 1 ? proches.length + " déchets traînent ici" : "Un déchet traîne par terre", go: () => ramasser(80) };
   for (const pl of PLOTS) {
     if (pl.zone2 && !p.theme2) continue;
     if (Math.hypot(pl.front[0] - h.x, pl.front[1] - h.y) > 75 && Math.hypot(pl.x - h.x, pl.y + 60 - h.y) > 90) continue;
