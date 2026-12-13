@@ -788,7 +788,14 @@ function client() {
   const n = niveauDe(P.total);
   if (n > P.niv) { P.niv = n; toast("Niveau " + n + " ! " + debloqueTxt(n), 3600); recompense(true); }
   if (P.jour.n >= 50 && !P.jour.award) recompense(false);
+  if (P.jour.n >= OBJ_JOUR && !P.jour.fin && !VISITE) { P.jour.fin = true; setTimeout(finDeJournee, 400); }
   dirty = true;
+}
+function finDeJournee() {
+  feuille("Journée réussie !", '<img class="photoStand" src="img/nuit.jpg" alt="Le parc illuminé la nuit" style="aspect-ratio:5/3">' +
+    '<p style="text-align:center;font-size:18px;margin:6px 0"><b>' + OBJ_JOUR + ' clients aujourd\'hui !</b></p>' +
+    '<p class="muted" style="text-align:center">Les lumières s\'allument sur ton parc. Tu peux continuer à jouer : les clients arrivent encore.</p>' +
+    '<button type="button" class="btn" data-fermer style="display:block;width:100%;margin-top:10px">Continuer</button>');
 }
 function debloqueTxt(n) {
   const d = [];
