@@ -147,7 +147,8 @@ const THEMES = {
       { id: "tonneaux", nom: "Tonneaux tournants", kind: "barrels", c: ["#8A5A2B", "#A0683A", "#C9A24A"], prix: 300, ticket: 4, cap: 3, duree: 5 },
       { id: "bateau", nom: "Bateau pirate", kind: "ship", c: ["#8A5A2B", "#F6EBD2"], prix: 600, ticket: 6, cap: 4, duree: 7 },
       { id: "riviere", nom: "Rivière du trésor", kind: "flume", c: ["#3A8FB7", "#8A5A2B"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
-      { id: "phare", nom: "Roue du gouvernail", kind: "helm", c: ["#8A5A2B", "#E9D9B4"], prix: 800, ticket: 6, cap: 4, duree: 7, niv: 3 }],
+      { id: "phare", nom: "Roue du gouvernail", kind: "helm", c: ["#8A5A2B", "#E9D9B4"], prix: 800, ticket: 6, cap: 4, duree: 7, niv: 3 },
+      { id: "navires", nom: "Carrousel des navires", kind: "carousel", fig: "navire", c: ["#C2532A", "#F5E6C8", "#1F6F8B", "#FFFFFF", "#FFFFFF"], prix: 300, ticket: 4, cap: 4, duree: 5 }],
     stand: { nom: "Taverne du capitaine", c: ["#5C3A17", "#F5B731"], prix: 3 } },
   espace: { nom: "Espace", desc: "La lune, les comètes et les étoiles filantes.", ground: "#2A2357", dots: "#FFFFFF",
     path: { k: "metal", bg: "#5E6385", a: "#4A4E6E", b: "#4A4E6E", edge: "#9FE3E3" }, water: "#9FE3E3", rim: "#9FA4C4", tree: "#3B3470", treeShade: "#241E4A", fleurs: ["#9FE3E3", "#F5B731"], gate: ["#9FE3E3", "#7A4FD0"],
@@ -157,7 +158,8 @@ const THEMES = {
       { id: "soucoupes", nom: "Soucoupes tournantes", kind: "ufo", c: ["#7A4FD0", "#E8503A", "#F5B731"], prix: 300, ticket: 4, cap: 3, duree: 5 },
       { id: "saturne", nom: "Anneau de Saturne", kind: "saturne", c: ["#F5B731", "#9FE3E3"], prix: 600, ticket: 6, cap: 4, duree: 7 },
       { id: "fusee", nom: "Fusée express", kind: "rocket", c: ["#9FE3E3", "#E8503A"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
-      { id: "cometes", nom: "Planètes filantes", kind: "planets", c: ["#7A4FD0", "#9FE3E3", "#F5B731"], prix: 800, ticket: 6, cap: 3, duree: 5, niv: 3 }],
+      { id: "cometes", nom: "Planètes filantes", kind: "planets", c: ["#7A4FD0", "#9FE3E3", "#F5B731"], prix: 800, ticket: 6, cap: 3, duree: 5, niv: 3 },
+      { id: "fusees", nom: "Carrousel des fusées", kind: "carousel", fig: "fusee", c: ["#F078B0", "#FFFFFF", "#7A4FD0", "#FFFFFF", "#FFFFFF"], prix: 300, ticket: 4, cap: 4, duree: 5 }],
     stand: { nom: "Glaces cosmiques", c: ["#7A4FD0", "#9FE3E3"], prix: 3 } },
   dino: { nom: "Jungle des dinos", desc: "Fougères géantes et dinosaures rigolos.", ground: "#6FAF5A", dots: "#7FBE68",
     path: { k: "pierre", bg: "#C9A77A", a: "#B08F62", b: "#BC9A6C", edge: "#8E6F47" }, water: "#5FB3C9", rim: "#6B5A48", tree: "#2E6A2A", treeShade: "#1E4A1E", fleurs: ["#F5B731", "#E8503A"], gate: ["#5C3A17", "#3E9C4B"],
@@ -245,7 +247,7 @@ const fete = (() => { const d = new Date(), m = d.getMonth() + 1, j = d.getDate(
 async function sb(path, opt) {
   opt = opt || {};
   const res = await fetch(SB_URL + path, Object.assign({}, opt, { headers: Object.assign({ apikey: SB_KEY, Authorization: "Bearer " + SB_KEY, "Content-Type": "application/json" }, opt.headers || {}) }));
-  if (!res.ok) throw new Error("supabase " + res.status);
+  if (!res.ok) { let det = ""; try { det = (await res.json()).code || ""; } catch (e) {} throw new Error("supabase " + res.status + (det ? " " + det : "")); }
   return res.status === 204 || res.status === 201 ? null : res.json();
 }
 const TKEY = "parc-test-v1";
@@ -527,6 +529,8 @@ function dCarrousel(c, rs, t, fig) {
   ctx.strokeStyle = "#C9A24A"; ctx.lineWidth = 2.5; pole.forEach(x => { ctx.beginPath(); ctx.moveTo(x, 46); ctx.lineTo(x, 86); ctx.stroke(); });
   for (let i = 0; i < 4; i++) { const a = rs.ang * 1.5 + i * Math.PI / 2, x = 50 + Math.cos(a) * 30, y = 66 + Math.sin(a) * 5 + Math.sin(t * 4 + i) * (rs.running ? 3 : 0.6); ctx.save(); ctx.translate(x - 6, y - 6);
     if (fig === "trice") { ell(6, 8, 8, 5, i % 2 ? "#E8823A" : "#3E9C4B", "#2B2340", 1.2); ctx.beginPath(); ctx.arc(-1, 5, 5.5, Math.PI * 0.6, Math.PI * 1.6); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); circ(-1, 6, 3.5, i % 2 ? "#E8823A" : "#3E9C4B", "#2B2340", 1); fp("M-3 4l-4-3 3 4zM-2 6l-5 1 5 1z", "#FFFFFF"); }
+    else if (fig === "navire") { ctx.save(); ctx.translate(6, 6); ctx.rotate(Math.sin(t * 3 + i) * (rs.running ? 0.12 : 0.03)); sp("M0 4V-9", "#5C3A17", 1.3); fp("M0.6 -8.5q5 3.5 0 8z", "#FFF6E0"); sp("M0.6 -8.5q5 3.5 0 8z", "#2B2340", 0.8); fp("M-0.6 -7.5q-4 3 0 6.5z", "#F5E6C8"); sp("M-0.6 -7.5q-4 3 0 6.5z", "#2B2340", 0.8); fp("M0 -9l3 1-3 1z", "#2B2340"); fp("M-7 2h14l-3 5h-8z", i % 2 ? "#8A5A2B" : "#6B4220"); sp("M-7 2h14l-3 5h-8z", "#2B2340", 1.1); circ(-2, 4.3, 0.8, "#F5B731"); circ(2, 4.3, 0.8, "#F5B731"); ctx.restore(); }
+    else if (fig === "fusee") { ctx.save(); ctx.translate(6, 5); ctx.rotate(-0.45); if (rs.running) fp("M-2.5 6.5l2.5 " + (6 + Math.sin(t * 20 + i) * 2).toFixed(1) + " 2.5-6.5z", "#F5B731"); fp("M-3.5 2l-3.5 5h3.5zM3.5 2l3.5 5h-3.5z", "#E8503A"); sp("M-3.5 2l-3.5 5h3.5zM3.5 2l3.5 5h-3.5z", "#2B2340", 1); ell(0, 0, 3.8, 7, "#FFFFFF", "#2B2340", 1.2); fp("M-3.2 -3.8Q0 -9.5 3.2 -3.8Z", i % 2 ? "#F078B0" : "#E8503A"); circ(0, 0.5, 1.8, "#7FC8F0", "#2B2340", 0.8); ctx.restore(); }
     else { fp("M0 6c3-6 11-6 13 0l-3 6H3z", i % 2 ? c[4] : c[3]); sp("M0 6c3-6 11-6 13 0l-3 6H3z", "#2B2340", 1.5); if (fig === "licorne") { sp("M2 3l-2-6", "#F5C842", 1.8); sp("M5 1q4-3 8 1", i % 2 ? "#B48BE0" : "#F078B0", 2.2); } }
     ctx.restore(); }
   ell(50, 92, 46, 9, c[2], "#2B2340", 2.5);
@@ -747,7 +751,7 @@ function dessiner() {
   S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, 1, b.walk); bulle(b.x + 12, b.y - 32, b.icone); } }));
   if (S.owner) dessinables.push({ y: S.owner.y, f: () => { personne(S.owner.x, S.owner.y, 10, S.owner.look, S.owner.face, S.owner.walk); etiquette(S.owner.x, S.owner.y - 58, S.owner.nom); } });
   dessinables.push({ y: S.pet.y, f: () => mascotte(S.pet.x, S.pet.y, (P.perso || {}).pet || 0) });
-  dessinables.push({ y: S.hero.y, f: () => { const lk = lookDe(P.perso); personne(S.hero.x, S.hero.y, 10 * lk.taille, lk, S.hero.face, S.hero.walk); ctx.fillStyle = "#F5B731"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.hero.x - 7, S.hero.y - 50); ctx.lineTo(S.hero.x + 7, S.hero.y - 50); ctx.lineTo(S.hero.x, S.hero.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
+  if (!S.tour) dessinables.push({ y: S.hero.y, f: () => { const lk = lookDe(P.perso); personne(S.hero.x, S.hero.y, 10 * lk.taille, lk, S.hero.face, S.hero.walk); ctx.fillStyle = "#F5B731"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.hero.x - 7, S.hero.y - 50); ctx.lineTo(S.hero.x + 7, S.hero.y - 50); ctx.lineTo(S.hero.x, S.hero.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
   dessinables.sort((a, b) => a.y - b.y).forEach(d => d.f());
   dPorte(th);
   S.popups.forEach(q => { ctx.globalAlpha = Math.max(0, 1 - q.t / 1.4); ctx.font = "800 14px Nunito, sans-serif"; const w = ctx.measureText(q.txt).width + 12; rrect(q.x - w / 2, q.y - q.t * 30 - 10, w, 20, 10); ctx.fillStyle = q.c || "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(q.txt, q.x, q.y - q.t * 30); ctx.globalAlpha = 1; });
@@ -913,6 +917,7 @@ function ramasser(rayon) {
 function majHero(dt) {
   let kx = S.kx, ky = S.ky;
   if (S.keys.ArrowLeft || S.keys.q) kx = -1; if (S.keys.ArrowRight || S.keys.d) kx = 1; if (S.keys.ArrowUp || S.keys.z) ky = -1; if (S.keys.ArrowDown || S.keys.s) ky = 1;
+  if (finDuTour(dt)) { S.hero.walk = 0; return; }
   const m = Math.hypot(kx, ky), h = S.hero;
   if (m > 0.15 && !document.querySelector(".sheet")) {
     const v = 125 * Math.min(1, (m - 0.15) / 0.85);
@@ -932,7 +937,7 @@ function actionProche() {
     if (pl.zone2 && !p.theme2) continue;
     if (Math.hypot(pl.front[0] - h.x, pl.front[1] - h.y) > 75 && Math.hypot(pl.x - h.x, pl.y + 60 - h.y) > 90) continue;
     const st = p.plots[pl.id], rs = rideState(pl.id);
-    if (VISITE) { if (st && plotDispo(pl)) return { txt: "Faire un tour", info: rideDef(pl).nom + " · +5 pièces pour " + VISITE.pseudo, go: () => faireUnTour(pl) }; continue; }
+    if (VISITE) { if (S.tour) return null; if (st && plotDispo(pl)) return { txt: "Faire un tour", info: rideDef(pl).nom + " · +5 pièces pour " + VISITE.pseudo, go: () => faireUnTour(pl) }; continue; }
     if (!plotDispo(pl)) { const ok = P.niv >= (pl.niv || 1); return { txt: "Acheter", info: ok ? "Terrain à vendre · " + fmt(pl.terrain) + " pièces" : "Terrain à vendre au niveau " + pl.niv, go: () => acheterTerrain(pl) }; }
     if (!st) return { txt: "Construire", info: "Terrain libre", go: () => feuilleConstruire(pl) };
     if (rs.broken) return { txt: "Réparer", info: rideDef(pl).nom + " est en panne", hold: 1.6, go: () => reparer(pl) };
@@ -956,7 +961,7 @@ act.addEventListener("click", () => { if (performance.now() - (S.holdFini || 0) 
 function majUI(dt) {
   const a = document.querySelector(".sheet") ? null : actionProche();
   actCourante = a;
-  act.hidden = !a; $("#aide").hidden = !!a; $("#info").hidden = !a;
+  act.hidden = !a; $("#aide").hidden = !!a || !!S.tour; $("#info").hidden = !a;
   if (a) { $("#actTxt").textContent = a.txt; $("#info").textContent = a.info; }
   if (S.hold > 0 && a && S.holdTarget && a.txt === S.holdTarget.txt) { S.hold += dt; $("#prog").style.setProperty("--p", Math.min(100, S.hold / a.hold * 100) + "%"); if (S.hold >= a.hold) { S.hold = 0; S.holdFini = performance.now(); $("#prog").style.setProperty("--p", "0%"); a.go(); } }
   else if (S.hold > 0 && (!a || !S.holdTarget || a.txt !== S.holdTarget.txt)) finHold();
@@ -1038,7 +1043,7 @@ function feuilleManege(pl) {
   });
 }
 const PHOTO_STAND = { kawaii: "bonbons.jpg", pirate: "taverne.jpg", dino: "fossiles.jpg", espace: "glaces-cosmiques.jpg", classique: "barbe-a-papa.jpg" };
-const PHOTO_RIDE = { licornes: "licornes.jpg", triceratops: "triceratops.jpg" };
+const PHOTO_RIDE = { carrousel: "chevaux.jpg", licornes: "licornes.jpg", triceratops: "triceratops.jpg", fusees: "fusees.jpg", navires: "navires.jpg" };
 function feuilleStand() {
   const th = THEMES[P.theme], cout = 150 * P.stand.lvl;
   feuille(th.stand.nom, (PHOTO_STAND[P.theme] ? '<img class="photoStand" src="img/' + PHOTO_STAND[P.theme] + '" alt="' + esc(th.stand.nom) + '">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + P.stand.lvl + " / 3 · " + (th.stand.prix + P.stand.lvl - 1) + " pièces par achat</small></div></div>" +
@@ -1159,12 +1164,25 @@ function visiter(j) {
   });
 }
 async function faireUnTour(pl) {
+  if (S.tour) return;
+  const rs = rideState(pl.id), d = rideDef(pl);
+  if (rs.broken) return toast(d.nom + " est en panne.");
+  // le personnage monte vraiment dans le manège
+  S.tour = { pl: pl, t: d.duree + 1 }; rs.running = d.duree + 1; rs.t = 0;
+  S.popups.push({ x: pl.front[0], y: pl.front[1] - 40, t: 0, txt: "C'est parti ! 🤩" });
   const k = "parc-tours-" + jour(); let n = 0; try { n = +localStorage.getItem(k) || 0; } catch (e) {}
-  if (n >= 5) return toast("Tu as déjà fait 5 tours offerts aujourd'hui. Reviens demain !");
-  try { await API.offrir(VISITE.id, "tour", 5); localStorage.setItem(k, n + 1); S.popups.push({ x: pl.front[0], y: pl.front[1] - 20, t: 0, txt: "+5 pour " + VISITE.pseudo }); toast("Super tour sur " + rideDef(pl).nom + " ! Tu as offert 5 pièces à " + VISITE.pseudo + "."); }
-  catch (e) { toast("Pas de réseau : le tour n'a pas compté."); }
+  if (n >= 5) { toast("Bon tour sur " + d.nom + " ! (Tu as déjà offert 5 tours à la famille aujourd'hui.)"); return; }
+  try { await API.offrir(VISITE.id, "tour", 5); try { localStorage.setItem(k, n + 1); } catch (e) {} S.popups.push({ x: pl.front[0], y: pl.front[1] - 20, t: 0, txt: "+5 pour " + VISITE.pseudo }); toast("Super tour sur " + d.nom + " ! Tu as offert 5 pièces à " + VISITE.pseudo + "."); }
+  catch (e) { const m = String(e && e.message || e); toast(/404|42P01/.test(m) ? "Bon tour ! Mais les pièces n'ont pas pu être offertes : le script parc.sql n'est pas complet dans Supabase." : "Bon tour ! Mais les pièces n'ont pas pu être offertes (" + m + ").", 5000); }
+}
+function finDuTour(dt) {
+  if (!S.tour) return false;
+  S.tour.t -= dt;
+  if (S.tour.t <= 0) { const pl = S.tour.pl; S.tour = null; S.hero.x = pl.front[0]; S.hero.y = pl.front[1] + 18; S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Trop bien !" }); return false; }
+  return true;
 }
 function rentrer() {
+  S.tour = null;
   const sv = VISITE.sauve; VISITE = null; S.owner = null;
   S.hero = sv.hero; S.rides = sv.rides; S.visiteurs = sv.visiteurs; S.dechets = sv.dechets; S.staffBots = sv.staff;
   const b = $("#bandeau"); if (b) b.remove(); $("#hud").hidden = false; $("#nav").hidden = false; fermer();
