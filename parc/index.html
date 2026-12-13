@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#2B2340">
 <title>Hyper Bunger Park</title>
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap">
 <script src="https://pierreflory-web.github.io/jeux/points.js"></script>
 <style>
@@ -505,17 +505,22 @@ function personne(x, y, s, look, face, walk) {
   const jb = walk ? Math.sin(walk) * s * 0.18 : 0;
   ctx.fillStyle = look.pants; rrect(-s * 0.42, -s * 0.75 + jb * 0.3, s * 0.36, s * 0.75 - jb, s * 0.12); ctx.fill(); rrect(s * 0.06, -s * 0.75 - jb * 0.3, s * 0.36, s * 0.75 + jb, s * 0.12); ctx.fill();
   ctx.fillStyle = look.shirt; rrect(-s * 0.62, -s * 1.75, s * 1.24, s * 1.15, s * 0.45); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = Math.max(1, s * 0.12); ctx.stroke();
-  circ(0, -s * 2.25, s * 0.62, look.skin || "#FFD9B8", "#2B2340", Math.max(1, s * 0.12));
   const hairOk = ["hoodU", "hoodD", "knight"].indexOf(look.hat) === -1;
+  if (look.longs && hairOk && look.hair) { ctx.fillStyle = look.hair; rrect(-s * 0.68, -s * 2.5, s * 1.36, s * 1.25, s * 0.35); ctx.fill(); }
+  circ(0, -s * 2.25, s * 0.62, look.skin || "#FFD9B8", "#2B2340", Math.max(1, s * 0.12));
   if (look.hair && hairOk) { ctx.fillStyle = look.hair; ctx.beginPath(); ctx.arc(0, -s * 2.3, s * 0.6, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); }
   const ex = face > 0 ? s * 0.12 : -s * 0.12;
   if (look.hat !== "knight") { circ(ex - s * 0.2, -s * 2.22, s * 0.09, "#2B2340"); circ(ex + s * 0.2, -s * 2.22, s * 0.09, "#2B2340"); }
+  if (look.barbe === 1 && hairOk) { ctx.fillStyle = shade(look.hair, -0.1); ctx.beginPath(); ctx.arc(0, -s * 2.12, s * 0.56, 0.15 * Math.PI, 0.85 * Math.PI); ctx.closePath(); ctx.fill(); }
+  if (look.barbe === 2 && hairOk) { ctx.fillStyle = shade(look.hair, -0.2); rrect(ex - s * 0.24, -s * 2.02, s * 0.48, s * 0.12, s * 0.06); ctx.fill(); }
   if (look.hat && look.hat !== "none") { ctx.save(); ctx.translate(0, -s * 1.8); chapeau(look.hat, look.hatColor || "#E8503A", s * 1.5); ctx.restore(); }
   ctx.restore();
 }
 function lookDe(perso) {
   const t = TENUES[perso.outfit] || TENUES[0];
-  return { shirt: t.shirt, pants: t.pants, hat: t.hat, hatColor: t.hatColor, cape: t.cape, hair: CHEVEUX[perso.hair] || CHEVEUX[0] };
+  const fille = perso.genre === "fille", adulte = perso.age === "adulte";
+  return { shirt: t.shirt, pants: t.pants, hat: t.hat, hatColor: t.hatColor, cape: t.cape, hair: CHEVEUX[perso.hair] || CHEVEUX[0],
+    longs: fille, barbe: !fille && adulte ? (perso.barbe || 0) : 0, taille: adulte ? 1.08 : 0.92 };
 }
 function mascotte(x, y, k) {
   const m = MASCOTTES[k] || MASCOTTES[0];
@@ -549,7 +554,7 @@ function dessiner() {
   S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, 1, b.walk); bulle(b.x + 12, b.y - 32, b.icone); } }));
   if (S.owner) dessinables.push({ y: S.owner.y, f: () => { personne(S.owner.x, S.owner.y, 10, S.owner.look, S.owner.face, S.owner.walk); etiquette(S.owner.x, S.owner.y - 58, S.owner.nom); } });
   dessinables.push({ y: S.pet.y, f: () => mascotte(S.pet.x, S.pet.y, (P.perso || {}).pet || 0) });
-  dessinables.push({ y: S.hero.y, f: () => { personne(S.hero.x, S.hero.y, 10, lookDe(P.perso), S.hero.face, S.hero.walk); ctx.fillStyle = "#F5B731"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.hero.x - 7, S.hero.y - 50); ctx.lineTo(S.hero.x + 7, S.hero.y - 50); ctx.lineTo(S.hero.x, S.hero.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
+  dessinables.push({ y: S.hero.y, f: () => { const lk = lookDe(P.perso); personne(S.hero.x, S.hero.y, 10 * lk.taille, lk, S.hero.face, S.hero.walk); ctx.fillStyle = "#F5B731"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.hero.x - 7, S.hero.y - 50); ctx.lineTo(S.hero.x + 7, S.hero.y - 50); ctx.lineTo(S.hero.x, S.hero.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
   dessinables.sort((a, b) => a.y - b.y).forEach(d => d.f());
   dPorte(th);
   S.popups.forEach(q => { ctx.globalAlpha = Math.max(0, 1 - q.t / 1.4); ctx.font = "800 14px Nunito, sans-serif"; const w = ctx.measureText(q.txt).width + 12; rrect(q.x - w / 2, q.y - q.t * 30 - 10, w, 20, 10); ctx.fillStyle = q.c || "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(q.txt, q.x, q.y - q.t * 30); ctx.globalAlpha = 1; });
@@ -886,7 +891,7 @@ function feuilleBoutique(onglet) {
 function feuilleMoi(cat) {
   cat = cat || "Toutes"; const pe = P.perso;
   const cats = ["Toutes", "Thèmes", "Métiers", "Déguisements"];
-  const html = '<div style="display:flex;gap:12px;align-items:center"><canvas id="apercu" width="200" height="220" style="width:100px;height:110px;border-radius:16px;background:linear-gradient(#9ED8FF,#DDF1FF 60%,#8FD18A 60%)"></canvas><div style="display:flex;flex-direction:column;gap:8px;flex:1"><div class="tabs"><button type="button" data-age="enfant" class="' + (pe.age === "enfant" ? "on" : "") + '">Enfant</button><button type="button" data-age="adulte" class="' + (pe.age === "adulte" ? "on" : "") + '">Adulte</button></div><div style="display:flex;gap:6px" role="group" aria-label="Cheveux">' +
+  const html = '<div style="display:flex;gap:12px;align-items:center"><canvas id="apercu" width="200" height="220" style="width:100px;height:110px;border-radius:16px;background:linear-gradient(#9ED8FF,#DDF1FF 60%,#8FD18A 60%)"></canvas><div style="display:flex;flex-direction:column;gap:8px;flex:1"><div class="tabs"><button type="button" data-age="enfant" class="' + (pe.age === "enfant" ? "on" : "") + '">Enfant</button><button type="button" data-age="adulte" class="' + (pe.age === "adulte" ? "on" : "") + '">Adulte</button></div><div class="tabs"><button type="button" data-g="fille" class="' + (pe.genre === "fille" ? "on" : "") + '">Fille</button><button type="button" data-g="garcon" class="' + (pe.genre !== "fille" ? "on" : "") + '">Garçon</button></div>' + (pe.age === "adulte" && pe.genre !== "fille" ? '<div class="tabs" role="group" aria-label="Barbe">' + ["Sans", "Barbe", "Moustache"].map((n, i) => '<button type="button" data-b="' + i + '" class="' + ((pe.barbe || 0) === i ? "on" : "") + '">' + n + "</button>").join("") + "</div>" : "") + '<div style="display:flex;gap:6px" role="group" aria-label="Cheveux">' +
     CHEVEUX.map((c, i) => '<button type="button" data-h="' + i + '" aria-label="Couleur de cheveux ' + (i + 1) + '" style="width:30px;height:44px;border:0;border-radius:15px;background:' + c + ";box-shadow:" + (pe.hair === i ? "0 0 0 3px #FFF6EA,0 0 0 6px #2B2340" : "0 2px 0 #EADCC8") + ';cursor:pointer"></button>').join("") + "</div></div></div>" +
     '<div class="lab">Tenue · ' + TENUES.length + ' au choix</div><div class="tabs">' + cats.map(k => '<button type="button" data-cat="' + k + '" class="' + (k === cat ? "on" : "") + '">' + k + "</button>").join("") + '</div><div class="grille">' +
     TENUES.map((t, i) => ({ t, i })).filter(e => cat === "Toutes" || e.t.cat === cat).map(e => { const own = pe.owned.indexOf(e.i) !== -1; return '<button type="button" class="choix' + (pe.outfit === e.i ? " on" : "") + '" data-o="' + e.i + '"><span class="sw" style="background:linear-gradient(135deg,' + e.t.hatColor + " 0 30%," + e.t.shirt + " 30% 70%," + e.t.pants + ' 70%)"></span><span><b>' + esc(e.t.nom) + "</b><small" + (own ? ' style="color:#0B6464"' : "") + ">" + (own ? "À toi" : e.t.prix + " pièces") + "</small></span></button>"; }).join("") +
@@ -894,8 +899,10 @@ function feuilleMoi(cat) {
     '<div class="lab">Réglages</div><div class="item"><div class="txt"><b>Musique du thème</b><small>' + (P.music ? "Activée" : "Coupée") + '</small></div><button type="button" class="btn ghost" id="mus">' + (P.music ? "Couper" : "Activer") + "</button></div>" +
     '<div class="item"><div class="txt"><b>Thème du parc</b><small>' + esc(THEMES[P.theme].nom) + '</small></div><button type="button" class="btn ghost" id="chg">Changer</button></div>';
   feuille("Moi", html, c => {
-    const g = $("#apercu").getContext("2d"); dessinAvec(g, () => { g.setTransform(1, 0, 0, 1, 0, 0); personne(100, 200, pe.age === "enfant" ? 30 : 36, lookDe(pe), 1, 0); mascotte(165, 205, pe.pet); });
+    const g = $("#apercu").getContext("2d"); dessinAvec(g, () => { g.setTransform(1, 0, 0, 1, 0, 0); personne(100, 205, pe.age === "enfant" ? 27 : 33, lookDe(pe), 1, 0); mascotte(165, 205, pe.pet); });
     c.querySelectorAll("[data-age]").forEach(b => b.addEventListener("click", () => { pe.age = b.dataset.age; dirty = true; feuilleMoi(cat); }));
+    c.querySelectorAll("[data-g]").forEach(b => b.addEventListener("click", () => { pe.genre = b.dataset.g; dirty = true; feuilleMoi(cat); }));
+    c.querySelectorAll("[data-b]").forEach(b => b.addEventListener("click", () => { pe.barbe = +b.dataset.b; dirty = true; feuilleMoi(cat); }));
     c.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => { pe.hair = +b.dataset.h; dirty = true; feuilleMoi(cat); }));
     c.querySelectorAll("[data-cat]").forEach(b => b.addEventListener("click", () => feuilleMoi(b.dataset.cat)));
     c.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => { pe.pet = +b.dataset.p; dirty = true; feuilleMoi(cat); }));
@@ -1002,7 +1009,7 @@ const musique = (() => {
 /* ================= Écrans de départ ================= */
 function ecranConnexion() {
   const e = document.createElement("div"); e.className = "ecran";
-  e.innerHTML = '<div style="text-align:center;margin-top:40px"><img src="icon.svg" alt="" style="width:110px;height:110px"></div><h1 style="text-align:center">Hyper Bunger Park</h1><p class="muted" style="text-align:center">Connecte-toi d\'abord sur <b>Mes Jeux</b> : ton parc est enregistré avec ton profil, et toute la famille peut venir le visiter.</p><a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://pierreflory-web.github.io/jeux/">Aller sur Mes Jeux</a>';
+  e.innerHTML = '<div style="text-align:center;margin-top:40px"><img src="icon.png" alt="" style="width:110px;height:110px;border-radius:26px"></div><h1 style="text-align:center">Hyper Bunger Park</h1><p class="muted" style="text-align:center">Connecte-toi d\'abord sur <b>Mes Jeux</b> : ton parc est enregistré avec ton profil, et toute la famille peut venir le visiter.</p><a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="https://pierreflory-web.github.io/jeux/">Aller sur Mes Jeux</a>';
   $("#app").appendChild(e);
 }
 function ecranTheme(changer) {
