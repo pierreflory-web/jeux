@@ -929,7 +929,6 @@ function actionProche() {
     return { txt: "Améliorer", info: th.stand.nom + " · " + (th.stand.prix + p.stand.lvl - 1) + " pièces par achat", go: () => feuilleStand() };
   }
   if (!p.theme2 && !VISITE && h.x > ZONE2.x - 40 && Math.abs(h.y - 470) < 80) return { txt: "Ouvrir la zone", info: "Nouvelle zone · niveau " + ZONE2.niv + " · " + fmt(ZONE2.prix) + " pièces", go: () => feuilleZone2() };
-  if (!VISITE && Math.hypot(450 - h.x, 950 - h.y) < 60) return { txt: "Caisse", info: "Chaque client paie " + PRIX_ENTREE + " pièces en entrant", go: () => toast("Aujourd'hui : " + (P.jour ? P.jour.n : 0) + " clients. Total : " + fmt(P.total) + ".") };
   return null;
 }
 let actCourante = null;
