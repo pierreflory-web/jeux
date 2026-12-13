@@ -58,6 +58,9 @@
     messager:      ["📯", "Messager Légendaire", "2 000 m d'une course — le courrier est passé !"],
     fermier:       ["🌾", "Fermier", "S'occuper de son ranch"],
     eleveur:       ["🐮", "Grand éleveur", "8 animaux au ranch"],
+    forain:        ["🎡", "Forain", "Accueillir 50 clients en une journée dans Hyper Bunger Park"],
+    grand_forain:  ["🎢", "Grand forain", "Atteindre le niveau 5 de son parc d'attractions"],
+    roi_maneges:   ["👑", "Roi des manèges", "Accueillir 1 000 clients dans son parc d'attractions"],
     collectionneur:["🦁", "Collectionneur", "10 avatars possédés"],
     econome:       ["💰", "Économe", "100 pièces en poche"],
     genereux:      ["🎁", "Généreux", "Offrir un cadeau"],
@@ -172,6 +175,10 @@
       if (gameId === "tresor" && extra.casses >= 1) gagne("brise_glace");
       if (gameId === "tresor" && extra.objets >= 10) gagne("fouineur");
       if (gameId === "tresor" && extra.legende) gagne("legende_pirates");
+      // les badges d'Hyper Bunger Park : la journée réussie, le niveau du parc et le total de clients
+      if (gameId === "parc") gagne("forain");
+      if (gameId === "parc" && extra.niveau >= 5) gagne("grand_forain");
+      if (gameId === "parc" && extra.clients >= 1000) gagne("roi_maneges");
       // la Grande Voltige offre le cadre Or de la boutique
       let statsMaj = null;
       if (nouveaux.indexOf("grande_voltige") !== -1) {
@@ -227,6 +234,7 @@
           evenement("📬", s.pseudo + " a galopé " + (extra.m || 0) + " m et livré " + (extra.lettres || 0) + " lettre" + ((extra.lettres || 0) > 1 ? "s" : "") + " !");
         }
         if (gameId === "saloon") evenement("📜", s.pseudo + " a livré la commande du saloon !");
+        if (gameId === "parc") evenement("🎡", s.pseudo + " a accueilli " + (extra.jour || 50) + " clients dans son parc d'attractions !");
       }
       // le coffre peut être trouvé après la première partie du jour : annoncé à chaque fois
       if (gameId === "tresor" && extra.tresor) evenement("🗺️", s.pseudo + " a trouvé le coffre de la Chasse au Trésor !");
@@ -247,6 +255,7 @@
     if (gameId === "ranch") r.f = Math.min(10, 2 + (extra.animaux || 0));
     if (gameId === "witch") r.m = Math.min(4, Math.floor((extra.anneaux || 0) / 5));
     if (gameId === "tresor") r.pi = Math.min(10, 2 * (extra.jour || 0));
+    if (gameId === "parc") r.b = Math.min(10, 2 + (extra.niveau || 1));
     return r;
   }
   async function villeEnvoi(playerId, item) {
