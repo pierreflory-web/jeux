@@ -37,6 +37,7 @@ nav{position:absolute;left:0;right:0;bottom:0;height:calc(70px + env(safe-area-i
 nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:800;font-size:12px;color:#6B6080;cursor:pointer}
 nav button.on{color:var(--coral)}
 nav svg{width:24px;height:24px}
+.photoStand{display:block;width:100%;height:auto;aspect-ratio:2/1;object-fit:cover;border-radius:16px;margin:0 0 10px;box-shadow:0 3px 0 var(--line)}
 .sheet{position:absolute;left:0;right:0;bottom:calc(70px + env(safe-area-inset-bottom));max-height:calc(100% - 150px);background:var(--cream);border-radius:22px 22px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.35);z-index:20;display:flex;flex-direction:column;animation:monte .22s ease-out}
 @keyframes monte{from{transform:translateY(30px);opacity:.4}}
 .sheet header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 8px}
@@ -1031,7 +1032,7 @@ function feuilleManege(pl) {
 }
 function feuilleStand() {
   const th = THEMES[P.theme], cout = 150 * P.stand.lvl;
-  feuille(th.stand.nom, '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + P.stand.lvl + " / 3 · " + (th.stand.prix + P.stand.lvl - 1) + " pièces par achat</small></div></div>" +
+  feuille(th.stand.nom, (P.theme === "kawaii" ? '<img class="photoStand" src="img/bonbons.jpg" alt="' + esc(th.stand.nom) + '">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + P.stand.lvl + " / 3 · " + (th.stand.prix + P.stand.lvl - 1) + " pièces par achat</small></div></div>" +
     (P.stand.lvl < 3 ? '<div class="item"><div class="txt"><b>Améliorer</b><small>+1 pièce par achat.</small></div><button type="button" class="btn" id="up">' + cout + "</button></div>" : '<p class="muted">Niveau maximum.</p>') +
     '<p class="muted">Attention : les clients qui achètent ici jettent parfois leurs papiers. Pense à ramasser !</p>', c => {
     $("#vm").appendChild(vignette({ kind: "stand", c: th.stand.c, k: P.theme }));
