@@ -133,10 +133,10 @@ const THEMES = {
     vip: { nom: "Princesse des nuages", shirt: "#F59BC4", pants: "#F59BC4", hat: "crown", hatColor: "#F5C842" },
     music: { tempo: 116, root: 67, scale: [0, 2, 4, 7, 9, 12], wave: "sine" },
     rides: [
-      { id: "licornes", nom: "Carrousel des licornes", kind: "carousel", c: ["#B48BE0", "#FFFFFF", "#F7B6D3", "#FFFFFF", "#E6DBFA"], prix: 300, ticket: 4, cap: 4, duree: 5 },
-      { id: "nuages", nom: "Roue des nuages", kind: "wheel", c: ["#D9539A", "#F7B6D3"], prix: 600, ticket: 5, cap: 4, duree: 7 },
-      { id: "toboggan", nom: "Toboggan arc-en-ciel", kind: "coaster", c: ["#F59BC4", "#9FE3E3"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
-      { id: "bonbons", nom: "Tasses à bonbons", kind: "cups", c: ["#F7B6D3", "#B48BE0", "#9FE3E3"], prix: 800, ticket: 6, cap: 3, duree: 5, niv: 3 }],
+      { id: "licornes", nom: "Carrousel des licornes", kind: "carousel", fig: "licorne", c: ["#B48BE0", "#FFFFFF", "#F7B6D3", "#FFFFFF", "#E6DBFA"], prix: 300, ticket: 4, cap: 4, duree: 5 },
+      { id: "nuages", nom: "Roue des nuages", kind: "cloudwheel", c: ["#D9539A", "#F7B6D3"], prix: 600, ticket: 5, cap: 4, duree: 7 },
+      { id: "toboggan", nom: "Toboggan arc-en-ciel", kind: "rainbow", c: ["#F59BC4", "#9FE3E3"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
+      { id: "bonbons", nom: "Cupcakes tournants", kind: "cupcakes", c: ["#F7B6D3", "#B48BE0", "#9FE3E3"], prix: 800, ticket: 6, cap: 3, duree: 5, niv: 3 }],
     stand: { nom: "Bar à bonbons", c: ["#9FE3E3", "#F7B6D3"], prix: 3 } },
   pirate: { nom: "Pirate", desc: "Navires, tempêtes et trésors.", ground: "#E9D3A0", dots: "#F4E4C0",
     path: { k: "planches", bg: "#A9774A", a: "#8A5A2B", b: "#9A6A3C", edge: "#5C3A17" }, water: "#3A8FB7", rim: "#5C3A17", tree: "#3E8A3A", treeShade: "#2C6A2A", fleurs: ["#F5B731", "#E8503A"], gate: ["#5C3A17", "#1A1A1A"],
@@ -145,8 +145,8 @@ const THEMES = {
     rides: [
       { id: "tonneaux", nom: "Tonneaux tournants", kind: "barrels", c: ["#8A5A2B", "#A0683A", "#C9A24A"], prix: 300, ticket: 4, cap: 3, duree: 5 },
       { id: "bateau", nom: "Bateau pirate", kind: "ship", c: ["#8A5A2B", "#F6EBD2"], prix: 600, ticket: 6, cap: 4, duree: 7 },
-      { id: "riviere", nom: "Rivière du trésor", kind: "coaster", c: ["#3A8FB7", "#8A5A2B"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
-      { id: "phare", nom: "Grande roue du phare", kind: "wheel", c: ["#8A5A2B", "#E9D9B4"], prix: 800, ticket: 6, cap: 4, duree: 7, niv: 3 }],
+      { id: "riviere", nom: "Rivière du trésor", kind: "flume", c: ["#3A8FB7", "#8A5A2B"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
+      { id: "phare", nom: "Roue du gouvernail", kind: "helm", c: ["#8A5A2B", "#E9D9B4"], prix: 800, ticket: 6, cap: 4, duree: 7, niv: 3 }],
     stand: { nom: "Taverne du capitaine", c: ["#5C3A17", "#F5B731"], prix: 3 } },
   espace: { nom: "Espace", desc: "La lune, les comètes et les étoiles filantes.", ground: "#2A2357", dots: "#FFFFFF",
     path: { k: "metal", bg: "#5E6385", a: "#4A4E6E", b: "#4A4E6E", edge: "#9FE3E3" }, water: "#9FE3E3", rim: "#9FA4C4", tree: "#3B3470", treeShade: "#241E4A", fleurs: ["#9FE3E3", "#F5B731"], gate: ["#9FE3E3", "#7A4FD0"],
@@ -155,18 +155,18 @@ const THEMES = {
     rides: [
       { id: "soucoupes", nom: "Soucoupes tournantes", kind: "ufo", c: ["#7A4FD0", "#E8503A", "#F5B731"], prix: 300, ticket: 4, cap: 3, duree: 5 },
       { id: "saturne", nom: "Anneau de Saturne", kind: "saturne", c: ["#F5B731", "#9FE3E3"], prix: 600, ticket: 6, cap: 4, duree: 7 },
-      { id: "fusee", nom: "Fusée express", kind: "coaster", c: ["#9FE3E3", "#E8503A"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
-      { id: "cometes", nom: "Tasses comètes", kind: "cups", c: ["#7A4FD0", "#9FE3E3", "#F5B731"], prix: 800, ticket: 6, cap: 3, duree: 5, niv: 3 }],
+      { id: "fusee", nom: "Fusée express", kind: "rocket", c: ["#9FE3E3", "#E8503A"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
+      { id: "cometes", nom: "Planètes filantes", kind: "planets", c: ["#7A4FD0", "#9FE3E3", "#F5B731"], prix: 800, ticket: 6, cap: 3, duree: 5, niv: 3 }],
     stand: { nom: "Glaces cosmiques", c: ["#7A4FD0", "#9FE3E3"], prix: 3 } },
   dino: { nom: "Jungle des dinos", desc: "Fougères géantes et dinosaures rigolos.", ground: "#6FAF5A", dots: "#7FBE68",
     path: { k: "pierre", bg: "#C9A77A", a: "#B08F62", b: "#BC9A6C", edge: "#8E6F47" }, water: "#5FB3C9", rim: "#6B5A48", tree: "#2E6A2A", treeShade: "#1E4A1E", fleurs: ["#F5B731", "#E8503A"], gate: ["#5C3A17", "#3E9C4B"],
     vip: { nom: "Explorateur", shirt: "#C9A86A", pants: "#9C8158", hat: "safari", hatColor: "#C9A86A" },
     music: { tempo: 120, root: 55, scale: [0, 3, 5, 7, 10], wave: "triangle" },
     rides: [
-      { id: "triceratops", nom: "Manège des tricératops", kind: "carousel", c: ["#3E9C4B", "#F5B731", "#8A5A2B", "#3E9C4B", "#E8823A"], prix: 300, ticket: 4, cap: 4, duree: 5 },
-      { id: "volcan", nom: "Roue du volcan", kind: "wheel", c: ["#C2532A", "#F5B731"], prix: 600, ticket: 5, cap: 4, duree: 7 },
-      { id: "safari", nom: "Safari T-rex", kind: "coaster", c: ["#8A5A2B", "#3E9C4B"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
-      { id: "oeufs", nom: "Œufs tournants", kind: "cups", c: ["#F5E6C8", "#E8F2B0", "#F5B731"], prix: 800, ticket: 6, cap: 3, duree: 5, niv: 3 }],
+      { id: "triceratops", nom: "Manège des tricératops", kind: "carousel", fig: "trice", c: ["#3E9C4B", "#F5B731", "#8A5A2B", "#3E9C4B", "#E8823A"], prix: 300, ticket: 4, cap: 4, duree: 5 },
+      { id: "volcan", nom: "Roue du volcan", kind: "volcanwheel", c: ["#C2532A", "#F5B731"], prix: 600, ticket: 5, cap: 4, duree: 7 },
+      { id: "safari", nom: "Safari T-rex", kind: "trex", c: ["#8A5A2B", "#3E9C4B"], prix: 1200, ticket: 8, cap: 2, duree: 6, niv: 2 },
+      { id: "oeufs", nom: "Œufs de dino", kind: "eggs", c: ["#F5E6C8", "#E8F2B0", "#F5B731"], prix: 800, ticket: 6, cap: 3, duree: 5, niv: 3 }],
     stand: { nom: "Fossiles et glaces", c: ["#C2532A", "#F5E6C8"], prix: 3 } }
 };
 const ORDRE_THEMES = ["kawaii", "pirate", "espace", "dino", "classique"];
@@ -346,18 +346,177 @@ function etiquette(x, y, txt, sub) {
 }
 
 /* --- manèges --- */
-function dRoue(c, rs, t) {
+function dRoue(c, rs, t, style) {
   ctx.save(); ctx.scale(2, 2);
-  sp("M30 122L55 52 80 122", "#5B4E78", 5); sp("M38 100h34", "#5B4E78", 3);
+  const bois = style === "helm";
+  sp("M30 122L55 52 80 122", bois ? "#5C3A17" : style === "volcan" ? "#4A3A30" : "#5B4E78", 5); sp("M38 100h34", bois ? "#5C3A17" : "#5B4E78", 3);
   ctx.save(); ctx.translate(55, 52); ctx.rotate(rs.ang);
-  circ(0, 0, 44, null, c[0], 4); circ(0, 0, 34, null, c[1], 2);
-  ctx.strokeStyle = c[0]; ctx.lineWidth = 2; for (let i = 0; i < 4; i++) { ctx.beginPath(); const a = i * Math.PI / 4; ctx.moveTo(Math.cos(a) * 44, Math.sin(a) * 44); ctx.lineTo(-Math.cos(a) * 44, -Math.sin(a) * 44); ctx.stroke(); }
+  if (style === "cloud") { circ(0, 0, 45, null, "#F59BC4", 3); circ(0, 0, 41.5, null, "#C9A8FF", 3); circ(0, 0, 38, null, "#9FE3E3", 3); }
+  else if (bois) { circ(0, 0, 44, null, "#7A4A22", 6); circ(0, 0, 44, null, "#C9A24A", 1.2); circ(0, 0, 30, null, "#8A5A2B", 4); }
+  else if (style === "volcan") { circ(0, 0, 44, null, "#6B5A48", 5); circ(0, 0, 44, null, "#E8823A", 1.5); circ(0, 0, 34, null, "#8C7B66", 2); }
+  else { circ(0, 0, 44, null, c[0], 4); circ(0, 0, 34, null, c[1], 2); }
+  ctx.strokeStyle = style === "cloud" ? "#FFFFFF" : bois ? "#8A5A2B" : style === "volcan" ? "#E8D9C0" : c[0]; ctx.lineWidth = bois ? 3 : 2;
+  for (let i = 0; i < 4; i++) { ctx.beginPath(); const a = i * Math.PI / 4, r = bois ? 54 : 44; ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r); ctx.lineTo(-Math.cos(a) * r, -Math.sin(a) * r); ctx.stroke(); }
+  if (bois) for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; ell(Math.cos(a) * 55, Math.sin(a) * 55, 3.5, 3.5, "#8A5A2B", "#3E2410", 1); }
   ctx.restore();
   const cols = ["#128C8C", "#F5B731", c[0], "#9FE3E3", "#7A4FD0", "#F7B6D3", "#F5B731", c[1]];
-  for (let i = 0; i < 8; i++) { const a = rs.ang + i * Math.PI / 4, x = 55 + Math.cos(a) * 44, y = 52 + Math.sin(a) * 44; rrect(x - 6, y - 3, 12, 11, 3); ctx.fillStyle = cols[i]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.stroke(); }
-  circ(55, 52, 7, "#F5B731", "#2B2340", 2); ctx.restore();
+  for (let i = 0; i < 8; i++) {
+    const a = rs.ang + i * Math.PI / 4, x = 55 + Math.cos(a) * 44, y = 52 + Math.sin(a) * 44;
+    if (style === "cloud") { circ(x - 4, y + 2, 4.5, "#FFFFFF", "#E583B0", 1); circ(x + 4, y + 2, 4.5, "#FFFFFF", "#E583B0", 1); circ(x, y - 1, 5.5, "#FFFFFF", "#E583B0", 1); circ(x - 4, y + 2, 4, "#FFFFFF"); circ(x + 4, y + 2, 4, "#FFFFFF"); circ(x, y + 3, 2, "#FFD9B8"); }
+    else if (bois) { rrect(x - 5.5, y - 3, 11, 12, 3); ctx.fillStyle = i % 2 ? "#A0683A" : "#8A5A2B"; ctx.fill(); ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.strokeStyle = "#C9A24A"; ctx.beginPath(); ctx.moveTo(x - 5.5, y + 1); ctx.lineTo(x + 5.5, y + 1); ctx.moveTo(x - 5.5, y + 5); ctx.lineTo(x + 5.5, y + 5); ctx.stroke(); }
+    else if (style === "volcan") { ctx.beginPath(); ctx.arc(x, y + 3, 6.5, Math.PI, 0); ctx.lineTo(x + 6.5, y + 6); ctx.lineTo(x - 6.5, y + 6); ctx.closePath(); ctx.fillStyle = i % 2 ? "#F5E6C8" : "#E8F2B0"; ctx.fill(); ctx.strokeStyle = "#6B5A48"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.strokeStyle = "#6B5A48"; ctx.beginPath(); ctx.moveTo(x - 6, y + 2); ctx.lineTo(x - 3, y - 1); ctx.lineTo(x, y + 2); ctx.lineTo(x + 3, y - 1); ctx.lineTo(x + 6, y + 2); ctx.stroke(); }
+    else { rrect(x - 6, y - 3, 12, 11, 3); ctx.fillStyle = cols[i]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  if (style === "cloud") { ctx.save(); ctx.translate(55, 52); ctx.fillStyle = "#F078B0"; ctx.beginPath(); ctx.moveTo(0, 6); ctx.bezierCurveTo(-11, -2, -6, -11, 0, -5); ctx.bezierCurveTo(6, -11, 11, -2, 0, 6); ctx.fill(); ctx.restore(); }
+  else if (bois) circ(55, 52, 7, "#C9A24A", "#3E2410", 2);
+  else circ(55, 52, 7, "#F5B731", "#2B2340", 2);
+  ctx.restore();
 }
-function dCarrousel(c, rs, t) {
+function dVolcan(t) {
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(-110, 120); ctx.lineTo(-38, -10); ctx.lineTo(38, -10); ctx.lineTo(110, 120); ctx.closePath();
+  const g = ctx.createLinearGradient(0, -10, 0, 120); g.addColorStop(0, "#6B4A36"); g.addColorStop(1, "#3E2A1E"); ctx.fillStyle = g; ctx.fill();
+  ctx.strokeStyle = "#FF7A2E"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-14, -8); ctx.lineTo(-22, 30); ctx.lineTo(-14, 60); ctx.moveTo(14, -8); ctx.lineTo(24, 24); ctx.stroke();
+  ctx.globalAlpha = 0.6; ell(0, -12, 40, 10, "#FFB347"); ctx.globalAlpha = 1; ell(0, -10, 32, 7, "#FF7A2E");
+  for (let i = 0; i < 3; i++) { const k = (t * 0.35 + i / 3) % 1; ctx.globalAlpha = 0.45 * (1 - k); circ(Math.sin(i * 2 + t) * 12, -24 - k * 70, 12 + k * 16, "#8C7F7A"); }
+  ctx.globalAlpha = 1; ctx.restore();
+}
+function kid(x, y, r, col) { circ(x, y + r * 1.4, r * 1.1, col || "#E8503A"); circ(x, y, r, "#FFD9B8", "#2B2340", 1.2); }
+function dArcEnCiel(rs, t) {
+  const cols = ["#F25C6E", "#F5A04A", "#F5D84A", "#6FCB7A", "#5FB3F0", "#B48BE0"];
+  ctx.strokeStyle = "#5B4E78"; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(-112, 112); ctx.lineTo(-112, 10); ctx.moveTo(-92, 112); ctx.lineTo(-92, 10); ctx.stroke();
+  ctx.lineWidth = 2.5; for (let y = 20; y < 112; y += 14) { ctx.beginPath(); ctx.moveTo(-112, y); ctx.lineTo(-92, y); ctx.stroke(); }
+  for (let i = 0; i < cols.length; i++) { ctx.beginPath(); ctx.ellipse(0, 112, 104 - i * 6.5, 150 - i * 6.5, 0, Math.PI, 2 * Math.PI); ctx.strokeStyle = cols[i]; ctx.lineWidth = 7; ctx.stroke(); }
+  ctx.beginPath(); ctx.ellipse(0, 112, 104, 150, 0, Math.PI, 2 * Math.PI); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.5; ctx.stroke();
+  ell(104, 114, 30, 8, "#9FE3E3", "#5FB3F0", 2);
+  [[-88, 100], [-60, 106]].forEach(q => { circ(q[0], q[1], 14, "#FFFFFF"); circ(q[0] + 12, q[1] - 6, 12, "#FFFFFF"); });
+  for (let k = 0; k < 2; k++) {
+    const u = ((rs.running ? rs.t * 0.3 : 0.25) + k * 0.45) % 1, a = Math.PI * (1.25 + u * 0.75), x = Math.cos(a) * 85, y = 112 + Math.sin(a) * 131;
+    ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); rrect(-9, -3, 18, 6, 3); ctx.fillStyle = k ? "#F078B0" : "#5FB3F0"; ctx.fill(); ctx.restore(); kid(x, y - 9, 5, k ? "#B48BE0" : "#F5A04A");
+  }
+}
+function dCupcakes(rs, t) {
+  ell(0, 50, 92, 26, "#E8C9DA", "#2B2340", 3); ell(0, 44, 92, 26, "#FFFFFF", "#2B2340", 3);
+  const fr = ["#F7B6D3", "#B48BE0", "#9FE3E3"];
+  for (let i = 0; i < 3; i++) {
+    const a = rs.ang * 1.3 + i * 2.094, x = Math.cos(a) * 52, y = 40 + Math.sin(a) * 14;
+    ctx.save(); ctx.translate(x, y);
+    ctx.beginPath(); ctx.moveTo(-18, -14); ctx.lineTo(18, -14); ctx.lineTo(13, 8); ctx.lineTo(-13, 8); ctx.closePath(); ctx.fillStyle = "#F5D84A"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = "#D9A72A"; ctx.lineWidth = 1.5; for (let k = -12; k <= 12; k += 6) { ctx.beginPath(); ctx.moveTo(k, -14); ctx.lineTo(k * 0.75, 8); ctx.stroke(); }
+    ctx.fillStyle = fr[i]; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-21, -13); ctx.quadraticCurveTo(-24, -24, -12, -26); ctx.quadraticCurveTo(-8, -36, 2, -33); ctx.quadraticCurveTo(14, -38, 16, -27); ctx.quadraticCurveTo(26, -24, 21, -13); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ["#FFFFFF", "#F5A04A", "#5FB3F0", "#6FCB7A"].forEach((cc, k) => { ctx.fillStyle = cc; ctx.save(); ctx.translate(-12 + k * 8, -20 - (k % 2) * 5); ctx.rotate(k); ctx.fillRect(-2.5, -1, 5, 2); ctx.restore(); });
+    circ(-5, -30, 5, "#FFD9B8", "#2B2340", 1.3); circ(7, -30, 5, "#FFD9B8", "#2B2340", 1.3);
+    circ(14, -37, 4.5, "#E8203A", "#8A0F1E", 1); ctx.strokeStyle = "#3E9C4B"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(14, -41); ctx.quadraticCurveTo(16, -47, 20, -48); ctx.stroke();
+    ctx.restore();
+  }
+}
+function dOeufs(rs, t) {
+  ell(0, 50, 92, 26, "#5C3A17", "#2B2340", 3); ell(0, 44, 92, 26, "#8E6F47", "#2B2340", 3);
+  for (let k = 0; k < 7; k++) circ(Math.cos(k) * 70, 44 + Math.sin(k * 2) * 16, 4, "#6B5A48");
+  const cc = ["#F5E6C8", "#E8F2B0", "#D6EEF2"];
+  for (let i = 0; i < 3; i++) {
+    const a = rs.ang * 1.3 + i * 2.094, x = Math.cos(a) * 52, y = 40 + Math.sin(a) * 14;
+    ctx.save(); ctx.translate(x, y);
+    circ(-5, -18, 5, "#FFD9B8", "#2B2340", 1.3); circ(7, -18, 5, "#FFD9B8", "#2B2340", 1.3);
+    ctx.beginPath(); ctx.moveTo(-20, -12); ctx.lineTo(-14, -18); ctx.lineTo(-8, -11); ctx.lineTo(-2, -18); ctx.lineTo(4, -11); ctx.lineTo(10, -18); ctx.lineTo(16, -11); ctx.lineTo(21, -15);
+    ctx.bezierCurveTo(24, 4, 14, 12, 0, 12); ctx.bezierCurveTo(-14, 12, -24, 4, -20, -12); ctx.closePath();
+    ctx.fillStyle = cc[i]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
+    circ(-9, -2, 3, "#B08F62"); circ(8, 3, 2.5, "#B08F62"); circ(2, -6, 2, "#B08F62");
+    ctx.restore();
+  }
+}
+function dRiviere(rs, t) {
+  ell(-82, 104, 42, 13, "#3A8FB7", "#1F5E7A", 2.5);
+  ctx.strokeStyle = "#5C3A17"; ctx.lineWidth = 4;
+  [[64, -92], [30, -50], [-4, -8], [-40, 36]].forEach(q => { ctx.beginPath(); ctx.moveTo(q[0], q[1] + 10); ctx.lineTo(q[0], 112); ctx.stroke(); });
+  ctx.fillStyle = "#8A5A2B"; ctx.fillRect(58, -112, 40, 224); ctx.strokeStyle = "#5C3A17"; ctx.lineWidth = 3; ctx.strokeRect(58, -112, 40, 224);
+  ctx.beginPath(); for (let y = -112; y < 112; y += 28) { ctx.moveTo(58, y); ctx.lineTo(98, y + 28); ctx.moveTo(98, y); ctx.lineTo(58, y + 28); } ctx.stroke();
+  fp("M58 -112l20 -14 20 14z", "#C23A26"); ctx.fillStyle = "#1A1A1A"; ctx.fillRect(77, -150, 3, 26); fp("M80 -150l14 5-14 5z", "#1A1A1A");
+  ctx.lineCap = "round"; ctx.strokeStyle = "#1F5E7A"; ctx.lineWidth = 20; ctx.beginPath(); ctx.moveTo(66, -98); ctx.lineTo(-74, 98); ctx.stroke();
+  ctx.strokeStyle = "#5FB3F0"; ctx.lineWidth = 13; ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 2; ctx.setLineDash([6, 10]); ctx.lineDashOffset = -t * 40; ctx.stroke(); ctx.setLineDash([]);
+  const u = rs.running ? (rs.t * 0.32) % 1 : 0.05, x = 66 - 140 * u, y = -98 + 196 * u;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(196, -140) + Math.PI); rrect(-14, -6, 28, 12, 6); ctx.fillStyle = "#8A5A2B"; ctx.fill(); ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+  kid(x - 4, y - 12, 4.5, "#F5B731"); kid(x + 6, y - 10, 4.5, "#E8503A");
+  if (u > 0.82) for (let k = 0; k < 6; k++) { const a = -Math.PI * (0.2 + k * 0.12); circ(-74 + Math.cos(a) * 26 * (u - 0.8) * 5, 98 + Math.sin(a) * 30 * (u - 0.8) * 5, 3, "#BDE8FF"); }
+  fp("M-108 96q8-14 16 0t16 0", "#FFFFFF");
+}
+function dFusee(rs, t) {
+  ell(0, 112, 54, 11, "#3B3470", "#9FA4C4", 2);
+  ctx.fillStyle = "#C9CEE6"; ctx.fillRect(-9, -118, 18, 228); ctx.strokeStyle = "#5E6385"; ctx.lineWidth = 2; ctx.strokeRect(-9, -118, 18, 228);
+  for (let y = -110; y < 106; y += 14) circ(0, y, 2.5, Math.floor(t * 4 + y / 14) % 2 ? "#9FE3E3" : "#F5B731");
+  fp("M-16 -118L0 -150 16 -118z", "#E8503A"); sp("M-16 -118L0 -150 16 -118z", "#2B2340", 2); circ(0, -128, 4, "#9FE3E3", "#2B2340", 1.5);
+  fp("M-9 100l-16 14h16zM9 100l16 14H9z", "#E8503A");
+  const y = rs.running ? -96 + (Math.cos(rs.t * 1.3) * 0.5 + 0.5) * 180 : 84;
+  rrect(-40, y - 8, 80, 18, 8); ctx.fillStyle = "#E8503A"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
+  [-28, -14, 14, 28].forEach((x, i) => kid(x, y - 14, 5, ["#F5B731", "#9FE3E3", "#F7B6D3", "#7A4FD0"][i]));
+  if (rs.running && Math.sin(rs.t * 1.3) < 0) { ctx.globalAlpha = 0.8; fp("M-30 " + (y + 12) + "q8 18 12 0q8 22 16 0q8 22 16 0q8 18 12 0z", "#F5A04A"); ctx.globalAlpha = 1; }
+  [[-70, -80], [64, -40], [-60, 20], [80, 60]].forEach((q, i) => { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 3 + i); fp("M" + q[0] + " " + (q[1] - 6) + "l2 4 4 2-4 2-2 4-2-4-4-2 4-2z", "#FFFFFF"); }); ctx.globalAlpha = 1;
+}
+function dPlanetes(rs, t) {
+  ell(0, 50, 92, 26, "#241E4A", "#9FE3E3", 3); ell(0, 44, 92, 26, "#3B3470", "#9FE3E3", 2);
+  const pl = [["#F5A04A", "#C26A1A"], ["#7FD0F0", "#2E8FC8"], ["#C9A8FF", "#7A4FD0"]];
+  for (let i = 0; i < 3; i++) {
+    const a = rs.ang * 1.3 + i * 2.094, x = Math.cos(a) * 52, y = 40 + Math.sin(a) * 14, dx = -Math.sin(a), dy = Math.cos(a) * 0.27;
+    ctx.save(); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(x - dy * 16, y - 10 + dx * 16); ctx.lineTo(x - dx * 60, y - 10 - dy * 60); ctx.lineTo(x + dy * 16, y - 10 - dx * 16); ctx.closePath(); ctx.fillStyle = "#9FE3E3"; ctx.fill(); ctx.restore();
+    ctx.save(); ctx.translate(x, y);
+    const g = ctx.createRadialGradient(-6, -18, 2, 0, -10, 22); g.addColorStop(0, "#FFFFFF"); g.addColorStop(0.25, pl[i][0]); g.addColorStop(1, pl[i][1]);
+    circ(0, -10, 20, null); ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
+    if (i === 1) { ctx.beginPath(); ctx.ellipse(0, -10, 30, 7, -0.3, 0, Math.PI * 2); ctx.strokeStyle = "#F5D84A"; ctx.lineWidth = 2.5; ctx.stroke(); }
+    else { circ(7, -4, 3, pl[i][1]); circ(-6, -2, 2, pl[i][1]); }
+    circ(-5, -30, 5, "#FFD9B8", "#2B2340", 1.3); circ(7, -30, 5, "#FFD9B8", "#2B2340", 1.3);
+    ctx.restore();
+  }
+}
+function dTrex(rs, t) {
+  ell(0, 78, 104, 36, null, "#8E6F47", 14); ell(0, 78, 104, 36, null, "#B08F62", 9);
+  ctx.save(); ctx.translate(-10, -40);
+  const vert = "#3E9C4B", fonce = "#24662F";
+  ctx.fillStyle = fonce; ctx.fillRect(4, 26, 14, 40); ctx.fillRect(34, 26, 14, 36);
+  ctx.beginPath(); ctx.moveTo(60, 0); ctx.quadraticCurveTo(110, -6, 128, -36); ctx.quadraticCurveTo(100, 8, 62, 24); ctx.closePath(); ctx.fillStyle = vert; ctx.fill(); ctx.strokeStyle = "#1E4A1E"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(28, 8, 40, 26, -0.25, 0, Math.PI * 2); ctx.fillStyle = vert; ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(28, 16, 22, 14, -0.2, 0, Math.PI * 2); ctx.fillStyle = "#B8E08A"; ctx.fill();
+  ctx.strokeStyle = vert; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, 8); ctx.stroke();
+  const ouvre = rs.running ? 0.2 + Math.abs(Math.sin(rs.t * 2)) * 0.35 : 0.15;
+  ctx.save(); ctx.translate(-6, -20);
+  ctx.beginPath(); ctx.moveTo(10, 4); ctx.lineTo(-44, 0); ctx.quadraticCurveTo(-52, -14, -38, -24); ctx.quadraticCurveTo(-6, -34, 14, -16); ctx.closePath(); ctx.fillStyle = vert; ctx.fill(); ctx.strokeStyle = "#1E4A1E"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.save(); ctx.translate(6, 4); ctx.rotate(ouvre); ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-44, 2); ctx.quadraticCurveTo(-46, 12, -36, 14); ctx.lineTo(4, 10); ctx.closePath(); ctx.fillStyle = vert; ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#FFFFFF"; for (let k = -40; k < 0; k += 8) { ctx.beginPath(); ctx.moveTo(k, 2); ctx.lineTo(k + 3, -4); ctx.lineTo(k + 6, 2); ctx.fill(); } ctx.restore();
+  ctx.fillStyle = "#FFFFFF"; for (let k = -42; k < 4; k += 8) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + 3, 6); ctx.lineTo(k + 6, 0); ctx.fill(); }
+  circ(-12, -18, 5, "#FFF3B0", "#1E4A1E", 1.5); circ(-13, -18, 2.4, "#1A1A1A");
+  ctx.restore();
+  for (let k = 0; k < 5; k++) fp("M" + (6 + k * 12) + " -36l5-10 5 10z", "#F5B731");
+  ctx.restore();
+  const a = rs.ang * 1.6, x = Math.cos(a) * 104, y = 78 + Math.sin(a) * 36;
+  ctx.save(); ctx.translate(x, y); rrect(-16, -10, 32, 16, 4); ctx.fillStyle = "#C9A86A"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.8; ctx.stroke();
+  ctx.fillStyle = "#3E2410"; ctx.fillRect(-16, -4, 32, 3); circ(-9, 7, 4, "#2B2340"); circ(9, 7, 4, "#2B2340"); kid(-5, -16, 4.5, "#E8503A"); kid(6, -16, 4.5, "#5FB3F0"); ctx.restore();
+  ctx.strokeStyle = "#6B4A2B"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(96, 30); ctx.quadraticCurveTo(102, -10, 92, -40); ctx.stroke();
+  ["#3E9C4B", "#2E7A36"].forEach((cc, k) => { ctx.fillStyle = cc; for (let j = 0; j < 4; j++) { ctx.save(); ctx.translate(92, -40); ctx.rotate(j * 1.4 + k * 0.6); ctx.beginPath(); ctx.ellipse(18, 0, 20, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); } });
+}
+function drawRide(d, rs, t) {
+  if (d.kind === "wheel" || d.kind === "cloudwheel" || d.kind === "helm" || d.kind === "volcanwheel") {
+    if (d.kind === "volcanwheel") dVolcan(t);
+    ctx.save(); ctx.translate(-110, -125); dRoue(d.c, rs, t, { cloudwheel: "cloud", helm: "helm", volcanwheel: "volcan" }[d.kind]); ctx.restore();
+  }
+  else if (d.kind === "carousel") { ctx.save(); ctx.translate(-100, -95); dCarrousel(d.c, rs, t, d.fig); ctx.restore(); }
+  else if (d.kind === "coaster") { ctx.save(); ctx.translate(0, 30); dCoaster(d.c, rs, t); ctx.restore(); }
+  else if (d.kind === "cups") { ctx.save(); ctx.translate(0, 50); dTasses(d.c, rs, t, false); ctx.restore(); }
+  else if (d.kind === "barrels") { ctx.save(); ctx.translate(0, 50); dTasses(d.c, rs, t, true); ctx.restore(); }
+  else if (d.kind === "cupcakes") { ctx.save(); ctx.translate(0, 50); dCupcakes(rs, t); ctx.restore(); }
+  else if (d.kind === "eggs") { ctx.save(); ctx.translate(0, 50); dOeufs(rs, t); ctx.restore(); }
+  else if (d.kind === "planets") { ctx.save(); ctx.translate(0, 50); dPlanetes(rs, t); ctx.restore(); }
+  else if (d.kind === "rainbow") dArcEnCiel(rs, t);
+  else if (d.kind === "flume") dRiviere(rs, t);
+  else if (d.kind === "rocket") dFusee(rs, t);
+  else if (d.kind === "trex") dTrex(rs, t);
+  else if (d.kind === "ship") { ctx.save(); ctx.translate(-110, -110); dBateau(d.c, rs, t); ctx.restore(); }
+  else if (d.kind === "saturne") { ctx.save(); ctx.translate(-110, -120); dSaturne(d.c, rs, t); ctx.restore(); }
+  else if (d.kind === "ufo") { ctx.save(); ctx.translate(-100, -100); dSoucoupes(d.c, rs, t); ctx.restore(); }
+  else if (d.kind === "stand") { ctx.save(); ctx.scale(1.6, 1.6); ctx.translate(0, 30); dStand(d.c); ctx.restore(); }
+}
+function dCarrousel(c, rs, t, fig) {
   ctx.save(); ctx.scale(2, 2);
   sp("M50 4v10", "#2B2340", 2); fp("M50 4l12 4-12 4z", "#E8503A");
   fp("M6 40L50 14l44 26z", c[1]); sp("M6 40L50 14l44 26z", "#2B2340", 2.5);
@@ -365,7 +524,10 @@ function dCarrousel(c, rs, t) {
   fp("M6 40q7 8 14.7 0t14.6 0 14.7 0 14.7 0 14.6 0 14.7 0", "#F5B731");
   const pole = [18, 34, 50, 66, 82];
   ctx.strokeStyle = "#C9A24A"; ctx.lineWidth = 2.5; pole.forEach(x => { ctx.beginPath(); ctx.moveTo(x, 46); ctx.lineTo(x, 86); ctx.stroke(); });
-  for (let i = 0; i < 4; i++) { const a = rs.ang * 1.5 + i * Math.PI / 2, x = 50 + Math.cos(a) * 30, y = 66 + Math.sin(a) * 5 + Math.sin(t * 4 + i) * (rs.running ? 3 : 0.6); ctx.save(); ctx.translate(x - 6, y - 6); fp("M0 6c3-6 11-6 13 0l-3 6H3z", i % 2 ? c[4] : c[3]); sp("M0 6c3-6 11-6 13 0l-3 6H3z", "#2B2340", 1.5); ctx.restore(); }
+  for (let i = 0; i < 4; i++) { const a = rs.ang * 1.5 + i * Math.PI / 2, x = 50 + Math.cos(a) * 30, y = 66 + Math.sin(a) * 5 + Math.sin(t * 4 + i) * (rs.running ? 3 : 0.6); ctx.save(); ctx.translate(x - 6, y - 6);
+    if (fig === "trice") { ell(6, 8, 8, 5, i % 2 ? "#E8823A" : "#3E9C4B", "#2B2340", 1.2); ctx.beginPath(); ctx.arc(-1, 5, 5.5, Math.PI * 0.6, Math.PI * 1.6); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); circ(-1, 6, 3.5, i % 2 ? "#E8823A" : "#3E9C4B", "#2B2340", 1); fp("M-3 4l-4-3 3 4zM-2 6l-5 1 5 1z", "#FFFFFF"); }
+    else { fp("M0 6c3-6 11-6 13 0l-3 6H3z", i % 2 ? c[4] : c[3]); sp("M0 6c3-6 11-6 13 0l-3 6H3z", "#2B2340", 1.5); if (fig === "licorne") { sp("M2 3l-2-6", "#F5C842", 1.8); sp("M5 1q4-3 8 1", i % 2 ? "#B48BE0" : "#F078B0", 2.2); } }
+    ctx.restore(); }
   ell(50, 92, 46, 9, c[2], "#2B2340", 2.5);
   for (let i = 0; i < 5; i++) circ(20 + i * 15, 92 + (i === 2 ? 4 : i % 4 ? 3 : 0), 2, rs.running && Math.floor(t * 6 + i) % 2 ? "#FFFFFF" : "#FFF3B0");
   ctx.restore();
@@ -455,14 +617,7 @@ function dessinerManege(pl) {
   const d = rideDef(pl), rs = rideState(pl.id), st = PK().plots[pl.id], t = S.t;
   ctx.save(); ctx.translate(pl.x, pl.y);
   ell(0, 118, 100, 16, "rgba(0,0,0,.12)");
-  if (d.kind === "wheel") { ctx.translate(-110, -125); dRoue(d.c, rs, t); }
-  else if (d.kind === "carousel") { ctx.translate(-100, -95); dCarrousel(d.c, rs, t); }
-  else if (d.kind === "coaster") { ctx.translate(0, 30); dCoaster(d.c, rs, t); }
-  else if (d.kind === "cups") { ctx.translate(0, 50); dTasses(d.c, rs, t, false); }
-  else if (d.kind === "barrels") { ctx.translate(0, 50); dTasses(d.c, rs, t, true); }
-  else if (d.kind === "ship") { ctx.translate(-110, -110); dBateau(d.c, rs, t); }
-  else if (d.kind === "saturne") { ctx.translate(-110, -120); dSaturne(d.c, rs, t); }
-  else if (d.kind === "ufo") { ctx.translate(-100, -100); dSoucoupes(d.c, rs, t); }
+  drawRide(d, rs, t);
   ctx.restore();
   etiquette(pl.x, pl.y + 132, d.nom, "★".repeat(st.lvl));
   if (rs.broken) dPanne(pl.x, pl.y - 40);
@@ -793,20 +948,12 @@ function fermer() { $("#couche").innerHTML = ""; document.querySelectorAll("nav 
 function vignette(d) { // petite image du manège, dessinée avec les mêmes fonctions
   const c = document.createElement("canvas"); c.width = 116; c.height = 116; c.style.cssText = "width:58px;height:58px";
   const g = c.getContext("2d");
-  const rs = { ang: 0.3, t: 0, running: 0 };
+  const rs = { ang: 0.3, t: 1.2, running: 1 };
   try {
     dessinAvec(g, () => {
       g.fillStyle = "#FFF6EA"; g.fillRect(0, 0, 116, 116);
-      g.save(); g.translate(58, 58); g.scale(0.36, 0.36);
-      if (d.kind === "wheel") { g.translate(-110, -150); dRoue(d.c, rs, 0); }
-      else if (d.kind === "carousel") { g.translate(-100, -110); dCarrousel(d.c, rs, 0); }
-      else if (d.kind === "coaster") { g.translate(0, 0); dCoaster(d.c, rs, 0); }
-      else if (d.kind === "cups") { g.translate(0, 40); dTasses(d.c, rs, 0, false); }
-      else if (d.kind === "barrels") { g.translate(0, 40); dTasses(d.c, rs, 0, true); }
-      else if (d.kind === "ship") { g.translate(-110, -125); dBateau(d.c, rs, 0); }
-      else if (d.kind === "saturne") { g.translate(-110, -130); dSaturne(d.c, rs, 0); }
-      else if (d.kind === "ufo") { g.translate(-100, -110); dSoucoupes(d.c, rs, 0); }
-      else if (d.kind === "stand") { g.scale(1.4, 1.4); dStand(d.c); }
+      g.save(); g.translate(58, 60); g.scale(0.34, 0.34);
+      drawRide(d, rs, 1.2);
       g.restore();
     });
   } catch (e) {}
