@@ -514,7 +514,7 @@ function drawRide(d, rs, t) {
   else if (d.kind === "ship") { ctx.save(); ctx.translate(-110, -110); dBateau(d.c, rs, t); ctx.restore(); }
   else if (d.kind === "saturne") { ctx.save(); ctx.translate(-110, -120); dSaturne(d.c, rs, t); ctx.restore(); }
   else if (d.kind === "ufo") { ctx.save(); ctx.translate(-100, -100); dSoucoupes(d.c, rs, t); ctx.restore(); }
-  else if (d.kind === "stand") { ctx.save(); ctx.scale(1.6, 1.6); ctx.translate(0, 30); dStand(d.c); ctx.restore(); }
+  else if (d.kind === "stand") { ctx.save(); ctx.scale(1.6, 1.6); ctx.translate(0, 30); dStand(d.c, d.k); ctx.restore(); }
 }
 function dCarrousel(c, rs, t, fig) {
   ctx.save(); ctx.scale(2, 2);
@@ -590,11 +590,48 @@ function dSoucoupes(c, rs, t) {
   }
   ctx.restore();
 }
-function dStand(c, ouvert) {
+function dStand(c, k) {
   ctx.save(); ctx.scale(2, 2); ctx.translate(-25, -40);
-  rrect(6, 18, 38, 20, 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
-  fp("M3 18L8 6h34l5 12z", c[0]); sp("M3 18L8 6h34l5 12z", "#2B2340", 2); sp("M15 6l-2 12M25 6v12M35 6l2 12", "#FFFFFF", 2.5);
-  circ(25, 27, 5, c[1], "#2B2340", 1.5); sp("M25 32v5", "#2B2340", 1.5);
+  ell(25, 39, 24, 3, "rgba(0,0,0,.15)");
+  if (k === "kawaii") {
+    rrect(6, 16, 38, 22, 3); ctx.fillStyle = "#FFFFFF"; ctx.fill();
+    ctx.save(); rrect(6, 16, 38, 22, 3); ctx.clip(); ctx.fillStyle = "#F7B6D3"; for (let x = 6; x < 44; x += 8) ctx.fillRect(x, 16, 4, 22); ctx.restore();
+    rrect(6, 16, 38, 22, 3); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.8; ctx.stroke();
+    rrect(14, 22, 22, 10, 2); ctx.fillStyle = "#FFF6EA"; ctx.fill(); ctx.stroke();
+    ["#F25C6E", "#5FB3F0", "#F5D84A", "#6FCB7A"].forEach((cc, i) => circ(18 + i * 5, 29, 2.2, cc));
+    ctx.fillStyle = "#C9A8FF"; ctx.beginPath(); ctx.moveTo(3, 17); for (let i = 0; i < 6; i++) ctx.arc(7 + i * 7.2, 15, 4, Math.PI, 0); ctx.lineTo(47, 17); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(44, 38); ctx.lineTo(44, 4); ctx.stroke(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 0.6; ctx.stroke();
+    circ(44, -2, 8, "#FFFFFF", "#2B2340", 1.5);
+    ctx.lineWidth = 2.2; ["#F078B0", "#9FE3E3", "#F5D84A"].forEach((cc, i) => { ctx.strokeStyle = cc; ctx.beginPath(); ctx.arc(44, -2, 6.5 - i * 2, i, i + 4.2); ctx.stroke(); });
+  } else if (k === "pirate") {
+    rrect(5, 14, 36, 24, 2); ctx.fillStyle = "#A9774A"; ctx.fill(); ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.strokeStyle = "#7A4A22"; ctx.lineWidth = 1; for (let y = 19; y < 38; y += 5) { ctx.beginPath(); ctx.moveTo(5, y); ctx.lineTo(41, y); ctx.stroke(); }
+    rrect(14, 20, 18, 12, 2); ctx.fillStyle = "#2B1A0E"; ctx.fill(); circ(23, 26, 2.5, "#F5B731");
+    fp("M1 16L23 2l22 14z", "#5C3A17"); sp("M1 16L23 2l22 14z", "#2B1A0E", 1.8); sp("M7 12l4-3M15 8l4-3M27 6l4 3M35 10l4 3", "#8A5A2B", 1.2);
+    rrect(40, 22, 10, 16, 3); ctx.fillStyle = "#8A5A2B"; ctx.fill(); ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.strokeStyle = "#C9A24A"; ctx.beginPath(); ctx.moveTo(40, 26); ctx.lineTo(50, 26); ctx.moveTo(40, 34); ctx.lineTo(50, 34); ctx.stroke();
+    ctx.strokeStyle = "#2B1A0E"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(23, 2); ctx.lineTo(23, -12); ctx.stroke(); fp("M23 -12h12l-3 4 3 4H23z", "#1A1A1A"); circ(28, -8, 1.6, "#FFFFFF");
+  } else if (k === "espace") {
+    rrect(6, 20, 38, 18, 6); ctx.fillStyle = "#7A4FD0"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.8; ctx.stroke();
+    ctx.beginPath(); ctx.arc(25, 20, 17, Math.PI, 0); ctx.closePath(); ctx.fillStyle = "rgba(159,227,227,.55)"; ctx.fill(); ctx.strokeStyle = "#E8ECF5"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(25, 20, 13, Math.PI * 1.15, Math.PI * 1.45); ctx.stroke();
+    for (let i = 0; i < 4; i++) circ(12 + i * 9, 30, 2, Math.floor(S.t * 3 + i) % 2 ? "#F5D84A" : "#9FE3E3");
+    fp("M19 4l6 14 6-14z", "#D9A85A"); sp("M19 4l6 14 6-14z", "#8A6200", 1); circ(22, 2, 4.5, "#F78FBF"); circ(28, 2, 4.5, "#9FE3E3"); circ(25, -3, 4.5, "#C9A8FF"); circ(25, -8, 1.8, "#E8203A");
+  } else if (k === "dino") {
+    ctx.fillStyle = "#8C7B66"; ctx.beginPath(); ctx.moveTo(3, 38); ctx.quadraticCurveTo(0, 18, 10, 12); ctx.quadraticCurveTo(18, 2, 30, 6); ctx.quadraticCurveTo(46, 6, 47, 22); ctx.quadraticCurveTo(50, 32, 47, 38); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#4A3A30"; ctx.lineWidth = 1.8; ctx.stroke();
+    circ(12, 20, 3, "#A8977F"); circ(38, 14, 2.5, "#A8977F"); circ(42, 28, 2, "#A8977F");
+    ctx.beginPath(); ctx.moveTo(14, 38); ctx.quadraticCurveTo(14, 20, 25, 20); ctx.quadraticCurveTo(36, 20, 36, 38); ctx.closePath(); ctx.fillStyle = "#2B1E16"; ctx.fill();
+    rrect(17, 28, 16, 4, 1); ctx.fillStyle = "#C9A27A"; ctx.fill();
+    fp("M24 31l3 6 3-6z", "#D9A85A"); circ(27, 29.5, 2.8, "#F5E6C8");
+    ctx.save(); ctx.translate(25, 2); ctx.rotate(-0.15); ctx.fillStyle = "#F5F0E6"; ctx.strokeStyle = "#8C7B66"; ctx.lineWidth = 1.2;
+    rrect(-12, -2.5, 24, 5, 2); ctx.fill(); ctx.stroke(); [[-12, -3], [-12, 3], [12, -3], [12, 3]].forEach(q => { circ(q[0], q[1], 3.2, "#F5F0E6", "#8C7B66", 1.2); }); rrect(-11, -2.5, 22, 5, 2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = "#3E9C4B"; ctx.beginPath(); ctx.ellipse(4, 12, 7, 3, -0.6, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(46, 10, 7, 3, 0.6, 0, 7); ctx.fill();
+  } else {
+    rrect(6, 18, 38, 20, 2); ctx.fillStyle = "#fff"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
+    fp("M3 18L8 6h34l5 12z", c[0]); sp("M3 18L8 6h34l5 12z", "#2B2340", 2); sp("M15 6l-2 12M25 6v12M35 6l2 12", "#FFFFFF", 2.5);
+    circ(25, 27, 5, c[1], "#2B2340", 1.5); sp("M25 32v5", "#2B2340", 1.5);
+    ctx.globalAlpha = 0.95; [[19, 2, 6], [26, -1, 7], [33, 2, 6], [25, 4, 6]].forEach(q => circ(q[0], q[1], q[2], "#F9C6DD")); ctx.globalAlpha = 1;
+    circ(23, -2, 2, "#FFFFFF"); ctx.strokeStyle = "#E8C15A"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(26, 8); ctx.lineTo(26, 16); ctx.stroke();
+  }
   ctx.restore();
 }
 function dPorte(th) {
@@ -703,7 +740,7 @@ function dessiner() {
   const dessinables = [];
   PLOTS.forEach(pl => { const st = p.plots[pl.id]; if (st && plotDispo(pl) && rideDef(pl)) dessinables.push({ y: pl.y + 100, f: () => dessinerManege(pl) }); else if (!pl.zone2 || th2) dessinables.push({ y: pl.y, f: () => dessinerTerrain(pl, !plotDispo(pl)) }); });
   if (!th2) { ctx.font = "800 22px 'Baloo 2', sans-serif"; ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.textAlign = "center"; ctx.fillText("Nouvelle zone", 1030, 250); ctx.font = "800 14px Nunito, sans-serif"; ctx.fillText("Niveau " + ZONE2.niv + " · " + fmt(ZONE2.prix) + " pièces", 1030, 274); }
-  dessinables.push({ y: STAND.y + 40, f: () => { if (p.stand) { ctx.save(); ctx.translate(STAND.x, STAND.y); dStand(th.stand.c); ctx.restore(); etiquette(STAND.x, STAND.y + 46, th.stand.nom, "★".repeat(p.stand.lvl)); } else dessinerTerrain({ x: STAND.x, y: STAND.y - 10 }, false); } });
+  dessinables.push({ y: STAND.y + 40, f: () => { if (p.stand) { ctx.save(); ctx.translate(STAND.x, STAND.y); dStand(th.stand.c, p.theme); ctx.restore(); etiquette(STAND.x, STAND.y + 46, th.stand.nom, "★".repeat(p.stand.lvl)); } else dessinerTerrain({ x: STAND.x, y: STAND.y - 10 }, false); } });
   S.dechets.forEach(d => dessinables.push({ y: d.y, f: () => { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.r); ctx.fillStyle = d.c; rrect(-6, -4, 12, 8, 2); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } }));
   S.visiteurs.forEach(v => { if (v.etat !== "ride") dessinables.push({ y: v.y, f: () => { personne(v.x, v.y, v.vip ? 9 : 8, v.look, v.face, v.walk); if (v.vip) { ctx.font = "800 11px Nunito, sans-serif"; const tx = "VIP · " + v.vip, w = ctx.measureText(tx).width + 12; rrect(v.x - w / 2, v.y - 44, w, 16, 8); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tx, v.x, v.y - 35.5); } if (v.bulle) bulle(v.x + 12, v.y - 34, v.bulle); } }); });
   S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, 1, b.walk); bulle(b.x + 12, b.y - 32, b.icone); } }));
@@ -990,7 +1027,7 @@ function feuilleStand() {
   feuille(th.stand.nom, '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + P.stand.lvl + " / 3 · " + (th.stand.prix + P.stand.lvl - 1) + " pièces par achat</small></div></div>" +
     (P.stand.lvl < 3 ? '<div class="item"><div class="txt"><b>Améliorer</b><small>+1 pièce par achat.</small></div><button type="button" class="btn" id="up">' + cout + "</button></div>" : '<p class="muted">Niveau maximum.</p>') +
     '<p class="muted">Attention : les clients qui achètent ici jettent parfois leurs papiers. Pense à ramasser !</p>', c => {
-    $("#vm").appendChild(vignette({ kind: "stand", c: th.stand.c }));
+    $("#vm").appendChild(vignette({ kind: "stand", c: th.stand.c, k: P.theme }));
     const up = $("#up"); if (up) up.addEventListener("click", () => { if (P.coins < cout) return toast("Il te manque " + (cout - P.coins) + " pièces."); P.coins -= cout; P.stand.lvl++; dirty = true; fermer(); toast("Stand amélioré !"); });
   });
 }
