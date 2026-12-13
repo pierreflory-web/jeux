@@ -324,7 +324,8 @@
     "/courrier/": "bottom:max(8px,env(safe-area-inset-bottom));left:8px;",
     "/painting/": "top:max(8px,env(safe-area-inset-top));left:8px;",
     "/ronrons/": "top:max(8px,env(safe-area-inset-top));left:8px;",
-    "/perles/": "bottom:max(8px,env(safe-area-inset-bottom));left:8px;"
+    "/perles/": "bottom:max(8px,env(safe-area-inset-bottom));left:8px;",
+    "/parc/": "top:max(8px,env(safe-area-inset-top));right:8px;"
   };
   function retourConfirmer() {
     if (document.getElementById("mj-retour-box")) return;
