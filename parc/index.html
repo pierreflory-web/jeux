@@ -957,15 +957,25 @@ function actionProche() {
 $("#retourLanceur").addEventListener("click", async () => { try { if (typeof sauver === "function") await sauver(); } catch (e) {} location.href = "../"; });
 let actCourante = null;
 const act = $("#act");
-act.addEventListener("pointerdown", e => { musique.demarrer(); if (actCourante && actCourante.hold) { S.hold = 0.0001; S.holdTarget = actCourante; } });
+// L'action se déclenche au relâchement du doigt (plus fiable que "click" sur iPhone, où le bouton change pendant l'appui)
+let actDown = null, actFait = 0;
+function lancerAction() {
+  if (performance.now() - actFait < 400 || performance.now() - (S.holdFini || 0) < 700) return;
+  const a = actDown || actCourante; actDown = null; if (!a) return;
+  actFait = performance.now();
+  if (!a.hold) { try { a.go(); } catch (e) { toast("Oups : " + (e && e.message || e)); } }
+  else if (S.hold === 0) toast("Garde le doigt appuyé pour réparer.");
+}
+act.addEventListener("pointerdown", e => { try { musique.demarrer(); } catch (err) {} actDown = actCourante; if (actCourante && actCourante.hold) { S.hold = 0.0001; S.holdTarget = actCourante; } });
 const finHold = () => { if (S.hold > 0) { S.hold = 0; $("#prog").style.setProperty("--p", "0%"); } };
-act.addEventListener("pointerup", finHold); act.addEventListener("pointerleave", finHold); act.addEventListener("pointercancel", finHold);
-act.addEventListener("click", () => { if (performance.now() - (S.holdFini || 0) < 700) return; if (actCourante && !actCourante.hold) actCourante.go(); else if (actCourante && actCourante.hold && S.hold === 0) toast("Garde le doigt appuyé pour réparer."); });
+act.addEventListener("pointerup", e => { finHold(); if (actDown) lancerAction(); });
+act.addEventListener("pointerleave", finHold); act.addEventListener("pointercancel", finHold);
+act.addEventListener("click", () => lancerAction());
 function majUI(dt) {
   const a = document.querySelector(".sheet") ? null : actionProche();
   actCourante = a;
   act.hidden = !a; $("#aide").hidden = !!a || !!S.tour; $("#info").hidden = !a;
-  if (a) { $("#actTxt").textContent = a.txt; $("#info").textContent = a.info; }
+  if (a) { const at = $("#actTxt"), inf = $("#info"); if (at.textContent !== a.txt) at.textContent = a.txt; if (inf.textContent !== a.info) inf.textContent = a.info; }
   if (S.hold > 0 && a && S.holdTarget && a.txt === S.holdTarget.txt) { S.hold += dt; $("#prog").style.setProperty("--p", Math.min(100, S.hold / a.hold * 100) + "%"); if (S.hold >= a.hold) { S.hold = 0; S.holdFini = performance.now(); $("#prog").style.setProperty("--p", "0%"); a.go(); } }
   else if (S.hold > 0 && (!a || !S.holdTarget || a.txt !== S.holdTarget.txt)) finHold();
   if (VISITE) return;
