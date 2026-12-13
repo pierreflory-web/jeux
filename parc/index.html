@@ -1028,7 +1028,7 @@ function feuilleConstruire(pl) {
 }
 function feuilleManege(pl) {
   const d = rideDef(pl), st = P.plots[pl.id], cout = Math.round(d.prix * 0.6 * st.lvl);
-  const html = '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(d.nom) + "</b><small>Niveau " + st.lvl + " / 3 · " + ticketDe(pl) + " pièces par tour</small></div></div>" +
+  const html = (PHOTO_RIDE[d.id] ? '<img class="photoStand" src="img/' + PHOTO_RIDE[d.id] + '" alt="' + esc(d.nom) + '" style="aspect-ratio:5/3">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(d.nom) + "</b><small>Niveau " + st.lvl + " / 3 · " + ticketDe(pl) + " pièces par tour</small></div></div>" +
     (st.lvl < 3 ? '<div class="item"><div class="txt"><b>Améliorer au niveau ' + (st.lvl + 1) + "</b><small>+2 pièces par tour, et le parc attire plus de monde.</small></div><button type=\"button\" class=\"btn\" id=\"up\">" + fmt(cout) + "</button></div>" : '<p class="muted">Ce manège est au niveau maximum. Bravo !</p>') +
     '<div class="item"><div class="txt"><b>Remplacer ce manège</b><small>Tu récupères la moitié de son prix.</small></div><button type="button" class="btn ghost" id="rempl">Remplacer</button></div>';
   feuille(d.nom, html, c => {
@@ -1037,7 +1037,8 @@ function feuilleManege(pl) {
     $("#rempl").addEventListener("click", () => { P.coins += Math.round(d.prix / 2); delete P.plots[pl.id]; delete S.rides[pl.id]; S.visiteurs.forEach(v => { if (v.cible === pl) { v.etat = "sort"; v.pts = trajet(pl, null, v.off); } }); dirty = true; feuilleConstruire(pl); });
   });
 }
-const PHOTO_STAND = { kawaii: "bonbons.jpg", pirate: "taverne.jpg", dino: "fossiles.jpg" };
+const PHOTO_STAND = { kawaii: "bonbons.jpg", pirate: "taverne.jpg", dino: "fossiles.jpg", espace: "glaces-cosmiques.jpg", classique: "barbe-a-papa.jpg" };
+const PHOTO_RIDE = { licornes: "licornes.jpg", triceratops: "triceratops.jpg" };
 function feuilleStand() {
   const th = THEMES[P.theme], cout = 150 * P.stand.lvl;
   feuille(th.stand.nom, (PHOTO_STAND[P.theme] ? '<img class="photoStand" src="img/' + PHOTO_STAND[P.theme] + '" alt="' + esc(th.stand.nom) + '">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + P.stand.lvl + " / 3 · " + (th.stand.prix + P.stand.lvl - 1) + " pièces par achat</small></div></div>" +
