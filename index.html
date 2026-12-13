@@ -1174,7 +1174,7 @@
     {
       title: "Hyper Bunger Park",
       ajoute: "2026-12-13", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
-      icon: "parc/icon.png",
+      icon: "parc/icon.png?v=78",
       tag: "Construction",
       description: "Construis ton parc d'attractions : promène-toi au joystick, bâtis des manèges selon ton thème, garde le parc propre et attire un maximum de clients. Visite les parcs de la famille !",
       url: "parc/"
@@ -3439,7 +3439,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "77";
+  const VERSION = "78";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
