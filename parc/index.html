@@ -1037,7 +1037,7 @@ function feuilleManege(pl) {
     $("#rempl").addEventListener("click", () => { P.coins += Math.round(d.prix / 2); delete P.plots[pl.id]; delete S.rides[pl.id]; S.visiteurs.forEach(v => { if (v.cible === pl) { v.etat = "sort"; v.pts = trajet(pl, null, v.off); } }); dirty = true; feuilleConstruire(pl); });
   });
 }
-const PHOTO_STAND = { kawaii: "bonbons.jpg", pirate: "taverne.jpg" };
+const PHOTO_STAND = { kawaii: "bonbons.jpg", pirate: "taverne.jpg", dino: "fossiles.jpg" };
 function feuilleStand() {
   const th = THEMES[P.theme], cout = 150 * P.stand.lvl;
   feuille(th.stand.nom, (PHOTO_STAND[P.theme] ? '<img class="photoStand" src="img/' + PHOTO_STAND[P.theme] + '" alt="' + esc(th.stand.nom) + '">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + P.stand.lvl + " / 3 · " + (th.stand.prix + P.stand.lvl - 1) + " pièces par achat</small></div></div>" +
