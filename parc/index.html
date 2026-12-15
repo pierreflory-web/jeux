@@ -632,13 +632,27 @@ function dTrex(rs, t) {
   ctx.beginPath(); ctx.ellipse(28, 8, 40, 26, -0.25, 0, Math.PI * 2); ctx.fillStyle = vert; ctx.fill(); ctx.stroke();
   ctx.beginPath(); ctx.ellipse(28, 16, 22, 14, -0.2, 0, Math.PI * 2); ctx.fillStyle = "#B8E08A"; ctx.fill();
   ctx.strokeStyle = vert; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-10, 8); ctx.stroke();
-  const ouvre = rs.running ? 0.2 + Math.abs(Math.sin(rs.t * 2)) * 0.35 : 0.15;
+  const ouvre = rs.running ? 0.12 + Math.abs(Math.sin(rs.t * 2)) * 0.38 : 0.08;
   ctx.save(); ctx.translate(-6, -20);
-  ctx.beginPath(); ctx.moveTo(10, 4); ctx.lineTo(-44, 0); ctx.quadraticCurveTo(-52, -14, -38, -24); ctx.quadraticCurveTo(-6, -34, 14, -16); ctx.closePath(); ctx.fillStyle = vert; ctx.fill(); ctx.strokeStyle = "#1E4A1E"; ctx.lineWidth = 2; ctx.stroke();
-  ctx.save(); ctx.translate(6, 4); ctx.rotate(ouvre); ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(-44, 2); ctx.quadraticCurveTo(-46, 12, -36, 14); ctx.lineTo(4, 10); ctx.closePath(); ctx.fillStyle = vert; ctx.fill(); ctx.stroke();
-  ctx.fillStyle = "#FFFFFF"; for (let k = -40; k < 0; k += 8) { ctx.beginPath(); ctx.moveTo(k, 2); ctx.lineTo(k + 3, -4); ctx.lineTo(k + 6, 2); ctx.fill(); } ctx.restore();
-  ctx.fillStyle = "#FFFFFF"; for (let k = -42; k < 4; k += 8) { ctx.beginPath(); ctx.moveTo(k, 0); ctx.lineTo(k + 3, 6); ctx.lineTo(k + 6, 0); ctx.fill(); }
-  circ(-12, -18, 5, "#FFF3B0", "#1E4A1E", 1.5); circ(-13, -18, 2.4, "#1A1A1A");
+  // 1) intérieur de la bouche (derrière tout le reste)
+  const ca = Math.cos(ouvre), sa = -Math.sin(ouvre), rot = (x, y) => [8 + (x - 8) * ca - (y - 2) * sa, 2 + (x - 8) * sa + (y - 2) * ca];
+  const pj = rot(-42, 3);
+  ctx.beginPath(); ctx.moveTo(8, 2); ctx.lineTo(-44, 0); ctx.lineTo(pj[0], pj[1]); ctx.closePath(); ctx.fillStyle = "#7A1E2A"; ctx.fill();
+  // 2) mâchoire du bas : elle pivote autour de l'articulation, sous la tête
+  ctx.save(); ctx.translate(8, 2); ctx.rotate(-ouvre); ctx.translate(-8, -2);
+  ctx.fillStyle = "#FFFFFF"; for (let k = -38; k < 2; k += 8) { ctx.beginPath(); ctx.moveTo(k, 3); ctx.lineTo(k + 3, -3); ctx.lineTo(k + 6, 3); ctx.fill(); }
+  ctx.beginPath(); ctx.moveTo(10, 2); ctx.lineTo(-40, 3); ctx.quadraticCurveTo(-46, 4, -44, 9); ctx.quadraticCurveTo(-40, 14, -30, 14); ctx.lineTo(8, 12); ctx.closePath(); ctx.fillStyle = "#3E9C4B"; ctx.fill(); ctx.strokeStyle = "#1E4A1E"; ctx.lineWidth = 2; ctx.stroke();
+  ell(-18, 3.5, 10, 2.2, "#E8708A");
+  ctx.restore();
+  // 3) dents du haut, qui pendent sous la tête
+  ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#C8C2B0"; ctx.lineWidth = 0.6;
+  for (let k = -41; k < 4; k += 8) { const yb = 0.3 + (k + 44) * 0.074; ctx.beginPath(); ctx.moveTo(k, yb - 1); ctx.lineTo(k + 3, yb + 5); ctx.lineTo(k + 6, yb - 1); ctx.closePath(); ctx.fill(); ctx.stroke(); }
+  // 4) la tête par-dessus
+  ctx.beginPath(); ctx.moveTo(12, 5); ctx.lineTo(-44, 0); ctx.quadraticCurveTo(-52, -14, -38, -24); ctx.quadraticCurveTo(-6, -34, 14, -16); ctx.quadraticCurveTo(18, -6, 12, 5); ctx.closePath(); ctx.fillStyle = vert; ctx.fill(); ctx.strokeStyle = "#1E4A1E"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "rgba(255,255,255,.18)"; ctx.beginPath(); ctx.ellipse(-20, -22, 16, 4, -0.15, 0, Math.PI * 2); ctx.fill();
+  circ(-42, -13, 1.6, "#1E4A1E");
+  ctx.strokeStyle = "#1E4A1E"; ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-20, -25); ctx.quadraticCurveTo(-12, -28, -5, -24); ctx.stroke();
+  circ(-12, -18, 5, "#FFF3B0", "#1E4A1E", 1.5); circ(-13, -18, 2.4, "#1A1A1A"); circ(-14, -19.2, 0.9, "#FFFFFF");
   ctx.restore();
   for (let k = 0; k < 5; k++) fp("M" + (6 + k * 12) + " -36l5-10 5 10z", "#F5B731");
   ctx.restore();
