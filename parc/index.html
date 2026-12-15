@@ -212,7 +212,8 @@ const UNIFORME = { shirt: "#1300BE", pants: "#2B2340", hat: "cap", hatColor: "#F
 function aCaissier(p) { return !p.staff || !p.staff.v2 || !!p.staff.caisse; }
 function aOperateur(p, id) { return !p.staff || !p.staff.v2 || !!(p.staff.ops && p.staff.ops[id]); }
 const CAISSE = { x: 560, y: 930 };
-const ROND_CAISSE = [560, 966], ROND_AGENT = [330, 966], MAX_AGENTS = 3;
+const ROND_CAISSE = [560, 966], ROND_AGENT = [330, 966], MAX_AGENTS = 3, ROND_MECA = [640, 966], MAX_MECAS = 3;
+function nbMecas(p) { const a = p.staff && p.staff.meca; return a === true ? 1 : (+a || 0); }
 function nbAgents(p) { const a = p.staff && p.staff.agent; return a === true ? 1 : (+a || 0); }
 function rondEmbauche(x, y) {
   const k = 1 + Math.sin(S.t * 3) * 0.06;
@@ -382,7 +383,7 @@ function placeLibre(x, y, r) {
   if (x > STAND.x - 80 && x < STAND.x + 80 && y > STAND.y - 70 && y < STAND.y + 75) return false;
   if (x > 355 && x < 545 && y > 880 && y < 1015) return false;
   if (x > 520 && x < 605 && y > 870 && y < 960) return false;
-  if (Math.hypot(x - 330, y - 966) < 40 + r) return false;
+  if (Math.hypot(x - 330, y - 966) < 40 + r || Math.hypot(x - 640, y - 966) < 40 + r) return false;
   if (PLOTS.some(pl => { const q = posOperateur(pl); return Math.hypot(x - q[0], y - q[1] + 15) < 30 + r; })) return false;
   if (DECO_SPOTS.some(d => Math.hypot(x - d[0], y - d[1]) < 22 + r)) return false;
   if (ARBRES.some(a => Math.hypot(x - a[0], y - a[1]) < a[2] + r + 6)) return false;
@@ -851,6 +852,7 @@ function dCaisse(th) {
   ctx.font = "800 10px Nunito, sans-serif"; ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ok ? "CAISSE" : "FERMÉ", x, y - 2.5);
   if (!ok) { pancarteFerme(450, 948); rondEmbauche(ROND_CAISSE[0], ROND_CAISSE[1]); }
   if (!VISITE && nbAgents(PK()) < MAX_AGENTS) { rondEmbauche(ROND_AGENT[0], ROND_AGENT[1]); ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🧹", ROND_AGENT[0] + 24, ROND_AGENT[1] - 8); }
+  if (!VISITE && nbMecas(PK()) < MAX_MECAS) { rondEmbauche(ROND_MECA[0], ROND_MECA[1]); ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🔧", ROND_MECA[0] + 24, ROND_MECA[1] - 8); }
 }
 function dPorte(th) {
   ctx.save(); ctx.translate(370, 900); ctx.scale(160 / 90, 160 / 90);
@@ -1100,7 +1102,7 @@ function majManeges(dt) {
     if (!isStand) { rs.ang += dt * (rs.running ? 1.2 : 0.15); }
     rs.t += dt;
     if (!isStand && !rs.broken && !VISITE) { rs.nextPanne -= dt; if (rs.nextPanne <= 0 && rs.running) { rs.broken = true; rs.running = 0; toast(rideDef(pl).nom + " est en panne ! Va la réparer."); rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } }
-    if (rs.broken) { rs.queue.slice().forEach(v => { if (v.attente > 6) { v.bulle = "😢"; v.bulleT = 3; const k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); repartir(v); } }); if (p.staff && p.staff.meca && !VISITE) { rs.fix += dt; if (rs.fix > 10) reparer(pl); } return; }
+    if (rs.broken) { rs.queue.slice().forEach(v => { if (v.attente > 6) { v.bulle = "😢"; v.bulleT = 3; const k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); repartir(v); } }); if (!VISITE && S.staffBots.some(b => b.vise === pl && !b.pts.length && Math.hypot(b.x - pl.front[0] - 20, b.y - pl.front[1]) < 12)) { rs.fix += dt; if (rs.fix > 5) reparer(pl); } return; }
     if (rs.running) { rs.running -= dt; if (rs.running <= 0) { rs.running = 0; rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } return; }
     const prets = rs.queue.filter(v => v.pts.length === 0);
     if (rs.queue.length && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 4)) {
@@ -1125,10 +1127,13 @@ function majStaff(dt) {
     }
     avancer(b, dt);
   }
-  if (p.staff && p.staff.meca) {
-    let b = S.staffBots.find(x => x.k === "meca"); if (!b) { b = { k: "meca", x: 470, y: 520, pts: [], vit: 70, walk: 0, face: 1, icone: "🔧", look: { shirt: "#2E6FD8", pants: "#2B3A55", hat: "cap", hatColor: "#F5B731", hair: "#24202E" } }; S.staffBots.push(b); }
-    const br = PLOTS.find(pl => p.plots[pl.id] && plotDispo(pl) && rideState(pl.id).broken);
-    if (br && !b.pts.length && Math.hypot(b.x - br.front[0], b.y - br.front[1]) > 10) b.pts = [[br.front[0] + 20, br.front[1]]];
+  for (let n = 0; n < Math.min(MAX_MECAS, nbMecas(p)); n++) {
+    const cle = n ? "meca" + n : "meca";
+    let b = S.staffBots.find(x => x.k === cle); if (!b) { b = { k: cle, x: 470 + n * 20, y: 520 + n * 30, pts: [], vit: 70, walk: 0, face: 1, icone: "🔧", look: { shirt: "#2E6FD8", pants: "#2B3A55", hat: "cap", hatColor: "#F5B731", hair: ["#24202E", "#B8502A", "#6B3E1F"][n % 3] } }; S.staffBots.push(b); }
+    if (b.vise && !rideState(b.vise.id).broken) b.vise = null;
+    if (!b.vise) { const prises = S.staffBots.filter(x => x !== b && x.vise && x.k.indexOf("meca") === 0).map(x => x.vise);
+      b.vise = PLOTS.find(pl => p.plots[pl.id] && plotDispo(pl) && rideState(pl.id).broken && prises.indexOf(pl) === -1) || null;
+      if (b.vise) b.pts = [[b.vise.front[0] + 20, b.vise.front[1]]]; }
     avancer(b, dt);
   }
 }
@@ -1172,10 +1177,11 @@ function majHero(dt) {
   if (d > 4) { S.pet.x += (px - S.pet.x) * Math.min(1, dt * 4); S.pet.y += (py - S.pet.y) * Math.min(1, dt * 4); }
 }
 function embaucher(quoi, pl) {
-  const prix = quoi === "op" ? PRIX_OPERATEUR : quoi === "agent" ? STAFF.agent.prix : STAFF.caisse.prix;
+  const prix = quoi === "op" ? PRIX_OPERATEUR : quoi === "agent" ? STAFF.agent.prix : quoi === "meca" ? STAFF.meca.prix : STAFF.caisse.prix;
   if (P.coins < prix) return toast("Il te manque " + (prix - P.coins) + " pièces pour embaucher.");
   P.coins -= prix; P.staff = P.staff || { v2: true, ops: {} }; P.staff.ops = P.staff.ops || {};
   if (quoi === "op") { P.staff.ops[pl.id] = true; toast("Opérateur embauché ! " + rideDef(pl).nom + " est ouvert."); S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Ouvert !" }); }
+  else if (quoi === "meca") { P.staff.meca = nbMecas(P) + 1; toast("Mécanicien embauché ! Il répare les manèges en panne."); S.popups.push({ x: ROND_MECA[0], y: ROND_MECA[1] - 30, t: 0, txt: "🔧" }); }
   else if (quoi === "agent") { P.staff.agent = nbAgents(P) + 1; toast("Agent d'entretien embauché ! Il ramasse les déchets tout seul."); S.popups.push({ x: ROND_AGENT[0], y: ROND_AGENT[1] - 30, t: 0, txt: "🧹" }); }
   else { P.staff.caisse = true; toast("Caissier embauché ! Les clients peuvent entrer dans le parc."); S.popups.push({ x: 450, y: 900, t: 0, txt: "Ouvert !" }); }
   dirty = true; sauver();
@@ -1188,6 +1194,10 @@ function actionProche() {
     if (nbAgents(p) < MAX_AGENTS && Math.hypot(ROND_AGENT[0] - h.x, ROND_AGENT[1] - h.y) < 30) {
       if (P.niv < STAFF.agent.niv) return { txt: "Niveau " + STAFF.agent.niv, info: "Agent d'entretien : disponible au niveau " + STAFF.agent.niv, go: () => toast("Les agents d'entretien arrivent au niveau " + STAFF.agent.niv + ".") };
       return { txt: "Embaucher " + STAFF.agent.prix, info: "Agent d'entretien n°" + (nbAgents(p) + 1) + " · ramasse les déchets · " + STAFF.agent.prix + " pièces", go: () => embaucher("agent") };
+    }
+    if (nbMecas(p) < MAX_MECAS && Math.hypot(ROND_MECA[0] - h.x, ROND_MECA[1] - h.y) < 30) {
+      if (P.niv < STAFF.meca.niv) return { txt: "Niveau " + STAFF.meca.niv, info: "Mécanicien : disponible au niveau " + STAFF.meca.niv, go: () => toast("Les mécaniciens arrivent au niveau " + STAFF.meca.niv + ".") };
+      return { txt: "Embaucher " + STAFF.meca.prix, info: "Mécanicien n°" + (nbMecas(p) + 1) + " · répare les manèges en panne · " + STAFF.meca.prix + " pièces", go: () => embaucher("meca") };
     }
     for (const pl of PLOTS) { if (!p.plots[pl.id] || !plotDispo(pl) || !rideDef(pl) || aOperateur(p, pl.id)) continue; const q = posOperateur(pl);
       if (Math.hypot(q[0] - h.x, q[1] - h.y) < 30) return { txt: "Embaucher " + PRIX_OPERATEUR, info: "Un opérateur pour " + rideDef(pl).nom + " · " + PRIX_OPERATEUR + " pièces", go: () => embaucher("op", pl) }; }
