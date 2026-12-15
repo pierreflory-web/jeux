@@ -202,9 +202,27 @@ const DECOS = {
   statue: { nom: "Statue du thème", prix: 350, pts: 1.5 }
 };
 const STAFF = {
+  caisse: { nom: "Caissier", desc: "Fait payer l'entrée. Sans caissier, personne n'entre dans le parc.", prix: 50, niv: 1 },
   agent: { nom: "Agent d'entretien", desc: "Ramasse les déchets tout seul.", prix: 500, niv: 2 },
   meca: { nom: "Mécanicien", desc: "Répare les manèges en panne.", prix: 800, niv: 3 }
 };
+const PRIX_OPERATEUR = 50;
+const UNIFORME = { shirt: "#1300BE", pants: "#2B2340", hat: "cap", hatColor: "#F5B731", hair: "#5C3A17" };
+// Les anciens parcs (avant les employés) gardent leur fonctionnement : tout y est déjà « embauché »
+function aCaissier(p) { return !p.staff || !p.staff.v2 || !!p.staff.caisse; }
+function aOperateur(p, id) { return !p.staff || !p.staff.v2 || !!(p.staff.ops && p.staff.ops[id]); }
+const CAISSE = { x: 560, y: 930 };
+const ROND_CAISSE = [560, 966], ROND_AGENT = [330, 966], MAX_AGENTS = 3;
+function nbAgents(p) { const a = p.staff && p.staff.agent; return a === true ? 1 : (+a || 0); }
+function rondEmbauche(x, y) {
+  const k = 1 + Math.sin(S.t * 3) * 0.06;
+  ctx.save(); ctx.translate(x, y); ctx.scale(k, k * 0.55);
+  circ(0, 0, 24, "rgba(255,255,255,.35)", "#FFFFFF", 3);
+  ctx.restore();
+  ctx.fillStyle = "#FFFFFF"; circ(x, y - 7, 3.5, "#FFFFFF"); ctx.beginPath(); ctx.arc(x, y + 2, 6, Math.PI, 0); ctx.fill();
+  ctx.font = "800 11px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.lineWidth = 3; ctx.strokeStyle = "rgba(43,35,64,.6)"; ctx.strokeText("Embaucher", x, y + 22); ctx.fillText("Embaucher", x, y + 22);
+}
+function posOperateur(pl) { return [pl.x + 100, pl.y + (pl.id === "s3" ? 100 : 112)]; }
 const CHEVEUX = ["#6B3E1F", "#D9AE48", "#24202E", "#B8502A", "#E583B0"];
 const TENUES = [
   { cat: "Thèmes", nom: "Tenue du parc", shirt: "#E8503A", pants: "#3B5BA9", hat: "cap", hatColor: "#E8503A", prix: 0 },
@@ -281,7 +299,7 @@ function demoParc(theme, total, niv) {
 }
 function nouveauParc(theme) {
   return { v: 1, theme: theme, theme2: null, coins: 400, total: 0, niv: 1, jour: { d: jour(), n: 0, award: false }, semaine: { id: semaine(), n: 0 },
-    plots: { s2: { ride: THEMES[theme].rides[0].id, lvl: 1 } }, stand: null, terrains: {}, decos: [], staff: {},
+    plots: { s2: { ride: THEMES[theme].rides[0].id, lvl: 1 } }, stand: null, terrains: {}, decos: [], staff: { v2: true, ops: {} },
     perso: { age: "enfant", hair: 0, outfit: 0, pet: 0, owned: [0] }, music: true, cadeauxVus: new Date().toISOString() };
 }
 let dirty = false, saving = false;
@@ -363,6 +381,9 @@ function placeLibre(x, y, r) {
   if (PLOTS.some(pl => x > pl.x - 100 - r && x < pl.x + 100 + r && y > pl.y - 85 - r && y < pl.y + 145 + r)) return false;
   if (x > STAND.x - 80 && x < STAND.x + 80 && y > STAND.y - 70 && y < STAND.y + 75) return false;
   if (x > 355 && x < 545 && y > 880 && y < 1015) return false;
+  if (x > 520 && x < 605 && y > 870 && y < 960) return false;
+  if (Math.hypot(x - 330, y - 966) < 40 + r) return false;
+  if (PLOTS.some(pl => { const q = posOperateur(pl); return Math.hypot(x - q[0], y - q[1] + 15) < 30 + r; })) return false;
   if (DECO_SPOTS.some(d => Math.hypot(x - d[0], y - d[1]) < 22 + r)) return false;
   if (ARBRES.some(a => Math.hypot(x - a[0], y - a[1]) < a[2] + r + 6)) return false;
   return true;
@@ -814,6 +835,23 @@ function dStand(c, k) {
   }
   ctx.restore();
 }
+function pancarteFerme(x, y) {
+  ctx.fillStyle = "#6B4220"; ctx.fillRect(x - 2, y - 26, 4, 28);
+  ctx.save(); ctx.translate(x, y - 32); ctx.rotate(-0.06); rrect(-26, -11, 52, 20, 5); ctx.fillStyle = "#E8503A"; ctx.fill(); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.font = "800 11px Nunito, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("FERMÉ", 0, 0); ctx.restore();
+}
+function dCaisse(th) {
+  const x = CAISSE.x, y = CAISSE.y, ok = aCaissier(PK());
+  ell(x, y + 4, 30, 7, "rgba(0,0,0,.18)");
+  ctx.fillStyle = th.gate[1]; rrect(x - 24, y - 34, 48, 38, 5); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = "#CFEFFF"; rrect(x - 16, y - 28, 32, 16, 3); ctx.fill(); ctx.stroke();
+  if (ok) { circ(x, y - 19, 5, "#FFD9B8", "#2B2340", 1.2); ctx.fillStyle = "#5C3A17"; ctx.beginPath(); ctx.arc(x, y - 20, 5.2, Math.PI * 1.05, Math.PI * 1.95); ctx.fill(); ctx.fillStyle = UNIFORME.shirt; ctx.fillRect(x - 6, y - 14, 12, 2); ctx.fillStyle = UNIFORME.hatColor; ctx.beginPath(); ctx.arc(x, y - 22, 5, Math.PI, 0); ctx.fill(); }
+  fp("M" + (x - 30) + " " + (y - 34) + "h60l-6-12h-48z", th.gate[0]); sp("M" + (x - 30) + " " + (y - 34) + "h60l-6-12h-48z", "#2B2340", 2);
+  ctx.fillStyle = "#F5B731"; ctx.fillRect(x - 24, y - 10, 48, 4);
+  ctx.font = "800 10px Nunito, sans-serif"; ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(ok ? "CAISSE" : "FERMÉ", x, y - 2.5);
+  if (!ok) { pancarteFerme(450, 948); rondEmbauche(ROND_CAISSE[0], ROND_CAISSE[1]); }
+  if (!VISITE && nbAgents(PK()) < MAX_AGENTS) { rondEmbauche(ROND_AGENT[0], ROND_AGENT[1]); ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🧹", ROND_AGENT[0] + 24, ROND_AGENT[1] - 8); }
+}
 function dPorte(th) {
   ctx.save(); ctx.translate(370, 900); ctx.scale(160 / 90, 160 / 90);
   rrect(2, 12, 8, 33, 2); ctx.fillStyle = th.gate[0]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
@@ -839,6 +877,9 @@ function dessinerManege(pl) {
   try { drawRide(d, rs, t); } finally { S.siegeCtx = null; }
   ctx.restore();
   etiquette(pl.x, pl.y + 132, d.nom, "★".repeat(st.lvl));
+  const [ox, oy] = posOperateur(pl);
+  if (aOperateur(PK(), pl.id)) { ctx.fillStyle = "#5E5470"; rrect(ox + 8, oy - 22, 14, 18, 3); ctx.fill(); circ(ox + 12, oy - 18, 2, rs.running ? "#3E9C4B" : "#E8503A"); circ(ox + 18, oy - 18, 2, "#F5B731"); personne(ox, oy, 8, UNIFORME, -1, 0); }
+  else { rondEmbauche(ox, oy); pancarteFerme(ox + 44, oy); }
   if (rs.broken) dPanne(pl.x, pl.y - 40);
 }
 function dessinerTerrain(pl, verrou) {
@@ -928,14 +969,14 @@ function dessiner() {
   dessinables.push({ y: S.pet.y, f: () => mascotte(S.pet.x, S.pet.y, (P.perso || {}).pet || 0) });
   if (!S.tour) dessinables.push({ y: S.hero.y, f: () => { const lk = lookDe(P.perso); personne(S.hero.x, S.hero.y, 10 * lk.taille, lk, S.hero.face, S.hero.walk); ctx.fillStyle = "#F5B731"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.hero.x - 7, S.hero.y - 50); ctx.lineTo(S.hero.x + 7, S.hero.y - 50); ctx.lineTo(S.hero.x, S.hero.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
   dessinables.sort((a, b) => a.y - b.y).forEach(d => d.f());
-  dPorte(th);
+  dPorte(th); dCaisse(th);
   S.popups.forEach(q => { ctx.globalAlpha = Math.max(0, 1 - q.t / 1.4); ctx.font = "800 14px Nunito, sans-serif"; const w = ctx.measureText(q.txt).width + 12; rrect(q.x - w / 2, q.y - q.t * 30 - 10, w, 20, 10); ctx.fillStyle = q.c || "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(q.txt, q.x, q.y - q.t * 30); ctx.globalAlpha = 1; });
   if (fete === "noel") { ctx.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 40; i++) { const x = S.camX + ((i * 97 + S.t * 18 * (1 + i % 3)) % vw), y = S.camY + ((i * 53 + S.t * 40 * (1 + i % 2)) % vh); circ(x, y, 1.5 + (i % 3), "rgba(255,255,255,.8)"); } }
 }
 
 /* ================= Visiteurs ================= */
 function lookVisiteur() { return { shirt: pick(COUL_VISITEURS), pants: pick(["#3B5BA9", "#2B2340", "#9C8158", "#5E5470"]), hair: pick(CHEVEUX), hat: Math.random() < 0.15 ? "cap" : "none", hatColor: pick(COUL_VISITEURS), skin: pick(["#FFD9B8", "#E8B48C", "#C68B5E", "#8D5A3B"]) }; }
-function cibles() { const p = PK(); const l = PLOTS.filter(pl => p.plots[pl.id] && plotDispo(pl) && rideDef(pl)); if (p.stand) l.push(STAND); return l; }
+function cibles() { const p = PK(); const l = PLOTS.filter(pl => p.plots[pl.id] && plotDispo(pl) && rideDef(pl) && aOperateur(p, pl.id)); if (p.stand) l.push(STAND); return l; }
 const FONTAINE = { x: 450, y: 470, r: 72 };
 // Si un trajet passe par la fontaine, on la contourne par un arc de cercle autour du bassin
 function contourner(pts, depart) {
@@ -963,13 +1004,14 @@ function trajet(depuis, vers, off) {
 function nouveauVisiteur(vip) {
   const off = rnd(-14, 14), cs = cibles(); if (!cs.length) return;
   const th = THEMES[PK().theme];
-  const v = { x: 450 + off, y: 1050, off: off, pts: [[450 + off, 960]], etat: "entre", cible: null, fait: 0, veut: 1 + Math.floor(Math.random() * 3), vit: rnd(42, 58), look: vip ? Object.assign({ hair: pick(CHEVEUX), skin: "#FFD9B8" }, th.vip) : lookVisiteur(), face: 1, walk: 0, bulle: null, bulleT: 0, paye: false };
+  const v = { x: 450 + off, y: 1050, off: off, pts: [[450 + off, 960]], etat: "entre", cible: null, fait: 0, veut: 2 + Math.floor(Math.random() * 2), // chaque client veut faire au moins 2 manèges
+    vit: rnd(42, 58), look: vip ? Object.assign({ hair: pick(CHEVEUX), skin: "#FFD9B8" }, th.vip) : lookVisiteur(), face: 1, walk: 0, bulle: null, bulleT: 0, paye: false };
   if (vip) { v.vip = th.vip.nom; const r = PLOTS.filter(pl => PK().plots[pl.id] && plotDispo(pl)); v.cibleVip = r.length ? pick(r) : null; v.veut = 1; }
   S.visiteurs.push(v);
 }
 function choisirCible(v) {
   if (v.cibleVip && v.fait === 0) return v.cibleVip;
-  const cs = cibles().filter(c => c !== v.cible); if (!cs.length) return null;
+  let cs = cibles().filter(c => c !== v.cible); if (!cs.length) cs = cibles().filter(c => c !== STAND); if (!cs.length) return null; // un seul manège : on le refait
   const poids = cs.map(c => c === STAND ? 1 : 1 + (PK().plots[c.id].lvl || 1)); let tot = poids.reduce((a, b) => a + b, 0), r = Math.random() * tot;
   for (let i = 0; i < cs.length; i++) { r -= poids[i]; if (r <= 0) return cs[i]; } return cs[0];
 }
@@ -1063,7 +1105,7 @@ function majManeges(dt) {
     const prets = rs.queue.filter(v => v.pts.length === 0);
     if (rs.queue.length && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 4)) {
       const n = Math.min(d.cap, rs.queue.length), go = rs.queue.splice(0, n);
-      go.forEach(v => { v.etat = isStand ? "achat" : "ride"; v.fait++; const prix = isStand ? THEMES[p.theme].stand.prix + (p.stand.lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
+      go.forEach(v => { v.etat = isStand ? "achat" : "ride"; if (!isStand) v.fait++; const prix = isStand ? THEMES[p.theme].stand.prix + (p.stand.lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
       rs.riders = go; rs.running = d.duree; rs.t = 0;
       rs.queue.forEach((v, k) => { v.pts = [placeFile(pl, k)]; });
     }
@@ -1073,9 +1115,14 @@ function finTour(pl, v) { v.etat = "apres"; v.x = pl.front[0] + v.off; v.y = pl.
 function reparer(pl) { const rs = rideState(pl.id); rs.broken = false; rs.fix = 0; rs.nextPanne = rnd(80, 180); S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Réparé !", c: "#9FE3E3" }); }
 function majStaff(dt) {
   const p = PK(); if (VISITE) { S.staffBots = []; return; }
-  if (p.staff && p.staff.agent) {
-    let b = S.staffBots.find(x => x.k === "agent"); if (!b) { b = { k: "agent", x: 450, y: 560, pts: [], vit: 60, walk: 0, face: 1, icone: "🧹", look: { shirt: "#3E9C4B", pants: "#2B2340", hat: "cap", hatColor: "#3E9C4B", hair: "#6B3E1F" } }; S.staffBots.push(b); }
-    if (!b.pts.length) { const d = S.dechets.slice().sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0]; if (d && Math.hypot(d.x - b.x, d.y - b.y) < 6) { S.dechets.splice(S.dechets.indexOf(d), 1); } else if (d) b.pts = [[d.x, d.y]]; }
+  for (let n = 0; n < Math.min(MAX_AGENTS, nbAgents(p)); n++) {
+    const cle = n ? "agent" + n : "agent";
+    let b = S.staffBots.find(x => x.k === cle); if (!b) { b = { k: cle, x: 430 + n * 20, y: 560 + n * 30, pts: [], vit: 60, walk: 0, face: 1, icone: "🧹", look: { shirt: "#3E9C4B", pants: "#2B2340", hat: "cap", hatColor: "#3E9C4B", hair: CHEVEUX[n % CHEVEUX.length] } }; S.staffBots.push(b); }
+    if (!b.pts.length) {
+      const prises = S.staffBots.filter(x => x !== b && x.vise).map(x => x.vise);
+      const d = S.dechets.filter(q => prises.indexOf(q) === -1).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0];
+      if (d && Math.hypot(d.x - b.x, d.y - b.y) < 6) { S.dechets.splice(S.dechets.indexOf(d), 1); b.vise = null; } else if (d) { b.pts = [[d.x, d.y]]; b.vise = d; } else b.vise = null;
+    }
     avancer(b, dt);
   }
   if (p.staff && p.staff.meca) {
@@ -1124,8 +1171,27 @@ function majHero(dt) {
   const px = h.x - h.face * 22, py = h.y + 6, d = Math.hypot(px - S.pet.x, py - S.pet.y);
   if (d > 4) { S.pet.x += (px - S.pet.x) * Math.min(1, dt * 4); S.pet.y += (py - S.pet.y) * Math.min(1, dt * 4); }
 }
+function embaucher(quoi, pl) {
+  const prix = quoi === "op" ? PRIX_OPERATEUR : quoi === "agent" ? STAFF.agent.prix : STAFF.caisse.prix;
+  if (P.coins < prix) return toast("Il te manque " + (prix - P.coins) + " pièces pour embaucher.");
+  P.coins -= prix; P.staff = P.staff || { v2: true, ops: {} }; P.staff.ops = P.staff.ops || {};
+  if (quoi === "op") { P.staff.ops[pl.id] = true; toast("Opérateur embauché ! " + rideDef(pl).nom + " est ouvert."); S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Ouvert !" }); }
+  else if (quoi === "agent") { P.staff.agent = nbAgents(P) + 1; toast("Agent d'entretien embauché ! Il ramasse les déchets tout seul."); S.popups.push({ x: ROND_AGENT[0], y: ROND_AGENT[1] - 30, t: 0, txt: "🧹" }); }
+  else { P.staff.caisse = true; toast("Caissier embauché ! Les clients peuvent entrer dans le parc."); S.popups.push({ x: 450, y: 900, t: 0, txt: "Ouvert !" }); }
+  dirty = true; sauver();
+}
 function actionProche() {
   const h = S.hero, p = PK();
+  // Embaucher : il faut marcher sur le rond blanc
+  if (!VISITE) {
+    if (!aCaissier(p) && Math.hypot(ROND_CAISSE[0] - h.x, ROND_CAISSE[1] - h.y) < 30) return { txt: "Embaucher " + STAFF.caisse.prix, info: "Un caissier pour l'entrée · " + STAFF.caisse.prix + " pièces", go: () => embaucher("caisse") };
+    if (nbAgents(p) < MAX_AGENTS && Math.hypot(ROND_AGENT[0] - h.x, ROND_AGENT[1] - h.y) < 30) {
+      if (P.niv < STAFF.agent.niv) return { txt: "Niveau " + STAFF.agent.niv, info: "Agent d'entretien : disponible au niveau " + STAFF.agent.niv, go: () => toast("Les agents d'entretien arrivent au niveau " + STAFF.agent.niv + ".") };
+      return { txt: "Embaucher " + STAFF.agent.prix, info: "Agent d'entretien n°" + (nbAgents(p) + 1) + " · ramasse les déchets · " + STAFF.agent.prix + " pièces", go: () => embaucher("agent") };
+    }
+    for (const pl of PLOTS) { if (!p.plots[pl.id] || !plotDispo(pl) || !rideDef(pl) || aOperateur(p, pl.id)) continue; const q = posOperateur(pl);
+      if (Math.hypot(q[0] - h.x, q[1] - h.y) < 30) return { txt: "Embaucher " + PRIX_OPERATEUR, info: "Un opérateur pour " + rideDef(pl).nom + " · " + PRIX_OPERATEUR + " pièces", go: () => embaucher("op", pl) }; }
+  }
   const proches = S.dechets.filter(d => Math.hypot(d.x - h.x, d.y - h.y) < 80);
   if (proches.length && !VISITE) return { txt: "Ramasser", info: proches.length > 1 ? proches.length + " déchets traînent ici" : "Un déchet traîne par terre", go: () => ramasser(80) };
   for (const pl of PLOTS) {
@@ -1189,8 +1255,8 @@ function boucle(now) {
     majHero(dt);
     S.spawnT -= dt;
     const st = attractivite(), max = 12 + st * 5;
-    if (S.spawnT <= 0) { S.spawnT = (VISITE ? 9 : 7) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
-    if (!VISITE) { S.vipT -= dt; if (S.vipT <= 0) { S.vipT = rnd(150, 240); nouveauVisiteur(true); toast("Un client VIP arrive : " + THEMES[P.theme].vip.nom + " ! Garde le parc propre."); } }
+    if (S.spawnT <= 0) { S.spawnT = (VISITE ? 9 : 7) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
+    if (!VISITE && aCaissier(P)) { S.vipT -= dt; if (S.vipT <= 0) { S.vipT = rnd(150, 240); nouveauVisiteur(true); toast("Un client VIP arrive : " + THEMES[P.theme].vip.nom + " ! Garde le parc propre."); } }
     if (!VISITE && Math.random() < dt * 0.012 * Math.max(1, S.visiteurs.length / 6) && S.dechets.length < 10) { const v = pick(S.visiteurs); if (v && (v.etat === "va" || v.etat === "sort")) S.dechets.push({ x: v.x, y: v.y, r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731"]) }); }
     majVisiteurs(dt); majManeges(dt); majStaff(dt); majOwner(dt);
     S.popups.forEach(q => q.t += dt); S.popups = S.popups.filter(q => q.t < 1.4);
@@ -1233,7 +1299,7 @@ function feuilleConstruire(pl) {
     c.querySelectorAll("[data-vis]").forEach(el => el.appendChild(vignette(th.rides[+el.dataset.vis])));
     c.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => {
       const r = th.rides[+b.dataset.r]; if (P.coins < r.prix) return toast("Il te manque " + fmt(r.prix - P.coins) + " pièces.");
-      P.coins -= r.prix; P.plots[pl.id] = { ride: r.id, lvl: 1 }; S.rides[pl.id] = null; delete S.rides[pl.id]; dirty = true; fermer(); toast(r.nom + " est construit ! Les clients arrivent."); sauver();
+      P.coins -= r.prix; P.plots[pl.id] = { ride: r.id, lvl: 1 }; S.rides[pl.id] = null; delete S.rides[pl.id]; dirty = true; fermer(); toast(aOperateur(P, pl.id) ? r.nom + " est construit ! Les clients arrivent." : r.nom + " est construit ! Embauche un opérateur pour l'ouvrir."); sauver();
     }));
   });
 }
@@ -1284,6 +1350,7 @@ function feuilleBoutique(onglet) {
       Object.keys(DECOS).map(k => { const d = DECOS[k], n = (P.decos || []).filter(x => x.t === k).length; return '<div class="item"><div class="txt"><b>' + esc(d.nom) + "</b><small>Tu en as " + n + '</small></div><button type="button" class="btn" data-d="' + k + '"' + (libres ? "" : " disabled") + ">" + d.prix + "</button></div>"; }).join("");
   } else {
     html += Object.keys(STAFF).map(k => { const s = STAFF[k], a = P.staff && P.staff[k], ok = P.niv >= s.niv; return '<div class="item' + (ok ? "" : " off") + '"><div class="txt"><b>' + esc(s.nom) + "</b><small>" + (a ? "Embauché · " : "") + esc(s.desc) + (ok ? "" : " Niveau " + s.niv + ".") + "</small></div>" + (a ? "" : '<button type="button" class="btn teal" data-s="' + k + '"' + (ok ? "" : " disabled") + ">" + s.prix + "</button>") + "</div>"; }).join("") +
+      '<p class="muted">Opérateurs : ' + PLOTS.filter(pl => P.plots[pl.id] && aOperateur(P, pl.id)).length + " / " + PLOTS.filter(pl => P.plots[pl.id]).length + ' manèges. Va devant un manège fermé pour embaucher son opérateur (' + PRIX_OPERATEUR + ' pièces).</p>' +
       '<p class="muted">Au début, c\'est toi qui ramasses les déchets et répares les pannes avec ton personnage.</p>';
   }
   feuille("Boutique", html, c => {
@@ -1450,7 +1517,7 @@ function ecranTheme(changer) {
       if (changer) { const ancien = THEMES[P.theme].rides, nouv = THEMES[choix].rides; Object.keys(P.plots).forEach(k => { const st = P.plots[k]; if (!st) return; const pl = PLOTS.find(x => x.id === k); if (pl && pl.zone2) return; const i = ancien.findIndex(r => r.id === st.ride); if (i >= 0) st.ride = nouv[i].id; }); P.theme = choix; S.rides = {}; }
       else P = nouveauParc(choix);
       dirty = true; sauver(); e.remove(); musique.stop(); musique.demarrer(true); majTitre();
-      if (!changer) toast("Bienvenue dans ton parc ! Les clients arrivent à l'entrée. Construis des manèges pour en attirer plus.", 4500);
+      if (!changer) toast("Bienvenue dans ton parc ! Pour ouvrir, embauche un caissier à l'entrée, puis un opérateur pour ton manège.", 6000);
     });
     const an = e.querySelector("#annuler"); if (an) an.addEventListener("click", () => e.remove());
   };
@@ -1468,7 +1535,12 @@ async function demarrer() {
   try { P = await API.charger(); }
   catch (e) { const el = document.createElement("div"); el.className = "ecran"; el.innerHTML = '<h1>Hyper Bunger Park</h1><p>Impossible de joindre ton parc pour l\'instant.</p><p class="muted">Vérifie ta connexion. Si le jeu vient d\'arriver, le script parc.sql n\'a peut-être pas encore été lancé.</p>'; $("#app").appendChild(el); return; }
   if (!P) ecranTheme(false);
-  else { P.perso = P.perso || { age: "enfant", hair: 0, outfit: 0, pet: 0, owned: [0] }; lireCadeaux(); }
+  else {
+    P.perso = P.perso || { age: "enfant", hair: 0, outfit: 0, pet: 0, owned: [0] };
+    // Parc créé avant l'arrivée des employés : on embauche d'office le caissier et les opérateurs des manèges déjà construits
+    if (!P.staff || !P.staff.v2) { P.staff = Object.assign({}, P.staff || {}, { v2: true, caisse: true, ops: {} }); Object.keys(P.plots || {}).forEach(id => { if (P.plots[id]) P.staff.ops[id] = true; }); dirty = true; }
+    lireCadeaux();
+  }
   requestAnimationFrame(t => { last = t; boucle(t); });
   setInterval(lireCadeaux, 60000);
 }
