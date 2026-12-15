@@ -1003,10 +1003,21 @@ function trajet(depuis, vers, off) {
   if (vers) vers.route.forEach(q => pts.push(q)); else { pts.push([450, 960]); pts.push([450, 1050]); }
   return contourner(pts, depuis ? depuis.front : [450, 960]).map((q, i) => [q[0] + off, q[1] + off * 0.5]);
 }
+// File d'attente à l'entrée : le caissier fait entrer un visiteur à la fois
+function placeEntree(k) { return k < 6 ? [450, 984 + k * 13] : [450 - (k - 5) * 13, 1049]; }
+function majCaisse(dt) {
+  const file = S.visiteurs.filter(v => v.etat === "caisse").sort((a, b) => a.rang - b.rang);
+  file.forEach((v, k) => { const q = placeEntree(k); if (!v.pts.length && Math.hypot(v.x - q[0], v.y - q[1]) > 2) v.pts = [q]; else if (v.pts.length && (v.pts[0][0] !== q[0] || v.pts[0][1] !== q[1])) v.pts = [q]; });
+  const t = file[0];
+  if (t && !t.pts.length) { S.caisseT = (S.caisseT || 0) + dt; if (S.caisseT >= 1.4) { S.caisseT = 0; t.etat = "entre"; t.pts = [[450 + t.off, 960]]; } }
+  else S.caisseT = 0;
+}
 function nouveauVisiteur(vip) {
   const off = rnd(-14, 14), cs = cibles(); if (!cs.length) return;
   const th = THEMES[PK().theme];
-  const v = { x: 450 + off, y: 1050, off: off, pts: [[450 + off, 960]], etat: "entre", cible: null, fait: 0, veut: 2 + Math.floor(Math.random() * 2), // chaque client veut faire au moins 2 manèges
+  if (S.visiteurs.filter(x => x.etat === "caisse").length >= 9) return; // file d'entrée pleine
+  S.rangEntree = (S.rangEntree || 0) + 1;
+  const v = { x: 450 + off * 0.3, y: 1062, off: off, pts: [], etat: "caisse", rang: S.rangEntree, cible: null, fait: 0, veut: 2 + Math.floor(Math.random() * 2), // chaque client veut faire au moins 2 manèges
     vit: rnd(42, 58), look: vip ? Object.assign({ hair: pick(CHEVEUX), skin: "#FFD9B8" }, th.vip) : lookVisiteur(), face: 1, walk: 0, bulle: null, bulleT: 0, paye: false };
   if (vip) { v.vip = th.vip.nom; const r = PLOTS.filter(pl => PK().plots[pl.id] && plotDispo(pl)); v.cibleVip = r.length ? pick(r) : null; v.veut = 1; }
   S.visiteurs.push(v);
@@ -1070,6 +1081,7 @@ function majVisiteurs(dt) {
   const sale = S.dechets.length >= 5;
   S.visiteurs.forEach(v => {
     if (v.bulleT > 0) { v.bulleT -= dt; if (v.bulleT <= 0) v.bulle = null; }
+    if (v.etat === "caisse") { avancer(v, dt); return; }
     if (v.etat === "entre") { if (avancer(v, dt)) { if (!v.paye) { v.paye = true; gagner(PRIX_ENTREE, v.x, v.y); client(); } v.cible = choisirCible(v); if (!v.cible) { v.etat = "sort"; v.pts = trajet(null, null, v.off); } else { v.etat = "va"; v.pts = trajet(null, v.cible, v.off); } } }
     else if (v.etat === "va") {
       if (avancer(v, dt)) {
@@ -1262,7 +1274,7 @@ let last = performance.now();
 function boucle(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now; S.t += dt;
   if (PK()) {
-    majHero(dt);
+    majHero(dt); majCaisse(dt);
     S.spawnT -= dt;
     const st = attractivite(), max = 12 + st * 5;
     if (S.spawnT <= 0) { S.spawnT = (VISITE ? 9 : 7) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
