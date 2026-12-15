@@ -1265,7 +1265,7 @@ const TUTO = [null,
   { em: "🎟️", titre: "Étape 1 sur 3", txt: "Avec le joystick, va sur le rond blanc devant la caisse pour embaucher ton caissier." },
   { em: "🎠", titre: "Étape 2 sur 3", txt: "Bravo ! Va maintenant sur le rond blanc à côté de ton manège pour embaucher son opérateur." },
   { em: "🎉", titre: "Étape 3 sur 3", txt: "Ton parc est ouvert ! Ramasse les déchets, répare les pannes et construis d'autres manèges sur les terrains libres.", fin: true }];
-const TUTO_ACTIF = false; // tutoriel prêt, en attente de l'accord de Pierre
+const TUTO_ACTIF = true;
 let tutoAffiche = -1;
 function cibleTuto() {
   if (!TUTO_ACTIF || VISITE || !P || !P.tuto || P.tuto >= 3) return null;
