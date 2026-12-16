@@ -578,23 +578,38 @@ function passager(x, y, r, col, deco, teteSeule) {
 }
 function kid(x, y, r, col) { circ(x, y + r * 1.4, r * 1.1, col || "#E8503A"); circ(x, y, r, "#FFD9B8", "#2B2340", 1.2); }
 function dArcEnCiel(rs, t) {
+  // tour avec échelle à gauche, plateforme en haut, puis le toboggan arc-en-ciel descend jusqu'au sol à droite
   const cols = ["#F25C6E", "#F5A04A", "#F5D84A", "#6FCB7A", "#5FB3F0", "#B48BE0"];
-  ctx.strokeStyle = "#5B4E78"; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(-112, 112); ctx.lineTo(-112, 10); ctx.moveTo(-92, 112); ctx.lineTo(-92, 10); ctx.stroke();
-  ctx.lineWidth = 2.5; for (let y = 20; y < 112; y += 14) { ctx.beginPath(); ctx.moveTo(-112, y); ctx.lineTo(-92, y); ctx.stroke(); }
-  for (let i = 0; i < cols.length; i++) { ctx.beginPath(); ctx.ellipse(0, 112, 104 - i * 6.5, 150 - i * 6.5, 0, Math.PI, 2 * Math.PI); ctx.strokeStyle = cols[i]; ctx.lineWidth = 7; ctx.stroke(); }
-  ctx.beginPath(); ctx.ellipse(0, 112, 104, 150, 0, Math.PI, 2 * Math.PI); ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1.5; ctx.stroke();
-  ell(104, 114, 30, 8, "#9FE3E3", "#5FB3F0", 2);
-  [[-88, 100], [-60, 106]].forEach(q => { circ(q[0], q[1], 14, "#FFFFFF"); circ(q[0] + 12, q[1] - 6, 12, "#FFFFFF"); });
+  const P0 = [-70, -16], P1 = [-28, 8], P2 = [44, 82], P3 = [112, 80];
+  const B = (u, dy) => { const v = 1 - u; return [v * v * v * P0[0] + 3 * v * v * u * P1[0] + 3 * v * u * u * P2[0] + u * u * u * P3[0], v * v * v * P0[1] + 3 * v * v * u * P1[1] + 3 * v * u * u * P2[1] + u * u * u * P3[1] + (dy || 0)]; };
+  ell(10, 116, 120, 10, "rgba(0,0,0,.1)");
+  // échelle penchée, accrochée au haut du toboggan, avec ses deux poignées
+  ctx.lineCap = "round"; const ech = (u, cote) => [-112 + cote * 18 + u * 34, 114 - u * 128];
+  ctx.strokeStyle = "#5F8FD0"; ctx.lineWidth = 4; [0, 1].forEach(c => { const a = ech(0, c), b = ech(1, c); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); });
+  ctx.lineWidth = 3; for (let u = 0.1; u < 0.95; u += 0.15) { const a = ech(u, 0), b = ech(u, 1); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
+  [0, 1].forEach(c => { const b = ech(1, c); ctx.strokeStyle = "#8FB4E8"; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(b[0], b[1]); ctx.bezierCurveTo(b[0], b[1] - 26, b[0] + 16, b[1] - 26, b[0] + 16, b[1] - 4); ctx.stroke(); });
+  // le toboggan : bandes de l'arc-en-ciel le long de la même courbe
+  const trace = dy => { ctx.beginPath(); for (let k = 0; k <= 30; k++) { const q = B(k / 30, dy); if (k) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); } };
+  trace(14); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 46; ctx.lineCap = "butt"; ctx.stroke();
+  cols.forEach((c, k) => { trace(k * 6.2 - 1); ctx.strokeStyle = c; ctx.lineWidth = 6.6; ctx.stroke(); });
+  trace(-5); ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 3; ctx.stroke(); ctx.lineCap = "round";
+  // nuages d'arrivée au sol
+  [[108, 108, 13], [126, 104, 11], [94, 112, 10]].forEach(q => circ(q[0], q[1], q[2], "#FFFFFF", "rgba(43,35,64,.25)", 1.5));
+  // les enfants montent à l'échelle puis glissent
   for (let k = 0; k < 2; k++) {
-    const u = ((rs.running ? rs.t * 0.3 : 0.25) + k * 0.45) % 1, a = Math.PI * (1.25 + u * 0.75), x = Math.cos(a) * 85, y = 112 + Math.sin(a) * 131;
-    ctx.save(); ctx.translate(x, y); ctx.rotate(a + Math.PI / 2); rrect(-9, -3, 18, 6, 3); ctx.fillStyle = k ? "#F078B0" : "#5FB3F0"; ctx.fill(); ctx.restore(); passager(x, y - 9, 5, k ? "#B48BE0" : "#F5A04A", true);
+    siege(k);
+    const u = ((rs.running ? rs.t * 0.22 : 0) + k * 0.5) % 1;
+    let x, y;
+    if (!rs.running) { x = -96 + k * 14; y = 112; }
+    else if (u < 0.4) { const q = ech(u / 0.4, 0.5); x = q[0]; y = q[1] - 4; }
+    else { const q = B((u - 0.4) / 0.6, -4); x = q[0]; y = q[1]; }
+    passager(x, y - 9, 5, k ? "#B48BE0" : "#F5A04A", true);
   }
 }
 function dCupcakes(rs, t) {
   ell(0, 50, 92, 26, "#E8C9DA", "#2B2340", 3); ell(0, 44, 92, 26, "#FFFFFF", "#2B2340", 3);
   const fr = ["#F7B6D3", "#B48BE0", "#9FE3E3"];
-  for (let i = 0; i < 3; i++) {
+  for (const i of ordreProfondeur(3, k => rs.ang * 1.3 + k * 2.094)) { siege(i * 2);
     const a = rs.ang * 1.3 + i * 2.094, x = Math.cos(a) * 52, y = 40 + Math.sin(a) * 14;
     ctx.save(); ctx.translate(x, y);
     ctx.beginPath(); ctx.moveTo(-18, -14); ctx.lineTo(18, -14); ctx.lineTo(13, 8); ctx.lineTo(-13, 8); ctx.closePath(); ctx.fillStyle = "#F5D84A"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
@@ -611,7 +626,7 @@ function dOeufs(rs, t) {
   ell(0, 50, 92, 26, "#5C3A17", "#2B2340", 3); ell(0, 44, 92, 26, "#8E6F47", "#2B2340", 3);
   for (let k = 0; k < 7; k++) circ(Math.cos(k) * 70, 44 + Math.sin(k * 2) * 16, 4, "#6B5A48");
   const cc = ["#F5E6C8", "#E8F2B0", "#D6EEF2"];
-  for (let i = 0; i < 3; i++) {
+  for (const i of ordreProfondeur(3, k => rs.ang * 1.3 + k * 2.094)) { siege(i * 2);
     const a = rs.ang * 1.3 + i * 2.094, x = Math.cos(a) * 52, y = 40 + Math.sin(a) * 14;
     ctx.save(); ctx.translate(x, y);
     passager(-5, -18, 5, null, true, true); passager(7, -18, 5, null, true, true);
@@ -653,7 +668,7 @@ function dFusee(rs, t) {
 function dPlanetes(rs, t) {
   ell(0, 50, 92, 26, "#241E4A", "#9FE3E3", 3); ell(0, 44, 92, 26, "#3B3470", "#9FE3E3", 2);
   const pl = [["#F5A04A", "#C26A1A"], ["#7FD0F0", "#2E8FC8"], ["#C9A8FF", "#7A4FD0"]];
-  for (let i = 0; i < 3; i++) {
+  for (const i of ordreProfondeur(3, k => rs.ang * 1.3 + k * 2.094)) { siege(i * 2);
     const a = rs.ang * 1.3 + i * 2.094, x = Math.cos(a) * 52, y = 40 + Math.sin(a) * 14, dx = -Math.sin(a), dy = Math.cos(a) * 0.27;
     ctx.save(); ctx.globalAlpha = 0.5; ctx.beginPath(); ctx.moveTo(x - dy * 16, y - 10 + dx * 16); ctx.lineTo(x - dx * 60, y - 10 - dy * 60); ctx.lineTo(x + dy * 16, y - 10 - dx * 16); ctx.closePath(); ctx.fillStyle = "#9FE3E3"; ctx.fill(); ctx.restore();
     ctx.save(); ctx.translate(x, y);
@@ -724,25 +739,55 @@ function drawRide(d, rs, t) {
   else if (d.kind === "ufo") { ctx.save(); ctx.translate(-100, -100); dSoucoupes(d.c, rs, t); ctx.restore(); }
   else if (d.kind === "stand") { ctx.save(); ctx.scale(1.6, 1.6); ctx.translate(0, 30); dStand(d.c, d.k); ctx.restore(); }
 }
+// Ordre de dessin des sièges qui tournent : ceux du fond d'abord, ceux de devant ensuite
+function ordreProfondeur(n, angle) { return Array.from({ length: n }, (_, i) => i).sort((a, b) => Math.sin(angle(a)) - Math.sin(angle(b))); }
+function siege(k) { if (S.siegeCtx) S.siegeCtx.i = k; } // chaque siège garde toujours le même passager
+function monture(fig, i, c, t, rs) {
+  // dessinée vers la droite, centre = selle
+  if (fig === "trice") { ell(0, 1, 9, 5, i % 2 ? "#E8823A" : "#3E9C4B", "#2B2340", 1.2); sp("M-6 5v4M-2 5v4M3 5v4M6 5v4", "#2B2340", 1.8); ctx.beginPath(); ctx.arc(9, -2, 5.5, Math.PI * 1.4, Math.PI * 0.4); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); ell(10, 0, 4, 3, i % 2 ? "#E8823A" : "#3E9C4B", "#2B2340", 1); fp("M12 -2l4-3-2 4zM13 0l4 0-3 2z", "#FFFFFF"); circ(10.5, -0.8, 0.7, "#2B2340"); sp("M-9 1q-5 1-6 4", "#2B2340", 1.2); fp("M-3 -4q3 2 6 0v3h-6z", c[3]); return; }
+  if (fig === "navire") { ctx.save(); ctx.rotate(Math.sin(t * 3 + i) * (rs.running ? 0.12 : 0.03)); sp("M0 4V-11", "#5C3A17", 1.5); fp("M0.7 -10.5q6 4 0 9.5z", "#FFF6E0"); sp("M0.7 -10.5q6 4 0 9.5z", "#2B2340", 0.8); fp("M-0.7 -9q-5 3.5 0 8z", "#F5E6C8"); sp("M-0.7 -9q-5 3.5 0 8z", "#2B2340", 0.8); fp("M0 -11l4 1.2-4 1.2z", "#2B2340"); fp("M-9 2h18l-4 6h-10z", i % 2 ? "#8A5A2B" : "#6B4220"); sp("M-9 2h18l-4 6h-10z", "#2B2340", 1.1); circ(-3, 5, 0.9, "#F5B731"); circ(3, 5, 0.9, "#F5B731"); ctx.restore(); return; }
+  if (fig === "fusee") { ctx.save(); ctx.rotate(0.9); if (rs.running) fp("M-2.8 7l2.8 " + (7 + Math.sin(t * 20 + i) * 2).toFixed(1) + " 2.8-7z", "#F5B731"); fp("M-4 2l-4 6h4zM4 2l4 6h-4z", "#E8503A"); sp("M-4 2l-4 6h4zM4 2l4 6h-4z", "#2B2340", 1); ell(0, 0, 4.3, 8, "#FFFFFF", "#2B2340", 1.2); fp("M-3.6 -4.3Q0 -11 3.6 -4.3Z", i % 2 ? "#F078B0" : "#E8503A"); circ(0, 0.5, 2, "#7FC8F0", "#2B2340", 0.8); ctx.restore(); return; }
+  // cheval ou licorne, au galop
+  const corps = fig === "licorne" ? "#FFFFFF" : i % 2 ? "#FFF3E0" : "#E8C9A0", crin = fig === "licorne" ? (i % 2 ? "#B48BE0" : "#F078B0") : "#7A4A22", g = Math.sin(t * 8 + i) * (rs.running ? 1 : 0.2);
+  ctx.lineCap = "round"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.9;
+  ctx.beginPath(); ctx.moveTo(4.5, 2); ctx.lineTo(7.5 + g, 5); ctx.lineTo(6.5 + g, 8.5); ctx.moveTo(2, 2.5); ctx.lineTo(4 - g, 6.5); ctx.lineTo(3 - g, 9); ctx.moveTo(-4, 2.5); ctx.lineTo(-7 - g, 6); ctx.lineTo(-8.5 - g, 8.5); ctx.moveTo(-6, 2); ctx.lineTo(-5 + g, 6.5); ctx.lineTo(-6 + g, 9); ctx.stroke();
+  ctx.strokeStyle = corps; ctx.lineWidth = 1; ctx.stroke();
+  sp("M-8 -1q-6 0-5 7", crin, 2.4);
+  fp("M3 -2L7 -10L11 -8.5L8 -0.5Z", corps); sp("M3 -2L7 -10L11 -8.5L8 -0.5Z", "#2B2340", 1);
+  ell(0, 0, 8.5, 4.3, corps, "#2B2340", 1.1);
+  fp("M7 -11Q10 -13 12.5 -10.5L14.5 -7.5Q13.5 -6 11.5 -7L8.5 -6.5Z", corps); sp("M7 -11Q10 -13 12.5 -10.5L14.5 -7.5Q13.5 -6 11.5 -7L8.5 -6.5Z", "#2B2340", 1);
+  fp("M8.2 -11.3l0.8 -2.6 1.4 2.2z", corps); sp("M8.2 -11.3l0.8 -2.6 1.4 2.2z", "#2B2340", 0.7);
+  sp("M7.2 -11.5Q5 -7.5 3.4 -3", crin, 2.6);
+  if (fig === "licorne") { sp("M10.5 -12l2.8 -4.5", "#F5C842", 1.6); sp("M11 -13l1 0.6M11.8 -14.3l1 0.6", "#E0A92A", 0.6); }
+  circ(11, -9.6, 0.7, "#2B2340");
+  fp("M-3.5 -4Q0 -2.5 3.5 -4L3.8 0.5H-3.8Z", c[3]); sp("M-3.5 -4Q0 -2.5 3.5 -4L3.8 0.5H-3.8Z", "#2B2340", 0.8); sp("M-3.8 0.5H3.8", "#F5B731", 1.2);
+}
 function dCarrousel(c, rs, t, fig) {
   ctx.save(); ctx.scale(2, 2);
+  // plateau, puis montures du fond, colonne centrale, montures de devant, et enfin le toit
+  ell(50, 92, 46, 9, shade(c[2], -0.2), "#2B2340", 2.5); ell(50, 88, 46, 9, c[2], "#2B2340", 2.5);
+  for (let i = 0; i < 6; i++) circ(15 + i * 14, 89 + Math.sin(i / 5 * Math.PI) * 6, 1.7, rs.running && Math.floor(t * 6 + i) % 2 ? "#FFFFFF" : "#FFF3B0");
+  const ang = i => rs.ang * 1.5 + i * Math.PI / 2, ordre = ordreProfondeur(4, ang);
+  const montureN = i => {
+    const a = ang(i), sn = Math.sin(a), k = 0.82 + (sn + 1) * 0.12, x = 50 + Math.cos(a) * 32, y = 70 + sn * 9 + Math.sin(t * 4 + i) * (rs.running ? 2.5 : 0.5);
+    ctx.strokeStyle = "#C9A24A"; ctx.lineWidth = 1.8 * k; ctx.beginPath(); ctx.moveTo(x, 42 + sn * 3); ctx.lineTo(x, y + 10 * k); ctx.stroke();
+    ctx.strokeStyle = "rgba(255,255,255,.6)"; ctx.lineWidth = 0.6; ctx.beginPath(); ctx.moveTo(x - 0.4, 42 + sn * 3); ctx.lineTo(x - 0.4, y + 10 * k); ctx.stroke();
+    ctx.save(); ctx.translate(x, y); ctx.scale(k * (sn > 0 ? -1 : 1), k); // devant : elles vont vers la gauche
+    if (sn < 0) ctx.globalAlpha = 0.92;
+    monture(fig, i, c, t, rs); ctx.restore();
+    siege(i); ctx.save(); ctx.translate(x, y); ctx.scale(k, k); passager(sn > 0 ? 0.5 : -0.5, fig === "fusee" ? -5 : -6.5, 2.6, null, false); ctx.restore(); ctx.globalAlpha = 1;
+  };
+  ordre.filter(i => Math.sin(ang(i)) < 0).forEach(montureN);
+  ctx.fillStyle = c[0]; rrect(44, 38, 12, 52, 3); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2; ctx.stroke();
+  fp("M45.5 44h9v40h-9z", "#FFF3B0"); for (let k = 0; k < 4; k++) circ(50, 49 + k * 10, 2, rs.running && Math.floor(t * 5 + k) % 2 ? "#F5B731" : "#FFFFFF");
+  ordre.filter(i => Math.sin(ang(i)) >= 0).forEach(montureN);
   sp("M50 4v10", "#2B2340", 2); fp("M50 4l12 4-12 4z", "#E8503A");
   fp("M6 40L50 14l44 26z", c[1]); sp("M6 40L50 14l44 26z", "#2B2340", 2.5);
   fp("M50 14L17 40h11zM50 14l6 26h11zM50 14L39 40h-11zM50 14l33 26h-11z", c[0]);
   fp("M6 40 q7.33 8 14.67 0 q7.33 8 14.67 0 q7.33 8 14.67 0 q7.33 8 14.67 0 q7.33 8 14.67 0 q7.33 8 14.67 0z", "#F5B731"); sp("M6 40 q7.33 8 14.67 0 q7.33 8 14.67 0 q7.33 8 14.67 0 q7.33 8 14.67 0 q7.33 8 14.67 0 q7.33 8 14.67 0", "#C98A12", 0.8);
-  const pole = [18, 34, 50, 66, 82];
-  ctx.strokeStyle = "#C9A24A"; ctx.lineWidth = 2.5; pole.forEach(x => { ctx.beginPath(); ctx.moveTo(x, 46); ctx.lineTo(x, 86); ctx.stroke(); });
-  for (let i = 0; i < 4; i++) { const a = rs.ang * 1.5 + i * Math.PI / 2, x = 50 + Math.cos(a) * 30, y = 66 + Math.sin(a) * 5 + Math.sin(t * 4 + i) * (rs.running ? 3 : 0.6); ctx.save(); ctx.translate(x - 6, y - 6);
-    if (fig === "trice") { ell(6, 8, 8, 5, i % 2 ? "#E8823A" : "#3E9C4B", "#2B2340", 1.2); ctx.beginPath(); ctx.arc(-1, 5, 5.5, Math.PI * 0.6, Math.PI * 1.6); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); circ(-1, 6, 3.5, i % 2 ? "#E8823A" : "#3E9C4B", "#2B2340", 1); fp("M-3 4l-4-3 3 4zM-2 6l-5 1 5 1z", "#FFFFFF"); }
-    else if (fig === "navire") { ctx.save(); ctx.translate(6, 6); ctx.rotate(Math.sin(t * 3 + i) * (rs.running ? 0.12 : 0.03)); sp("M0 4V-9", "#5C3A17", 1.3); fp("M0.6 -8.5q5 3.5 0 8z", "#FFF6E0"); sp("M0.6 -8.5q5 3.5 0 8z", "#2B2340", 0.8); fp("M-0.6 -7.5q-4 3 0 6.5z", "#F5E6C8"); sp("M-0.6 -7.5q-4 3 0 6.5z", "#2B2340", 0.8); fp("M0 -9l3 1-3 1z", "#2B2340"); fp("M-7 2h14l-3 5h-8z", i % 2 ? "#8A5A2B" : "#6B4220"); sp("M-7 2h14l-3 5h-8z", "#2B2340", 1.1); circ(-2, 4.3, 0.8, "#F5B731"); circ(2, 4.3, 0.8, "#F5B731"); ctx.restore(); }
-    else if (fig === "fusee") { ctx.save(); ctx.translate(6, 5); ctx.rotate(-0.45); if (rs.running) fp("M-2.5 6.5l2.5 " + (6 + Math.sin(t * 20 + i) * 2).toFixed(1) + " 2.5-6.5z", "#F5B731"); fp("M-3.5 2l-3.5 5h3.5zM3.5 2l3.5 5h-3.5z", "#E8503A"); sp("M-3.5 2l-3.5 5h3.5zM3.5 2l3.5 5h-3.5z", "#2B2340", 1); ell(0, 0, 3.8, 7, "#FFFFFF", "#2B2340", 1.2); fp("M-3.2 -3.8Q0 -9.5 3.2 -3.8Z", i % 2 ? "#F078B0" : "#E8503A"); circ(0, 0.5, 1.8, "#7FC8F0", "#2B2340", 0.8); ctx.restore(); }
-    else { fp("M0 6c3-6 11-6 13 0l-3 6H3z", i % 2 ? c[4] : c[3]); sp("M0 6c3-6 11-6 13 0l-3 6H3z", "#2B2340", 1.5); if (fig === "licorne") { sp("M2 3l-2-6", "#F5C842", 1.8); sp("M5 1q4-3 8 1", i % 2 ? "#B48BE0" : "#F078B0", 2.2); } }
-    passager(6, fig === "fusee" ? -4 : -1, 2.6, null, false); ctx.restore(); }
-  ell(50, 92, 46, 9, c[2], "#2B2340", 2.5);
-  for (let i = 0; i < 5; i++) circ(20 + i * 15, 92 + (i === 2 ? 4 : i % 4 ? 3 : 0), 2, rs.running && Math.floor(t * 6 + i) % 2 ? "#FFFFFF" : "#FFF3B0");
+  for (let k = 0; k < 7; k++) circ(9 + k * 13.7, 41, 1.3, rs.running && Math.floor(t * 6 + k) % 2 ? "#FFFFFF" : "#FFF3B0");
   ctx.restore();
 }
-let coasterPts = null;
 function ptsCoaster() {
   if (coasterPts) return coasterPts;
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), pe = document.createElementNS("http://www.w3.org/2000/svg", "path");
@@ -761,15 +806,17 @@ function dCoaster(c, rs, t) {
 }
 function dTasses(c, rs, t, tonneaux) {
   ell(0, 50, 92, 26, tonneaux ? "#5C3A17" : "#EADCC8", "#2B2340", 3); ell(0, 44, 92, 26, tonneaux ? "#A9774A" : "#FFFFFF", "#2B2340", 3);
-  for (let i = 0; i < 3; i++) {
+  let mat = false; const dMat = () => { if (tonneaux && !mat) { mat = true; ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 40); ctx.lineTo(0, -80); ctx.stroke(); fp("M0 -80l26 10-26 10z", "#1A1A1A"); } };
+  for (const i of ordreProfondeur(3, k => rs.ang * 1.3 + k * 2.094)) { siege(i * 2);
     const a = rs.ang * 1.3 + i * 2.094, x = Math.cos(a) * 52, y = 40 + Math.sin(a) * 14;
+    if (Math.sin(a) >= 0) dMat();
     ctx.save(); ctx.translate(x, y);
     if (tonneaux) { rrect(-18, -34, 36, 40, 10); ctx.fillStyle = c[i % 2]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2.5; ctx.stroke(); ctx.strokeStyle = c[2]; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-18, -22); ctx.lineTo(18, -22); ctx.moveTo(-18, -8); ctx.lineTo(18, -8); ctx.stroke(); }
     else { ctx.beginPath(); ctx.moveTo(-20, -24); ctx.quadraticCurveTo(-20, 6, 0, 6); ctx.quadraticCurveTo(20, 6, 20, -24); ctx.closePath(); ctx.fillStyle = c[i]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 2.5; ctx.stroke(); ell(0, -24, 20, 6, shade(c[i], -0.15), "#2B2340", 2.5); }
     passager(-6, -30, 5, null, true, true); passager(7, -30, 5, null, true, true);
     ctx.restore();
   }
-  if (tonneaux) { ctx.strokeStyle = "#3E2410"; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 40); ctx.lineTo(0, -80); ctx.stroke(); fp("M0 -80l26 10-26 10z", "#1A1A1A"); }
+  dMat();
 }
 function dBateau(c, rs, t) {
   ctx.save(); ctx.scale(2, 2);
@@ -784,21 +831,27 @@ function dBateau(c, rs, t) {
 function dSaturne(c, rs, t) {
   ctx.save(); ctx.scale(2, 2);
   sp("M42 118l13-50 13 50", "#9FA4C4", 4);
+  const cols = ["#E8503A", "#F7B6D3", "#7A4FD0", "#9FE3E3", "#F5B731"], angS = k => rs.ang * 1.2 + k * 1.2566;
+  const gondole = i => { const a = angS(i), x = Math.cos(a) * 52, y = Math.sin(a) * 14; ctx.save(); ctx.translate(55, 50); ctx.rotate(-0.24); siege(i); passager(x, y - 5, 3, null, false, true); rrect(x - 5.5, y - 4.5, 11, 9, 3); ctx.fillStyle = cols[i]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); };
+  const ord = ordreProfondeur(5, angS);
+  ctx.save(); ctx.translate(55, 50); ctx.rotate(-0.24); ctx.beginPath(); ctx.ellipse(0, 0, 52, 14, 0, Math.PI, Math.PI * 2); ctx.strokeStyle = c[1]; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+  ord.filter(i => Math.sin(angS(i)) < 0).forEach(gondole);
   circ(55, 50, 28, c[0], "#2B2340", 2.5); sp("M30 42c16 4 34 4 50 0M28 54c18 4 36 4 54 0", "#E08A2E", 3);
-  ctx.save(); ctx.translate(55, 50); ctx.rotate(-0.24); ell(0, 0, 52, 14, null, c[1], 4);
-  const cols = ["#E8503A", "#F7B6D3", "#7A4FD0", "#9FE3E3", "#F5B731"];
-  for (let i = 0; i < 5; i++) { const a = rs.ang * 1.2 + i * 1.2566, x = Math.cos(a) * 52, y = Math.sin(a) * 14; if (Math.sin(a) < 0) ctx.globalAlpha = 0.55; passager(x, y - 5, 3, null, false, true); rrect(x - 5.5, y - 4.5, 11, 9, 3); ctx.fillStyle = cols[i]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.stroke(); ctx.globalAlpha = 1; }
-  ctx.restore(); ctx.restore();
+  ctx.save(); ctx.translate(55, 50); ctx.rotate(-0.24); ctx.beginPath(); ctx.ellipse(0, 0, 52, 14, 0, 0, Math.PI); ctx.strokeStyle = c[1]; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
+  ord.filter(i => Math.sin(angS(i)) >= 0).forEach(gondole);
+  ctx.restore();
 }
 function dSoucoupes(c, rs, t) {
   ctx.save(); ctx.scale(2, 2); ctx.translate(0, 4);
-  ell(50, 94, 30, 5, "#3B3470"); sp("M50 92V20", "#9FA4C4", 4); circ(50, 16, 6, "#9FE3E3", "#2B2340", 2);
-  for (let i = 0; i < 3; i++) {
+  ell(50, 94, 30, 5, "#3B3470");
+  let mat = false; const dMat = () => { if (!mat) { mat = true; sp("M50 92V20", "#9FA4C4", 4); circ(50, 16, 6, "#9FE3E3", "#2B2340", 2); } };
+  for (const i of ordreProfondeur(3, k => rs.ang * 1.4 + k * 2.094)) { siege(i);
+    if (Math.sin(rs.ang * 1.4 + i * 2.094) >= 0) dMat();
     const a = rs.ang * 1.4 + i * 2.094, x = 50 + Math.cos(a) * 34, y = 52 + Math.sin(a) * 8 + (rs.running ? Math.sin(rs.t * 2 + i) * 8 : 0);
     ctx.strokeStyle = "#9FA4C4"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(50, 32); ctx.lineTo(x, y); ctx.stroke();
     ell(x, y, 15, 5, c[i], "#2B2340", 2); passager(x, y - 4.5, 2.8, null, false, true); ctx.beginPath(); ctx.moveTo(x - 7, y - 2); ctx.bezierCurveTo(x - 7, y - 10, x + 7, y - 10, x + 7, y - 2); ctx.globalAlpha = 0.55; ctx.fillStyle = "#9FE3E3"; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.stroke();
   }
-  ctx.restore();
+  dMat(); ctx.restore();
 }
 function dStand(c, k) {
   ctx.save(); ctx.scale(2, 2); ctx.translate(-25, -40);
@@ -1094,12 +1147,12 @@ function majVisiteurs(dt) {
     else if (v.etat === "va") {
       if (avancer(v, dt)) {
         const pl = v.cible, rs = rideState(pl.id);
-        if (rs.broken) { v.bulle = "😢"; v.bulleT = 3; return repartir(v); }
-        if (rs.queue.length >= 6) { v.bulle = "😡"; v.bulleT = 3; v.fache = true; v.veut = 0; return repartir(v); }
+        // manège en panne : on fait quand même la queue en espérant la réparation
+        if (rs.queue.length >= 8) { v.bulle = "😡"; v.bulleT = 3; v.fache = true; v.veut = 0; return repartir(v); }
         rs.queue.push(v); v.etat = "file"; v.attente = 0; const q = placeFile(pl, rs.queue.length - 1); v.pts = [q];
       }
     }
-    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 25) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
+    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 40) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
     else if (v.etat === "apres") { if (avancer(v, dt)) repartir(v); }
     else if (v.etat === "sort") { if (avancer(v, dt)) v.parti = true; }
     if (sale && v.etat === "va" && !v.bulle && Math.random() < dt * 0.05) { v.bulle = "🤢"; v.bulleT = 2.5; }
@@ -1122,7 +1175,7 @@ function majManeges(dt) {
     if (!isStand) { rs.ang += dt * (rs.running ? 1.2 : 0.15); }
     rs.t += dt;
     if (!isStand && !rs.broken && !VISITE) { rs.nextPanne -= dt; if (rs.nextPanne <= 0 && rs.running) { rs.broken = true; rs.running = 0; toast(rideDef(pl).nom + " est en panne ! Va la réparer."); rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } }
-    if (rs.broken) { rs.queue.slice().forEach(v => { if (v.attente > 6) { v.bulle = "😢"; v.bulleT = 3; const k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); repartir(v); } }); if (!VISITE && S.staffBots.some(b => b.vise === pl && !b.pts.length && Math.hypot(b.x - pl.front[0] - 20, b.y - pl.front[1]) < 12)) { rs.fix += dt; if (rs.fix > 5) reparer(pl); } return; }
+    if (rs.broken) { rs.queue.slice().forEach(v => { if (v.attente > 3 && !v.bulleT && Math.random() < dt * 0.025) { v.bulle = "😴"; v.bulleT = 2; } if (v.attente > 8 && Math.random() < dt * 0.06) { v.bulle = "😢"; v.bulleT = 3; const k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); repartir(v); } }); if (!VISITE && S.staffBots.some(b => b.vise === pl && !b.pts.length && Math.hypot(b.x - pl.front[0] - 20, b.y - pl.front[1]) < 12)) { rs.fix += dt; if (rs.fix > 5) reparer(pl); } return; }
     if (rs.running) { rs.running -= dt; if (rs.running <= 0) { rs.running = 0; rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } return; }
     const prets = rs.queue.filter(v => v.pts.length === 0);
     if (rs.queue.length && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 4)) {
@@ -1318,8 +1371,8 @@ function boucle(now) {
   if (PK()) {
     majHero(dt); majCaisse(dt);
     S.spawnT -= dt;
-    const st = attractivite(), max = 12 + st * 5;
-    if (S.spawnT <= 0) { S.spawnT = (VISITE ? 9 : 7) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
+    const st = attractivite(), max = 18 + st * 6;
+    if (S.spawnT <= 0) { S.spawnT = (VISITE ? 7 : 4.5) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
     if (!VISITE && aCaissier(P)) { S.vipT -= dt; if (S.vipT <= 0) { S.vipT = rnd(150, 240); nouveauVisiteur(true); toast("Un client VIP arrive : " + THEMES[P.theme].vip.nom + " ! Garde le parc propre."); } }
     if (!VISITE && Math.random() < dt * 0.012 * Math.max(1, S.visiteurs.length / 6) && S.dechets.length < 10) { const v = pick(S.visiteurs); if (v && (v.etat === "va" || v.etat === "sort")) S.dechets.push({ x: v.x, y: v.y, r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731"]) }); }
     majVisiteurs(dt); majManeges(dt); majStaff(dt); majOwner(dt);
@@ -1379,7 +1432,7 @@ function feuilleManege(pl) {
   });
 }
 const PHOTO_STAND = { kawaii: "bonbons.jpg", pirate: "taverne.jpg", dino: "fossiles.jpg", espace: "glaces-cosmiques.jpg", classique: "barbe-a-papa.jpg" };
-const PHOTO_RIDE = { carrousel: "chevaux.jpg", licornes: "licornes.jpg", triceratops: "triceratops.jpg", fusees: "fusees.jpg", navires: "navires.jpg", riviere: "riviere.jpg", volcan: "volcan.jpg", safari: "safari.jpg", oeufs: "oeufs.jpg", soucoupes: "soucoupes.jpg", saturne: "saturne.jpg" };
+const PHOTO_RIDE = { carrousel: "chevaux.jpg", licornes: "licornes.jpg", triceratops: "triceratops.jpg", fusees: "fusees.jpg", navires: "navires.jpg", riviere: "riviere.jpg", volcan: "volcan.jpg", safari: "safari.jpg", oeufs: "oeufs.jpg", soucoupes: "soucoupes.jpg", saturne: "saturne.jpg", toboggan: "toboggan.jpg" };
 function feuilleStand() {
   const th = THEMES[P.theme], cout = 150 * P.stand.lvl;
   feuille(th.stand.nom, (PHOTO_STAND[P.theme] ? '<img class="photoStand" src="img/' + PHOTO_STAND[P.theme] + '" alt="' + esc(th.stand.nom) + '">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + P.stand.lvl + " / 3 · " + (th.stand.prix + P.stand.lvl - 1) + " pièces par achat</small></div></div>" +
