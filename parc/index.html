@@ -187,7 +187,7 @@ const PLOTS = [
   { id: "s4", x: 690, y: 640, front: [586, 632], route: [[450, 632], [586, 632]] },
   { id: "s5", x: 450, y: 190, front: [450, 330], route: [[450, 470], [450, 330]], terrain: 1500, niv: 3 },
   { id: "z1", x: 1050, y: 280, front: [1050, 412], route: [[450, 470], [666, 470], [1050, 470], [1050, 412]], zone2: true },
-  { id: "z2", x: 1050, y: 690, front: [1050, 560], route: [[450, 470], [666, 470], [1050, 470], [1050, 560]], zone2: true }
+  { id: "z2", x: 1050, y: 690, front: [1050, 838], route: [[450, 470], [666, 470], [912, 470], [912, 838], [1050, 838]], zone2: true }
 ];
 const STAND = { id: "stand", x: 225, y: 880, front: [292, 876], route: [[450, 876], [292, 876]], cout: 200 };
 const ZONE2 = { prix: 3000, niv: 6, x: 860 };
@@ -196,8 +196,8 @@ const SEGS = [ // chemins : x, y, largeur, hauteur, arrondis
   [512, 438, 186, 64, [0, 0, 32, 0]], [634, 402, 64, 90, [32, 32, 0, 0]], [150, 758, 290, 56, [28, 0, 0, 28]],
   [460, 606, 140, 52, [0, 26, 26, 0]], [270, 850, 170, 52, [26, 0, 0, 26]], [418, 300, 64, 110, [32, 32, 0, 0]],
   [360, 380, 180, 180, [90, 90, 90, 90]]];
-const SEGS2 = [[680, 438, 402, 64, [0, 32, 0, 0]], [1018, 380, 64, 210, [32, 32, 32, 32]]];
-const DECO_SPOTS = [[392, 590], [508, 590], [392, 360], [508, 360], [300, 410], [600, 410], [370, 700], [530, 720], [370, 830], [530, 830], [250, 520], [640, 540]];
+const SEGS2 = [[680, 438, 402, 64, [0, 32, 0, 0]], [1018, 380, 64, 122, [32, 32, 0, 0]], [880, 470, 64, 394, [0, 0, 0, 32]], [880, 812, 202, 52, [0, 26, 26, 0]]]; // le bas descend par la gauche jusqu'à l'entrée du manège
+const DECO_SPOTS = [[392, 590], [508, 590], [392, 360], [508, 360], [300, 410], [600, 410], [370, 700], [530, 720], [370, 830], [600, 800], [250, 520], [640, 540]];
 const DECOS = {
   fleurs: { nom: "Massif de fleurs", prix: 60, pts: 0.5 },
   banc: { nom: "Banc", prix: 90, pts: 0.5 },
@@ -218,11 +218,36 @@ const CAISSE = { x: 560, y: 930 };
 const CAISSE2 = { x: 340, y: 930 }, ROND_CAISSE2 = [340, 966], PRIX_CAISSE2 = 300;
 function aCaisse2(p) { return !!(p.staff && p.staff.caisse2); }
 const ROND_CAISSE = [560, 966], ROND_AGENT = [215, 975], MAX_AGENTS = 3, ROND_MECA = [690, 966], MAX_MECAS = 3;
-const REPOS = { x: 720, y: 888, w: 86, h: 78 }; // carré du personnel : les ouvriers y reviennent quand ils n'ont rien à faire
+const REPOS = { x: 724, y: 796, w: 86, h: 78 }; // carré du personnel : les ouvriers y reviennent quand ils n'ont rien à faire
 function placeRepos(n) { return [REPOS.x + 18 + (n % 3) * 25, REPOS.y + 30 + Math.floor(n / 3) * 26]; }
-function rentrerAuRepos(b, n) { const q = placeRepos(n); if (!b.pts.length && Math.hypot(b.x - q[0], b.y - q[1]) > 3) b.pts = b.x < REPOS.x || b.y < REPOS.y - 10 ? [[Math.max(500, Math.min(b.x, 700)), 862], [741, 862], [741, 900], q] : [q]; }
+// ---- Le personnel ne marche que sur les chemins : petit réseau de points reliés, et plus court chemin
+let RESEAU = null;
+function reseau() {
+  if (RESEAU) return RESEAU;
+  const nodes = [], cle = q => Math.round(q[0]) + "," + Math.round(q[1]), idx = {}, adj = [];
+  const node = q => { const k = cle(q); if (idx[k] == null) { idx[k] = nodes.length; nodes.push([q[0], q[1]]); adj.push([]); } return idx[k]; };
+  const lien = (a, b) => { const i = node(a), j = node(b); if (i === j) return; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); adj[i].push([j, d]); adj[j].push([i, d]); };
+  PLOTS.concat([STAND]).forEach(pl => { for (let i = 1; i < pl.route.length; i++) lien(pl.route[i - 1], pl.route[i]); });
+  // le grand chemin vertical : de la fontaine jusqu'à l'entrée, avec tous les embranchements
+  const axe = [[450, 470], [450, 960], [450, 838]].concat(PLOTS.concat([STAND]).map(pl => pl.route[0]).filter(q => q[0] === 450));
+  nodes.forEach(q => { if (q[0] === 450 && q[1] >= 470 && q[1] <= 960) axe.push(q); });
+  const vus = {}; const tri = axe.filter(q => { const k = cle(q); if (vus[k]) return false; vus[k] = 1; return true; }).sort((a, b) => a[1] - b[1]);
+  for (let i = 1; i < tri.length; i++) lien(tri[i - 1], tri[i]);
+  lien([450, 838], [730, 838]); // petit chemin du personnel
+  RESEAU = { nodes, adj }; return RESEAU;
+}
+function procheNoeud(q) { const r = reseau(); let best = 0, bd = 1e9; r.nodes.forEach((n, i) => { const d = Math.hypot(n[0] - q[0], n[1] - q[1]); if (d < bd) { bd = d; best = i; } }); return best; }
+function cheminPersonnel(de, vers) {
+  const r = reseau(), a = procheNoeud(de), b = procheNoeud(vers), dist = r.nodes.map(() => 1e9), prec = r.nodes.map(() => -1), fait = r.nodes.map(() => false);
+  dist[a] = 0;
+  for (;;) { let u = -1; dist.forEach((d, i) => { if (!fait[i] && d < 1e9 && (u < 0 || d < dist[u])) u = i; }); if (u < 0 || u === b) break; fait[u] = true; r.adj[u].forEach(([v, w]) => { if (dist[u] + w < dist[v]) { dist[v] = dist[u] + w; prec[v] = u; } }); }
+  const pts = []; for (let u = b; u >= 0; u = prec[u]) { pts.unshift(r.nodes[u].slice()); if (u === a) break; }
+  pts.push([vers[0], vers[1]]);
+  return contourner(pts, de);
+}
+function rentrerAuRepos(b, n) { const q = placeRepos(n); if (!b.pts.length && Math.hypot(b.x - q[0], b.y - q[1]) > 3) b.pts = b.x > REPOS.x - 4 && b.x < REPOS.x + REPOS.w && b.y > REPOS.y && b.y < REPOS.y + REPOS.h ? [q] : cheminPersonnel([b.x, b.y], q); }
 function dRepos(th) {
-  if (!VISITE) { ctx.fillStyle = "#6B4220"; ctx.fillRect(496, 826, 3, 24); rrect(486, 812, 66, 16, 4); ctx.fillStyle = th.gate[0]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.font = "800 9px Nunito, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Personnel ⛔", 519, 820); }
+  if (!VISITE) { ctx.fillStyle = "#6B4220"; ctx.fillRect(496, 802, 3, 24); rrect(486, 788, 66, 16, 4); ctx.fillStyle = th.gate[0]; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.2; ctx.stroke(); ctx.font = "800 9px Nunito, sans-serif"; ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("Personnel ⛔", 519, 796); }
   const sol = shade(th.path.bg, 0.12), trait = shade(th.path.bg, -0.18), bord = shade(th.path.bg, -0.38);
   if (VISITE) return;
   const r = REPOS; ell(r.x + r.w / 2, r.y + r.h + 3, r.w * 0.55, 6, "rgba(0,0,0,.12)");
@@ -399,10 +424,10 @@ const DECOR_STYLE = {
 function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return "rgba(" + (n >> 16) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")"; }
 function graine(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // petit chemin réservé au personnel, jusqu'à leur carré
-const SEGS_PERSO = [[470, 850, 284, 24, [0, 12, 0, 0]], [728, 850, 26, 44, [0, 12, 0, 0]]];
+const SEGS_PERSO = [[470, 826, 262, 24, [0, 0, 0, 0]]];
 const TOUS_SEGS = () => SEGS.concat(SEGS2, SEGS_PERSO);
 function surChemin(x, y, m) { return TOUS_SEGS().some(s => x > s[0] - m && x < s[0] + s[2] + m && y > s[1] - m && y < s[1] + s[3] + m); }
-const ARBRES = [[75, 85, 35], [815, 75, 45], [365, 640, 30], [842, 912, 32], [60, 980, 40], [300, 80, 28], [580, 90, 30], [1160, 120, 36], [1150, 960, 40], [940, 760, 30]];
+const ARBRES = [[75, 85, 35], [815, 75, 45], [365, 640, 30], [842, 912, 32], [60, 980, 40], [300, 80, 28], [580, 90, 30], [1160, 120, 36], [1150, 960, 40], [985, 975, 30]];
 function placeLibre(x, y, r) {
   if (x < r || x > W - r || y < r || y > H - r) return false;
   if (surChemin(x, y, r + 4)) return false;
@@ -1043,6 +1068,7 @@ function dessiner() {
   S.camX = Math.max(0, Math.min(W - vw, S.hero.x - vw / 2)); S.camY = Math.max(-40, Math.min(H - vh + 70, S.hero.y - vh / 2 - 30));
   ctx.setTransform(DPR * z, 0, 0, DPR * z, -S.camX * DPR * z, -S.camY * DPR * z);
   ctx.drawImage(fondRealiste(p.theme, p.theme2, Math.round(Math.min(2, DPR * z) * 4) / 4), 0, 0, W, H);
+  dRepos(th); // au sol, sous les personnages
   ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.setLineDash([10, 10]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ZONE2.x, 0); ctx.lineTo(ZONE2.x, H); ctx.stroke(); ctx.setLineDash([]);
   circ(450, 470, 45, th.rim); circ(450, 470, 35, th.water); circ(450, 470, 8 + Math.sin(S.t * 3) * 1.5, "#fff"); ctx.globalAlpha = 0.45; circ(450, 470, 16 + Math.sin(S.t * 3) * 2, "#fff"); ctx.globalAlpha = 1;
   ARBRES.forEach(a => arbre(a[0], a[1], a[2], a[0] > ZONE2.x && th2 ? th2 : th));
@@ -1054,12 +1080,12 @@ function dessiner() {
   dessinables.push({ y: STAND.y + 40, f: () => { if (p.stand) { ctx.save(); ctx.translate(STAND.x, STAND.y); dStand(th.stand.c, p.theme); ctx.restore(); etiquette(STAND.x, STAND.y + 46, th.stand.nom, "★".repeat(p.stand.lvl)); } else dessinerTerrain({ x: STAND.x, y: STAND.y - 10 }, false); } });
   S.dechets.forEach(d => dessinables.push({ y: d.y, f: () => { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.r); ctx.fillStyle = d.c; rrect(-6, -4, 12, 8, 2); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } }));
   S.visiteurs.forEach(v => { if (v.etat !== "ride") dessinables.push({ y: v.y, f: () => { personne(v.x, v.y, v.vip ? 9 : 8, v.look, v.face, v.walk); if (v.vip) { ctx.font = "800 11px Nunito, sans-serif"; const tx = "VIP · " + v.vip, w = ctx.measureText(tx).width + 12; rrect(v.x - w / 2, v.y - 44, w, 16, 8); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tx, v.x, v.y - 35.5); } if (v.bulle) bulle(v.x + 12, v.y - 34, v.bulle); } }); });
-  S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, 1, b.walk); bulle(b.x + 12, b.y - 32, b.icone); } }));
+  S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, 1, b.walk); bulle(b.x + 12, b.y - 32, !b.pts.length && !b.vise ? "💤" : b.icone); } }));
   if (S.owner) dessinables.push({ y: S.owner.y, f: () => { personne(S.owner.x, S.owner.y, 10, S.owner.look, S.owner.face, S.owner.walk); etiquette(S.owner.x, S.owner.y - 58, S.owner.nom); } });
   dessinables.push({ y: S.pet.y, f: () => mascotte(S.pet.x, S.pet.y, (P.perso || {}).pet || 0) });
   if (!S.tour) dessinables.push({ y: S.hero.y, f: () => { const lk = lookDe(P.perso); personne(S.hero.x, S.hero.y, 10 * lk.taille, lk, S.hero.face, S.hero.walk); ctx.fillStyle = "#F5B731"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.hero.x - 7, S.hero.y - 50); ctx.lineTo(S.hero.x + 7, S.hero.y - 50); ctx.lineTo(S.hero.x, S.hero.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
   dessinables.sort((a, b) => a.y - b.y).forEach(d => d.f());
-  dRepos(th); dPorte(th); dCaisse(th); dessinerFlecheTuto();
+  dPorte(th); dCaisse(th); dessinerFlecheTuto();
   S.popups.forEach(q => { ctx.globalAlpha = Math.max(0, 1 - q.t / 1.4); ctx.font = "800 14px Nunito, sans-serif"; const w = ctx.measureText(q.txt).width + 12; rrect(q.x - w / 2, q.y - q.t * 30 - 10, w, 20, 10); ctx.fillStyle = q.c || "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(q.txt, q.x, q.y - q.t * 30); ctx.globalAlpha = 1; });
   if (fete === "noel") { ctx.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 40; i++) { const x = S.camX + ((i * 97 + S.t * 18 * (1 + i % 3)) % vw), y = S.camY + ((i * 53 + S.t * 40 * (1 + i % 2)) % vh); circ(x, y, 1.5 + (i % 3), "rgba(255,255,255,.8)"); } }
 }
@@ -1231,21 +1257,21 @@ function majStaff(dt) {
   const p = PK(); if (VISITE) { S.staffBots = []; return; }
   for (let n = 0; n < Math.min(MAX_AGENTS, nbAgents(p)); n++) {
     const cle = n ? "agent" + n : "agent";
-    let b = S.staffBots.find(x => x.k === cle); if (!b) { b = { k: cle, x: 430 + n * 20, y: 560 + n * 30, pts: [], vit: 60, walk: 0, face: 1, icone: "🧹", look: { shirt: "#3E9C4B", pants: "#2B2340", hat: "cap", hatColor: "#3E9C4B", hair: CHEVEUX[n % CHEVEUX.length] } }; S.staffBots.push(b); }
+    let b = S.staffBots.find(x => x.k === cle); if (!b) { b = { k: cle, x: placeRepos(n)[0], y: placeRepos(n)[1], pts: [], vit: 60, walk: 0, face: 1, icone: "🧹", look: { shirt: "#3E9C4B", pants: "#2B2340", hat: "cap", hatColor: "#3E9C4B", hair: CHEVEUX[n % CHEVEUX.length] } }; S.staffBots.push(b); }
     if (!b.pts.length || (!b.vise && S.dechets.length)) {
       const prises = S.staffBots.filter(x => x !== b && x.vise).map(x => x.vise);
       const d = S.dechets.filter(q => prises.indexOf(q) === -1).sort((a, c) => Math.hypot(a.x - b.x, a.y - b.y) - Math.hypot(c.x - b.x, c.y - b.y))[0];
-      if (d && Math.hypot(d.x - b.x, d.y - b.y) < 6) { S.dechets.splice(S.dechets.indexOf(d), 1); b.vise = null; } else if (d) { b.pts = [[d.x, d.y]]; b.vise = d; } else { b.vise = null; rentrerAuRepos(b, n); }
+      if (d && Math.hypot(d.x - b.x, d.y - b.y) < 6) { S.dechets.splice(S.dechets.indexOf(d), 1); b.vise = null; } else if (d) { b.pts = cheminPersonnel([b.x, b.y], [d.x, d.y]); b.vise = d; } else { b.vise = null; rentrerAuRepos(b, n); }
     }
     avancer(b, dt);
   }
   for (let n = 0; n < Math.min(MAX_MECAS, nbMecas(p)); n++) {
     const cle = n ? "meca" + n : "meca";
-    let b = S.staffBots.find(x => x.k === cle); if (!b) { b = { k: cle, x: 470 + n * 20, y: 520 + n * 30, pts: [], vit: 70, walk: 0, face: 1, icone: "🔧", look: { shirt: "#2E6FD8", pants: "#2B3A55", hat: "cap", hatColor: "#F5B731", hair: ["#24202E", "#B8502A", "#6B3E1F"][n % 3] } }; S.staffBots.push(b); }
+    let b = S.staffBots.find(x => x.k === cle); if (!b) { b = { k: cle, x: placeRepos(3 + n)[0], y: placeRepos(3 + n)[1], pts: [], vit: 70, walk: 0, face: 1, icone: "🔧", look: { shirt: "#2E6FD8", pants: "#2B3A55", hat: "cap", hatColor: "#F5B731", hair: ["#24202E", "#B8502A", "#6B3E1F"][n % 3] } }; S.staffBots.push(b); }
     if (b.vise && !rideState(b.vise.id).broken) b.vise = null;
     if (!b.vise) { const prises = S.staffBots.filter(x => x !== b && x.vise && x.k.indexOf("meca") === 0).map(x => x.vise);
       b.vise = PLOTS.find(pl => p.plots[pl.id] && plotDispo(pl) && rideState(pl.id).broken && prises.indexOf(pl) === -1) || null;
-      if (b.vise) b.pts = [[b.vise.front[0] + 20, b.vise.front[1]]]; else rentrerAuRepos(b, 3 + n); }
+      if (b.vise) b.pts = cheminPersonnel([b.x, b.y], [b.vise.front[0] + 20, b.vise.front[1]]); else rentrerAuRepos(b, 3 + n); }
     avancer(b, dt);
   }
 }
