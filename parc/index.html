@@ -117,7 +117,7 @@ nav svg{width:24px;height:24px}
 const SB_URL = "https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1";
 const SB_KEY = "sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz";
 const TEST = /[?&]test\b/.test(location.search);
-const W = 1200, H = 1060;                  // taille du monde (pixels)
+const W = 1720, H = 1060;                  // taille du monde (pixels)
 const OBJ_JOUR = 120;                       // objectif de clients du jour
 const NIVEAUX = [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000, 4000, 5500];
 const PRIX_ENTREE = 10;
@@ -186,8 +186,12 @@ const PLOTS = [
   { id: "s3", x: 190, y: 650, front: [190, 786], route: [[450, 786], [190, 786]] },
   { id: "s4", x: 690, y: 640, front: [586, 632], route: [[450, 632], [586, 632]] },
   { id: "s5", x: 450, y: 190, front: [450, 330], route: [[450, 470], [450, 330]], terrain: 1500, niv: 3 },
-  { id: "z1", x: 1050, y: 280, front: [1050, 412], route: [[450, 470], [666, 470], [1050, 470], [1050, 412]], zone2: true },
-  { id: "z2", x: 1050, y: 690, front: [1050, 838], route: [[450, 470], [666, 470], [912, 470], [912, 838], [1050, 838]], zone2: true }
+  // zone 2 : aussi grande que la première, avec sa propre place et sa fontaine, reliée par un grand chemin
+  { id: "z1", x: 1050, y: 250, front: [1050, 402], route: [[450, 470], [1050, 470], [1050, 402]], zone2: true },
+  { id: "z2", x: 1050, y: 650, front: [1050, 786], route: [[450, 470], [1310, 470], [1310, 786], [1050, 786]], zone2: true },
+  { id: "z3", x: 1526, y: 280, front: [1526, 412], route: [[450, 470], [1310, 470], [1526, 470], [1526, 412]], zone2: true },
+  { id: "z4", x: 1550, y: 640, front: [1446, 632], route: [[450, 470], [1310, 470], [1310, 632], [1446, 632]], zone2: true },
+  { id: "z5", x: 1310, y: 190, front: [1310, 330], route: [[450, 470], [1310, 470], [1310, 330]], zone2: true, terrain: 1500, niv: 7 }
 ];
 const STAND = { id: "stand", x: 225, y: 880, front: [292, 876], route: [[450, 876], [292, 876]], cout: 200 };
 const ZONE2 = { prix: 3000, niv: 6, x: 860 };
@@ -196,7 +200,11 @@ const SEGS = [ // chemins : x, y, largeur, hauteur, arrondis
   [512, 438, 186, 64, [0, 0, 32, 0]], [634, 402, 64, 90, [32, 32, 0, 0]], [150, 758, 290, 56, [28, 0, 0, 28]],
   [460, 606, 140, 52, [0, 26, 26, 0]], [270, 850, 170, 52, [26, 0, 0, 26]], [418, 300, 64, 110, [32, 32, 0, 0]],
   [360, 380, 180, 180, [90, 90, 90, 90]]];
-const SEGS2 = [[680, 438, 402, 64, [0, 32, 0, 0]], [1018, 380, 64, 122, [32, 32, 0, 0]], [880, 470, 64, 394, [0, 0, 0, 32]], [880, 812, 202, 52, [0, 26, 26, 0]]]; // le bas descend par la gauche jusqu'à l'entrée du manège
+const SEGS_LIEN = [[698, 438, 162, 64, [0, 0, 0, 0]]]; // le grand chemin qui relie les deux zones (partie de la zone 1)
+const SEGS2 = [[860, 438, 158, 64, [0, 0, 0, 0]],
+  [1278, 500, 64, 320, [0, 0, 32, 32]], [1018, 438, 230, 64, [0, 0, 0, 32]], [1018, 372, 64, 120, [32, 32, 0, 0]],
+  [1372, 438, 186, 64, [0, 0, 32, 0]], [1494, 402, 64, 90, [32, 32, 0, 0]], [1010, 758, 290, 56, [28, 0, 0, 28]],
+  [1320, 606, 140, 52, [0, 26, 26, 0]], [1278, 300, 64, 110, [32, 32, 0, 0]], [1220, 380, 180, 180, [90, 90, 90, 90]]];
 const DECO_SPOTS = [[392, 590], [508, 590], [392, 360], [508, 360], [300, 410], [600, 410], [370, 700], [530, 720], [370, 830], [600, 800], [250, 520], [640, 540]];
 const DECOS = {
   fleurs: { nom: "Massif de fleurs", prix: 60, pts: 0.5 },
@@ -425,13 +433,13 @@ function hexA(hex, a) { const n = parseInt(hex.slice(1), 16); return "rgba(" + (
 function graine(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // petit chemin réservé au personnel, jusqu'à leur carré
 const SEGS_PERSO = [[470, 826, 262, 24, [0, 0, 0, 0]]];
-const TOUS_SEGS = () => SEGS.concat(SEGS2, SEGS_PERSO);
+const TOUS_SEGS = () => SEGS.concat(SEGS2, SEGS_PERSO, SEGS_LIEN);
 function surChemin(x, y, m) { return TOUS_SEGS().some(s => x > s[0] - m && x < s[0] + s[2] + m && y > s[1] - m && y < s[1] + s[3] + m); }
-const ARBRES = [[75, 85, 35], [815, 75, 45], [365, 640, 30], [842, 912, 32], [60, 980, 40], [300, 80, 28], [580, 90, 30], [1160, 120, 36], [1150, 960, 40], [985, 975, 30]];
+const ARBRES = [[75, 85, 35], [815, 75, 45], [365, 640, 30], [842, 912, 32], [60, 980, 40], [300, 80, 28], [580, 90, 30], [935, 85, 35], [1675, 75, 45], [1225, 640, 30], [1690, 940, 32], [920, 980, 40], [1160, 80, 28], [1440, 90, 30]];
 function placeLibre(x, y, r) {
   if (x < r || x > W - r || y < r || y > H - r) return false;
   if (surChemin(x, y, r + 4)) return false;
-  if (Math.hypot(x - 450, y - 470) < 105 + r) return false;
+  if (Math.hypot(x - 450, y - 470) < 105 + r || Math.hypot(x - 1310, y - 470) < 105 + r) return false;
   if (PLOTS.some(pl => x > pl.x - 100 - r && x < pl.x + 100 + r && y > pl.y - 85 - r && y < pl.y + 145 + r)) return false;
   if (x > STAND.x - 80 && x < STAND.x + 80 && y > STAND.y - 70 && y < STAND.y + 75) return false;
   if (x > 355 && x < 545 && y > 880 && y < 1015) return false;
@@ -562,7 +570,7 @@ function fondRealiste(cleT, cleT2, k) {
   try {
     const R = graine(1234);
     solRealiste(th, st, 0, ZONE2.x, R); solRealiste(th2, st2, ZONE2.x, W, R);
-    cheminsRealistes(th, st, SEGS.concat(SEGS_PERSO), k); cheminsRealistes(th2, st2, SEGS2, k); // un seul réseau : le petit chemin part du grand sans bordure entre les deux
+    cheminsRealistes(th, st, SEGS.concat(SEGS_PERSO, SEGS_LIEN), k); cheminsRealistes(th2, st2, SEGS2, k); // un seul réseau : le petit chemin part du grand sans bordure entre les deux
     bordsDecores(st, SEGS, 0, ZONE2.x, R); bordsDecores(st2, SEGS2, 0, W, R);
     if (!cleT2) { ctx.fillStyle = "rgba(0,0,0,.08)"; ctx.fillRect(ZONE2.x, 0, W - ZONE2.x, H); }
   } finally { ctx = ancien; }
@@ -1070,6 +1078,7 @@ function dessiner() {
   ctx.drawImage(fondRealiste(p.theme, p.theme2, Math.round(Math.min(2, DPR * z) * 4) / 4), 0, 0, W, H);
   dRepos(th); // au sol, sous les personnages
   ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.setLineDash([10, 10]); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(ZONE2.x, 0); ctx.lineTo(ZONE2.x, H); ctx.stroke(); ctx.setLineDash([]);
+  { const t2 = p.theme2 ? THEMES[p.theme2] : th; circ(1310, 470, 45, t2.rim); circ(1310, 470, 35, t2.water); circ(1310, 470, 8 + Math.sin(S.t * 3 + 1) * 1.5, "#fff"); ctx.globalAlpha = 0.45; circ(1310, 470, 16 + Math.sin(S.t * 3 + 1) * 2, "#fff"); ctx.globalAlpha = 1; }
   circ(450, 470, 45, th.rim); circ(450, 470, 35, th.water); circ(450, 470, 8 + Math.sin(S.t * 3) * 1.5, "#fff"); ctx.globalAlpha = 0.45; circ(450, 470, 16 + Math.sin(S.t * 3) * 2, "#fff"); ctx.globalAlpha = 1;
   ARBRES.forEach(a => arbre(a[0], a[1], a[2], a[0] > ZONE2.x && th2 ? th2 : th));
   (p.decos || []).forEach((d, i) => dessinerDeco(d, i, th));
@@ -1093,10 +1102,11 @@ function dessiner() {
 /* ================= Visiteurs ================= */
 function lookVisiteur() { return { shirt: pick(COUL_VISITEURS), pants: pick(["#3B5BA9", "#2B2340", "#9C8158", "#5E5470"]), hair: pick(CHEVEUX), hat: Math.random() < 0.15 ? "cap" : "none", hatColor: pick(COUL_VISITEURS), skin: pick(["#FFD9B8", "#E8B48C", "#C68B5E", "#8D5A3B"]) }; }
 function cibles() { const p = PK(); const l = PLOTS.filter(pl => p.plots[pl.id] && plotDispo(pl) && rideDef(pl) && aOperateur(p, pl.id)); if (p.stand) l.push(STAND); return l; }
-const FONTAINE = { x: 450, y: 470, r: 72 };
+const FONTAINE = { x: 450, y: 470, r: 72 }, FONTAINES = [FONTAINE, { x: 1310, y: 470, r: 72 }];
 // Si un trajet passe par la fontaine, on la contourne par un arc de cercle autour du bassin
-function contourner(pts, depart) {
-  const C = FONTAINE, R = C.r, out = []; let prev = depart;
+function contourner(pts, depart, C) {
+  if (!C) return contourner(contourner(pts, depart, FONTAINES[0]), depart, FONTAINES[1]);
+  const R = C.r, out = []; let prev = depart;
   const dedans = q => Math.hypot(q[0] - C.x, q[1] - C.y) < R - 2;
   for (let i = 0; i < pts.length; i++) {
     const q = pts[i];
@@ -1127,8 +1137,10 @@ function placeEntree(k, voie, deux) {
 function majCaisse(dt) {
   const deux = aCaisse2(PK()); S.caisseT = S.caisseT || [0, 0]; if (!Array.isArray(S.caisseT)) S.caisseT = [0, 0];
   for (let voie = 0; voie < (deux ? 2 : 1); voie++) {
-    const file = S.visiteurs.filter(v => v.etat === "caisse" && (deux ? (v.voie || 0) === voie : true)).sort((a, b) => a.rang - b.rang);
-    file.forEach((v, k) => { if (v.arrive) { if (!v.pts.length) v.arrive = false; else return; } const q = placeEntree(k, voie, deux); if (!v.pts.length && Math.hypot(v.x - q[0], v.y - q[1]) > 2) v.pts = [q]; else if (v.pts.length && (v.pts[0][0] !== q[0] || v.pts[0][1] !== q[1])) v.pts = [q]; });
+    // ceux qui arrivent encore par les côtés ne prennent leur place dans la file qu'une fois arrivés
+    S.visiteurs.forEach(v => { if (v.etat === "caisse" && v.arrive && !v.pts.length) { v.arrive = false; S.rangEntree = (S.rangEntree || 0) + 1; v.rang = S.rangEntree; } });
+    const file = S.visiteurs.filter(v => v.etat === "caisse" && !v.arrive && (deux ? (v.voie || 0) === voie : true)).sort((a, b) => a.rang - b.rang);
+    file.forEach((v, k) => { const q = placeEntree(k, voie, deux); if (!v.pts.length && Math.hypot(v.x - q[0], v.y - q[1]) > 2) v.pts = [q]; else if (v.pts.length && (v.pts[0][0] !== q[0] || v.pts[0][1] !== q[1])) v.pts = [q]; });
     const t = file[0];
     if (t && !t.pts.length && !t.arrive) { S.caisseT[voie] += dt; if (S.caisseT[voie] >= 1.5) { S.caisseT[voie] = 0; t.etat = "entre"; t.pts = [[450 + t.off, 960]]; } }
     else S.caisseT[voie] = 0;
@@ -1306,8 +1318,8 @@ function majHero(dt) {
     const v = 125 * Math.min(1, (m - 0.15) / 0.85);
     const maxX = PK().theme2 ? W - 20 : ZONE2.x + 220;
     h.x = Math.max(20, Math.min(maxX, h.x + kx / m * v * dt)); h.y = Math.max(40, Math.min(H - 20, h.y + ky / m * v * dt));
-    const fd = Math.hypot(h.x - FONTAINE.x, h.y - FONTAINE.y), rmin = 52; // on ne marche pas dans la fontaine
-    if (fd < rmin) { const k = rmin / (fd || 1); h.x = FONTAINE.x + (h.x - FONTAINE.x) * k; h.y = FONTAINE.y + (h.y - FONTAINE.y) * (fd ? k : 1) + (fd ? 0 : rmin); }
+    FONTAINES.forEach(F => { const fd = Math.hypot(h.x - F.x, h.y - F.y), rmin = 52; // on ne marche pas dans les fontaines
+      if (fd < rmin) { const k = rmin / (fd || 1); h.x = F.x + (h.x - F.x) * k; h.y = F.y + (h.y - F.y) * (fd ? k : 1) + (fd ? 0 : rmin); } });
     if (Math.abs(kx) > 0.1) h.face = kx > 0 ? 1 : -1; h.walk += dt * 11;
   } else h.walk = 0;
   if (!VISITE && S.dechets.length) ramasser(22);
