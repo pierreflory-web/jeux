@@ -890,7 +890,8 @@ function dDescenteVolcan(c, rs, t) {
   fp("M-110 112L-34 -70h68L110 112z", c[0]); sp("M-110 112L-34 -70h68L110 112z", "#2B2340", 2.5);
   fp("M-34 -70q34 -14 68 0l-8 10q-26 -8 -52 0z", "#3E2A22");
   if (rs.running || Math.floor(t) % 4 === 0) { for (let k = 0; k < 6; k++) { const u = (t * 0.8 + k / 6) % 1; circ(rnd(-14, 14) * 0 + Math.sin(k * 3) * 18 * u, -76 - u * 60, 6 * (1 - u) + 2, k % 2 ? c[1] : "#F5D84A"); } }
-  sp("M-20 -60q-10 40 10 70q20 30 -10 80", "#FF7A2E", 4);
+  // la lave déborde du cratère mais s'arrête avant le chemin
+  fp("M-16 -68q-4 10 -1 18q3 4 6 0q-1 -8 4 -18z", "#FF7A2E"); fp("M8 -68q3 8 1 13q2 3 5 0q0 -6 -2 -13z", "#FF7A2E"); circ(-12, -50, 3, "#FFB347"); circ(11, -54, 2.4, "#FFB347");
   // le chemin fait le tour du volcan : il apparaît d'un côté, traverse la face avant, disparaît derrière, et revient 3 fois jusqu'en haut
   const spirale = u => { const a = u * Math.PI * 5, yb = -62 + u * 168, w = 34 + (yb + 70) / 182 * 76; return [Math.cos(a) * w * 0.97, yb + Math.sin(a) * 9]; };
   const devant = u => Math.sin(u * Math.PI * 5) >= 0; // on ne voit que la face avant du volcan
