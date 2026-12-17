@@ -891,14 +891,15 @@ function dDescenteVolcan(c, rs, t) {
   fp("M-34 -70q34 -14 68 0l-8 10q-26 -8 -52 0z", "#3E2A22");
   if (rs.running || Math.floor(t) % 4 === 0) { for (let k = 0; k < 6; k++) { const u = (t * 0.8 + k / 6) % 1; circ(rnd(-14, 14) * 0 + Math.sin(k * 3) * 18 * u, -76 - u * 60, 6 * (1 - u) + 2, k % 2 ? c[1] : "#F5D84A"); } }
   sp("M-20 -60q-10 40 10 70q20 30 -10 80", "#FF7A2E", 4);
-  const spirale = u => { const a = u * Math.PI * 3, r = 20 + u * 72; return [Math.cos(a) * r * 0.85, -60 + u * 165 + Math.sin(a) * 12]; };
-  const devant = u => Math.sin(u * Math.PI * 3) >= 0; // on ne voit que la face avant du volcan
+  // le chemin fait le tour du volcan : il apparaît d'un côté, traverse la face avant, disparaît derrière, et revient 3 fois jusqu'en haut
+  const spirale = u => { const a = u * Math.PI * 5, yb = -62 + u * 168, w = 34 + (yb + 70) / 182 * 76; return [Math.cos(a) * w * 0.97, yb + Math.sin(a) * 9]; };
+  const devant = u => Math.sin(u * Math.PI * 5) >= 0; // on ne voit que la face avant du volcan
   ctx.lineCap = "round";
   ctx.beginPath(); let dedans = false;
   for (let k = 0; k <= 180; k++) { const u = k / 180, q = spirale(u); if (devant(u)) { if (dedans) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); dedans = true; } else dedans = false; }
   ctx.strokeStyle = "#8A5A2B"; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = "#C9A27A"; ctx.lineWidth = 3.5; ctx.stroke();
-  const u0 = rs.running ? (rs.t * 0.14) % 1 : 0;
-  for (let k = 0; k < 4; k++) { const uk = Math.max(0, u0 - k * 0.04), q = spirale(uk); if (!devant(uk)) continue; siege(k * 2); passager(q[0] - 3, q[1] - 9, 3.6, null, k === 0, false); passager(q[0] + 4, q[1] - 9, 3.6, null, false, false); rrect(q[0] - 9, q[1] - 6, 18, 10, 4); ctx.fillStyle = k % 2 ? "#F5B731" : "#3E9C4B"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.stroke(); }
+  const u0 = rs.running ? (rs.t * 0.1) % 1 : 0.1;
+  for (let k = 0; k < 4; k++) { const uk = Math.max(0, u0 - k * 0.03), q = spirale(uk); if (!devant(uk)) continue; siege(k * 2); passager(q[0] - 3, q[1] - 9, 3.6, null, k === 0, false); passager(q[0] + 4, q[1] - 9, 3.6, null, false, false); rrect(q[0] - 9, q[1] - 6, 18, 10, 4); ctx.fillStyle = k % 2 ? "#F5B731" : "#3E9C4B"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
 function drawRide(d, rs, t) {
   if (d.kind === "wheel" || d.kind === "cloudwheel" || d.kind === "helm" || d.kind === "volcanwheel") {
