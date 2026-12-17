@@ -245,9 +245,9 @@ function aOperateur(p, id) { return !p.staff || !p.staff.v2 || !!(p.staff.ops &&
 const CAISSE = { x: 560, y: 930 };
 const CAISSE2 = { x: 340, y: 930 }, ROND_CAISSE2 = [340, 966], PRIX_CAISSE2 = 300;
 function aCaisse2(p) { return !!(p.staff && p.staff.caisse2); }
-const ROND_CAISSE = [560, 966], ROND_AGENT = [215, 975], MAX_AGENTS = 3, ROND_MECA = [690, 966], MAX_MECAS = 3;
-const REPOS = { x: 724, y: 796, w: 86, h: 78 }; // carré du personnel : les ouvriers y reviennent quand ils n'ont rien à faire
-function placeRepos(n) { return [REPOS.x + 18 + (n % 3) * 25, REPOS.y + 30 + Math.floor(n / 3) * 26]; }
+const ROND_CAISSE = [560, 966], ROND_AGENT = [215, 975], MAX_AGENTS = 6, ROND_MECA = [690, 966], MAX_MECAS = 6;
+const REPOS = { x: 724, y: 796, w: 112, h: 104 }; // carré du personnel : les ouvriers y reviennent quand ils n'ont rien à faire
+function placeRepos(n) { return [REPOS.x + 17 + (n % 4) * 26, REPOS.y + 26 + Math.floor(n / 4) * 26]; }
 // ---- Le personnel ne marche que sur les chemins : petit réseau de points reliés, et plus court chemin
 let RESEAU = null;
 function reseau() {
@@ -1093,6 +1093,29 @@ function mascotte(x, y, k) {
   else { ell(0, -6, 10, 7, m.c, "#2B2340", 1.2); circ(k === 3 ? 9 : 7, -12, 6, m.c, "#2B2340", 1.2); if (k === 0) { ctx.fillStyle = m.c; ctx.beginPath(); ctx.moveTo(3, -16); ctx.lineTo(5, -22); ctx.lineTo(8, -17); ctx.moveTo(8, -17); ctx.lineTo(11, -22); ctx.lineTo(12, -15); ctx.fill(); } if (k === 1) ell(3, -12, 2.5, 5, "#7A4A22"); circ(k === 3 ? 11 : 9, -13, 1.2, "#1A1A1A"); }
   ctx.restore();
 }
+// Les visiteurs parlent : une petite bulle de texte au-dessus de la tête (5 à la fois au maximum)
+const PAROLES = {
+  entre: ["Waouh, quel parc !", "Trop hâte !", "On commence par quoi ?", "Il est trop beau !", "Youpi !"],
+  apres: ["Trop bien !", "Encore ! Encore !", "J'ai eu peur !", "C'était génial !", "On refait ?", "Trop cool !"],
+  file: ["C'est long…", "Ça avance pas !", "J'ai hâte !", "Encore un peu…"],
+  plein: ["Trop de monde !", "Je reviendrai plus tard", "Pff, la queue !"],
+  panne: ["Oh non, en panne !", "Ça marche plus ?", "Vite, un mécano !"],
+  sale: ["C'est sale ici !", "Beurk !", "Qui a jeté ça ?"],
+  achat: ["Miam !", "Trop bon !", "Délicieux !", "Un autre !"],
+  sort: ["Au revoir !", "À demain !", "Meilleur parc du monde !"]
+};
+function dire(v, cas, proba) {
+  if (VISITE && cas !== "apres") return; if (Math.random() > (proba == null ? 1 : proba) || v.paroleT > 0) return;
+  if (S.visiteurs.filter(x => x.paroleT > 0).length >= 5) return;
+  v.parole = pick(PAROLES[cas]); v.paroleT = 2.6;
+}
+function bulleTexte(x, y, txt) {
+  ctx.font = "800 10px Nunito, sans-serif"; const w = ctx.measureText(txt).width + 14;
+  ctx.fillStyle = "#FFFFFF"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(x - w / 2, y - 10, w, 20, 10); else ctx.rect(x - w / 2, y - 10, w, 20); ctx.moveTo(x - 4, y + 10); ctx.lineTo(x, y + 16); ctx.lineTo(x + 4, y + 10); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#FFFFFF"; ctx.fillRect(x - 3.5, y + 8, 7, 3);
+  ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(txt, x, y + 0.5);
+}
 function bulle(x, y, emoji) { circ(x, y, 11, "#fff", "#2B2340", 1.5); ctx.font = "13px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(emoji, x, y + 1); }
 
 function dessiner() {
@@ -1117,7 +1140,7 @@ function dessiner() {
   STANDS.forEach(S0 => { if (!plotDispo(S0)) return; const sd = p[S0.cle], ck = cleTheme(S0), ts = THEMES[ck];
     dessinables.push({ y: S0.y + 40, f: () => { if (sd) { ctx.save(); ctx.translate(S0.x, S0.y); dStand(ts.stand.c, ck); ctx.restore(); etiquette(S0.x, S0.y + 46, ts.stand.nom, "★".repeat(sd.lvl)); } else dessinerTerrain({ x: S0.x, y: S0.y - 10 }, false); } }); });
   S.dechets.forEach(d => dessinables.push({ y: d.y, f: () => { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.r); ctx.fillStyle = d.c; rrect(-6, -4, 12, 8, 2); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } }));
-  S.visiteurs.forEach(v => { if (v.etat !== "ride") dessinables.push({ y: v.y, f: () => { personne(v.x, v.y, v.vip ? 9 : 8, v.look, v.face, v.walk); if (v.vip) { ctx.font = "800 11px Nunito, sans-serif"; const tx = "VIP · " + v.vip, w = ctx.measureText(tx).width + 12; rrect(v.x - w / 2, v.y - 44, w, 16, 8); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tx, v.x, v.y - 35.5); } if (v.bulle) bulle(v.x + 12, v.y - 34, v.bulle); } }); });
+  S.visiteurs.forEach(v => { if (v.etat !== "ride") dessinables.push({ y: v.y, f: () => { personne(v.x, v.y, v.vip ? 9 : 8, v.look, v.face, v.walk); if (v.vip) { ctx.font = "800 11px Nunito, sans-serif"; const tx = "VIP · " + v.vip, w = ctx.measureText(tx).width + 12; rrect(v.x - w / 2, v.y - 44, w, 16, 8); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tx, v.x, v.y - 35.5); } if (v.paroleT > 0) bulleTexte(v.x, v.y - (v.vip ? 58 : 42), v.parole); else if (v.bulle) bulle(v.x + 12, v.y - 34, v.bulle); } }); });
   S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, 1, b.walk); bulle(b.x + 12, b.y - 32, !b.pts.length && !b.vise ? "💤" : b.icone); } }));
   if (S.owner) dessinables.push({ y: S.owner.y, f: () => { personne(S.owner.x, S.owner.y, 10, S.owner.look, S.owner.face, S.owner.walk); etiquette(S.owner.x, S.owner.y - 58, S.owner.nom); } });
   dessinables.push({ y: S.pet.y, f: () => mascotte(S.pet.x, S.pet.y, (P.perso || {}).pet || 0) });
@@ -1247,20 +1270,22 @@ function majVisiteurs(dt) {
   const sale = S.dechets.length >= 5;
   S.visiteurs.forEach(v => {
     if (v.bulleT > 0) { v.bulleT -= dt; if (v.bulleT <= 0) v.bulle = null; }
+    if (v.paroleT > 0) v.paroleT -= dt;
     if (v.etat === "caisse") { avancer(v, dt); return; }
-    if (v.etat === "entre") { if (avancer(v, dt)) { if (!v.paye) { v.paye = true; gagner(PRIX_ENTREE, v.x, v.y); client(); } v.cible = choisirCible(v); if (!v.cible) { v.etat = "sort"; v.pts = trajet(null, null, v.off); } else { v.etat = "va"; v.pts = trajet(null, v.cible, v.off); } } }
+    if (v.etat === "entre") { if (avancer(v, dt)) { if (!v.paye) { v.paye = true; gagner(PRIX_ENTREE, v.x, v.y); client(); dire(v, "entre", 0.25); } v.cible = choisirCible(v); if (!v.cible) { v.etat = "sort"; v.pts = trajet(null, null, v.off); } else { v.etat = "va"; v.pts = trajet(null, v.cible, v.off); } } }
     else if (v.etat === "va") {
       if (avancer(v, dt)) {
         const pl = v.cible, rs = rideState(pl.id);
         // manège en panne : on fait quand même la queue en espérant la réparation
-        if (rs.queue.length >= 8) { v.bulle = "😡"; v.bulleT = 3; v.fache = true; v.veut = 0; return repartir(v); }
+        if (rs.queue.length >= 8) { v.bulle = "😡"; v.bulleT = 3; v.fache = true; v.veut = 0; dire(v, "plein", 0.6); return repartir(v); }
+        if (rs.broken) dire(v, "panne", 0.5);
         rs.queue.push(v); v.etat = "file"; v.attente = 0; const q = placeFile(pl, rs.queue.length - 1); v.pts = [q];
       }
     }
-    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 40) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
+    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 14 && !v.ditFile) { v.ditFile = true; dire(v, "file", 0.35); } if (v.attente > 40) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
     else if (v.etat === "apres") { if (avancer(v, dt)) repartir(v); }
-    else if (v.etat === "sort") { if (avancer(v, dt)) v.parti = true; }
-    if (sale && v.etat === "va" && !v.bulle && Math.random() < dt * 0.05) { v.bulle = "🤢"; v.bulleT = 2.5; }
+    else if (v.etat === "sort") { if (!v.ditSort && v.y > 900 && !v.fache) { v.ditSort = true; dire(v, "sort", 0.2); } if (avancer(v, dt)) v.parti = true; }
+    if (sale && v.etat === "va" && !v.bulle && Math.random() < dt * 0.05) { v.bulle = "🤢"; v.bulleT = 2.5; dire(v, "sale", 0.5); }
     if (v.dechetT != null) { v.dechetT -= dt; if (v.dechetT <= 0 && (v.etat === "va" || v.etat === "sort")) { v.dechetT = null; S.dechets.push({ x: v.x + rnd(-10, 10), y: v.y + rnd(-4, 4), r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) }); } }
   });
   S.visiteurs = S.visiteurs.filter(v => !v.parti);
@@ -1286,13 +1311,13 @@ function majManeges(dt) {
     const prets = rs.queue.filter(v => v.pts.length === 0);
     if (rs.queue.length && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 4)) {
       const n = Math.min(d.cap, rs.queue.length), go = rs.queue.splice(0, n);
-      go.forEach(v => { v.etat = isStand ? "achat" : "ride"; if (!isStand) v.fait++; const prix = isStand ? THEMES[cleTheme(pl)].stand.prix + (p[pl.cle].lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
+      go.forEach(v => { v.etat = isStand ? "achat" : "ride"; if (isStand) dire(v, "achat", 0.5); if (!isStand) v.fait++; const prix = isStand ? THEMES[cleTheme(pl)].stand.prix + (p[pl.cle].lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
       rs.riders = go; rs.running = d.duree; rs.t = 0;
       rs.queue.forEach((v, k) => { v.pts = [placeFile(pl, k)]; });
     }
   });
 }
-function finTour(pl, v) { v.etat = "apres"; v.x = pl.front[0] + v.off; v.y = pl.front[1]; v.pts = [[pl.front[0] + v.off, pl.front[1] + 4]]; if (!v.bulle && Math.random() < 0.5) { v.bulle = pick(["😀", "🤩", "😄"]); v.bulleT = 2.5; } }
+function finTour(pl, v) { v.etat = "apres"; v.x = pl.front[0] + v.off; v.y = pl.front[1]; v.pts = [[pl.front[0] + v.off, pl.front[1] + 4]]; if (!v.bulle && Math.random() < 0.5) { v.bulle = pick(["😀", "🤩", "😄"]); v.bulleT = 2.5; } dire(v, "apres", 0.45); }
 function reparer(pl) { const rs = rideState(pl.id); rs.broken = false; rs.fix = 0; rs.nextPanne = rnd(80, 180); S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Réparé !", c: "#9FE3E3" }); }
 function majStaff(dt) {
   const p = PK(); if (VISITE) { S.staffBots = []; return; }
@@ -1308,11 +1333,11 @@ function majStaff(dt) {
   }
   for (let n = 0; n < Math.min(MAX_MECAS, nbMecas(p)); n++) {
     const cle = n ? "meca" + n : "meca";
-    let b = S.staffBots.find(x => x.k === cle); if (!b) { b = { k: cle, x: placeRepos(3 + n)[0], y: placeRepos(3 + n)[1], pts: [], vit: 70, walk: 0, face: 1, icone: "🔧", look: { shirt: "#2E6FD8", pants: "#2B3A55", hat: "cap", hatColor: "#F5B731", hair: ["#24202E", "#B8502A", "#6B3E1F"][n % 3] } }; S.staffBots.push(b); }
+    let b = S.staffBots.find(x => x.k === cle); if (!b) { b = { k: cle, x: placeRepos(6 + n)[0], y: placeRepos(6 + n)[1], pts: [], vit: 70, walk: 0, face: 1, icone: "🔧", look: { shirt: "#2E6FD8", pants: "#2B3A55", hat: "cap", hatColor: "#F5B731", hair: ["#24202E", "#B8502A", "#6B3E1F"][n % 3] } }; S.staffBots.push(b); }
     if (b.vise && !rideState(b.vise.id).broken) b.vise = null;
     if (!b.vise) { const prises = S.staffBots.filter(x => x !== b && x.vise && x.k.indexOf("meca") === 0).map(x => x.vise);
       b.vise = PLOTS.find(pl => p.plots[pl.id] && plotDispo(pl) && rideState(pl.id).broken && prises.indexOf(pl) === -1) || null;
-      if (b.vise) b.pts = cheminPersonnel([b.x, b.y], [b.vise.front[0] + 20, b.vise.front[1]]); else rentrerAuRepos(b, 3 + n); }
+      if (b.vise) b.pts = cheminPersonnel([b.x, b.y], [b.vise.front[0] + 20, b.vise.front[1]]); else rentrerAuRepos(b, 6 + n); }
     avancer(b, dt);
   }
 }
