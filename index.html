@@ -1269,6 +1269,7 @@
     brasier: { nom: "Brasier",     prix: 250, ring: "linear-gradient(0deg,#d94f3d,#ff8c42,#ffd27a)", anim: "av-feu" },
     neon:    { nom: "Néon",        prix: 300, ring: "#39ffd0", anim: "av-neon" },
     couronne:{ nom: "Couronne",    badge: "legende", ring: "linear-gradient(180deg,#ffd27a,#b8862f)", orne: "👑", anim: "av-eclat" },
+    guirlande:{ nom: "Guirlande de Noël", ring: "linear-gradient(90deg,#ff5a6e,#ffd27a,#4cd37b,#5aa8ff,#ff9dd6,#ff5a6e)", orne: "💡", anim: "av-tourne" }, // récompense de Noël (non vendu)
     duodor:  { nom: "Duo d'or",    badge: "bon_binome", ring: "linear-gradient(135deg,#ffd27a,#fff4c2,#ffd27a)", orne: "🤝", anim: "av-eclat" }
   };
   // cadres possédés : achetés + ceux que donne un badge
@@ -2860,19 +2861,20 @@
     noelOuvrir(`<h2>💡 La guirlande du saloon</h2><p style="text-align:center;font-size:12.5px;">Chaque joueur connecté le 25 allume son ampoule</p>
       <svg viewBox="0 0 300 ${lignes * 62 + 24}" width="100%" style="max-width:320px;display:block;margin:0 auto;">${svg}</svg>
       <div class="noel-bar"><i style="width:${Math.min(100, n / cfg.p2 * 100)}%"></i></div>
-      <p style="text-align:center;"><b>${n} ampoule${n > 1 ? "s" : ""}</b> allumée${n > 1 ? "s" : ""} · à ${cfg.p1} : +200 🪙 pour tous · à ${cfg.p2} : un cadre « Or » pour tous</p>
+      <p style="text-align:center;"><b>${n} ampoule${n > 1 ? "s" : ""}</b> allumée${n > 1 ? "s" : ""} · à ${cfg.p1} : +200 🪙 pour tous · à ${cfg.p2} : le cadre « Guirlande de Noël » pour tous</p>
       ${st.boule ? "" : `<button class="btn" onclick="noelBoule()">💡 Allumer mon ampoule</button>`}
       ${p1 ? `<button class="btn" style="margin-top:8px;" onclick="noelPalier(1)">🎁 Palier ${cfg.p1} atteint : +200 🪙</button>` : ""}
-      ${p2 ? `<button class="btn" style="margin-top:8px;" onclick="noelPalier(2)">🎁 Palier ${cfg.p2} atteint : cadre Or</button>` : ""}`);
+      ${p2 ? `<button class="btn" style="margin-top:8px;" onclick="noelPalier(2)">🎁 Palier ${cfg.p2} atteint : cadre Guirlande</button>` : ""}`);
   }
-  async function noelBoule() { try { await noelSauver(nl => { nl.boule = 1; }); noelSapin(); } catch { noelOuvrir("<p>Petit souci, réessaie.</p>"); } }
+  async function noelBoule() { if (!noelJ()) return; try { await noelSauver(nl => { nl.boule = 1; }); noelSapin(); } catch { noelOuvrir("<p>Petit souci, réessaie.</p>"); } }
   async function noelPalier(k) {
+    if (!noelJ()) return; // les récompenses de la guirlande ne se prennent que le 25
     try {
       await noelSauver((nl, row, patch, st) => {
         if (k === 1 && !nl.pal1) { nl.pal1 = 1; patch.coins = (row.coins || 0) + 200; }
         if (k === 2 && !nl.pal2) {
           nl.pal2 = 1; const cadres = st.cadres || [];
-          if (!cadres.includes("or")) st.cadres = [...cadres, "or"]; else patch.coins = (row.coins || 0) + 100;
+          if (!cadres.includes("guirlande")) st.cadres = [...cadres, "guirlande"]; else patch.coins = (row.coins || 0) + 100;
         }
       });
       noelSapin();
@@ -2924,7 +2926,7 @@
     return `<div class="ad-card"><h3>🎄 Noël 25 — réglages</h3>
       <label class="vt-sub">Jeu du tournoi</label><select class="ad-in" id="nlJeu">${NOEL_JEUX.map(j => `<option value="${j[0]}" ${j[0] === cfg.jeu ? "selected" : ""}>${j[1]}</option>`).join("")}</select>
       <label class="vt-sub">Guirlande : palier 1 (+200 🪙) à … boules</label><input class="ad-in" id="nlP1" type="number" min="1" max="40" value="${cfg.p1}">
-      <label class="vt-sub">Guirlande : palier 2 (cadre Or) à … boules</label><input class="ad-in" id="nlP2" type="number" min="1" max="40" value="${cfg.p2}">
+      <label class="vt-sub">Guirlande : palier 2 (cadre Guirlande de Noël) à … boules</label><input class="ad-in" id="nlP2" type="number" min="1" max="40" value="${cfg.p2}">
       <button class="ad-b g" onclick="adNoelSauver()">Enregistrer</button><p class="vt-sub">Ampoules allumées : ${n} · cadeaux trouvés (tous joueurs) : ${adListe.reduce((a, p) => a + (noelSt(p).trouves || []).length, 0)}</p></div>
       <div class="ad-card"><h3>👀 Aperçu</h3><p class="vt-sub">Pour voir le jour de Noël dès maintenant, <b>sur ton téléphone seulement</b>. Les cadeaux gagnés en aperçu sont réels : n'en profite pas pour tester sur ton vrai compte plus que nécessaire !</p>
       <button class="ad-b ${ap ? "r" : "g"}" onclick="adNoelApercu()">${ap ? "Arrêter l'aperçu" : "Voir le jour de Noël (aperçu)"}</button></div>`;
