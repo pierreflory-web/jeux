@@ -674,6 +674,30 @@
   .ad-warn { background: #4a1a3a; border: 1px solid #ff9dd6; border-radius: 12px; padding: 10px 12px; font-size: 14px; margin-top: 8px; }
   #cadeauToast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 99; max-width: 420px; width: calc(100% - 28px); background: #153c30; border: 1px solid #2ee6a8; color: #bff7e3; border-radius: 14px; padding: 12px 16px; font-size: 15px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
 
+
+  /* ——— Noël 25 ——— */
+  body.noel25 { background-image: radial-gradient(2px 2px at 12% 8%, #fff, transparent), radial-gradient(2px 2px at 64% 5%, #fff, transparent), radial-gradient(1.5px 1.5px at 40% 14%, #ffe9a8, transparent), radial-gradient(2px 2px at 90% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 30%, #fff, transparent), linear-gradient(180deg, #10224a 0%, #1a0b30 55%, #12081f 100%); }
+  #guirlande { position: absolute; top: 0; left: 0; right: 0; z-index: 4; text-align: center; font-size: 15px; letter-spacing: 6px; white-space: nowrap; overflow: hidden; pointer-events: none; padding: 2px 0; height: 22px; }
+  body.noel25 { padding-top: 22px; }
+  #guirlande[hidden] { display: none; }
+  #noelCard { width: 100%; max-width: 460px; }
+  .noel-c { background: linear-gradient(135deg, #7a1f2b, #1f5a3a); border: 2px solid var(--gold); border-radius: 16px; padding: 12px; margin-bottom: 12px; text-align: center; }
+  .noel-c h3 { margin: 0 0 8px; color: var(--gold); font-size: 17px; }
+  .noel-g { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .noel-g button { position: relative; border: 1.5px solid #ffd27a88; background: #0006; color: var(--cream); border-radius: 12px; padding: 10px 6px; font: inherit; font-size: 13px; cursor: pointer; }
+  .noel-g button b { display: block; font-size: 22px; }
+  .noel-g button.fait { opacity: .65; }
+  .cadeau-cache { position: absolute; right: 2px; bottom: 2px; z-index: 3; border: 0; background: none; font-size: 20px; padding: 2px; cursor: pointer; animation: cadeauSaut 1.6s ease-in-out infinite; }
+  @keyframes cadeauSaut { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+  .noel-box h2 { text-align: center; color: var(--gold); margin: 0 0 6px; }
+  .noel-box p { margin: 6px 0; font-size: 14.5px; line-height: 1.45; }
+  .noel-st { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .noel-st div { background: #0005; border: 1px solid #6b4a9a; border-radius: 12px; padding: 8px 2px; text-align: center; font-size: 11px; }
+  .noel-st b { display: block; font-size: 20px; color: var(--gold); }
+  .noel-bar { height: 12px; border-radius: 7px; background: #3a2260; overflow: hidden; margin: 6px 0; }
+  .noel-bar i { display: block; height: 100%; background: linear-gradient(90deg, #4cd37b, #ffd27a); }
+  .noel-pod { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin: 12px 0 6px; }
+  .noel-pod div { flex: 1; max-width: 100px; border-radius: 10px 10px 0 0; text-align: center; padding: 6px 2px; font-size: 12px; }
   /* Calendrier de l'Avent + neige */
   .av-card { width: 100%; max-width: 460px; margin-top: 14px; background: #0e2a3d; border: 2px solid #e74c3c; border-radius: 16px; padding: 14px 16px; }
   .av-card h3 { margin: 0 0 4px; color: var(--gold); font-size: 17px; }
@@ -887,6 +911,7 @@
   <div id="fkZone"></div>
   <div id="feteCard"></div>
   <div id="annivCard"></div>
+  <div id="noelCard"></div>
   <div class="auj" id="auj">
     <button class="auj-h" id="aujH" onclick="basculerAuj()"></button>
     <div id="aujBody" hidden>
@@ -1017,6 +1042,11 @@
   <div class="ad-wrap" id="profilBody"></div>
 </div>
 <div id="neige" hidden></div>
+
+<div id="guirlande" hidden>🎄 ✨ 🎁 ✨ 🎄 ✨ 🎁 ✨ 🎄 ✨ 🎁 ✨ 🎄 ✨ 🎁 ✨ 🎄</div>
+<div class="modal" id="noelModal" hidden>
+  <div class="box noel-box" id="noelBox" style="border:2px solid var(--gold);"></div>
+</div>
 
 <!-- Quoi de neuf -->
 <div class="modal" id="newsModal" hidden>
@@ -1633,6 +1663,7 @@
     majAdminBtn();
     afficherCadeau();
     majAvent();
+    majNoel();
     majNeige();
     majVoteBtn();
     majAnniv();
@@ -2698,6 +2729,202 @@
     showMain();
   }
 
+
+  // ——— Noël 25 : décor, cadeau, sapin, chasse aux cadeaux, tournoi, livre d'or ———
+  const NOEL_JEUX = [["atelier", "🎅 L'Atelier du Père Noël"], ["tresor", "🗺️ Chasse au Trésor"], ["perles", "🦪 Perles"], ["ronrons", "🐱 Ronrons"], ["parc", "🎢 Hyper Bunger Park"], ["coffre", "🔐 Coffre"], ["etoile", "⭐ Étoile"], ["painting", "🎨 Painting"]];
+  const NOEL_HEURES = [8, 10, 12, 14, 16, 18];
+  let noelListe = null, noelListeT = 0;
+  const noelApercu = () => { try { return estFeather() && localStorage.getItem("mesjeux_noel_test") === "1"; } catch { return false; } };
+  const noelJ = () => noelApercu() || MesJeux.today().slice(5) === "12-25";
+  const noelApres = () => { const t = MesJeux.today().slice(5); return noelApercu() || (t >= "12-25") || t <= "01-05"; };
+  const noelAn = () => { const t = MesJeux.today(); return noelApercu() ? String(+t.slice(0, 4)) : (t.slice(5) <= "01-05" ? String(+t.slice(0, 4) - 1) : t.slice(0, 4)); };
+  const noelSt = row => { const n = ((row && row.stats) || {}).noel; return n && String(n.a) === noelAn() ? n : { a: noelAn() }; };
+  const noelCfg = list => { const f = list && featherRow(list); return { jeu: "atelier", p1: 8, p2: 10, ...(((f && f.stats) || {}).noel_cfg || {}) }; };
+  async function noelCharger(force) {
+    if (!force && noelListe && Date.now() - noelListeT < 20000) return noelListe;
+    try { noelListe = await fetchTous(); noelListeT = Date.now(); } catch {}
+    return noelListe || [];
+  }
+  async function noelSauver(fn) { // lit la ligne à jour, applique fn(st_noel, patch), enregistre
+    const row = await fetchPlayer(me.id), st = { ...(row.stats || {}) };
+    const nl = (st.noel && String(st.noel.a) === noelAn()) ? { ...st.noel } : { a: noelAn() };
+    const patch = {}; const r = fn(nl, row, patch, st);
+    st.noel = nl; patch.stats = st;
+    await updatePlayer(me.id, patch);
+    me = { ...me, ...patch }; noelListe = null;
+    return r;
+  }
+  function noelFermer() { $("noelModal").hidden = true; majNoel(true); }
+  function noelOuvrir(html) { $("noelBox").innerHTML = html + `<button class="btn" style="margin-top:12px;background:#3a2260;" onclick="noelFermer()">Fermer</button>`; $("noelModal").hidden = false; }
+  const noelHeure = () => noelApercu() ? 23 : new Date().getHours();
+  function cadeauSurJeu(gi) {
+    if (!me || !noelJ()) return -1;
+    const trouves = noelSt(me).trouves || [], n = GAMES.length;
+    for (let k = 0; k < NOEL_HEURES.length; k++) if (noelHeure() >= NOEL_HEURES[k] && !trouves.includes(k) && (k * 5 + 2) % n === gi) return k;
+    return -1;
+  }
+  async function trouverCadeau(ev, k) {
+    ev.preventDefault(); ev.stopPropagation();
+    if (!noelJ()) return;
+    try {
+      let premier = false;
+      await noelSauver((nl, row, patch) => {
+        nl.trouves = [...new Set([...(nl.trouves || []), k])];
+        if (!nl.p600) { nl.p600 = 1; premier = true; patch.coins = (row.coins || 0) + 600; }
+        else patch.coins = (row.coins || 0) + 20;
+      });
+      renderGames();
+      noelOuvrir(`<h2>🎁 Cadeau trouvé !</h2><div style="font-size:54px;text-align:center;">🎁</div>
+        <p style="text-align:center;font-size:20px;color:var(--gold);">${premier ? "+600 🪙 pour ta participation !" : "+20 🪙"}</p>
+        <p style="text-align:center;">Cadeaux trouvés : <b>${(noelSt(me).trouves || []).length} / ${NOEL_HEURES.length}</b></p>`);
+    } catch { noelOuvrir(`<h2>🎁</h2><p>Petit souci, réessaie dans un instant.</p>`); }
+  }
+  function indiceCadeau() {
+    const trouves = noelSt(me).trouves || [], n = GAMES.length;
+    for (let k = 0; k < NOEL_HEURES.length; k++) if (!trouves.includes(k)) {
+      if (noelHeure() >= NOEL_HEURES[k]) return `🔎 Un cadeau se cache sur un jeu « ${esc(GAMES[(k * 5 + 2) % n].tag)} »`;
+      return `⏰ Le prochain cadeau se cache à ${NOEL_HEURES[k]} h`;
+    }
+    return "✅ Tu as trouvé tous les cadeaux !";
+  }
+  async function majNoel(force) {
+    const zone = $("noelCard"); if (!zone) return;
+    const g = $("guirlande");
+    if (!me || !noelApres()) { zone.innerHTML = ""; document.body.classList.remove("noel25"); if (g) g.hidden = true; return; }
+    document.body.classList.toggle("noel25", noelJ()); if (g) g.hidden = !noelJ();
+    const list = await noelCharger(force), cfg = noelCfg(list), st = noelSt(me);
+    const boules = list.filter(p => noelSt(p).boule).length, nb = (st.trouves || []).length;
+    let b = "";
+    if (noelJ()) b += `<button class="${st.cadeau ? "fait" : ""}" onclick="noelCadeau()"><b>🎅</b>${st.cadeau ? "Cadeau ouvert ✔" : "Mon cadeau !"}</button>
+      <button onclick="noelSapin()"><b>🌲</b>Le sapin (${boules}/${cfg.p2})</button>
+      <button onclick="noelChasse()"><b>🎁</b>Chasse ${nb}/${NOEL_HEURES.length}</button>`;
+    b += `<button onclick="noelTournoi()"><b>🏆</b>Tournoi</button><button onclick="noelLivre()"><b>📖</b>Livre d'or</button>`;
+    zone.innerHTML = `<div class="noel-c"><h3>${noelJ() ? "🎄 Joyeux Noël, " + esc(me.pseudo) + " !" : "🎄 Noël au saloon"}</h3><div class="noel-g">${b}</div></div>`;
+    if (noelJ() && JSON.stringify(st.trouves) !== noelRendu) { noelRendu = JSON.stringify(st.trouves); renderGames(); }
+  }
+  let noelRendu = "";
+  function noelChasse() { noelOuvrir(`<h2>🎁 La chasse aux cadeaux</h2><p style="text-align:center;">Des cadeaux se cachent sur les jeux de l'accueil. Touche le petit 🎁 pour le prendre !</p>
+    <div class="noel-bar"><i style="width:${(noelSt(me).trouves || []).length / NOEL_HEURES.length * 100}%"></i></div>
+    <p style="text-align:center;">Trouvés : <b>${(noelSt(me).trouves || []).length} / ${NOEL_HEURES.length}</b></p>
+    <p style="text-align:center;color:var(--gold);">1ᵉʳ cadeau trouvé : <b>+600 🪙</b>${noelSt(me).p600 ? " ✅ déjà reçus" : ""}</p>
+    <p style="text-align:center;">${indiceCadeau()}</p>`); }
+  function noelMessage(row) {
+    const bad = (row.badges || []).filter(b => b !== "inventeur").length, jeux = Object.keys(row.wins || {}).length;
+    return `Cette année, tu as joué <b>${row.days || 0} jours</b>, gagné <b>${row.points || 0} points</b>, débloqué <b>${bad} badges</b> et gagné à <b>${jeux} jeux</b> différents. Bravo, partenaire !`;
+  }
+  async function noelCadeau() {
+    try {
+      const row = await fetchPlayer(me.id); me = { ...me, ...row };
+      if (noelSt(row).cadeau) { noelOuvrir(`<h2>🎅 Joyeux Noël, ${esc(me.pseudo)} !</h2><p style="text-align:center;font-style:italic;">« ${noelMessage(row)} — Le Père Noël »</p><p style="text-align:center;">Ton cadeau est déjà ouvert ✔</p>`); return; }
+      noelOuvrir(`<h2>🎅 Joyeux Noël, ${esc(me.pseudo)} !</h2><div style="font-size:60px;text-align:center;">🎅</div>
+        <p style="text-align:center;font-style:italic;">« ${noelMessage(row)} — Le Père Noël »</p>
+        <div style="font-size:54px;text-align:center;">🎁</div>
+        <button class="btn" onclick="noelOuvrirCadeau()">Ouvrir mon cadeau</button>`);
+    } catch { noelOuvrir(`<p>Petit souci, réessaie.</p>`); }
+  }
+  async function noelOuvrirCadeau() {
+    try {
+      let gain = "";
+      await noelSauver((nl, row, patch) => {
+        if (nl.cadeau) return;
+        nl.cadeau = 1; let coins = (row.coins || 0) + 150; gain = "🪙 +150";
+        const noel = FETES.find(f => f.id === "noel").avatars, dispo = noel.filter(a => !ownedAvatars(row).includes(a));
+        if (dispo.length) { const av = dispo[Math.floor(Math.random() * dispo.length)]; patch.avatars = [...new Set([...(row.avatars || []), av])]; gain += `<br>${av} un avatar de Noël !`; }
+        else { coins += 100; gain += "<br>🪙 +100 en plus !"; }
+        patch.coins = coins;
+      });
+      $("noelBox").innerHTML = `<h2>🎁 Joyeux Noël !</h2><div style="font-size:54px;text-align:center;">🎄</div><p style="text-align:center;font-size:22px;color:var(--gold);">${gain || "Déjà ouvert ✔"}</p>
+        <button class="btn" onclick="noelFermer()">Merci Père Noël ! 🎅</button>`;
+    } catch { noelOuvrir(`<p>Petit souci, réessaie.</p>`); }
+  }
+  // Sapin : chaque joueur accroche sa boule le 25
+  async function noelSapin() {
+    const list = await noelCharger(true), cfg = noelCfg(list), st = noelSt(me);
+    const ceux = list.filter(p => noelSt(p).boule), n = ceux.length;
+    const pos = [[150, 50], [128, 92], [172, 92], [105, 135], [150, 135], [195, 135], [80, 180], [122, 180], [178, 180], [220, 180], [60, 222], [250, 222], [105, 222], [195, 222]];
+    const emo = pos.slice(0, Math.max(cfg.p2, n, 8)).map(([x, y], i) => ceux[i] ? `<text x="${x - 11}" y="${y + 6}" font-size="22">${esc(ceux[i].avatar || "🔴")}</text>` : `<text x="${x - 8}" y="${y + 5}" font-size="16" opacity=".3">⚪</text>`).join("");
+    const p1 = n >= cfg.p1 && !st.pal1, p2 = n >= cfg.p2 && !st.pal2;
+    noelOuvrir(`<h2>🌲 Le sapin du saloon</h2><p style="text-align:center;font-size:12.5px;">Chaque joueur connecté le 25 accroche sa boule</p>
+      <svg viewBox="0 0 300 260" width="100%" style="max-width:300px;display:block;margin:0 auto;"><polygon points="150,10 70,100 100,100 40,175 85,175 20,240 280,240 215,175 260,175 200,100 230,100" fill="#1f7a3f" stroke="#4cd37b" stroke-width="2"/><rect x="132" y="240" width="36" height="14" fill="#7a4a21"/><text x="136" y="16" font-size="26">⭐</text>${emo}</svg>
+      <div class="noel-bar"><i style="width:${Math.min(100, n / cfg.p2 * 100)}%"></i></div>
+      <p style="text-align:center;"><b>${n} boule${n > 1 ? "s" : ""}</b> accrochée${n > 1 ? "s" : ""} · à ${cfg.p1} : +200 🪙 pour tous · à ${cfg.p2} : un cadre « Or » pour tous</p>
+      ${st.boule ? "" : `<button class="btn" onclick="noelBoule()">🎄 Accrocher ma boule</button>`}
+      ${p1 ? `<button class="btn" style="margin-top:8px;" onclick="noelPalier(1)">🎁 Palier ${cfg.p1} atteint : +200 🪙</button>` : ""}
+      ${p2 ? `<button class="btn" style="margin-top:8px;" onclick="noelPalier(2)">🎁 Palier ${cfg.p2} atteint : cadre Or</button>` : ""}`);
+  }
+  async function noelBoule() { try { await noelSauver(nl => { nl.boule = 1; }); noelSapin(); } catch { noelOuvrir("<p>Petit souci, réessaie.</p>"); } }
+  async function noelPalier(k) {
+    try {
+      await noelSauver((nl, row, patch, st) => {
+        if (k === 1 && !nl.pal1) { nl.pal1 = 1; patch.coins = (row.coins || 0) + 200; }
+        if (k === 2 && !nl.pal2) {
+          nl.pal2 = 1; const cadres = st.cadres || [];
+          if (!cadres.includes("or")) st.cadres = [...cadres, "or"]; else patch.coins = (row.coins || 0) + 100;
+        }
+      });
+      noelSapin();
+    } catch { noelOuvrir("<p>Petit souci, réessaie.</p>"); }
+  }
+  // Tournoi : points gagnés le 25 sur le jeu choisi par Feather
+  async function noelTournoi() {
+    const list = await noelCharger(true), cfg = noelCfg(list), st = noelSt(me);
+    const jeu = NOEL_JEUX.find(j => j[0] === cfg.jeu) || NOEL_JEUX[0];
+    const g = GAMES.find(x => x.url.replace(/\/$/, "") === cfg.jeu);
+    const cl = list.map(p => ({ p, s: (noelSt(p).tn || {})[cfg.jeu] || 0 })).filter(x => x.s > 0 && !(x.p.stats || {}).retire).sort((a, b) => b.s - a.s);
+    const rang = cl.findIndex(x => x.p.id === me.id) + 1, fini = !noelJ();
+    const pod = [1, 0, 2].map(i => cl[i] ? `<div style="background:${["#e0a232", "#8a8f99", "#a0622b"][i]};height:${[120, 95, 75][i]}px;${i === 0 ? "color:#2a1448;" : ""}">${["🥇", "🥈", "🥉"][i]}<br>${esc(cl[i].p.avatar || "")}<br><b>${esc(cl[i].p.pseudo)}</b><br>${cl[i].s}</div>` : `<div style="background:#3a2260;height:60px;opacity:.5">…</div>`).join("");
+    const recompense = fini && rang && rang <= 3 && !st.tnrec;
+    noelOuvrir(`<h2>🏆 Le tournoi de Noël</h2><p style="text-align:center;">Jeu du jour : <b>${jeu[1]}</b><br><small>Les points gagnés sur ce jeu le 25 décembre</small></p>
+      <div class="noel-pod">${pod}</div>
+      ${cl.slice(3, 8).map((x, i) => `<p style="margin:3px 0;font-size:13px;">${i + 4}. ${esc(x.p.avatar || "")} ${esc(x.p.pseudo)} — ${x.s}</p>`).join("")}
+      <p style="text-align:center;font-size:13px;">${rang ? `Tu es <b>${rang}ᵉ</b> avec ${cl[rang - 1].s} points` : "Tu n'as pas encore de points sur ce jeu"}</p>
+      <p style="text-align:center;font-size:12.5px;">1ᵉʳ : 300 🪙 + avatar 🏅 Champion de Noël · 2ᵉ : 200 🪙 · 3ᵉ : 100 🪙</p>
+      ${!fini && g ? `<a class="btn" style="display:block;text-align:center;text-decoration:none;" href="${g.url}">▶ Jouer au tournoi</a>` : ""}
+      ${!fini ? `<p style="text-align:center;font-size:12px;">Fin du tournoi : ce soir à minuit</p>` : ""}
+      ${recompense ? `<button class="btn" style="margin-top:8px;" onclick="noelRecompense(${rang})">🏅 Récupérer ma récompense</button>` : ""}`);
+  }
+  async function noelRecompense(rang) {
+    try {
+      await noelSauver((nl, row, patch) => {
+        if (nl.tnrec) return; nl.tnrec = 1;
+        patch.coins = (row.coins || 0) + [0, 300, 200, 100][rang];
+        if (rang === 1) patch.avatars = [...new Set([...(row.avatars || []), "🏅"])];
+      });
+      noelOuvrir(`<h2>🏅 Bravo !</h2><p style="text-align:center;font-size:20px;color:var(--gold);">+${[0, 300, 200, 100][rang]} 🪙${rang === 1 ? "<br>Avatar 🏅 Champion de Noël !" : ""}</p>`);
+    } catch { noelOuvrir("<p>Petit souci, réessaie.</p>"); }
+  }
+  // Livre d'or de l'année
+  async function noelLivre() {
+    try {
+      const row = await fetchPlayer(me.id), st = row.stats || {};
+      const bad = (row.badges || []).filter(b => b !== "inventeur").length;
+      noelOuvrir(`<h2>📖 ${noelAn()} au saloon</h2><p style="text-align:center;font-size:13px;">Ton année de joueur, ${esc(row.pseudo)}</p>
+        <div class="noel-st"><div><b>${row.days || 0}</b>jours de jeu</div><div><b>${row.points || 0}</b>points</div><div><b>${bad}</b>badges</div>
+        <div><b>${ownedAvatars(row).length}</b>avatars</div><div><b>${Object.keys(row.wins || {}).length}</b>jeux gagnés</div><div><b>${(st.cartes || []).length}</b>cartes reçues</div></div>
+        <p style="text-align:center;">🌟 Cette année, le saloon a reçu <b>${VERSION}</b> mises à jour !</p>
+        <p style="text-align:center;font-style:italic;color:var(--gold);">« Merci d'avoir joué avec nous. Joyeux Noël ! » 🎄</p>`);
+    } catch { noelOuvrir("<p>Petit souci, réessaie.</p>"); }
+  }
+  // Coin de Feather : réglages de Noël
+  function adNoel() {
+    const cfg = noelCfg(adListe), n = adListe.filter(p => noelSt(p).boule).length, ap = noelApercu();
+    return `<div class="ad-card"><h3>🎄 Noël 25 — réglages</h3>
+      <label class="vt-sub">Jeu du tournoi</label><select class="ad-in" id="nlJeu">${NOEL_JEUX.map(j => `<option value="${j[0]}" ${j[0] === cfg.jeu ? "selected" : ""}>${j[1]}</option>`).join("")}</select>
+      <label class="vt-sub">Sapin : palier 1 (+200 🪙) à … boules</label><input class="ad-in" id="nlP1" type="number" min="1" max="40" value="${cfg.p1}">
+      <label class="vt-sub">Sapin : palier 2 (cadre Or) à … boules</label><input class="ad-in" id="nlP2" type="number" min="1" max="40" value="${cfg.p2}">
+      <button class="ad-b g" onclick="adNoelSauver()">Enregistrer</button><p class="vt-sub">Boules accrochées : ${n} · cadeaux trouvés (tous joueurs) : ${adListe.reduce((a, p) => a + (noelSt(p).trouves || []).length, 0)}</p></div>
+      <div class="ad-card"><h3>👀 Aperçu</h3><p class="vt-sub">Pour voir le jour de Noël dès maintenant, <b>sur ton téléphone seulement</b>. Les cadeaux gagnés en aperçu sont réels : n'en profite pas pour tester sur ton vrai compte plus que nécessaire !</p>
+      <button class="ad-b ${ap ? "r" : "g"}" onclick="adNoelApercu()">${ap ? "Arrêter l'aperçu" : "Voir le jour de Noël (aperçu)"}</button></div>`;
+  }
+  async function adNoelSauver() {
+    try {
+      const row = await fetchPlayer(me.id), st = { ...(row.stats || {}), noel_cfg: { jeu: $("nlJeu").value, p1: Math.max(1, +$("nlP1").value || 8), p2: Math.max(1, +$("nlP2").value || 10) } };
+      await updatePlayer(me.id, { stats: st }); me = { ...me, stats: st }; adInfo = "✅ Réglages de Noël enregistrés."; noelListe = null;
+    } catch { adInfo = "⚠ Impossible d'enregistrer."; }
+    renderAdmin();
+  }
+  function adNoelApercu() { try { localStorage.setItem("mesjeux_noel_test", noelApercu() ? "0" : "1"); } catch {} noelListe = null; renderGames(); majNoel(true); renderAdmin(); }
+
   // ——— Calendrier de l'Avent (1er → 24 décembre) + neige ———
   // Une case par jour au maximum ; les jours manqués restent ouvrables jusqu'au 24.
   const AVENT_PIECES = { 1:10, 2:5, 3:15, 4:10, 5:20, 6:10, 7:5, 8:15, 9:10, 10:25, 11:10, 13:15, 14:10, 15:20, 16:5, 17:15, 18:10, 19:25, 20:10, 21:15, 22:20, 23:25 };
@@ -2847,7 +3074,7 @@
         <div class="pf-s"><b>${moi.points || 0}</b><small>points</small></div>
         ${autre ? "" : `<div class="pf-s"><b>${moi.coins || 0}</b><small>pièces</small></div>`}
         <div class="pf-s"><b>${moi.days || 0} j</b><small>jours de jeu</small></div>
-        <div class="pf-s"><b>${(moi.badges || []).length} / ${Object.keys(MesJeux.BADGES).length}</b><small>badges</small></div>
+        <div class="pf-s"><b>${(moi.badges || []).filter(b => b !== "inventeur").length} / ${Object.keys(MesJeux.BADGES).filter(b => b !== "inventeur").length}</b><small>badges</small></div>
         <div class="pf-s"><b>${ownedAvatars(moi).length}</b><small>avatars</small></div>
         <div class="pf-s"><b>${scoreSemaine(moi, wk)}</b><small>points cette semaine</small></div>
       </div></div>
@@ -3147,13 +3374,13 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["codes","🍀 Codes"],["cartes","💌 Cartes"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["codes","🍀 Codes"],["cartes","💌 Cartes"],["noel","🎄 Noël"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
       if (adOnglet === "msg") corps = await adMessages(f);
       else if (adOnglet === "votes") corps = await adVotes();
-      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adOnglet === "cag" ? adCagnotte() : adOnglet === "codes" ? adCodes() : adOnglet === "cartes" ? adCartes() : adJoueurs(); }
+      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adOnglet === "cag" ? adCagnotte() : adOnglet === "codes" ? adCodes() : adOnglet === "cartes" ? adCartes() : adOnglet === "noel" ? adNoel() : adJoueurs(); }
     } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
     $("adBody").innerHTML = tabs + corps;
   }
@@ -3439,7 +3666,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "113";
+  const VERSION = "114";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -3535,9 +3762,11 @@
     badgesCtx = { pseudo, acquis, estMoi }; badgesCat = "tous"; dessinerBadges(); show("scr-badges");
   }
   function badgesOnglet(c) { badgesCat = c; dessinerBadges(); }
+  const BADGES_RETIRES = ["inventeur"];
   function dessinerBadges() {
-    const { pseudo, acquis, estMoi } = badgesCtx;
-    const tous = Object.entries(MesJeux.BADGES);
+    const { pseudo, estMoi } = badgesCtx;
+    const acquis = badgesCtx.acquis.filter(id => !BADGES_RETIRES.includes(id));
+    const tous = Object.entries(MesJeux.BADGES).filter(([id]) => !BADGES_RETIRES.includes(id));
     $("badgesTitre").textContent = estMoi ? "🎖️ Tes badges" : `🎖️ Badges de ${pseudo}`;
     $("badgesSub").textContent = estMoi
       ? `${acquis.length} sur ${tous.length} — continue, ${pseudo} !`
@@ -4044,7 +4273,8 @@
     { v: 66, l: "⭐ <b>Jeux favoris</b> : touche l'étoile sur un jeu pour le mettre en tête" },
     { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, pirate, ours, lune…), à envoyer sans limite" },
     { v: 73, l: "📚 L'<b>album de tes cartes</b> (+3 photos : Happy, Cœur, Forêt), 🎀 des <b>cadres de fête</b>, 🔠 la <b>taille du texte</b> et ✨ des transitions douces (⚙️ sur ton profil)" },
-    { v: 74, l: "🧭 Une <b>barre en bas</b> : Jeux, Classement, Boutique, Nouvelles et Moi. Le 🗳️ vote et le 📅 calendrier sont dans « Nouvelles »" }
+    { v: 74, l: "🧭 Une <b>barre en bas</b> : Jeux, Classement, Boutique, Nouvelles et Moi. Le 🗳️ vote et le 📅 calendrier sont dans « Nouvelles »" },
+    { v: 114, l: "🎄 <b>Noël au saloon</b> (le 25 !) : cadeau du Père Noël, sapin commun, chasse aux 🎁 (+600 🪙), tournoi et livre d'or" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
@@ -4106,11 +4336,17 @@
     // les favoris passent devant (sans changer leur ordre entre eux)
     ordre = [...ordre.filter(gi => favs.includes(GAMES[gi].url)), ...ordre.filter(gi => !favs.includes(GAMES[gi].url))];
     const LIGNES = lignesPour(ordre.length);
-    const parLigne = [];
+    // tailles réelles des lignes ; un jeu ne reste jamais seul sur la dernière ligne
+    const reels = [];
     for (let i = 0, l = 0; i < ordre.length; l++) {
-      const n = LIGNES[l] || 3;
-      for (let k = 0; k < n && i < ordre.length; k++, i++) parLigne.push(n);
+      const n = Math.min(LIGNES[l] || 3, ordre.length - i);
+      reels.push(n); i += n;
     }
+    const dern = reels.length - 1;
+    if (dern >= 1 && reels[dern] === 1 && reels[dern - 1] >= 3 && !(aLaUne >= 0 && dern - 1 === 2)) { reels[dern - 1]--; reels[dern] = 2; }
+    else if (dern >= 1 && reels[dern] === 1 && reels[dern - 1] === 2) { reels.pop(); reels[dern - 1] = 3; }
+    const parLigne = [];
+    reels.forEach(n => { for (let k = 0; k < n; k++) parLigne.push(n); });
     $("games").innerHTML = ordre.map((gi, pos) => {
       const g = GAMES[gi], saison = enSaison(g), neuf = !saison && estNouveau(g), fav = favs.includes(g.url);
       return `
@@ -4118,6 +4354,7 @@
          onclick="clicJeu(event, ${gi})" onpointerdown="debutAppui(${gi})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
         ${saison ? '<span class="nouveau saison">🎄 DE SAISON</span>' : neuf ? '<span class="ruban">NOUVEAU</span>' : ""}
         ${g.url === "sapin/" ? '<span class="pastille-sapin" id="pastilleSapin" hidden></span>' : ""}
+        ${(() => { const k = cadeauSurJeu(gi); return k >= 0 ? `<button class="cadeau-cache" aria-label="Un cadeau !" onpointerdown="event.stopPropagation();finAppui()" onclick="trouverCadeau(event,${k})">🎁</button>` : ""; })()}
         <button class="fav${fav ? "" : " off"}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}" onpointerdown="event.stopPropagation();finAppui()" onclick="basculerFavori(event, ${gi})">${fav ? "★" : "☆"}</button>
         <img class="icon" src="${g.icon}" alt="">
         ${parLigne[pos] === 1 ? `<span class="une"><h2>${g.title}</h2><span class="tag">${g.tag}</span><span class="desc">${g.description}</span></span>`

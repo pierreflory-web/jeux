@@ -204,6 +204,17 @@
         week_id: wk
       };
       if (statsMaj) maj.stats = statsMaj;
+      // tournoi de Noël : on note les points gagnés ce jour-là, jeu par jeu (ajout, sans effet les autres jours)
+      try {
+        if (today().slice(5) === "12-25") {
+          const stN = Object.assign({}, maj.stats || row.stats || {});
+          const an = today().slice(0, 4);
+          const nl = stN.noel && String(stN.noel.a) === an ? Object.assign({}, stN.noel) : { a: an };
+          nl.tn = Object.assign({}, nl.tn || {});
+          nl.tn[gameId] = (nl.tn[gameId] || 0) + total;
+          stN.noel = nl; maj.stats = stN;
+        }
+      } catch (e) {}
       await sb("/players?id=eq." + s.id, {
         method: "PATCH",
         body: JSON.stringify(maj)
