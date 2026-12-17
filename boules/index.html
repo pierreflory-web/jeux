@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Le Sapin à Messages</title>
+<meta name="theme-color" content="#14213D">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<script src="https://pierreflory-web.github.io/jeux/points.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#14213D;--deep:#0E1830;--ink:#F4F7FA;--soft:#B9C4DA;--line:#3A4D75;--gold:#F4C95D;--red:#E0524D;--paper:#FFF8E8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+button,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+button:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+h1,h2{font-family:Fredoka,sans-serif;margin:0;line-height:1.05}
+.wrap{max-width:480px;margin:0 auto;padding:calc(12px + env(safe-area-inset-top,0px)) 16px calc(32px + env(safe-area-inset-bottom,0px))}
+.back{display:inline-flex;align-items:center;min-height:44px;color:var(--gold);font-weight:800;text-decoration:none}
+.pill{min-height:44px;padding:0 14px;border-radius:999px;font-weight:800;font-size:15px;border:1.5px solid var(--line)}
+.pill.on{background:var(--gold);color:var(--bg);border-color:var(--gold)}
+.big{width:100%;min-height:54px;border-radius:16px;font-size:17px;font-weight:800;color:#fff;background:var(--red)}
+.lbl{font-size:13px;font-weight:800;color:var(--soft);margin:0 0 6px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+header h1{font-size:28px;flex:1}
+#chip{background:var(--gold);color:var(--bg);font-weight:800;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap}
+#tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+#tabs .pill{flex:none}
+</style>
+<a class="back" href="https://pierreflory-web.github.io/jeux/">‹ Mes Jeux</a>
+<header>
+<svg width="44" height="44" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="22" fill="#2F8A57"/><rect x="43" y="16" width="14" height="9" rx="2" fill="#C9A24A"/><circle cx="50" cy="57" r="33" fill="#E0524D"/><rect x="34" y="47" width="32" height="22" rx="3" fill="#FFF8E8"/><path d="M34 49l16 11 16-11" fill="none" stroke="#E0524D" stroke-width="2.5" stroke-linejoin="round"/></svg>
+<h1>Le Sapin à Messages</h1>
+<div id="chip"></div>
+</header>
+<div id="tabs" role="tablist" aria-label="Sapins"></div>
+
+<style>
+#scene{position:relative;aspect-ratio:300/340;border-radius:22px;overflow:hidden;background:#101A33}
+#scene svg{position:absolute;inset:0;width:100%;height:100%}
+.ball{position:absolute;width:9%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:2px solid rgba(0,0,0,.25);padding:0}
+.ball.sel{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.ball.mine::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--gold);border:1.5px solid var(--bg)}
+#count{position:absolute;left:12px;top:12px;background:var(--deep);font-size:13px;font-weight:700;padding:5px 10px;border-radius:10px}
+#tip{position:absolute;left:12px;right:12px;bottom:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:none;gap:10px;align-items:center;font-size:15px;line-height:1.3}
+#tip.show{display:flex}
+#tip button{margin-left:auto;font-weight:800;color:var(--red);min-height:44px;padding:0 6px}
+#status{font-size:14px;color:var(--soft);margin:10px 2px 0}
+</style>
+<div id="scene">
+<svg id="tree" viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true"></svg>
+<div id="balls"></div>
+<div id="count"></div>
+<div id="tip" role="status"></div>
+</div>
+<p id="status">Chargement des sapins…</p>
+
+<style>
+#actions{display:grid;gap:10px;margin-top:14px}
+#decoBtn{min-height:48px;border-radius:14px;border:1.5px solid var(--line);font-weight:800}
+#deco{display:none;background:var(--deep);border-radius:18px;padding:14px;gap:14px;flex-direction:column}
+#deco.show{display:flex}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid var(--deep)}
+.sw.on{border-color:#fff}
+</style>
+<div id="actions">
+<button id="openBtn" class="big" style="display:none;background:#2F8A57">Ouvrir mes boules</button>
+<button id="hangBtn" class="big">Accrocher une boule</button>
+<button id="decoBtn">Décorer ce sapin</button>
+<div id="deco"></div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(6,10,22,.75);display:none;align-items:flex-end;justify-content:center;z-index:5}
+.ov.show{display:flex}
+.sheet{width:100%;max-width:480px;max-height:92vh;overflow-y:auto;background:var(--bg);border-radius:24px 24px 0 0;padding:18px 16px 24px;display:flex;flex-direction:column;gap:14px}
+.sheet h2{font-size:24px;flex:1}
+.x{width:44px;height:44px;border-radius:50%;background:var(--deep);font-size:22px;font-weight:800}
+#preview{width:96px;aspect-ratio:1;border-radius:50%;flex:none;box-shadow:inset -8px -10px 0 rgba(0,0,0,.15)}
+#msg{width:100%;height:110px;resize:none;border-radius:14px;border:1.5px solid var(--line);background:var(--ink);color:var(--bg);padding:12px;font-size:16px}
+.stk{width:48px;height:48px;border-radius:14px;border:1.5px solid var(--line);background:var(--deep);display:grid;place-items:center}
+.stk.on{border-color:var(--gold);background:#26375C}
+.note{display:flex;gap:10px;align-items:center;background:var(--deep);border-radius:14px;padding:10px 12px;font-size:14px;color:#DCE3F0}
+.card{background:var(--paper);color:var(--bg);border-radius:22px;padding:22px;text-align:center;display:flex;flex-direction:column;gap:12px}
+.card h2{font-size:24px}
+.card p{margin:0;font-size:18px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+</style>
+<div id="hang" class="ov" role="dialog" aria-modal="true" aria-labelledby="hangT">
+<div class="sheet">
+<div class="row"><h2 id="hangT">Accrocher une boule</h2><button class="x" data-close aria-label="Fermer">×</button></div>
+<div id="hangOn" style="font-size:15px;color:var(--soft)"></div>
+<div class="row" style="flex-wrap:nowrap;gap:14px">
+<div id="preview"></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div class="row" id="bColors"></div>
+<div class="row" id="bMotifs"></div>
+</div>
+</div>
+<div><label class="lbl" for="msg" style="display:block">TON PETIT MOT</label>
+<textarea id="msg" maxlength="200" placeholder="Écris ton message de Noël…"></textarea>
+<div id="len" style="text-align:right;font-size:12px;color:var(--soft)">0 / 200</div></div>
+<div><p class="lbl">AUTOCOLLANTS</p><div class="row" id="bSt"></div></div>
+<div class="note"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="#F4C95D" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></g></svg><span>Ta boule portera ton pseudo. Le message restera fermé jusqu'au 25 décembre.</span></div>
+<p id="hangErr" style="margin:0;color:#FFB3AE;font-weight:700"></p>
+<button id="hangGo" class="big">Accrocher ma boule</button>
+</div>
+</div>
+
+<div id="open" class="ov" role="dialog" aria-modal="true" aria-label="Boule ouverte">
+<div class="sheet" style="background:#101A33">
+<div class="row"><div id="oCount" style="flex:1;font-weight:700;color:#DCE3F0"></div><button class="x" data-close aria-label="Fermer">×</button></div>
+<div id="oBody"></div>
+<div class="row" style="flex-wrap:nowrap"><button id="oNext" class="big" style="flex:2">Boule suivante</button></div>
+</div>
+</div>
+
+<p id="ownerBox" style="display:none;margin-top:22px;font-size:14px;color:var(--soft)">Mode test : <button id="preview25" class="pill" style="min-height:36px;font-size:13px">Voir comme le 25 décembre</button></p>
+</div>
+
+<script>
+{
+/* ========= Réglages ========= */
+const SB_URL = "https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1";
+const SB_KEY = "sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz";
+const TEST = /[?&]test\b/.test(location.search);
+
+const $ = (i) => document.getElementById(i);
+const el = (tag, props = {}, kids = []) => { const e = document.createElement(tag); for (const k in props) { if (k === 'style') e.style.cssText = props[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]); else if (k in e && k !== 'list') e[k] = props[k]; else e.setAttribute(k, props[k]); } for (const c of [].concat(kids)) if (c != null) e.append(c); return e; };
+const NS = 'http://www.w3.org/2000/svg';
+const sv = (tag, a = {}) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
+
+const TREE_COL = { vert: '#2F8A57', bleu: '#2E7A7A', blanc: '#DDE6EE', rose: '#E58FB2' };
+const DECORS = { nuit: ['Nuit étoilée', '#101A33', '#E8EEF2', true], foret: ['Forêt', '#25466E', '#F4F7FA', true], salon: ['Salon', '#5A2F2B', '#8A5A3B', false] };
+const BALL_COL = { rouge: '#E0524D', or: '#F4C95D', bleu: '#4F8BD6', vert: '#2F8A57', violet: '#B07CE8' };
+const MOTIFS = { uni: 'Unie', paillete: 'Pailletée', raye: 'Rayée', pois: 'À pois' };
+const STK = {
+  etoile: ['Étoile', '#E0A800', 'M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z'],
+  coeur: ['Cœur', '#E0524D', 'M12 20s-7.5-4.8-7.5-10.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.8C19.5 15.2 12 20 12 20z'],
+  flocon: ['Flocon', '#4F8BD6', 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9'],
+  cadeau: ['Cadeau', '#2F8A57', 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0'],
+  cloche: ['Cloche', '#E0A800', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0'],
+  sapin: ['Sapin', '#2F8A57', 'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v4']
+};
+const DEF_DECO = { forme: 'classique', couleur: 'vert', cimier: 'etoile', decor: 'nuit', cadeaux: true };
+const SLOTS = [[150,88],[126,122],[176,124],[108,182],[150,160],[193,184],[130,207],[172,208],[88,266],[124,240],[150,224],[180,244],[214,266],[106,282],[150,272],[240,278]];
+
+/* ========= Stockage : Supabase (ou mode test local avec ?test) ========= */
+async function sb(path, opt) {
+  opt = opt || {};
+  const res = await fetch(SB_URL + path, Object.assign({}, opt, { headers: Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, opt.headers || {}) }));
+  if (!res.ok) throw new Error('supabase ' + res.status);
+  return res.status === 204 || res.status === 201 ? null : res.json();
+}
+const TKEY = 'boules-test-v1';
+function testData() {
+  let d; try { d = JSON.parse(localStorage.getItem(TKEY)); } catch (e) {}
+  if (!d) {
+    const t = Date.now();
+    d = {
+      sapins: [{ id: 't-maman', pseudo: 'Maman', deco: { ...DEF_DECO, couleur: 'rose', cimier: 'coeur' } }],
+      boules: [
+        { id: 'b1', sapin: 'test-moi', auteur: 't-maman', pseudo: 'Maman', couleur: 'rouge', motif: 'raye', msg: 'Joyeux Noël mon grand ! Vivement le réveillon tous ensemble.', stickers: ['coeur', 'etoile'], created_at: new Date(t - 5e6).toISOString() },
+        { id: 'b2', sapin: 'famille', auteur: 't-lea', pseudo: 'Léa', couleur: 'violet', motif: 'pois', msg: 'Le plus beau sapin de la famille !', stickers: ['sapin'], created_at: new Date(t - 3e6).toISOString() }
+      ]
+    };
+  }
+  return d;
+}
+const saveTest = (d) => { try { localStorage.setItem(TKEY, JSON.stringify(d)); } catch (e) {} };
+const API = TEST ? {
+  sapins: async () => testData().sapins,
+  boules: async () => testData().boules,
+  deco: async (id, pseudo, deco) => { const d = testData(); const i = d.sapins.findIndex((s) => s.id === id); const row = { id, pseudo, deco }; if (i < 0) d.sapins.push(row); else d.sapins[i] = row; saveTest(d); },
+  accroche: async (row) => { const d = testData(); d.boules.push({ id: 'b' + Date.now(), created_at: new Date().toISOString(), ...row }); saveTest(d); }
+} : {
+  sapins: async () => await sb('/boules_sapins?select=id,pseudo,deco'),
+  boules: async () => await sb('/boules_boules?select=id,sapin,auteur,pseudo,couleur,motif,msg,stickers,created_at&order=created_at.asc'),
+  deco: async (id, pseudo, deco) => await sb('/boules_sapins?on_conflict=id', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify({ id, pseudo, deco, updated_at: new Date().toISOString() }) }),
+  accroche: async (row) => await sb('/boules_boules', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(row) })
+};
+
+let ME = null, names = {};
+let trees = {}, famDeco = null, balls = [], cur = 'me', sel = null, force25 = false;
+let draft = { color: 'rouge', motif: 'paillete', msg: '', st: [] };
+let openList = [], openIdx = 0, loaded = false;
+
+const ballBg = (b) => {
+  const c = BALL_COL[b.color] || '#E0524D';
+  if (b.motif === 'paillete') return 'radial-gradient(circle,rgba(255,255,255,.85) 1.5px,transparent 2px) 0 0/8px 8px,' + c;
+  if (b.motif === 'raye') return 'repeating-linear-gradient(45deg,' + c + ' 0 5px,#F4F7FA 5px 9px)';
+  if (b.motif === 'pois') return 'radial-gradient(circle,#F4F7FA 2.5px,transparent 3px) 0 0/10px 10px,' + c;
+  return c;
+};
+const stickerSvg = (id, size) => { const s = STK[id]; if (!s) return null; const g = sv('svg', { width: size, height: size, viewBox: '0 0 24 24', 'aria-label': s[0], role: 'img' }); g.append(sv('path', { d: s[2], fill: 'none', stroke: s[1], 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })); return g; };
+
+/* Date de Paris : les boules s'ouvrent le 25 décembre (et restent ouvertes jusqu'à fin janvier) */
+function paris() { try { const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()); const v = (t) => +p.find((x) => x.type === t).value; return { y: v('year'), m: v('month'), d: v('day') }; } catch (e) { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; } }
+const isOpenDay = () => { if (force25) return true; const p = paris(); return (p.m === 12 && p.d >= 25) || p.m === 1; };
+const treeKey = () => cur === 'me' ? ME.id : cur;
+const decoOf = (k) => k === 'famille' ? (famDeco || DEF_DECO) : (trees[k] || DEF_DECO);
+const canDecorate = () => cur === 'me' || cur === 'famille';
+const nameOf = (id) => id === ME.id ? 'toi' : (names[id] || 'Quelqu\'un');
+const treeTitle = (k) => k === 'famille' ? 'le sapin familial' : k === ME.id ? 'ton sapin' : 'le sapin de ' + nameOf(k);
+
+function chip() {
+  const p = paris(); const y = p.m === 1 ? p.y - 1 : p.y;
+  const days = Math.round((Date.UTC(y, 11, 25) - Date.UTC(p.y, p.m - 1, p.d)) / 864e5);
+  $('chip').textContent = isOpenDay() ? 'Joyeux Noël !' : days === 1 ? 'Noël demain' : 'Noël dans ' + days + ' j';
+}
+
+function renderTabs() {
+  const t = $('tabs'); t.textContent = '';
+  const list = [['me', 'Mon sapin'], ['famille', 'Sapin familial']];
+  Object.keys(trees).filter((k) => k !== ME.id).forEach((k) => list.push([k, 'Sapin de ' + (names[k] || '…')]));
+  for (const [k, label] of list) t.append(el('button', { className: 'pill' + (cur === k ? ' on' : ''), role: 'tab', 'aria-selected': String(cur === k), textContent: label, onclick: () => { cur = k; sel = null; $('deco').classList.remove('show'); render(); } }));
+}
+
+function renderTree() {
+  const d = decoOf(treeKey()); const s = $('tree'); s.textContent = '';
+  const dec = DECORS[d.decor] || DECORS.nuit;
+  $('scene').style.background = dec[1];
+  if (dec[3]) [[30,30],[80,18],[260,26],[280,90],[40,120],[270,160],[20,210],[290,230],[110,56],[220,14]].forEach(([x, y], i) => s.append(sv('circle', { cx: x, cy: y, r: i % 3 ? 1.6 : 2.4, fill: '#fff', opacity: .8 })));
+  s.append(sv('rect', { x: 0, y: 300, width: 300, height: 40, fill: dec[2] }));
+  s.append(sv('rect', { x: 136, y: 288, width: 28, height: 28, fill: '#6B4226' }));
+  const col = TREE_COL[d.couleur] || TREE_COL.vert;
+  const tiers = [[150,170,35,265,290],[150,100,60,240,220],[150,40,90,210,140]];
+  for (const [ax, ay, xl, xr, y] of tiers) {
+    s.append(sv('polygon', { points: ax + ',' + ay + ' ' + xl + ',' + y + ' ' + xr + ',' + y, fill: col }));
+    if (d.forme === 'enneige') {
+      const pts = [xl + ',' + y]; const n = 8;
+      for (let i = 0; i <= n; i++) { const x = xl + 6 + (xr - xl - 12) * i / n; pts.push(x + ',' + (y - (i % 2 ? 7 : 12))); }
+      pts.push(xr + ',' + y); s.append(sv('polygon', { points: pts.join(' '), fill: '#fff' }));
+    }
+  }
+  if (d.cadeaux) {
+    s.append(sv('rect', { x: 70, y: 286, width: 46, height: 34, rx: 4, fill: '#E0524D' })); s.append(sv('rect', { x: 89, y: 286, width: 8, height: 34, fill: '#F4C95D' }));
+    s.append(sv('rect', { x: 184, y: 292, width: 40, height: 28, rx: 4, fill: '#4F8BD6' })); s.append(sv('rect', { x: 184, y: 302, width: 40, height: 7, fill: '#F4F7FA' }));
+    s.append(sv('rect', { x: 222, y: 302, width: 28, height: 18, rx: 3, fill: '#F4C95D' })); s.append(sv('rect', { x: 232, y: 302, width: 7, height: 18, fill: '#E0524D' }));
+  }
+  const g = sv('g', { transform: 'translate(150 40)' });
+  if (d.cimier === 'coeur') g.append(sv('path', { d: 'M0 14s-15-9.6-15-20.4A8.4 8.4 0 0 1 0-12a8.4 8.4 0 0 1 15 5.6C15 4.4 0 14 0 14z', fill: '#E0524D' }));
+  else if (d.cimier === 'flocon') g.append(sv('path', { d: 'M0-18v36M-15.6-9l31.2 18M-15.6 9l31.2-18', stroke: '#E8F4FF', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+  else g.append(sv('polygon', { points: '0,-18 5.3,-6.2 18,-5.4 8.3,3.2 11.1,16 0,9.4 -11.1,16 -8.3,3.2 -18,-5.4 -5.3,-6.2', fill: '#F4C95D' }));
+  s.append(g);
+}
+
+function treeBalls() { const k = treeKey(); return balls.filter((b) => b.tree === k).sort((a, b) => a.at - b.at); }
+
+function renderBalls() {
+  const box = $('balls'); box.textContent = '';
+  const list = treeBalls();
+  list.forEach((b, i) => {
+    const [x, y] = SLOTS[i % SLOTS.length]; const shift = Math.floor(i / SLOTS.length) * 9;
+    box.append(el('button', { className: 'ball' + (sel === b.id ? ' sel' : '') + (b.author === ME.id ? ' mine' : ''), 'aria-label': 'Boule de ' + nameOf(b.author), style: 'left:' + ((x + shift) / 3) + '%;top:' + ((y + shift / 2) / 3.4) + '%;background:' + ballBg(b), onclick: () => tapBall(b) }));
+  });
+  $('count').textContent = list.length + (list.length > 1 ? ' boules accrochées' : ' boule accrochée');
+  const tip = $('tip'); const b = list.find((x) => x.id === sel);
+  tip.textContent = ''; tip.classList.toggle('show', !!b);
+  if (b) {
+    tip.append(lockSvg(), el('span', {}, [el('b', { textContent: b.author === ME.id ? 'Ta boule' : 'Boule de ' + nameOf(b.author) }), el('br'), document.createTextNode(isOpenDay() ? 'Touche-la encore pour l\'ouvrir' : 'Elle s\'ouvrira le 25 décembre')]));
+    if (b.author === ME.id && !isOpenDay()) tip.append(el('button', { textContent: 'Relire', onclick: () => showOpen([b], 0) }));
+  }
+}
+const lockSvg = () => { const s = sv('svg', { width: 22, height: 22, viewBox: '0 0 24 24', 'aria-hidden': 'true' }); const g = sv('g', { fill: 'none', stroke: '#14213D', 'stroke-width': 2, 'stroke-linecap': 'round' }); g.append(sv('rect', { x: 5, y: 11, width: 14, height: 10, rx: 2 }), sv('path', { d: 'M8 11V7a4 4 0 0 1 8 0v4' })); s.append(g); return s; };
+
+function tapBall(b) {
+  if (sel === b.id && isOpenDay()) { const l = treeBalls(); showOpen(l, l.indexOf(b)); return; }
+  sel = sel === b.id ? null : b.id; renderBalls();
+}
+
+function renderActions() {
+  const open = isOpenDay(); const mine = cur === 'me' || cur === 'famille';
+  $('openBtn').style.display = open && mine && treeBalls().length ? '' : 'none';
+  $('hangBtn').style.display = open ? 'none' : '';
+  $('hangBtn').textContent = cur === 'me' ? 'Accrocher une boule sur mon sapin' : 'Accrocher une boule ici';
+  $('decoBtn').style.display = canDecorate() ? '' : 'none';
+  $('ownerBox').style.display = TEST ? '' : 'none';
+  $('preview25').textContent = force25 ? 'Revenir à aujourd\'hui' : 'Voir comme le 25 décembre';
+}
+
+function renderDeco() {
+  const box = $('deco'); if (!box.classList.contains('show')) return; box.textContent = '';
+  const d = decoOf(treeKey());
+  const save = (patch) => saveDeco({ ...d, ...patch });
+  const pills = (key, opts) => el('div', { className: 'row' }, opts.map(([id, label]) => el('button', { className: 'pill' + (d[key] === id ? ' on' : ''), textContent: label, onclick: () => save({ [key]: id }) })));
+  box.append(
+    el('div', {}, [el('p', { className: 'lbl', textContent: 'COULEUR DU SAPIN' }), el('div', { className: 'row' }, Object.keys(TREE_COL).map((k) => el('button', { className: 'sw' + (d.couleur === k ? ' on' : ''), 'aria-label': k, style: 'background:' + TREE_COL[k], onclick: () => save({ couleur: k }) })))]),
+    el('div', {}, [el('p', { className: 'lbl', textContent: 'FORME' }), pills('forme', [['classique', 'Classique'], ['enneige', 'Enneigé']])]),
+    el('div', {}, [el('p', { className: 'lbl', textContent: 'CIMIER' }), pills('cimier', [['etoile', 'Étoile'], ['coeur', 'Cœur'], ['flocon', 'Flocon']])]),
+    el('div', {}, [el('p', { className: 'lbl', textContent: 'DÉCOR' }), pills('decor', Object.keys(DECORS).map((k) => [k, DECORS[k][0]]))]),
+    el('div', {}, [el('p', { className: 'lbl', textContent: 'CADEAUX' }), el('div', { className: 'row' }, [el('button', { className: 'pill' + (d.cadeaux ? ' on' : ''), textContent: 'Avec cadeaux', onclick: () => save({ cadeaux: true }) }), el('button', { className: 'pill' + (!d.cadeaux ? ' on' : ''), textContent: 'Sans', onclick: () => save({ cadeaux: false }) })])])
+  );
+}
+
+async function saveDeco(d) {
+  const k = treeKey();
+  if (k === 'famille') famDeco = d; else trees[k] = d;
+  render();
+  try { await API.deco(k, k === 'famille' ? null : ME.pseudo, d); }
+  catch (e) { status('Pas de réseau : la décoration n\'a pas été enregistrée.'); }
+}
+
+function status(t) { $('status').textContent = t; }
+
+function render() { if (!ME) return; chip(); renderTabs(); renderTree(); renderBalls(); renderActions(); renderDeco(); }
+
+/* ========= Accrocher une boule ========= */
+function renderForm() {
+  $('preview').style.background = ballBg(draft);
+  $('bColors').replaceChildren(...Object.keys(BALL_COL).map((k) => el('button', { className: 'sw' + (draft.color === k ? ' on' : ''), 'aria-label': k, style: 'width:36px;height:36px;background:' + BALL_COL[k], onclick: () => { draft.color = k; renderForm(); } })));
+  $('bMotifs').replaceChildren(...Object.keys(MOTIFS).map((k) => el('button', { className: 'pill' + (draft.motif === k ? ' on' : ''), style: 'min-height:38px;font-size:13px;padding:0 10px', textContent: MOTIFS[k], onclick: () => { draft.motif = k; renderForm(); } })));
+  $('bSt').replaceChildren(...Object.keys(STK).map((k) => el('button', { className: 'stk' + (draft.st.includes(k) ? ' on' : ''), 'aria-pressed': String(draft.st.includes(k)), 'aria-label': STK[k][0], onclick: () => { draft.st = draft.st.includes(k) ? draft.st.filter((x) => x !== k) : draft.st.concat(k); renderForm(); } }, [stickerSvg(k, 26)])));
+  $('len').textContent = $('msg').value.length + ' / 200';
+}
+$('hangBtn').addEventListener('click', () => {
+  $('hangOn').textContent = 'Sur ' + treeTitle(treeKey());
+  $('hangErr').textContent = ''; $('msg').value = draft.msg; renderForm(); $('hang').classList.add('show'); $('msg').focus();
+});
+$('msg').addEventListener('input', () => { draft.msg = $('msg').value; $('len').textContent = draft.msg.length + ' / 200'; });
+$('hangGo').addEventListener('click', async () => {
+  const msg = $('msg').value.trim();
+  if (!msg && !draft.st.length) { $('hangErr').textContent = 'Écris un petit mot ou choisis un autocollant.'; return; }
+  const tree = treeKey();
+  const row = { sapin: tree, auteur: ME.id, pseudo: ME.pseudo || 'Quelqu\'un', couleur: draft.color, motif: draft.motif, msg: msg.slice(0, 200), stickers: draft.st.slice() };
+  $('hangGo').disabled = true;
+  try {
+    await API.accroche(row);
+    draft = { color: draft.color, motif: draft.motif, msg: '', st: [] };
+    $('hang').classList.remove('show');
+    status('Ta boule est accrochée sur ' + treeTitle(tree) + ' 🎄');
+    await charger();
+  } catch (e) { $('hangErr').textContent = 'La boule n\'a pas pu être accrochée. Vérifie ta connexion et réessaie.'; }
+  $('hangGo').disabled = false;
+});
+
+/* ========= Ouvrir ========= */
+function showOpen(list, i) { openList = list; openIdx = Math.max(0, i); drawOpen(); $('open').classList.add('show'); }
+function drawOpen() {
+  const b = openList[openIdx]; if (!b) return;
+  const body = $('oBody'); body.textContent = '';
+  const ball = el('div', { style: 'width:84px;aspect-ratio:1;border-radius:50%;margin:0 auto -42px;position:relative;box-shadow:inset -8px -10px 0 rgba(0,0,0,.15);background:' + ballBg(b) });
+  const st = el('div', { className: 'row', style: 'justify-content:center' }, (b.st || []).map((k) => stickerSvg(k, 34)));
+  body.append(ball, el('div', { className: 'card', style: 'padding-top:54px' }, [el('h2', { textContent: b.author === ME.id ? 'Ta boule' : 'Boule de ' + nameOf(b.author) }), b.msg ? el('p', { textContent: b.msg }) : null, st]));
+  $('oCount').textContent = openList.length > 1 ? 'Boule ' + (openIdx + 1) + ' sur ' + openList.length : '';
+  $('oNext').style.display = openList.length > 1 ? '' : 'none';
+  $('oNext').textContent = openIdx >= openList.length - 1 ? 'Revoir la première' : 'Boule suivante';
+}
+$('oNext').addEventListener('click', () => { openIdx = openIdx >= openList.length - 1 ? 0 : openIdx + 1; drawOpen(); });
+$('openBtn').addEventListener('click', () => { const l = treeBalls(); if (l.length) showOpen(l, 0); });
+$('decoBtn').addEventListener('click', () => { $('deco').classList.toggle('show'); renderDeco(); });
+$('preview25').addEventListener('click', () => { force25 = !force25; sel = null; render(); });
+document.querySelectorAll('[data-close]').forEach((b) => b.addEventListener('click', () => b.closest('.ov').classList.remove('show')));
+addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.ov.show').forEach((o) => o.classList.remove('show')); });
+
+/* ========= Chargement ========= */
+async function charger() {
+  const [sapins, rows] = await Promise.all([API.sapins(), API.boules()]);
+  const t = {}; famDeco = null;
+  for (const s of sapins || []) {
+    if (s.id === 'famille') famDeco = { ...DEF_DECO, ...(s.deco || {}) };
+    else { t[s.id] = { ...DEF_DECO, ...(s.deco || {}) }; if (s.pseudo) names[s.id] = s.pseudo; }
+  }
+  trees = t;
+  balls = (rows || []).map((r) => { if (r.pseudo) names[r.auteur] = r.pseudo; return { id: r.id, tree: r.sapin, author: r.auteur, color: r.couleur, motif: r.motif, msg: r.msg || '', st: Array.isArray(r.stickers) ? r.stickers : [], at: Date.parse(r.created_at) || 0 }; });
+  if (!trees[ME.id] && !loaded) { trees[ME.id] = { ...DEF_DECO }; API.deco(ME.id, ME.pseudo, trees[ME.id]).catch(() => {}); }
+  loaded = true;
+  render();
+}
+
+async function demarrer() {
+  ME = TEST ? { id: 'test-moi', pseudo: 'Pierre' } : (window.MesJeux && MesJeux.session && MesJeux.session());
+  if (!ME) { try { ME = JSON.parse(localStorage.getItem('mesjeux_session')); } catch (e) {} }
+  if (!ME || !ME.id) {
+    ME = null;
+    $('actions').style.display = 'none'; $('scene').style.display = 'none'; $('tabs').style.display = 'none';
+    $('status').textContent = '';
+    $('status').append('Connecte-toi d\'abord sur ', el('b', { textContent: 'Mes Jeux' }), ' : les sapins sont partagés avec toute la famille. ', el('a', { href: 'https://pierreflory-web.github.io/jeux/', textContent: 'Aller sur Mes Jeux', style: 'color:var(--gold);font-weight:800' }), ' · ', el('a', { href: '?test', textContent: 'Essayer en mode test', style: 'color:var(--gold);font-weight:800' }));
+    return;
+  }
+  names[ME.id] = ME.pseudo;
+  render();
+  try { await charger(); status(TEST ? 'Mode test : rien n\'est envoyé à la famille.' : ''); }
+  catch (e) { status('Impossible de joindre les sapins pour l\'instant. Vérifie ta connexion. Si le jeu vient d\'arriver, le script boules.sql n\'a peut-être pas encore été lancé dans Supabase.'); }
+  setInterval(() => { if (!document.hidden && !$('hang').classList.contains('show')) charger().catch(() => {}); }, 30000);
+}
+demarrer();
+}
+</script>
+</body>
+</html>

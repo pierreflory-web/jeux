@@ -1208,6 +1208,14 @@
       tag: "Construction",
       description: "Construis ton parc d'attractions : promène-toi au joystick, bâtis des manèges selon ton thème, garde le parc propre et attire un maximum de clients. Visite les parcs de la famille !",
       url: "parc/"
+    },
+    {
+      title: "Le Sapin à Messages",
+      ajoute: "2026-12-17", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
+      icon: "boules/icon.svg",
+      tag: "Noël",
+      description: "Décore ton sapin et le sapin familial, puis accroche des boules avec un petit mot sur les sapins de la famille. Elles s'ouvrent toutes le 25 décembre !",
+      url: "boules/"
     }
   ];
 
@@ -3681,7 +3689,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "115";
+  const VERSION = "116";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4289,7 +4297,8 @@
     { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, pirate, ours, lune…), à envoyer sans limite" },
     { v: 73, l: "📚 L'<b>album de tes cartes</b> (+3 photos : Happy, Cœur, Forêt), 🎀 des <b>cadres de fête</b>, 🔠 la <b>taille du texte</b> et ✨ des transitions douces (⚙️ sur ton profil)" },
     { v: 74, l: "🧭 Une <b>barre en bas</b> : Jeux, Classement, Boutique, Nouvelles et Moi. Le 🗳️ vote et le 📅 calendrier sont dans « Nouvelles »" },
-    { v: 114, l: "🎄 <b>Noël au saloon</b> (le 25 !) : cadeau du Père Noël, guirlande commune, chasse aux 🎁 (+600 🪙), tournoi et livre d'or" }
+    { v: 114, l: "🎄 <b>Noël au saloon</b> (le 25 !) : cadeau du Père Noël, guirlande commune, chasse aux 🎁 (+600 🪙), tournoi et livre d'or" },
+    { v: 116, l: "🎄 Nouveau jeu : <b>Le Sapin à Messages</b> ! Accroche des boules avec un petit mot sur les sapins de la famille, on les ouvre le 25" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
