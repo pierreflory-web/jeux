@@ -20,6 +20,11 @@ button{font:inherit;color:inherit}
 canvas#monde{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:absolute;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:5}
 .retourLanceur{pointer-events:auto;width:40px;height:40px;flex-shrink:0;border-radius:50%;border:2px solid #fff;background:#1300BE;color:#fff;font:800 22px/1 var(--display),sans-serif;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 0 rgba(0,0,0,.25);cursor:pointer}
+.outils{position:absolute;right:12px;top:42%;z-index:6;display:flex;flex-direction:column;gap:10px}
+.rondBtn{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:#1300BE;color:#fff;font:800 22px/1 var(--display),sans-serif;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 0 rgba(0,0,0,.25);cursor:pointer}
+.carteParc{display:block;width:100%;height:auto;border-radius:14px;touch-action:manipulation;cursor:pointer;background:#8FD18A}
+.raccourcis{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.reglesJeu h3{margin:12px 0 2px;font-size:15px}.reglesJeu p{margin:0 0 4px;font-size:14px;line-height:1.35}
 .hud .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .pill{pointer-events:auto;display:flex;align-items:center;gap:7px;background:#fff;border-radius:999px;padding:5px 12px 5px 5px;box-shadow:0 2px 0 rgba(0,0,0,.18);font-weight:800;font-size:15px}
 .coin{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFE59A,#F5B731 60%,#C98A12);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#6B4A00}
@@ -100,6 +105,7 @@ nav svg{width:24px;height:24px}
   </div>
   <div class="info" id="info" hidden></div>
   <div class="tuto" id="tuto" hidden></div>
+  <div class="outils"><button type="button" class="rondBtn" id="btnCarte" aria-label="Carte du parc">🗺️</button><button type="button" class="rondBtn" id="btnAide" aria-label="Comment jouer">?</button></div>
   <div class="joy" id="joy" role="application" aria-label="Joystick : fais glisser pour te déplacer"><i id="knob"></i></div>
   <button class="act" id="act" type="button" hidden><span class="prog" id="prog"></span><span id="actTxt"></span></button>
   <div class="aide" id="aide">Approche-toi d'un manège ou d'un terrain</div>
@@ -440,6 +446,7 @@ function attractivite() {
 
 /* ================= Dessin ================= */
 const cv = $("#monde"); let ctx = cv.getContext("2d");
+document.addEventListener("click", e => { if (e.target && e.target.id === "btnCarte") feuilleCarte(); if (e.target && e.target.id === "btnAide") feuilleAide(); });
 cv.addEventListener("pointerdown", e => { // toucher un gâteau d'anniversaire
   const r = cv.getBoundingClientRect(), z = S.zoom || 1, wx = S.camX + (e.clientX - r.left) / z, wy = S.camY + (e.clientY - r.top) / z;
   const v = S.visiteurs.find(x => x.anniv && x.etat !== "ride" && Math.hypot(x.x - wx, x.y - 44 - wy) < 26);
@@ -1610,11 +1617,54 @@ function ramasser(rayon) {
   if (n) S.popups.push({ x: h.x, y: h.y - 30, t: 0, txt: n > 1 ? "Propre ! ×" + n : "Propre !", c: "#9FE3E3" });
   return n;
 }
+// ---- Mini-carte : on touche un endroit, le personnage y court tout seul en suivant les chemins
+function allerVers(x, y) {
+  const p = PK(), maxX = p.theme3 ? W - 20 : p.theme2 ? ZONE3.x + 220 : ZONE2.x + 220;
+  x = Math.max(20, Math.min(maxX, x)); y = Math.max(40, Math.min(H - 20, y));
+  S.hero.auto = cheminPersonnel([S.hero.x, S.hero.y], [x, y]);
+}
+function feuilleCarte() {
+  const p = PK(), largeur = Math.min(VW - 40, 520), k = largeur / W, haut = Math.round(H * k);
+  const zones = [["Entrée", 450, 900, true], ["Zone 1", 450, 600, true], ["Zone 2", 1310, 600, !!p.theme2], ["Zone 3", 2170, 600, !!p.theme3], ["Personnel", REPOS.x + 40, REPOS.y + 40, !VISITE]];
+  feuille("Carte du parc", '<canvas class="carteParc" id="carteParc" width="' + Math.round(largeur * 2) + '" height="' + haut * 2 + '" aria-label="Carte : touche un endroit pour y aller"></canvas>' +
+    '<p class="muted">Touche un endroit de la carte : ton personnage y court tout seul.</p><div class="raccourcis">' +
+    zones.filter(z => z[3]).map((z, i) => '<button type="button" class="btn ghost" data-z="' + i + '">' + z[0] + "</button>").join("") + "</div>", c => {
+    const cv2 = $("#carteParc"), g = cv2.getContext("2d"), kk = cv2.width / W;
+    try { g.drawImage(fondRealiste(p.theme, p.theme2, 1, p.theme3), 0, 0, cv2.width, cv2.height); } catch (e) {}
+    g.setTransform(kk, 0, 0, kk, 0, 0);
+    PLOTS.concat(STANDS).forEach(pl => { if (!plotDispo(pl)) return; const st = pl.estStand ? p[pl.cle] : p.plots[pl.id]; g.fillStyle = st ? (pl.estStand ? "#F7B6D3" : "#F5B731") : "rgba(255,255,255,.6)"; g.strokeStyle = "#2B2340"; g.lineWidth = 6; g.beginPath(); g.arc(pl.x, pl.y, pl.estStand ? 30 : 50, 0, 7); g.fill(); g.stroke(); });
+    g.fillStyle = "#1300BE"; g.fillRect(REPOS.x, REPOS.y, REPOS.w, REPOS.h);
+    g.fillStyle = "#E8503A"; g.strokeStyle = "#FFFFFF"; g.lineWidth = 10; g.beginPath(); g.arc(S.hero.x, S.hero.y, 34, 0, 7); g.fill(); g.stroke();
+    cv2.addEventListener("click", e => { const r = cv2.getBoundingClientRect(); allerVers((e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H); fermer(); });
+    c.querySelectorAll("[data-z]").forEach(b => b.addEventListener("click", () => { const z = zones.filter(z0 => z0[3])[+b.dataset.z]; allerVers(z[1], z[2]); fermer(); }));
+  });
+}
+function feuilleAide() {
+  const blocs = [
+    ["🎯 Le but", "Attire le plus de visiteurs possible dans ton parc. Chaque visiteur paie l'entrée et ses tours de manège : avec ces pièces, tu construis, tu améliores et tu embauches."],
+    ["🕹️ Se déplacer", "Le joystick fait marcher ton personnage. La carte 🗺️ t'emmène directement à un endroit du parc."],
+    ["🟡 Le bouton jaune", "Quand tu t'approches de quelque chose, un bouton jaune apparaît : construire, améliorer, réparer, ramasser, embaucher…"],
+    ["⚪ Embaucher", "Marche sur un rond blanc pour embaucher : caissier, opérateurs, agents d'entretien, mécaniciens, mascottes. Tout le personnel est aussi dans Boutique → Personnel (livreurs, glaciers, directeur, améliorations)."],
+    ["🎠 Les manèges", "Chaque manège a besoin de son opérateur. Améliore-les jusqu'au niveau 5 : ils rapportent plus et attirent plus de monde. Les manèges géants arrivent au niveau 8."],
+    ["🧍 Les visiteurs", "Ils font la queue à l'entrée puis devant les manèges. Trop d'attente, des déchets ou une panne : certains repartent fâchés. Un gâteau 🎂 au-dessus d'un enfant ? Touche-le : c'est son anniversaire !"],
+    ["🔧 Pannes et déchets", "Garde le doigt appuyé pour réparer une panne. Passe sur les déchets pour les ramasser. Les agents et les mécaniciens le font pour toi."],
+    ["🍭 Les stands", "Un stand par zone. Sans livreur, il tombe en rupture après 20 ventes."],
+    ["🗺️ Les zones", "Zone 2 au niveau 6, zone 3 au niveau 9 : chacune a son thème, 5 terrains, un stand et ses décorations."],
+    ["🎆 Les événements", "Feu d'artifice, parade des mascottes et visite d'une star arrivent de temps en temps : profites-en !"],
+    ["👨‍👩‍👧 La famille", "Visite le parc des autres, fais un tour de manège et offre-leur des pièces."]];
+  feuille("Comment jouer", '<div class="reglesJeu">' + blocs.map(b => "<h3>" + b[0] + "</h3><p>" + esc(b[1]) + "</p>").join("") + "</div>");
+}
 function majHero(dt) {
   let kx = S.kx, ky = S.ky;
   if (S.keys.ArrowLeft || S.keys.q) kx = -1; if (S.keys.ArrowRight || S.keys.d) kx = 1; if (S.keys.ArrowUp || S.keys.z) ky = -1; if (S.keys.ArrowDown || S.keys.s) ky = 1;
   if (finDuTour(dt)) { S.hero.walk = 0; return; }
-  const m = Math.hypot(kx, ky), h = S.hero;
+  let m = Math.hypot(kx, ky); const h = S.hero;
+  if (m > 0.15) h.auto = null; // le joystick reprend la main
+  else if (h.auto && h.auto.length && !document.querySelector(".sheet")) { // il court tout seul vers l'endroit choisi sur la carte
+    const q = h.auto[0], dx = q[0] - h.x, dy = q[1] - h.y, d = Math.hypot(dx, dy), st = 210 * dt;
+    if (d <= st) { h.x = q[0]; h.y = q[1]; h.auto.shift(); } else { h.x += dx / d * st; h.y += dy / d * st; }
+    if (Math.abs(dx) > 1) h.face = dx > 0 ? 1 : -1; h.walk += dt * 16;
+  }
   if (m > 0.15 && !document.querySelector(".sheet")) {
     const v = 125 * Math.min(1, (m - 0.15) / 0.85);
     const maxX = PK().theme3 ? W - 20 : PK().theme2 ? ZONE3.x + 220 : ZONE2.x + 220;
@@ -1622,7 +1672,7 @@ function majHero(dt) {
     FONTAINES.forEach(F => { const fd = Math.hypot(h.x - F.x, h.y - F.y), rmin = 52; // on ne marche pas dans les fontaines
       if (fd < rmin) { const k = rmin / (fd || 1); h.x = F.x + (h.x - F.x) * k; h.y = F.y + (h.y - F.y) * (fd ? k : 1) + (fd ? 0 : rmin); } });
     if (Math.abs(kx) > 0.1) h.face = kx > 0 ? 1 : -1; h.walk += dt * 11;
-  } else h.walk = 0;
+  } else if (!(h.auto && h.auto.length)) h.walk = 0;
   if (!VISITE && S.dechets.length) ramasser(22);
   const px = h.x - h.face * 22, py = h.y + 6, d = Math.hypot(px - S.pet.x, py - S.pet.y);
   if (d > 4) { S.pet.x += (px - S.pet.x) * Math.min(1, dt * 4); S.pet.y += (py - S.pet.y) * Math.min(1, dt * 4); }
@@ -1713,7 +1763,7 @@ act.addEventListener("click", () => lancerAction());
 const TUTO = [null,
   { em: "🎟️", titre: "Étape 1 sur 3", txt: "Avec le joystick, va sur le rond blanc devant la caisse pour embaucher ton caissier." },
   { em: "🎠", titre: "Étape 2 sur 3", txt: "Bravo ! Va maintenant sur le rond blanc à côté de ton manège pour embaucher son opérateur." },
-  { em: "🎉", titre: "Étape 3 sur 3", txt: "Ton parc est ouvert ! Ramasse les déchets, répare les pannes et construis d'autres manèges sur les terrains libres.", fin: true }];
+  { em: "🎉", titre: "Étape 3 sur 3", txt: "Ton parc est ouvert ! Ramasse les déchets, répare les pannes et construis d'autres manèges. Le bouton ? explique tout, et 🗺️ t'emmène partout.", fin: true }];
 const TUTO_ACTIF = true;
 let tutoAffiche = -1;
 function cibleTuto() {
