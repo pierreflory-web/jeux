@@ -235,7 +235,8 @@ const DECOS = {
 const STAFF = {
   caisse: { nom: "Caissier", desc: "Fait payer l'entrée. Sans caissier, personne n'entre dans le parc.", prix: 50, niv: 1 },
   agent: { nom: "Agent d'entretien", desc: "Ramasse les déchets tout seul.", prix: 500, niv: 2 },
-  meca: { nom: "Mécanicien", desc: "Répare les manèges en panne.", prix: 800, niv: 3 }
+  meca: { nom: "Mécanicien", desc: "Répare les manèges en panne.", prix: 800, niv: 3 },
+  mascotte: { nom: "Mascotte", desc: "Se promène dans le parc : les visiteurs qui la croisent sont ravis et font un manège de plus.", prix: 1000, niv: 3 }
 };
 const PRIX_OPERATEUR = 50;
 const UNIFORME = { shirt: "#1300BE", pants: "#2B2340", hat: "cap", hatColor: "#F5B731", hair: "#5C3A17" };
@@ -245,6 +246,8 @@ function aOperateur(p, id) { return !p.staff || !p.staff.v2 || !!(p.staff.ops &&
 const CAISSE = { x: 560, y: 930 };
 const CAISSE2 = { x: 340, y: 930 }, ROND_CAISSE2 = [340, 966], PRIX_CAISSE2 = 300;
 function aCaisse2(p) { return !!(p.staff && p.staff.caisse2); }
+const ROND_MASCOTTE = [90, 975], MAX_MASCOTTES = 3;
+function nbMascottes(p) { return +(p.staff && p.staff.mascottes) || 0; }
 const ROND_CAISSE = [560, 966], ROND_AGENT = [215, 975], MAX_AGENTS = 6, ROND_MECA = [690, 966], MAX_MECAS = 6;
 const REPOS = { x: 724, y: 796, w: 112, h: 104 }; // carré du personnel : les ouvriers y reviennent quand ils n'ont rien à faire
 function placeRepos(n) { return [REPOS.x + 17 + (n % 4) * 26, REPOS.y + 26 + Math.floor(n / 4) * 26]; }
@@ -405,6 +408,7 @@ function attractivite() {
   const p = PK(); let base = 0, broken = 0;
   PLOTS.forEach(pl => { const st = p.plots[pl.id]; if (st && plotDispo(pl)) { base += 2 + st.lvl; if (rideState(pl.id).broken) broken++; } });
   STANDS.forEach(S0 => { const sd = p[S0.cle]; if (sd && plotDispo(S0)) base += 1 + sd.lvl; });
+  base += 2 * Math.min(MAX_MASCOTTES, nbMascottes(p));
   (p.decos || []).forEach(d => { base += (DECOS[d.t] || {}).pts || 0; });
   const v = base - S.dechets.length * 0.5 - broken * 3;
   return Math.max(1, Math.min(5, Math.floor(v / 4) + 1));
@@ -466,6 +470,7 @@ function placeLibre(x, y, r) {
   if (x > 520 && x < 605 && y > 870 && y < 960) return false;
   if (x > REPOS.x - 14 - r && x < REPOS.x + REPOS.w + 14 + r && y > REPOS.y - 20 - r && y < REPOS.y + REPOS.h + 12 + r) return false;
   if (x > 290 - r && x < 395 + r && y > 880 - r && y < 1000 + r) return false;
+  if (Math.hypot(x - 90, y - 975) < 55 + r) return false;
   if (Math.hypot(x - ROND_AGENT[0], y - ROND_AGENT[1]) < 55 + r || Math.hypot(x - ROND_MECA[0], y - 966) < 55 + r) return false;
   if (PLOTS.some(pl => { const q = posOperateur(pl); return Math.hypot(x - q[0], y - q[1] + 15) < 30 + r; })) return false;
   if (DECO_SPOTS.some(d => Math.hypot(x - d[0], y - d[1]) < 22 + r)) return false;
@@ -985,6 +990,7 @@ function dCaisse(th) {
   if (!ok) { pancarteFerme(450, 948); rondEmbauche(ROND_CAISSE[0], ROND_CAISSE[1], "Caissier", STAFF.caisse.prix, "💰"); }
   if (!VISITE && nbAgents(PK()) < MAX_AGENTS) { rondEmbauche(ROND_AGENT[0], ROND_AGENT[1], "Agent d'entretien", STAFF.agent.prix, "🧹"); }
   if (!VISITE && nbMecas(PK()) < MAX_MECAS) { rondEmbauche(ROND_MECA[0], ROND_MECA[1], "Mécanicien", STAFF.meca.prix, "🔧"); }
+  if (!VISITE && nbMascottes(PK()) < MAX_MASCOTTES) { rondEmbauche(ROND_MASCOTTE[0], ROND_MASCOTTE[1], "Mascotte", STAFF.mascotte.prix, "🐻"); }
 }
 function dGuichet(th, x, y, ok) {
   ell(x, y + 4, 30, 7, "rgba(0,0,0,.18)");
@@ -1102,7 +1108,8 @@ const PAROLES = {
   panne: ["Oh non, en panne !", "Ça marche plus ?", "Vite, un mécano !"],
   sale: ["C'est sale ici !", "Beurk !", "Qui a jeté ça ?"],
   achat: ["Miam !", "Trop bon !", "Délicieux !", "Un autre !"],
-  sort: ["Au revoir !", "À demain !", "Meilleur parc du monde !"]
+  sort: ["Au revoir !", "À demain !", "Meilleur parc du monde !"],
+  mascotte: ["Une mascotte !", "Coucou !", "Un câlin !", "Trop mignon !"]
 };
 function dire(v, cas, proba) {
   if (VISITE && cas !== "apres") return; if (Math.random() > (proba == null ? 1 : proba) || v.paroleT > 0) return;
@@ -1141,6 +1148,7 @@ function dessiner() {
     dessinables.push({ y: S0.y + 40, f: () => { if (sd) { ctx.save(); ctx.translate(S0.x, S0.y); dStand(ts.stand.c, ck); ctx.restore(); etiquette(S0.x, S0.y + 46, ts.stand.nom, "★".repeat(sd.lvl)); } else dessinerTerrain({ x: S0.x, y: S0.y - 10 }, false); } }); });
   S.dechets.forEach(d => dessinables.push({ y: d.y, f: () => { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.r); ctx.fillStyle = d.c; rrect(-6, -4, 12, 8, 2); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } }));
   S.visiteurs.forEach(v => { if (v.etat !== "ride") dessinables.push({ y: v.y, f: () => { personne(v.x, v.y, v.vip ? 9 : 8, v.look, v.face, v.walk); if (v.vip) { ctx.font = "800 11px Nunito, sans-serif"; const tx = "VIP · " + v.vip, w = ctx.measureText(tx).width + 12; rrect(v.x - w / 2, v.y - 44, w, 16, 8); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tx, v.x, v.y - 35.5); } if (v.paroleT > 0) bulleTexte(v.x, v.y - (v.vip ? 58 : 42), v.parole); else if (v.bulle) bulle(v.x + 12, v.y - 34, v.bulle); } }); });
+  (S.mascottes || []).slice(0, nbMascottes(p)).forEach(m => dessinables.push({ y: m.y, f: () => dessinerMascotte(m.x, m.y, m.cle, m.walk, m.face) }));
   S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, 1, b.walk); bulle(b.x + 12, b.y - 32, !b.pts.length && !b.vise ? "💤" : b.icone); } }));
   if (S.owner) dessinables.push({ y: S.owner.y, f: () => { personne(S.owner.x, S.owner.y, 10, S.owner.look, S.owner.face, S.owner.walk); etiquette(S.owner.x, S.owner.y - 58, S.owner.nom); } });
   dessinables.push({ y: S.pet.y, f: () => mascotte(S.pet.x, S.pet.y, (P.perso || {}).pet || 0) });
@@ -1319,7 +1327,51 @@ function majManeges(dt) {
 }
 function finTour(pl, v) { v.etat = "apres"; v.x = pl.front[0] + v.off; v.y = pl.front[1]; v.pts = [[pl.front[0] + v.off, pl.front[1] + 4]]; if (!v.bulle && Math.random() < 0.5) { v.bulle = pick(["😀", "🤩", "😄"]); v.bulleT = 2.5; } dire(v, "apres", 0.45); }
 function reparer(pl) { const rs = rideState(pl.id); rs.broken = false; rs.fix = 0; rs.nextPanne = rnd(80, 180); S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Réparé !", c: "#9FE3E3" }); }
+// ---- Mascottes : une par zone (thème de la zone), elles se promènent sur les chemins
+const MASCOTTES_PARC = {
+  classique: { nom: "Nounours", corps: "#A0683A", ventre: "#E8C9A0" },
+  kawaii: { nom: "Lapinou", corps: "#FFFFFF", ventre: "#F7B6D3" },
+  pirate: { nom: "Coco le perroquet", corps: "#3E9C4B", ventre: "#F5D84A" },
+  espace: { nom: "Zorg l'extraterrestre", corps: "#8FE08A", ventre: "#C9F5C2" },
+  dino: { nom: "Bébé dino", corps: "#5FB35A", ventre: "#F5E6A0" }
+};
+function cleMascotte(n) { const p = PK(); return (n === 2 && p.theme3) ? p.theme3 : (n >= 1 && p.theme2) ? p.theme2 : p.theme; }
+function dessinerMascotte(x, y, cle, walk, face) {
+  const m = MASCOTTES_PARC[cle] || MASCOTTES_PARC.classique, a = Math.sin(walk) * 3;
+  ell(x, y + 1, 11, 4, "rgba(0,0,0,.2)");
+  ctx.save(); ctx.translate(x, y); ctx.scale(face < 0 ? -1 : 1, 1);
+  ctx.strokeStyle = shade(m.corps, -0.25); ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(-4, -8); ctx.lineTo(-4 - a, 0); ctx.moveTo(4, -8); ctx.lineTo(4 + a, 0); ctx.stroke();
+  ell(0, -16, 9.5, 11, m.corps, "#2B2340", 1.5); ell(0, -14, 6, 7, m.ventre);
+  ctx.beginPath(); ctx.moveTo(-8, -20); ctx.lineTo(-13, -26 - a); ctx.moveTo(8, -20); ctx.lineTo(13, -26 + a); ctx.strokeStyle = m.corps; ctx.lineWidth = 4; ctx.stroke(); // bras qui saluent
+  const hy = -34;
+  if (cle === "kawaii") { ell(-5, hy - 14, 3.2, 10, m.corps, "#2B2340", 1.2); ell(5, hy - 14, 3.2, 10, m.corps, "#2B2340", 1.2); ell(-5, hy - 14, 1.6, 7, "#F7B6D3"); ell(5, hy - 14, 1.6, 7, "#F7B6D3"); }
+  if (cle === "classique") { circ(-8, hy - 8, 4, m.corps, "#2B2340", 1.2); circ(8, hy - 8, 4, m.corps, "#2B2340", 1.2); circ(-8, hy - 8, 2, m.ventre); circ(8, hy - 8, 2, m.ventre); }
+  if (cle === "espace") { sp("M-4 " + (hy - 9) + "l-4 -9M4 " + (hy - 9) + "l4 -9", "#2B2340", 1.5); circ(-8, hy - 18, 2.5, "#F078B0"); circ(8, hy - 18, 2.5, "#F078B0"); }
+  if (cle === "dino") fp("M-6 " + (hy - 9) + "l3 -6 3 5 3 -6 3 6z", "#E8823A");
+  if (cle === "pirate") { fp("M-3 " + (hy - 10) + "q3 -10 8 -6q-4 1 -3 6z", "#E8503A"); }
+  circ(0, hy, 11, m.corps, "#2B2340", 1.5);
+  if (cle === "pirate") { fp("M4 " + (hy - 1) + "q9 1 6 7q-3 -2 -6 -2z", "#F5B731"); sp("M4 " + (hy - 1) + "q9 1 6 7q-3 -2 -6 -2z", "#2B2340", 1); }
+  else ell(1.5, hy + 4, 5, 3.6, m.ventre);
+  const ey = cle === "espace" ? 4.2 : 2.6; circ(-4, hy - 3, ey, "#FFFFFF", "#2B2340", 0.8); circ(4, hy - 3, ey, "#FFFFFF", "#2B2340", 0.8); circ(-3.4, hy - 2.6, ey * 0.5, "#2B2340"); circ(4.6, hy - 2.6, ey * 0.5, "#2B2340");
+  if (cle !== "pirate") { circ(1.5, hy + 2.4, 1.3, "#2B2340"); sp("M-1.5 " + (hy + 5) + "q3 3 6 0", "#2B2340", 1); }
+  ctx.restore();
+}
+function majMascottes(dt) {
+  const p = PK(); S.mascottes = S.mascottes || [];
+  for (let n = 0; n < Math.min(MAX_MASCOTTES, nbMascottes(p)); n++) {
+    let m = S.mascottes[n]; if (!m) { m = S.mascottes[n] = { x: 450, y: 600, pts: [], vit: 32, walk: 0, face: 1, pause: 0 }; }
+    m.cle = cleMascotte(n);
+    if (!m.pts.length) { m.pause -= dt; if (m.pause <= 0) { // va vers un point du réseau de chemins de sa zone
+      const x0 = n === 2 && p.theme3 ? ZONE3.x : n >= 1 && p.theme2 ? ZONE2.x : 0, x1 = x0 === 0 ? ZONE2.x : x0 === ZONE2.x ? ZONE3.x : W;
+      const choix = reseau().nodes.filter(q => q[0] > x0 && q[0] < x1 && q[1] < 950); const q = pick(choix);
+      if (q) { if (Math.hypot(m.x - q[0], m.y - q[1]) > 400 && !(m.x > x0 && m.x < x1)) { m.x = q[0]; m.y = q[1]; } else m.pts = cheminPersonnel([m.x, m.y], q); }
+      m.pause = rnd(1.5, 4); } }
+    else { const ox = m.x; avancer(m, dt); m.face = m.x >= ox ? 1 : -1; }
+    S.visiteurs.forEach(v => { if (!v.vuMascotte && v.etat !== "caisse" && v.etat !== "ride" && Math.hypot(v.x - m.x, v.y - m.y) < 60) { v.vuMascotte = true; v.veut = (v.veut || 1) + 1; v.bulle = "😍"; v.bulleT = 2.5; dire(v, "mascotte", 0.5); } });
+  }
+}
 function majStaff(dt) {
+  majMascottes(dt);
   const p = PK(); if (VISITE) { S.staffBots = []; return; }
   for (let n = 0; n < Math.min(MAX_AGENTS, nbAgents(p)); n++) {
     const cle = n ? "agent" + n : "agent";
@@ -1381,11 +1433,12 @@ function majHero(dt) {
   if (d > 4) { S.pet.x += (px - S.pet.x) * Math.min(1, dt * 4); S.pet.y += (py - S.pet.y) * Math.min(1, dt * 4); }
 }
 function embaucher(quoi, pl) {
-  const prix = quoi === "op" ? PRIX_OPERATEUR : quoi === "agent" ? STAFF.agent.prix : quoi === "meca" ? STAFF.meca.prix : quoi === "caisse2" ? PRIX_CAISSE2 : STAFF.caisse.prix;
+  const prix = quoi === "mascotte" ? STAFF.mascotte.prix : quoi === "op" ? PRIX_OPERATEUR : quoi === "agent" ? STAFF.agent.prix : quoi === "meca" ? STAFF.meca.prix : quoi === "caisse2" ? PRIX_CAISSE2 : STAFF.caisse.prix;
   if (P.coins < prix) return toast("Il te manque " + (prix - P.coins) + " pièces pour embaucher.");
   P.coins -= prix; P.staff = P.staff || { v2: true, ops: {} }; P.staff.ops = P.staff.ops || {};
   if (quoi === "op") { P.staff.ops[pl.id] = true; toast("Opérateur embauché ! " + rideDef(pl).nom + " est ouvert."); S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Ouvert !" }); }
   else if (quoi === "caisse2") { P.staff.caisse2 = true; toast("2e caisse ouverte ! Les visiteurs font maintenant 2 files."); S.popups.push({ x: CAISSE2.x, y: CAISSE2.y - 40, t: 0, txt: "Ouvert !" }); }
+  else if (quoi === "mascotte") { const m = MASCOTTES_PARC[cleMascotte(nbMascottes(P))]; P.staff.mascottes = nbMascottes(P) + 1; toast(m.nom + " arrive dans ton parc !"); S.popups.push({ x: ROND_MASCOTTE[0], y: ROND_MASCOTTE[1] - 30, t: 0, txt: "🎉" }); }
   else if (quoi === "meca") { P.staff.meca = nbMecas(P) + 1; toast("Mécanicien embauché ! Il répare les manèges en panne."); S.popups.push({ x: ROND_MECA[0], y: ROND_MECA[1] - 30, t: 0, txt: "🔧" }); }
   else if (quoi === "agent") { P.staff.agent = nbAgents(P) + 1; toast("Agent d'entretien embauché ! Il ramasse les déchets tout seul."); S.popups.push({ x: ROND_AGENT[0], y: ROND_AGENT[1] - 30, t: 0, txt: "🧹" }); }
   else { P.staff.caisse = true; toast("Caissier embauché ! Les clients peuvent entrer dans le parc."); S.popups.push({ x: 450, y: 900, t: 0, txt: "Ouvert !" }); }
@@ -1400,6 +1453,10 @@ function actionProche() {
     if (nbAgents(p) < MAX_AGENTS && Math.hypot(ROND_AGENT[0] - h.x, ROND_AGENT[1] - h.y) < 30) {
       if (P.niv < STAFF.agent.niv) return { txt: "Niveau " + STAFF.agent.niv, info: "Agent d'entretien : disponible au niveau " + STAFF.agent.niv, go: () => toast("Les agents d'entretien arrivent au niveau " + STAFF.agent.niv + ".") };
       return { txt: "Embaucher un agent", info: "Agent d'entretien n°" + (nbAgents(p) + 1) + " · ramasse les déchets · " + STAFF.agent.prix + " pièces", go: () => embaucher("agent") };
+    }
+    if (nbMascottes(p) < MAX_MASCOTTES && Math.hypot(ROND_MASCOTTE[0] - h.x, ROND_MASCOTTE[1] - h.y) < 30) {
+      if (P.niv < STAFF.mascotte.niv) return { txt: "Niveau " + STAFF.mascotte.niv, info: "Mascotte : disponible au niveau " + STAFF.mascotte.niv, go: () => toast("La mascotte arrive au niveau " + STAFF.mascotte.niv + ".") };
+      return { txt: "Embaucher une mascotte", info: "Mascotte n°" + (nbMascottes(p) + 1) + " · " + MASCOTTES_PARC[cleMascotte(nbMascottes(p))].nom + " · " + STAFF.mascotte.prix + " pièces", go: () => embaucher("mascotte") };
     }
     if (nbMecas(p) < MAX_MECAS && Math.hypot(ROND_MECA[0] - h.x, ROND_MECA[1] - h.y) < 30) {
       if (P.niv < STAFF.meca.niv) return { txt: "Niveau " + STAFF.meca.niv, info: "Mécanicien : disponible au niveau " + STAFF.meca.niv, go: () => toast("Les mécaniciens arrivent au niveau " + STAFF.meca.niv + ".") };
@@ -1617,7 +1674,7 @@ function feuilleBoutique(onglet) {
     html += ligne("💰", "2e caisse", "Une deuxième file à l'entrée : les visiteurs entrent 2 fois plus vite.", aCaisse2(P) ? "Achetée · " : "", aCaisse2(P) ? "" : btn('data-h="caisse2"', PRIX_CAISSE2, caisseOk));
     const rides = PLOTS.filter(pl => P.plots[pl.id] && plotDispo(pl) && rideDef(pl));
     html += rides.map(pl => { const ok = aOperateur(P, pl.id); return ligne("🎟", "Opérateur · " + rideDef(pl).nom, "Sans opérateur, le manège reste fermé.", ok ? "Embauché · " : "", ok ? "" : btn('data-op="' + pl.id + '"', PRIX_OPERATEUR, true)); }).join("");
-    [["agent", "🧹", nbAgents(P), MAX_AGENTS], ["meca", "🔧", nbMecas(P), MAX_MECAS]].forEach(([k, ic, n, max]) => { const st = STAFF[k], niv = P.niv >= st.niv;
+    [["agent", "🧹", nbAgents(P), MAX_AGENTS], ["meca", "🔧", nbMecas(P), MAX_MECAS], ["mascotte", "🐻", nbMascottes(P), MAX_MASCOTTES]].forEach(([k, ic, n, max]) => { const st = STAFF[k], niv = P.niv >= st.niv;
       html += ligne(ic, st.nom + " (" + n + " / " + max + ")", st.desc + (niv ? "" : " Niveau " + st.niv + "."), "", n < max ? btn('data-h="' + k + '"', st.prix, niv) : ""); });
     html += '<p class="muted">Tu peux aussi embaucher en marchant sur les ronds blancs du parc.</p>';
   }
