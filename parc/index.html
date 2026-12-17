@@ -200,7 +200,12 @@ const PLOTS = [
   { id: "y4", x: 2410, y: 640, front: [2306, 632], route: [[450, 470], [1310, 470], [2170, 470], [2170, 632], [2306, 632]], zone3: true },
   { id: "y5", x: 2170, y: 190, front: [2170, 330], route: [[450, 470], [1310, 470], [2170, 470], [2170, 330]], zone3: true, terrain: 2500, niv: 10 }
 ];
-const STAND = { id: "stand", x: 225, y: 880, front: [292, 876], route: [[450, 876], [292, 876]], cout: 200 };
+const STANDS = [ // un stand par zone, chacun aux couleurs du thème de sa zone
+  { id: "stand", cle: "stand", estStand: true, x: 225, y: 880, front: [292, 876], route: [[450, 876], [292, 876]], cout: 200 },
+  { id: "stand2", cle: "stand2", estStand: true, zone2: true, x: 1085, y: 880, front: [1152, 876], route: [[450, 470], [1310, 470], [1310, 876], [1152, 876]], cout: 600 },
+  { id: "stand3", cle: "stand3", estStand: true, zone3: true, x: 1945, y: 880, front: [2012, 876], route: [[450, 470], [1310, 470], [2170, 470], [2170, 876], [2012, 876]], cout: 1500 }];
+const STAND = STANDS[0];
+function cleTheme(pl) { const p = PK(); return pl && pl.zone3 && p.theme3 ? p.theme3 : pl && pl.zone2 && p.theme2 ? p.theme2 : p.theme; }
 const ZONE2 = { prix: 3000, niv: 6, x: 860 }, ZONE3 = { prix: 8000, niv: 9, x: 1720 };
 const SEGS = [ // chemins : x, y, largeur, hauteur, arrondis
   [418, 500, 64, 470, [0, 0, 0, 0]], [158, 438, 230, 64, [0, 0, 0, 32]], [158, 372, 64, 120, [32, 32, 0, 0]],
@@ -209,15 +214,18 @@ const SEGS = [ // chemins : x, y, largeur, hauteur, arrondis
   [360, 380, 180, 180, [90, 90, 90, 90]]];
 const SEGS_LIEN = [[698, 438, 162, 64, [0, 0, 0, 0]]]; // le grand chemin qui relie les deux zones (partie de la zone 1)
 const SEGS2 = [[860, 438, 158, 64, [0, 0, 0, 0]],
-  [1278, 500, 64, 320, [0, 0, 32, 32]], [1018, 438, 230, 64, [0, 0, 0, 32]], [1018, 372, 64, 120, [32, 32, 0, 0]],
+  [1278, 500, 64, 420, [0, 0, 32, 32]], [1130, 850, 170, 52, [26, 0, 0, 26]], [1018, 438, 230, 64, [0, 0, 0, 32]], [1018, 372, 64, 120, [32, 32, 0, 0]],
   [1372, 438, 186, 64, [0, 0, 32, 0]], [1494, 402, 64, 90, [32, 32, 0, 0]], [1010, 758, 290, 56, [28, 0, 0, 28]],
   [1320, 606, 140, 52, [0, 26, 26, 0]], [1278, 300, 64, 110, [32, 32, 0, 0]], [1220, 380, 180, 180, [90, 90, 90, 90]],
   [1558, 438, 162, 64, [0, 0, 0, 0]]]; // départ du chemin vers la zone 3
 const SEGS3 = [[1720, 438, 158, 64, [0, 0, 0, 0]],
-  [2138, 500, 64, 320, [0, 0, 32, 32]], [1878, 438, 230, 64, [0, 0, 0, 32]], [1878, 372, 64, 120, [32, 32, 0, 0]],
+  [2138, 500, 64, 420, [0, 0, 32, 32]], [1990, 850, 170, 52, [26, 0, 0, 26]], [1878, 438, 230, 64, [0, 0, 0, 32]], [1878, 372, 64, 120, [32, 32, 0, 0]],
   [2232, 438, 186, 64, [0, 0, 32, 0]], [2354, 402, 64, 90, [32, 32, 0, 0]], [1870, 758, 290, 56, [28, 0, 0, 28]],
   [2180, 606, 140, 52, [0, 26, 26, 0]], [2138, 300, 64, 110, [32, 32, 0, 0]], [2080, 380, 180, 180, [90, 90, 90, 90]]];
-const DECO_SPOTS = [[392, 590], [508, 590], [392, 360], [508, 360], [300, 410], [600, 410], [370, 700], [530, 720], [370, 830], [600, 800], [250, 520], [640, 540]];
+const DECO_SPOTS_Z1 = [[392, 590], [508, 590], [392, 360], [508, 360], [300, 410], [600, 410], [370, 700], [530, 720], [370, 830], [600, 800], [250, 520], [640, 540]];
+const DECO_SPOTS = DECO_SPOTS_Z1.concat(DECO_SPOTS_Z1.map(q => [q[0] + 860, q[1]]), DECO_SPOTS_Z1.map(q => [q[0] + 1720, q[1]])); // 12 emplacements par zone
+function spotOuvert(i) { const q = DECO_SPOTS[i], p = PK(); return q[0] > ZONE3.x ? !!p.theme3 : q[0] > ZONE2.x ? !!p.theme2 : true; }
+function spotLibre() { const pris = (P.decos || []).map(x => x.s); return DECO_SPOTS.findIndex((q, i) => pris.indexOf(i) === -1 && spotOuvert(i)); }
 const DECOS = {
   fleurs: { nom: "Massif de fleurs", prix: 60, pts: 0.5 },
   banc: { nom: "Banc", prix: 90, pts: 0.5 },
@@ -247,7 +255,7 @@ function reseau() {
   const nodes = [], cle = q => Math.round(q[0]) + "," + Math.round(q[1]), idx = {}, adj = [];
   const node = q => { const k = cle(q); if (idx[k] == null) { idx[k] = nodes.length; nodes.push([q[0], q[1]]); adj.push([]); } return idx[k]; };
   const lien = (a, b) => { const i = node(a), j = node(b); if (i === j) return; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); adj[i].push([j, d]); adj[j].push([i, d]); };
-  PLOTS.concat([STAND]).forEach(pl => { for (let i = 1; i < pl.route.length; i++) lien(pl.route[i - 1], pl.route[i]); });
+  PLOTS.concat(STANDS).forEach(pl => { for (let i = 1; i < pl.route.length; i++) lien(pl.route[i - 1], pl.route[i]); });
   // le grand chemin vertical : de la fontaine jusqu'à l'entrée, avec tous les embranchements
   const axe = [[450, 470], [450, 960], [450, 838]].concat(PLOTS.concat([STAND]).map(pl => pl.route[0]).filter(q => q[0] === 450));
   nodes.forEach(q => { if (q[0] === 450 && q[1] >= 470 && q[1] <= 960) axe.push(q); });
@@ -396,7 +404,7 @@ function niveauDe(total) { let n = 1; NIVEAUX.forEach((s, i) => { if (total >= s
 function attractivite() {
   const p = PK(); let base = 0, broken = 0;
   PLOTS.forEach(pl => { const st = p.plots[pl.id]; if (st && plotDispo(pl)) { base += 2 + st.lvl; if (rideState(pl.id).broken) broken++; } });
-  if (p.stand) base += 1 + p.stand.lvl;
+  STANDS.forEach(S0 => { const sd = p[S0.cle]; if (sd && plotDispo(S0)) base += 1 + sd.lvl; });
   (p.decos || []).forEach(d => { base += (DECOS[d.t] || {}).pts || 0; });
   const v = base - S.dechets.length * 0.5 - broken * 3;
   return Math.max(1, Math.min(5, Math.floor(v / 4) + 1));
@@ -453,7 +461,7 @@ function placeLibre(x, y, r) {
   if (surChemin(x, y, r + 4)) return false;
   if (FONTAINES.some(F => Math.hypot(x - F.x, y - F.y) < 105 + r)) return false;
   if (PLOTS.some(pl => x > pl.x - 100 - r && x < pl.x + 100 + r && y > pl.y - 85 - r && y < pl.y + 145 + r)) return false;
-  if (x > STAND.x - 80 && x < STAND.x + 80 && y > STAND.y - 70 && y < STAND.y + 75) return false;
+  if (STANDS.some(S0 => x > S0.x - 80 && x < S0.x + 80 && y > S0.y - 70 && y < S0.y + 75)) return false;
   if (x > 355 && x < 545 && y > 880 && y < 1015) return false;
   if (x > 520 && x < 605 && y > 870 && y < 960) return false;
   if (x > REPOS.x - 14 - r && x < REPOS.x + REPOS.w + 14 + r && y > REPOS.y - 20 - r && y < REPOS.y + REPOS.h + 12 + r) return false;
@@ -1100,13 +1108,14 @@ function dessiner() {
   { const t2 = p.theme2 ? THEMES[p.theme2] : th; circ(1310, 470, 45, t2.rim); circ(1310, 470, 35, t2.water); circ(1310, 470, 8 + Math.sin(S.t * 3 + 1) * 1.5, "#fff"); ctx.globalAlpha = 0.45; circ(1310, 470, 16 + Math.sin(S.t * 3 + 1) * 2, "#fff"); ctx.globalAlpha = 1; }
   circ(450, 470, 45, th.rim); circ(450, 470, 35, th.water); circ(450, 470, 8 + Math.sin(S.t * 3) * 1.5, "#fff"); ctx.globalAlpha = 0.45; circ(450, 470, 16 + Math.sin(S.t * 3) * 2, "#fff"); ctx.globalAlpha = 1;
   ARBRES.forEach(a => arbre(a[0], a[1], a[2], a[0] > ZONE3.x && (th3 || th2) ? (th3 || th2) : a[0] > ZONE2.x && th2 ? th2 : th));
-  (p.decos || []).forEach((d, i) => dessinerDeco(d, i, th));
+  (p.decos || []).forEach((d, i) => { const q = DECO_SPOTS[d.s]; if (q) dessinerDeco(d, i, q[0] > ZONE3.x && th3 ? th3 : q[0] > ZONE2.x && th2 ? th2 : th); });
   if (fete === "halloween") [[392, 520], [508, 520], [330, 900], [570, 900]].forEach(q => { ell(q[0], q[1], 11, 9, "#E8823A", "#8A4A12", 1.5); ctx.fillStyle = "#3E9C4B"; ctx.fillRect(q[0] - 1.5, q[1] - 13, 3, 5); });
   const dessinables = [];
   PLOTS.forEach(pl => { const st = p.plots[pl.id]; if (st && plotDispo(pl) && rideDef(pl)) dessinables.push({ y: pl.y + 100, f: () => dessinerManege(pl) }); else if ((!pl.zone2 || th2) && (!pl.zone3 || th3)) dessinables.push({ y: pl.y, f: () => dessinerTerrain(pl, !plotDispo(pl)) }); });
   if (!th2) { ctx.font = "800 22px 'Baloo 2', sans-serif"; ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.textAlign = "center"; ctx.fillText("Nouvelle zone", 1030, 250); ctx.font = "800 14px Nunito, sans-serif"; ctx.fillText("Niveau " + ZONE2.niv + " · " + fmt(ZONE2.prix) + " pièces", 1030, 274); }
   else if (!th3) { ctx.font = "800 22px 'Baloo 2', sans-serif"; ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.textAlign = "center"; ctx.fillText("Zone 3", 1890, 250); ctx.font = "800 14px Nunito, sans-serif"; ctx.fillText("Niveau " + ZONE3.niv + " · " + fmt(ZONE3.prix) + " pièces", 1890, 274); }
-  dessinables.push({ y: STAND.y + 40, f: () => { if (p.stand) { ctx.save(); ctx.translate(STAND.x, STAND.y); dStand(th.stand.c, p.theme); ctx.restore(); etiquette(STAND.x, STAND.y + 46, th.stand.nom, "★".repeat(p.stand.lvl)); } else dessinerTerrain({ x: STAND.x, y: STAND.y - 10 }, false); } });
+  STANDS.forEach(S0 => { if (!plotDispo(S0)) return; const sd = p[S0.cle], ck = cleTheme(S0), ts = THEMES[ck];
+    dessinables.push({ y: S0.y + 40, f: () => { if (sd) { ctx.save(); ctx.translate(S0.x, S0.y); dStand(ts.stand.c, ck); ctx.restore(); etiquette(S0.x, S0.y + 46, ts.stand.nom, "★".repeat(sd.lvl)); } else dessinerTerrain({ x: S0.x, y: S0.y - 10 }, false); } }); });
   S.dechets.forEach(d => dessinables.push({ y: d.y, f: () => { ctx.save(); ctx.translate(d.x, d.y); ctx.rotate(d.r); ctx.fillStyle = d.c; rrect(-6, -4, 12, 8, 2); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1; ctx.stroke(); ctx.restore(); } }));
   S.visiteurs.forEach(v => { if (v.etat !== "ride") dessinables.push({ y: v.y, f: () => { personne(v.x, v.y, v.vip ? 9 : 8, v.look, v.face, v.walk); if (v.vip) { ctx.font = "800 11px Nunito, sans-serif"; const tx = "VIP · " + v.vip, w = ctx.measureText(tx).width + 12; rrect(v.x - w / 2, v.y - 44, w, 16, 8); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tx, v.x, v.y - 35.5); } if (v.bulle) bulle(v.x + 12, v.y - 34, v.bulle); } }); });
   S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, 1, b.walk); bulle(b.x + 12, b.y - 32, !b.pts.length && !b.vise ? "💤" : b.icone); } }));
@@ -1121,7 +1130,7 @@ function dessiner() {
 
 /* ================= Visiteurs ================= */
 function lookVisiteur() { return { shirt: pick(COUL_VISITEURS), pants: pick(["#3B5BA9", "#2B2340", "#9C8158", "#5E5470"]), hair: pick(CHEVEUX), hat: Math.random() < 0.15 ? "cap" : "none", hatColor: pick(COUL_VISITEURS), skin: pick(["#FFD9B8", "#E8B48C", "#C68B5E", "#8D5A3B"]) }; }
-function cibles() { const p = PK(); const l = PLOTS.filter(pl => p.plots[pl.id] && plotDispo(pl) && rideDef(pl) && aOperateur(p, pl.id)); if (p.stand) l.push(STAND); return l; }
+function cibles() { const p = PK(); const l = PLOTS.filter(pl => p.plots[pl.id] && plotDispo(pl) && rideDef(pl) && aOperateur(p, pl.id)); STANDS.forEach(S0 => { if (p[S0.cle] && plotDispo(S0)) l.push(S0); }); return l; }
 const FONTAINE = { x: 450, y: 470, r: 72 }, FONTAINES = [FONTAINE, { x: 1310, y: 470, r: 72 }, { x: 2170, y: 470, r: 72 }];
 // Si un trajet passe par la fontaine, on la contourne par un arc de cercle autour du bassin
 function contourner(pts, depart, C) {
@@ -1181,8 +1190,8 @@ function nouveauVisiteur(vip) {
 }
 function choisirCible(v) {
   if (v.cibleVip && v.fait === 0) return v.cibleVip;
-  let cs = cibles().filter(c => c !== v.cible); if (!cs.length) cs = cibles().filter(c => c !== STAND); if (!cs.length) return null; // un seul manège : on le refait
-  const poids = cs.map(c => c === STAND ? 1 : 1 + (PK().plots[c.id].lvl || 1)); let tot = poids.reduce((a, b) => a + b, 0), r = Math.random() * tot;
+  let cs = cibles().filter(c => c !== v.cible); if (!cs.length) cs = cibles().filter(c => !c.estStand); if (!cs.length) return null; // un seul manège : on le refait
+  const poids = cs.map(c => c.estStand ? 1 : 1 + (PK().plots[c.id].lvl || 1)); let tot = poids.reduce((a, b) => a + b, 0), r = Math.random() * tot;
   for (let i = 0; i < cs.length; i++) { r -= poids[i]; if (r <= 0) return cs[i]; } return cs[0];
 }
 function gagner(n, x, y, txt) {
@@ -1265,8 +1274,8 @@ function repartir(v) {
 }
 function majManeges(dt) {
   const p = PK();
-  [...PLOTS, STAND].forEach(pl => {
-    const isStand = pl === STAND; if (isStand ? !p.stand : !(p.plots[pl.id] && plotDispo(pl) && rideDef(pl))) return;
+  [...PLOTS, ...STANDS].forEach(pl => {
+    const isStand = !!pl.estStand; if (isStand ? !(p[pl.cle] && plotDispo(pl)) : !(p.plots[pl.id] && plotDispo(pl) && rideDef(pl))) return;
     const rs = rideState(pl.id), d = isStand ? { cap: 1, duree: 2 } : rideDef(pl);
     if (!isStand) { rs.ang += dt * (rs.running ? 1.2 : 0.15); }
     rs.t += dt;
@@ -1277,7 +1286,7 @@ function majManeges(dt) {
     const prets = rs.queue.filter(v => v.pts.length === 0);
     if (rs.queue.length && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 4)) {
       const n = Math.min(d.cap, rs.queue.length), go = rs.queue.splice(0, n);
-      go.forEach(v => { v.etat = isStand ? "achat" : "ride"; if (!isStand) v.fait++; const prix = isStand ? THEMES[p.theme].stand.prix + (p.stand.lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
+      go.forEach(v => { v.etat = isStand ? "achat" : "ride"; if (!isStand) v.fait++; const prix = isStand ? THEMES[cleTheme(pl)].stand.prix + (p[pl.cle].lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
       rs.riders = go; rs.running = d.duree; rs.t = 0;
       rs.queue.forEach((v, k) => { v.pts = [placeFile(pl, k)]; });
     }
@@ -1386,11 +1395,11 @@ function actionProche() {
     if (rs.broken) return { txt: "Réparer", info: rideDef(pl).nom + " est en panne", hold: 1.6, go: () => reparer(pl) };
     return { txt: "Améliorer", info: rideDef(pl).nom + " · " + ticketDe(pl) + " pièces par tour", go: () => feuilleManege(pl) };
   }
-  if (Math.hypot(STAND.front[0] - h.x, STAND.front[1] - h.y) < 70 || Math.hypot(STAND.x - h.x, STAND.y - h.y) < 70) {
-    const th = THEMES[p.theme];
+  for (const S0 of STANDS) { if (!plotDispo(S0) || !(Math.hypot(S0.front[0] - h.x, S0.front[1] - h.y) < 70 || Math.hypot(S0.x - h.x, S0.y - h.y) < 70)) continue;
+    const ts = THEMES[cleTheme(S0)], sd = p[S0.cle];
     if (VISITE) return null;
-    if (!p.stand) return { txt: "Construire", info: th.stand.nom + " · " + STAND.cout + " pièces", go: () => { if (P.coins < STAND.cout) return toast("Il te manque " + (STAND.cout - P.coins) + " pièces."); P.coins -= STAND.cout; P.stand = { lvl: 1 }; dirty = true; toast(th.stand.nom + " est ouvert !"); } };
-    return { txt: "Améliorer", info: th.stand.nom + " · " + (th.stand.prix + p.stand.lvl - 1) + " pièces par achat", go: () => feuilleStand() };
+    if (!sd) return { txt: "Construire", info: ts.stand.nom + " · " + S0.cout + " pièces", go: () => { if (P.coins < S0.cout) return toast("Il te manque " + (S0.cout - P.coins) + " pièces."); P.coins -= S0.cout; P[S0.cle] = { lvl: 1 }; dirty = true; toast(ts.stand.nom + " est ouvert !"); sauver(); } };
+    return { txt: "Améliorer", info: ts.stand.nom + " · " + (ts.stand.prix + sd.lvl - 1) + " pièces par achat", go: () => feuilleStand(S0) };
   }
   if (p.theme2 && !p.theme3 && !VISITE && h.x > ZONE3.x - 40 && Math.abs(h.y - 470) < 80) return { txt: "Ouvrir la zone 3", info: "Zone 3 · niveau " + ZONE3.niv + " · " + fmt(ZONE3.prix) + " pièces", go: () => feuilleZone3() };
   if (!p.theme2 && !VISITE && h.x > ZONE2.x - 40 && Math.abs(h.y - 470) < 80) return { txt: "Ouvrir la zone", info: "Nouvelle zone · niveau " + ZONE2.niv + " · " + fmt(ZONE2.prix) + " pièces", go: () => feuilleZone2() };
@@ -1533,13 +1542,13 @@ function feuilleManege(pl) {
 }
 const PHOTO_STAND = { kawaii: "bonbons.jpg", pirate: "taverne.jpg", dino: "fossiles.jpg", espace: "glaces-cosmiques.jpg", classique: "barbe-a-papa.jpg" };
 const PHOTO_RIDE = { carrousel: "chevaux.jpg", licornes: "licornes.jpg", triceratops: "triceratops.jpg", fusees: "fusees.jpg", navires: "navires.jpg", riviere: "riviere.jpg", volcan: "volcan.jpg", safari: "safari.jpg", oeufs: "oeufs.jpg", soucoupes: "soucoupes.jpg", saturne: "saturne.jpg", toboggan: "toboggan.jpg" };
-function feuilleStand() {
-  const th = THEMES[P.theme], cout = 150 * P.stand.lvl;
-  feuille(th.stand.nom, (PHOTO_STAND[P.theme] ? '<img class="photoStand" src="img/' + PHOTO_STAND[P.theme] + '" alt="' + esc(th.stand.nom) + '">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + P.stand.lvl + " / 3 · " + (th.stand.prix + P.stand.lvl - 1) + " pièces par achat</small></div></div>" +
-    (P.stand.lvl < 3 ? '<div class="item"><div class="txt"><b>Améliorer</b><small>+1 pièce par achat.</small></div><button type="button" class="btn" id="up">' + cout + "</button></div>" : '<p class="muted">Niveau maximum.</p>') +
+function feuilleStand(S0) {
+  S0 = S0 || STAND; const sd = P[S0.cle], ck = cleTheme(S0), th = THEMES[ck], cout = 150 * sd.lvl * (S0.zone3 ? 3 : S0.zone2 ? 2 : 1);
+  feuille(th.stand.nom, (PHOTO_STAND[ck] ? '<img class="photoStand" src="img/' + PHOTO_STAND[ck] + '" alt="' + esc(th.stand.nom) + '">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(th.stand.nom) + "</b><small>Niveau " + sd.lvl + " / 3 · " + (th.stand.prix + sd.lvl - 1) + " pièces par achat</small></div></div>" +
+    (sd.lvl < 3 ? '<div class="item"><div class="txt"><b>Améliorer</b><small>+1 pièce par achat.</small></div><button type="button" class="btn" id="up">' + cout + "</button></div>" : '<p class="muted">Niveau maximum.</p>') +
     '<p class="muted">Attention : les clients qui achètent ici jettent parfois leurs papiers. Pense à ramasser !</p>', c => {
-    $("#vm").appendChild(vignette({ kind: "stand", c: th.stand.c, k: P.theme }));
-    const up = $("#up"); if (up) up.addEventListener("click", () => { if (P.coins < cout) return toast("Il te manque " + (cout - P.coins) + " pièces."); P.coins -= cout; P.stand.lvl++; dirty = true; fermer(); toast("Stand amélioré !"); });
+    $("#vm").appendChild(vignette({ kind: "stand", c: th.stand.c, k: ck }));
+    const up = $("#up"); if (up) up.addEventListener("click", () => { if (P.coins < cout) return toast("Il te manque " + (cout - P.coins) + " pièces."); P.coins -= cout; sd.lvl++; dirty = true; fermer(); toast("Stand amélioré !"); });
   });
 }
 function acheterTerrain(pl) {
@@ -1572,7 +1581,7 @@ function feuilleBoutique(onglet) {
   const tabs = '<div class="tabs" role="tablist"><button type="button" role="tab" data-o="deco" class="' + (onglet === "deco" ? "on" : "") + '">Décorations</button><button type="button" role="tab" data-o="staff" class="' + (onglet === "staff" ? "on" : "") + '">Personnel</button></div>';
   let html = tabs;
   if (onglet === "deco") {
-    const libres = DECO_SPOTS.length - (P.decos || []).length;
+    const libres = DECO_SPOTS.filter((q, i) => spotOuvert(i) && !(P.decos || []).some(x => x.s === i)).length;
     html += '<p class="muted">Les décorations rendent ton parc plus beau : il attire plus de clients. Emplacements libres : ' + libres + ".</p>" +
       Object.keys(DECOS).map(k => { const d = DECOS[k], n = (P.decos || []).filter(x => x.t === k).length; return '<div class="item"><div class="txt"><b>' + esc(d.nom) + "</b><small>Tu en as " + n + '</small></div><button type="button" class="btn" data-d="' + k + '"' + (libres ? "" : " disabled") + ">" + d.prix + "</button></div>"; }).join("");
   } else {
@@ -1591,7 +1600,7 @@ function feuilleBoutique(onglet) {
     c.querySelectorAll("[data-o]").forEach(b => b.addEventListener("click", () => feuilleBoutique(b.dataset.o)));
     c.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => {
       const k = b.dataset.d, d = DECOS[k]; if (P.coins < d.prix) return toast("Il te manque " + (d.prix - P.coins) + " pièces.");
-      const pris = (P.decos || []).map(x => x.s); const s = DECO_SPOTS.findIndex((q, i) => pris.indexOf(i) === -1); if (s < 0) return;
+      const s = spotLibre(); if (s < 0) return;
       P.coins -= d.prix; P.decos = P.decos || []; P.decos.push({ t: k, s: s }); dirty = true; toast(d.nom + " installé !"); feuilleBoutique("deco");
     }));
     c.querySelectorAll("[data-h]").forEach(b => b.addEventListener("click", () => { embaucher(b.dataset.h); feuilleBoutique("staff"); }));
@@ -1699,7 +1708,7 @@ async function lireCadeaux() {
     const msg = [];
     l.forEach(c => {
       if (c.kind === "tour" || c.kind === "pieces") { P.coins += c.n; msg.push(c.from_pseudo + (c.kind === "tour" ? " a fait un tour dans ton parc (+" + c.n + ")" : " t'a offert " + c.n + " pièces")); }
-      else if (DECOS[c.kind]) { const pris = (P.decos || []).map(x => x.s), s = DECO_SPOTS.findIndex((q, i) => pris.indexOf(i) === -1); if (s >= 0) { P.decos = P.decos || []; P.decos.push({ t: c.kind, s: s }); } else P.coins += DECOS[c.kind].prix; msg.push(c.from_pseudo + " t'a offert " + (c.kind === "banc" ? "un banc" : "un lampadaire")); }
+      else if (DECOS[c.kind]) { const s = spotLibre(); if (s >= 0) { P.decos = P.decos || []; P.decos.push({ t: c.kind, s: s }); } else P.coins += DECOS[c.kind].prix; msg.push(c.from_pseudo + " t'a offert " + (c.kind === "banc" ? "un banc" : "un lampadaire")); }
       P.cadeauxVus = c.created_at;
     });
     dirty = true; sauver();
