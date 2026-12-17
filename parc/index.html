@@ -205,6 +205,14 @@ const STANDS = [ // un stand par zone, chacun aux couleurs du thème de sa zone
   { id: "stand2", cle: "stand2", estStand: true, zone2: true, x: 1085, y: 880, front: [1152, 876], route: [[450, 470], [1310, 470], [1310, 876], [1152, 876]], cout: 600 },
   { id: "stand3", cle: "stand3", estStand: true, zone3: true, x: 1945, y: 880, front: [2012, 876], route: [[450, 470], [1310, 470], [2170, 470], [2170, 876], [2012, 876]], cout: 1500 }];
 const STAND = STANDS[0];
+// Les 3 chemins de l'entrée : tout droit vers la zone 1, et le chemin du bas vers les zones 2 et 3.
+// Les visiteurs qui vont dans la zone 2 ou 3 prennent le chemin du bas, puis remontent par le chemin vertical de leur zone.
+PLOTS.concat(STANDS).forEach(pl => {
+  if (!pl.zone2 && !pl.zone3) return;
+  const xv = pl.zone3 ? 2170 : 1310, xmin = pl.zone3 ? 1720 : 860, R = pl.route.filter(q => q[0] >= xmin);
+  let k = -1; R.forEach((q, i) => { if (q[0] === xv) k = i; });
+  pl.entree = [[450, 948], [xv, 948]].concat(k >= 0 ? R.slice(k) : [[xv, 470]].concat(R));
+});
 function cleTheme(pl) { const p = PK(); return pl && pl.zone3 && p.theme3 ? p.theme3 : pl && pl.zone2 && p.theme2 ? p.theme2 : p.theme; }
 const ZONE2 = { prix: 3000, niv: 6, x: 860 }, ZONE3 = { prix: 8000, niv: 9, x: 1720 };
 const SEGS = [ // chemins : x, y, largeur, hauteur, arrondis
@@ -212,14 +220,14 @@ const SEGS = [ // chemins : x, y, largeur, hauteur, arrondis
   [512, 438, 186, 64, [0, 0, 32, 0]], [634, 402, 64, 90, [32, 32, 0, 0]], [150, 758, 290, 56, [28, 0, 0, 28]],
   [460, 606, 140, 52, [0, 26, 26, 0]], [270, 850, 170, 52, [26, 0, 0, 26]], [418, 300, 64, 110, [32, 32, 0, 0]],
   [360, 380, 180, 180, [90, 90, 90, 90]]];
-const SEGS_LIEN = [[698, 438, 162, 64, [0, 0, 0, 0]]]; // le grand chemin qui relie les deux zones (partie de la zone 1)
-const SEGS2 = [[860, 438, 158, 64, [0, 0, 0, 0]],
-  [1278, 500, 64, 420, [0, 0, 32, 32]], [1130, 850, 170, 52, [26, 0, 0, 26]], [1018, 438, 230, 64, [0, 0, 0, 32]], [1018, 372, 64, 120, [32, 32, 0, 0]],
+const SEGS_LIEN = [[698, 438, 162, 64, [0, 0, 0, 0]], [470, 924, 390, 48, [0, 0, 0, 0]]]; // + départ du chemin du bas vers les zones 2 et 3 // le grand chemin qui relie les deux zones (partie de la zone 1)
+const SEGS2 = [[860, 438, 158, 64, [0, 0, 0, 0]], [860, 924, 860, 48, [0, 0, 0, 0]],
+  [1278, 500, 64, 472, [0, 0, 0, 0]], [1130, 850, 170, 52, [26, 0, 0, 26]], [1018, 438, 230, 64, [0, 0, 0, 32]], [1018, 372, 64, 120, [32, 32, 0, 0]],
   [1372, 438, 186, 64, [0, 0, 32, 0]], [1494, 402, 64, 90, [32, 32, 0, 0]], [1010, 758, 290, 56, [28, 0, 0, 28]],
   [1320, 606, 140, 52, [0, 26, 26, 0]], [1278, 300, 64, 110, [32, 32, 0, 0]], [1220, 380, 180, 180, [90, 90, 90, 90]],
   [1558, 438, 162, 64, [0, 0, 0, 0]]]; // départ du chemin vers la zone 3
-const SEGS3 = [[1720, 438, 158, 64, [0, 0, 0, 0]],
-  [2138, 500, 64, 420, [0, 0, 32, 32]], [1990, 850, 170, 52, [26, 0, 0, 26]], [1878, 438, 230, 64, [0, 0, 0, 32]], [1878, 372, 64, 120, [32, 32, 0, 0]],
+const SEGS3 = [[1720, 438, 158, 64, [0, 0, 0, 0]], [1720, 924, 482, 48, [0, 24, 24, 0]],
+  [2138, 500, 64, 472, [0, 0, 0, 0]], [1990, 850, 170, 52, [26, 0, 0, 26]], [1878, 438, 230, 64, [0, 0, 0, 32]], [1878, 372, 64, 120, [32, 32, 0, 0]],
   [2232, 438, 186, 64, [0, 0, 32, 0]], [2354, 402, 64, 90, [32, 32, 0, 0]], [1870, 758, 290, 56, [28, 0, 0, 28]],
   [2180, 606, 140, 52, [0, 26, 26, 0]], [2138, 300, 64, 110, [32, 32, 0, 0]], [2080, 380, 180, 180, [90, 90, 90, 90]]];
 const DECO_SPOTS_Z1 = [[392, 590], [508, 590], [392, 360], [508, 360], [300, 410], [600, 410], [370, 700], [530, 720], [370, 830], [600, 800], [250, 520], [640, 540]];
@@ -243,12 +251,12 @@ const UNIFORME = { shirt: "#1300BE", pants: "#2B2340", hat: "cap", hatColor: "#F
 // Les anciens parcs (avant les employés) gardent leur fonctionnement : tout y est déjà « embauché »
 function aCaissier(p) { return !p.staff || !p.staff.v2 || !!p.staff.caisse; }
 function aOperateur(p, id) { return !p.staff || !p.staff.v2 || !!(p.staff.ops && p.staff.ops[id]); }
-const CAISSE = { x: 560, y: 930 };
+const CAISSE = { x: 560, y: 912 };
 const CAISSE2 = { x: 340, y: 930 }, ROND_CAISSE2 = [340, 966], PRIX_CAISSE2 = 300;
 function aCaisse2(p) { return !!(p.staff && p.staff.caisse2); }
 const ROND_MASCOTTE = [90, 975], MAX_MASCOTTES = 3;
 function nbMascottes(p) { return +(p.staff && p.staff.mascottes) || 0; }
-const ROND_CAISSE = [560, 966], ROND_AGENT = [215, 975], MAX_AGENTS = 6, ROND_MECA = [690, 966], MAX_MECAS = 6;
+const ROND_CAISSE = [560, 1000], ROND_AGENT = [215, 975], MAX_AGENTS = 6, ROND_MECA = [690, 1000], MAX_MECAS = 6;
 const REPOS = { x: 724, y: 796, w: 112, h: 104 }; // carré du personnel : les ouvriers y reviennent quand ils n'ont rien à faire
 function placeRepos(n) { return [REPOS.x + 17 + (n % 4) * 26, REPOS.y + 26 + Math.floor(n / 4) * 26]; }
 // ---- Le personnel ne marche que sur les chemins : petit réseau de points reliés, et plus court chemin
@@ -258,7 +266,7 @@ function reseau() {
   const nodes = [], cle = q => Math.round(q[0]) + "," + Math.round(q[1]), idx = {}, adj = [];
   const node = q => { const k = cle(q); if (idx[k] == null) { idx[k] = nodes.length; nodes.push([q[0], q[1]]); adj.push([]); } return idx[k]; };
   const lien = (a, b) => { const i = node(a), j = node(b); if (i === j) return; const d = Math.hypot(a[0] - b[0], a[1] - b[1]); adj[i].push([j, d]); adj[j].push([i, d]); };
-  PLOTS.concat(STANDS).forEach(pl => { for (let i = 1; i < pl.route.length; i++) lien(pl.route[i - 1], pl.route[i]); });
+  PLOTS.concat(STANDS).forEach(pl => { for (let i = 1; i < pl.route.length; i++) lien(pl.route[i - 1], pl.route[i]); if (pl.entree) for (let i = 1; i < pl.entree.length; i++) lien(pl.entree[i - 1], pl.entree[i]); });
   // le grand chemin vertical : de la fontaine jusqu'à l'entrée, avec tous les embranchements
   const axe = [[450, 470], [450, 960], [450, 838]].concat(PLOTS.concat([STAND]).map(pl => pl.route[0]).filter(q => q[0] === 450));
   nodes.forEach(q => { if (q[0] === 450 && q[1] >= 470 && q[1] <= 960) axe.push(q); });
@@ -459,7 +467,7 @@ function graine(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math
 const SEGS_PERSO = [[470, 826, 262, 24, [0, 0, 0, 0]]];
 const TOUS_SEGS = () => SEGS.concat(SEGS2, SEGS3, SEGS_PERSO, SEGS_LIEN);
 function surChemin(x, y, m) { return TOUS_SEGS().some(s => x > s[0] - m && x < s[0] + s[2] + m && y > s[1] - m && y < s[1] + s[3] + m); }
-const ARBRES = [[75, 85, 35], [815, 75, 45], [365, 640, 30], [842, 912, 32], [60, 980, 40], [300, 80, 28], [580, 90, 30], [935, 85, 35], [1675, 75, 45], [1225, 640, 30], [1690, 940, 32], [920, 980, 40], [1160, 80, 28], [1440, 90, 30], [1795, 85, 35], [2535, 75, 45], [2085, 640, 30], [2550, 940, 32], [1780, 980, 40], [2020, 80, 28], [2300, 90, 30]];
+const ARBRES = [[75, 85, 35], [815, 75, 45], [365, 640, 30], [800, 1012, 26], [60, 980, 40], [300, 80, 28], [580, 90, 30], [935, 85, 35], [1675, 75, 45], [1225, 640, 30], [1650, 1014, 28], [960, 1014, 28], [1160, 80, 28], [1440, 90, 30], [1795, 85, 35], [2535, 75, 45], [2085, 640, 30], [2550, 940, 32], [1820, 1014, 28], [2020, 80, 28], [2300, 90, 30]];
 function placeLibre(x, y, r) {
   if (x < r || x > W - r || y < r || y > H - r) return false;
   if (surChemin(x, y, r + 4)) return false;
@@ -467,11 +475,11 @@ function placeLibre(x, y, r) {
   if (PLOTS.some(pl => x > pl.x - 100 - r && x < pl.x + 100 + r && y > pl.y - 85 - r && y < pl.y + 145 + r)) return false;
   if (STANDS.some(S0 => x > S0.x - 80 && x < S0.x + 80 && y > S0.y - 70 && y < S0.y + 75)) return false;
   if (x > 355 && x < 545 && y > 880 && y < 1015) return false;
-  if (x > 520 && x < 605 && y > 870 && y < 960) return false;
+  if (x > 520 && x < 605 && y > 860 && y < 940) return false;
   if (x > REPOS.x - 14 - r && x < REPOS.x + REPOS.w + 14 + r && y > REPOS.y - 20 - r && y < REPOS.y + REPOS.h + 12 + r) return false;
   if (x > 290 - r && x < 395 + r && y > 880 - r && y < 1000 + r) return false;
   if (Math.hypot(x - 90, y - 975) < 55 + r) return false;
-  if (Math.hypot(x - ROND_AGENT[0], y - ROND_AGENT[1]) < 55 + r || Math.hypot(x - ROND_MECA[0], y - 966) < 55 + r) return false;
+  if (Math.hypot(x - ROND_AGENT[0], y - ROND_AGENT[1]) < 55 + r || Math.hypot(x - ROND_MECA[0], y - ROND_MECA[1]) < 55 + r) return false;
   if (PLOTS.some(pl => { const q = posOperateur(pl); return Math.hypot(x - q[0], y - q[1] + 15) < 30 + r; })) return false;
   if (DECO_SPOTS.some(d => Math.hypot(x - d[0], y - d[1]) < 22 + r)) return false;
   if (ARBRES.some(a => Math.hypot(x - a[0], y - a[1]) < a[2] + r + 6)) return false;
@@ -1183,8 +1191,8 @@ function contourner(pts, depart, C) {
 }
 function trajet(depuis, vers, off) {
   const pts = [];
-  if (depuis) { const r = depuis.route.slice().reverse(); r.forEach((q, i) => { if (i > 0) pts.push(q); }); }
-  if (vers) vers.route.forEach(q => pts.push(q)); else { pts.push([450, 960]); pts.push([450, 1050]); }
+  if (depuis) { const r = ((!vers && depuis.entree) || depuis.route).slice().reverse(); r.forEach((q, i) => { if (i > 0) pts.push(q); }); }
+  if (vers) ((!depuis && vers.entree) || vers.route).forEach(q => pts.push(q)); else { pts.push([450, 960]); pts.push([450, 1050]); }
   return contourner(pts, depuis ? depuis.front : [450, 960]).map((q, i) => [q[0] + off, q[1] + off * 0.5]);
 }
 // File d'attente à l'entrée : le caissier fait entrer un visiteur à la fois
