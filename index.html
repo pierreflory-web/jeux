@@ -2796,7 +2796,7 @@
     const boules = list.filter(p => noelSt(p).boule).length, nb = (st.trouves || []).length;
     let b = "";
     if (noelJ()) b += `<button class="${st.cadeau ? "fait" : ""}" onclick="noelCadeau()"><b>🎅</b>${st.cadeau ? "Cadeau ouvert ✔" : "Mon cadeau !"}</button>
-      <button onclick="noelSapin()"><b>🌲</b>Le sapin (${boules}/${cfg.p2})</button>
+      <button onclick="noelSapin()"><b>💡</b>Guirlande (${boules}/${cfg.p2})</button>
       <button onclick="noelChasse()"><b>🎁</b>Chasse ${nb}/${NOEL_HEURES.length}</button>`;
     b += `<button onclick="noelTournoi()"><b>🏆</b>Tournoi</button><button onclick="noelLivre()"><b>📖</b>Livre d'or</button>`;
     zone.innerHTML = `<div class="noel-c"><h3>${noelJ() ? "🎄 Joyeux Noël, " + esc(me.pseudo) + " !" : "🎄 Noël au saloon"}</h3><div class="noel-g">${b}</div></div>`;
@@ -2837,18 +2837,31 @@
         <button class="btn" onclick="noelFermer()">Merci Père Noël ! 🎅</button>`;
     } catch { noelOuvrir(`<p>Petit souci, réessaie.</p>`); }
   }
-  // Sapin : chaque joueur accroche sa boule le 25
+  // Guirlande : chaque joueur allume son ampoule le 25
   async function noelSapin() {
     const list = await noelCharger(true), cfg = noelCfg(list), st = noelSt(me);
-    const ceux = list.filter(p => noelSt(p).boule), n = ceux.length;
-    const pos = [[150, 50], [128, 92], [172, 92], [105, 135], [150, 135], [195, 135], [80, 180], [122, 180], [178, 180], [220, 180], [60, 222], [250, 222], [105, 222], [195, 222]];
-    const emo = pos.slice(0, Math.max(cfg.p2, n, 8)).map(([x, y], i) => ceux[i] ? `<text x="${x - 11}" y="${y + 6}" font-size="22">${esc(ceux[i].avatar || "🔴")}</text>` : `<text x="${x - 8}" y="${y + 5}" font-size="16" opacity=".3">⚪</text>`).join("");
+    const ceux = list.filter(p => noelSt(p).boule), n = ceux.length, nbA = Math.max(cfg.p2, n, 8);
+    const couleurs = ["#ff5a6e", "#ffd27a", "#4cd37b", "#5aa8ff", "#ff9dd6"];
+    const lignes = Math.ceil(nbA / 6), parL = Math.ceil(nbA / lignes);
+    let svg = "";
+    for (let r = 0; r < lignes; r++) {
+      const y0 = 34 + r * 62, items = [];
+      for (let c = 0; c < parL; c++) { const i = r * parL + c; if (i < nbA) items.push(i); }
+      const xs = items.map((_, c) => 22 + c * (256 / Math.max(1, items.length - 1 || 1)));
+      svg += `<path d="M6 ${y0 - 14} Q150 ${y0 + 22} 294 ${y0 - 14}" fill="none" stroke="#3a2a55" stroke-width="3"/>`;
+      items.forEach((i, c) => {
+        const x = items.length === 1 ? 150 : xs[c], t = x / 300, y = y0 - 14 + 4 * t * (1 - t) * 36 + 12;
+        svg += ceux[i]
+          ? `<circle cx="${x}" cy="${y}" r="17" fill="${couleurs[i % 5]}" opacity=".9"/><text x="${x - 11}" y="${y + 7}" font-size="21">${esc(ceux[i].avatar || "💡")}</text>`
+          : `<circle cx="${x}" cy="${y}" r="13" fill="#2a1d44" stroke="#4a3a6a" stroke-width="2"/>`;
+      });
+    }
     const p1 = n >= cfg.p1 && !st.pal1, p2 = n >= cfg.p2 && !st.pal2;
-    noelOuvrir(`<h2>🌲 Le sapin du saloon</h2><p style="text-align:center;font-size:12.5px;">Chaque joueur connecté le 25 accroche sa boule</p>
-      <svg viewBox="0 0 300 260" width="100%" style="max-width:300px;display:block;margin:0 auto;"><polygon points="150,10 70,100 100,100 40,175 85,175 20,240 280,240 215,175 260,175 200,100 230,100" fill="#1f7a3f" stroke="#4cd37b" stroke-width="2"/><rect x="132" y="240" width="36" height="14" fill="#7a4a21"/><text x="136" y="16" font-size="26">⭐</text>${emo}</svg>
+    noelOuvrir(`<h2>💡 La guirlande du saloon</h2><p style="text-align:center;font-size:12.5px;">Chaque joueur connecté le 25 allume son ampoule</p>
+      <svg viewBox="0 0 300 ${lignes * 62 + 24}" width="100%" style="max-width:320px;display:block;margin:0 auto;">${svg}</svg>
       <div class="noel-bar"><i style="width:${Math.min(100, n / cfg.p2 * 100)}%"></i></div>
-      <p style="text-align:center;"><b>${n} boule${n > 1 ? "s" : ""}</b> accrochée${n > 1 ? "s" : ""} · à ${cfg.p1} : +200 🪙 pour tous · à ${cfg.p2} : un cadre « Or » pour tous</p>
-      ${st.boule ? "" : `<button class="btn" onclick="noelBoule()">🎄 Accrocher ma boule</button>`}
+      <p style="text-align:center;"><b>${n} ampoule${n > 1 ? "s" : ""}</b> allumée${n > 1 ? "s" : ""} · à ${cfg.p1} : +200 🪙 pour tous · à ${cfg.p2} : un cadre « Or » pour tous</p>
+      ${st.boule ? "" : `<button class="btn" onclick="noelBoule()">💡 Allumer mon ampoule</button>`}
       ${p1 ? `<button class="btn" style="margin-top:8px;" onclick="noelPalier(1)">🎁 Palier ${cfg.p1} atteint : +200 🪙</button>` : ""}
       ${p2 ? `<button class="btn" style="margin-top:8px;" onclick="noelPalier(2)">🎁 Palier ${cfg.p2} atteint : cadre Or</button>` : ""}`);
   }
@@ -2910,9 +2923,9 @@
     const cfg = noelCfg(adListe), n = adListe.filter(p => noelSt(p).boule).length, ap = noelApercu();
     return `<div class="ad-card"><h3>🎄 Noël 25 — réglages</h3>
       <label class="vt-sub">Jeu du tournoi</label><select class="ad-in" id="nlJeu">${NOEL_JEUX.map(j => `<option value="${j[0]}" ${j[0] === cfg.jeu ? "selected" : ""}>${j[1]}</option>`).join("")}</select>
-      <label class="vt-sub">Sapin : palier 1 (+200 🪙) à … boules</label><input class="ad-in" id="nlP1" type="number" min="1" max="40" value="${cfg.p1}">
-      <label class="vt-sub">Sapin : palier 2 (cadre Or) à … boules</label><input class="ad-in" id="nlP2" type="number" min="1" max="40" value="${cfg.p2}">
-      <button class="ad-b g" onclick="adNoelSauver()">Enregistrer</button><p class="vt-sub">Boules accrochées : ${n} · cadeaux trouvés (tous joueurs) : ${adListe.reduce((a, p) => a + (noelSt(p).trouves || []).length, 0)}</p></div>
+      <label class="vt-sub">Guirlande : palier 1 (+200 🪙) à … boules</label><input class="ad-in" id="nlP1" type="number" min="1" max="40" value="${cfg.p1}">
+      <label class="vt-sub">Guirlande : palier 2 (cadre Or) à … boules</label><input class="ad-in" id="nlP2" type="number" min="1" max="40" value="${cfg.p2}">
+      <button class="ad-b g" onclick="adNoelSauver()">Enregistrer</button><p class="vt-sub">Ampoules allumées : ${n} · cadeaux trouvés (tous joueurs) : ${adListe.reduce((a, p) => a + (noelSt(p).trouves || []).length, 0)}</p></div>
       <div class="ad-card"><h3>👀 Aperçu</h3><p class="vt-sub">Pour voir le jour de Noël dès maintenant, <b>sur ton téléphone seulement</b>. Les cadeaux gagnés en aperçu sont réels : n'en profite pas pour tester sur ton vrai compte plus que nécessaire !</p>
       <button class="ad-b ${ap ? "r" : "g"}" onclick="adNoelApercu()">${ap ? "Arrêter l'aperçu" : "Voir le jour de Noël (aperçu)"}</button></div>`;
   }
@@ -3666,7 +3679,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "114";
+  const VERSION = "115";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4274,7 +4287,7 @@
     { v: 71, l: "🌅 <b>Cartes postales avec photos</b> (Far West, plage, Noël, pirate, ours, lune…), à envoyer sans limite" },
     { v: 73, l: "📚 L'<b>album de tes cartes</b> (+3 photos : Happy, Cœur, Forêt), 🎀 des <b>cadres de fête</b>, 🔠 la <b>taille du texte</b> et ✨ des transitions douces (⚙️ sur ton profil)" },
     { v: 74, l: "🧭 Une <b>barre en bas</b> : Jeux, Classement, Boutique, Nouvelles et Moi. Le 🗳️ vote et le 📅 calendrier sont dans « Nouvelles »" },
-    { v: 114, l: "🎄 <b>Noël au saloon</b> (le 25 !) : cadeau du Père Noël, sapin commun, chasse aux 🎁 (+600 🪙), tournoi et livre d'or" }
+    { v: 114, l: "🎄 <b>Noël au saloon</b> (le 25 !) : cadeau du Père Noël, guirlande commune, chasse aux 🎁 (+600 🪙), tournoi et livre d'or" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
