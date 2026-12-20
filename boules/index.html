@@ -34,6 +34,8 @@ header h1{font-size:28px;flex:1}
 #chip{background:var(--gold);color:var(--bg);font-weight:800;font-size:14px;padding:6px 12px;border-radius:999px;white-space:nowrap}
 #tabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
 #tabs .pill{flex:none}
+#tabs .pers{font-size:14px;padding:0 12px;border-style:dashed}
+#tabs .pers.on{border-style:solid}
 </style>
 <a class="back" href="https://pierreflory-web.github.io/jeux/">‹ Mes Jeux</a>
 <header>
@@ -46,8 +48,9 @@ header h1{font-size:28px;flex:1}
 <style>
 #scene{position:relative;aspect-ratio:300/340;border-radius:22px;overflow:hidden;background:#101A33}
 #scene svg{position:absolute;inset:0;width:100%;height:100%}
-.ball{position:absolute;width:9%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:2px solid rgba(0,0,0,.25);padding:0}
-.ball.sel{border-color:#fff;box-shadow:0 0 0 3px rgba(255,255,255,.35)}
+.ball{position:absolute;width:10%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);border:0;padding:0;box-shadow:0 3px 6px rgba(0,0,0,.35)}
+.ball::before{content:"";position:absolute;left:36%;top:-13%;width:28%;height:17%;border-radius:2px 2px 1px 1px;background:linear-gradient(90deg,#8C6A1E,#F6D77A 45%,#B8892B);box-shadow:0 -3px 0 -1px #C9A24A}
+.ball.sel{box-shadow:0 0 0 3px #fff,0 0 14px 4px rgba(255,240,180,.8)}
 .ball.mine::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--gold);border:1.5px solid var(--bg)}
 #count{position:absolute;left:12px;top:12px;background:var(--deep);font-size:13px;font-weight:700;padding:5px 10px;border-radius:10px}
 #tip{position:absolute;left:12px;right:12px;bottom:12px;background:var(--ink);color:var(--bg);border-radius:14px;padding:10px 14px;display:none;gap:10px;align-items:center;font-size:15px;line-height:1.3}
@@ -139,9 +142,9 @@ const NS = 'http://www.w3.org/2000/svg';
 const sv = (tag, a = {}) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); return e; };
 
 const TREE_COL = { vert: '#2F8A57', bleu: '#2E7A7A', blanc: '#DDE6EE', rose: '#E58FB2' };
-const DECORS = { nuit: ['Nuit étoilée', '#101A33', '#E8EEF2', true], foret: ['Forêt', '#25466E', '#F4F7FA', true], salon: ['Salon', '#5A2F2B', '#8A5A3B', false] };
-const BALL_COL = { rouge: '#E0524D', or: '#F4C95D', bleu: '#4F8BD6', vert: '#2F8A57', violet: '#B07CE8' };
-const MOTIFS = { uni: 'Unie', paillete: 'Pailletée', raye: 'Rayée', pois: 'À pois' };
+const DECORS = { nuit: ['Nuit étoilée', '#101A33', '#E8EEF2', true, 'img/nuit.jpg'], foret: ['Forêt', '#25466E', '#F4F7FA', true, 'img/foret.jpg'], salon: ['Saloon', '#5A2F2B', '#8A5A3B', false, 'img/saloon.jpg'] };
+const BALL_COL = { rouge: '#D93A3A', or: '#E9B93F', argent: '#B8C2CF', bleu: '#3F7FD6', nuit: '#233C8C', vert: '#2F8A57', violet: '#9B5DE5', rose: '#E584AE', blanc: '#EEF2F7' };
+const MOTIFS = { uni: 'Unie', paillete: 'Pailletée', raye: 'Rayée', pois: 'À pois', flocons: 'Flocons', etoiles: 'Étoiles', bande: 'Bande dorée', givre: 'Givrée' };
 const STK = {
   etoile: ['Étoile', '#E0A800', 'M12 3l2.6 5.6 6.1.6-4.6 4.1 1.3 6-5.4-3.1-5.4 3.1 1.3-6-4.6-4.1 6.1-.6z'],
   coeur: ['Cœur', '#E0524D', 'M12 20s-7.5-4.8-7.5-10.2A4.2 4.2 0 0 1 12 7a4.2 4.2 0 0 1 7.5 2.8C19.5 15.2 12 20 12 20z'],
@@ -151,7 +154,7 @@ const STK = {
   sapin: ['Sapin', '#2F8A57', 'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v4']
 };
 const DEF_DECO = { forme: 'classique', couleur: 'vert', cimier: 'etoile', decor: 'nuit', cadeaux: true };
-const SLOTS = [[150,88],[126,122],[176,124],[108,182],[150,160],[193,184],[130,207],[172,208],[88,266],[124,240],[150,224],[180,244],[214,266],[106,282],[150,272],[240,278]];
+const SLOTS = [[150,210],[150,78],[74,276],[226,276],[150,144],[150,276],[131,111],[131,177],[93,243],[169,243],[169,111],[169,177],[112,210],[188,210],[131,243],[207,243],[112,276],[188,276]]; // 38 d'écart au moins : les boules ne se touchent jamais
 
 /* ========= Stockage : Supabase (ou mode test local avec ?test) ========= */
 async function sb(path, opt) {
@@ -193,12 +196,23 @@ let trees = {}, famDeco = null, balls = [], cur = 'me', sel = null, force25 = fa
 let draft = { color: 'rouge', motif: 'paillete', msg: '', st: [] };
 let openList = [], openIdx = 0, loaded = false;
 
+const svgUrl = (svg) => 'url("data:image/svg+xml,' + encodeURIComponent(svg) + '")';
+const PAT_FLOCON = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16"><g stroke="#fff" stroke-width="1.1" stroke-linecap="round" opacity=".9"><path d="M8 3v10M3.7 5.5l8.6 5M3.7 10.5l8.6-5"/></g></svg>');
+const PAT_ETOILE = svgUrl('<svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 14 14"><polygon points="7,1.5 8.4,5.3 12.4,5.5 9.3,8 10.4,11.9 7,9.7 3.6,11.9 4.7,8 1.6,5.5 5.6,5.3" fill="#FFE7A0"/></svg>');
+const SHINE = 'radial-gradient(circle at 32% 28%,rgba(255,255,255,.95) 0 6%,rgba(255,255,255,.35) 14%,transparent 34%),radial-gradient(circle at 50% 45%,transparent 50%,rgba(0,0,0,.38) 100%)';
 const ballBg = (b) => {
-  const c = BALL_COL[b.color] || '#E0524D';
-  if (b.motif === 'paillete') return 'radial-gradient(circle,rgba(255,255,255,.85) 1.5px,transparent 2px) 0 0/8px 8px,' + c;
-  if (b.motif === 'raye') return 'repeating-linear-gradient(45deg,' + c + ' 0 5px,#F4F7FA 5px 9px)';
-  if (b.motif === 'pois') return 'radial-gradient(circle,#F4F7FA 2.5px,transparent 3px) 0 0/10px 10px,' + c;
-  return c;
+  const c = BALL_COL[b.color] || '#D93A3A';
+  const light = b.color === 'blanc' || b.color === 'argent' || b.color === 'or';
+  const ink = light ? '#D93A3A' : '#F4F7FA';
+  let m = c;
+  if (b.motif === 'paillete') m = 'radial-gradient(circle,rgba(255,255,255,.9) 1px,transparent 1.6px) 0 0/7px 7px,radial-gradient(circle,rgba(255,240,190,.7) .8px,transparent 1.3px) 3px 4px/7px 7px,' + c;
+  else if (b.motif === 'raye') m = 'repeating-linear-gradient(45deg,' + c + ' 0 5px,' + ink + ' 5px 8px)';
+  else if (b.motif === 'pois') m = 'radial-gradient(circle,' + ink + ' 2.2px,transparent 2.7px) 0 0/9px 9px,' + c;
+  else if (b.motif === 'flocons') m = PAT_FLOCON + ' 0 0/14px 14px,' + c;
+  else if (b.motif === 'etoiles') m = PAT_ETOILE + ' 0 0/12px 12px,' + c;
+  else if (b.motif === 'bande') m = 'linear-gradient(transparent 40%,#F6D77A 40% 44%,#C9A24A 44% 56%,#F6D77A 56% 60%,transparent 60%),' + c;
+  else if (b.motif === 'givre') m = 'linear-gradient(to top,rgba(255,255,255,.95) 0 14%,rgba(255,255,255,.4) 30%,transparent 55%),radial-gradient(circle,rgba(255,255,255,.8) .8px,transparent 1.3px) 0 0/6px 6px,' + c;
+  return SHINE + ',' + m;
 };
 const stickerSvg = (id, size) => { const s = STK[id]; if (!s) return null; const g = sv('svg', { width: size, height: size, viewBox: '0 0 24 24', 'aria-label': s[0], role: 'img' }); g.append(sv('path', { d: s[2], fill: 'none', stroke: s[1], 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' })); return g; };
 
@@ -220,33 +234,51 @@ function chip() {
 function renderTabs() {
   const t = $('tabs'); t.textContent = '';
   const list = [['me', 'Mon sapin'], ['famille', 'Sapin familial']];
-  Object.keys(trees).filter((k) => k !== ME.id).forEach((k) => list.push([k, 'Sapin de ' + (names[k] || '…')]));
-  for (const [k, label] of list) t.append(el('button', { className: 'pill' + (cur === k ? ' on' : ''), role: 'tab', 'aria-selected': String(cur === k), textContent: label, onclick: () => { cur = k; sel = null; $('deco').classList.remove('show'); render(); } }));
+  Object.keys(trees).filter((k) => k !== ME.id).sort((a, b) => (names[a] || '').localeCompare(names[b] || '', 'fr')).forEach((k) => list.push([k, names[k] || '…', true]));
+  for (const [k, label, pers] of list) t.append(el('button', { className: 'pill' + (pers ? ' pers' : '') + (cur === k ? ' on' : ''), role: 'tab', 'aria-selected': String(cur === k), 'aria-label': pers ? 'Sapin de ' + label : label, textContent: label, onclick: () => { cur = k; sel = null; $('deco').classList.remove('show'); render(); } }));
 }
 
 function renderTree() {
   const d = decoOf(treeKey()); const s = $('tree'); s.textContent = '';
   const dec = DECORS[d.decor] || DECORS.nuit;
-  $('scene').style.background = dec[1];
-  if (dec[3]) [[30,30],[80,18],[260,26],[280,90],[40,120],[270,160],[20,210],[290,230],[110,56],[220,14]].forEach(([x, y], i) => s.append(sv('circle', { cx: x, cy: y, r: i % 3 ? 1.6 : 2.4, fill: '#fff', opacity: .8 })));
-  s.append(sv('rect', { x: 0, y: 300, width: 300, height: 40, fill: dec[2] }));
-  s.append(sv('rect', { x: 136, y: 288, width: 28, height: 28, fill: '#6B4226' }));
+  $('scene').style.background = dec[4] ? dec[1] + ' url(' + dec[4] + ') center / cover no-repeat' : dec[1];
+  if (dec[3] && !dec[4]) [[30,30],[80,18],[260,26],[280,90],[40,120],[270,160],[20,210],[290,230],[110,56],[220,14]].forEach(([x, y], i) => s.append(sv('circle', { cx: x, cy: y, r: i % 3 ? 1.6 : 2.4, fill: '#fff', opacity: .8 })));
+  if (!dec[4]) s.append(sv('rect', { x: 0, y: 300, width: 300, height: 40, fill: dec[2] }));
   const col = TREE_COL[d.couleur] || TREE_COL.vert;
-  const tiers = [[150,170,35,265,290],[150,100,60,240,220],[150,40,90,210,140]];
-  for (const [ax, ay, xl, xr, y] of tiers) {
-    s.append(sv('polygon', { points: ax + ',' + ay + ' ' + xl + ',' + y + ' ' + xr + ',' + y, fill: col }));
+  const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16); const ch = [n >> 16, (n >> 8) & 255, n & 255].map((v) => Math.max(0, Math.min(255, Math.round(f > 0 ? v + (255 - v) * f : v * (1 + f))))); return '#' + ch.map((v) => v.toString(16).padStart(2, '0')).join(''); };
+  const defs = sv('defs');
+  const gr = sv('linearGradient', { id: 'gTree', x1: 0, y1: 0, x2: 1, y2: 0 });
+  [[0, shade(col, .28)], [.45, col], [1, shade(col, -.38)]].forEach(([o, c]) => gr.append(sv('stop', { offset: o, 'stop-color': c })));
+  const gt = sv('linearGradient', { id: 'gTrunk', x1: 0, y1: 0, x2: 1, y2: 0 });
+  [[0, '#8A5A34'], [.5, '#6B4226'], [1, '#3F2614']].forEach(([o, c]) => gt.append(sv('stop', { offset: o, 'stop-color': c })));
+  defs.append(gr, gt); s.append(defs);
+  s.append(sv('rect', { x: 139, y: 280, width: 22, height: 38, rx: 3, fill: 'url(#gTrunk)' }));
+  // Étages de branches, du bas vers le haut : bords arrondis, pointes qui retombent
+  const tiers = [[205, 292, 128], [170, 255, 114], [135, 215, 98], [100, 176, 80], [70, 136, 60], [40, 96, 40]];
+  let seed = 7; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+  const needle = shade(col, .45), dark = shade(col, -.5);
+  for (const [top, bot, w] of tiers) {
+    const n = Math.max(4, Math.round(w / 15)), xl = 150 - w, xr = 150 + w, mid = top + (bot - top) * .55;
+    const scal = (dy, dip) => { let d = ''; for (let i = 0; i < n; i++) { const x0 = xl + (2 * w) * i / n, x1 = xl + (2 * w) * (i + 1) / n; d += ' Q' + ((x0 + x1) / 2).toFixed(1) + ' ' + (bot + dip + dy).toFixed(1) + ' ' + x1.toFixed(1) + ' ' + (bot + dy - (i === n - 1 ? 0 : 2)).toFixed(1); } return d; };
+    const path = 'M150 ' + top + ' Q' + (150 - w * .42) + ' ' + mid + ' ' + xl + ' ' + bot + scal(0, 9) + ' Q' + (150 + w * .42) + ' ' + mid + ' 150 ' + top + 'Z';
+    s.append(sv('path', { d: path, fill: '#000', opacity: .22, transform: 'translate(0 5)' }));
+    s.append(sv('path', { d: path, fill: 'url(#gTree)' }));
+    for (let k = 0; k < Math.round(w / 6); k++) {
+      const y = top + (bot - top) * (.25 + .7 * rnd()), half = w * Math.min(1, (y - top) / (bot - top) * 1.15) * .85, x = 150 + (2 * rnd() - 1) * half, sg = x < 150 ? -1 : 1;
+      s.append(sv('path', { d: 'M' + x.toFixed(1) + ' ' + y.toFixed(1) + ' l' + (sg * 5) + ' 6', stroke: x < 150 ? needle : dark, 'stroke-width': 1.4, 'stroke-linecap': 'round', opacity: .55 }));
+    }
     if (d.forme === 'enneige') {
-      const pts = [xl + ',' + y]; const n = 8;
-      for (let i = 0; i <= n; i++) { const x = xl + 6 + (xr - xl - 12) * i / n; pts.push(x + ',' + (y - (i % 2 ? 7 : 12))); }
-      pts.push(xr + ',' + y); s.append(sv('polygon', { points: pts.join(' '), fill: '#fff' }));
+      let back = ''; for (let i = n; i > 0; i--) { const x1 = xl + (2 * w) * (i - 1) / n, x0 = xl + (2 * w) * i / n; back += ' Q' + ((x0 + x1) / 2).toFixed(1) + ' ' + (bot - 2).toFixed(1) + ' ' + x1.toFixed(1) + ' ' + (bot - 9).toFixed(1); }
+      s.append(sv('path', { d: 'M' + xl + ' ' + (bot - 3) + scal(-3, 8) + ' L' + xr + ' ' + (bot - 9) + back + 'Z', fill: '#FFFFFF', opacity: .95 }));
+      s.append(sv('path', { d: 'M150 ' + top + ' Q' + (150 - w * .2) + ' ' + (top + 10) + ' ' + (150 - w * .3) + ' ' + (top + 16) + ' Q150 ' + (top + 9) + ' ' + (150 + w * .3) + ' ' + (top + 16) + ' Q' + (150 + w * .2) + ' ' + (top + 10) + ' 150 ' + top + 'Z', fill: '#FFFFFF', opacity: .9 }));
     }
   }
   if (d.cadeaux) {
-    s.append(sv('rect', { x: 70, y: 286, width: 46, height: 34, rx: 4, fill: '#E0524D' })); s.append(sv('rect', { x: 89, y: 286, width: 8, height: 34, fill: '#F4C95D' }));
-    s.append(sv('rect', { x: 184, y: 292, width: 40, height: 28, rx: 4, fill: '#4F8BD6' })); s.append(sv('rect', { x: 184, y: 302, width: 40, height: 7, fill: '#F4F7FA' }));
-    s.append(sv('rect', { x: 222, y: 302, width: 28, height: 18, rx: 3, fill: '#F4C95D' })); s.append(sv('rect', { x: 232, y: 302, width: 7, height: 18, fill: '#E0524D' }));
+    s.append(sv('rect', { x: 70, y: 296, width: 46, height: 34, rx: 4, fill: '#E0524D' })); s.append(sv('rect', { x: 89, y: 296, width: 8, height: 34, fill: '#F4C95D' }));
+    s.append(sv('rect', { x: 184, y: 302, width: 40, height: 28, rx: 4, fill: '#4F8BD6' })); s.append(sv('rect', { x: 184, y: 312, width: 40, height: 7, fill: '#F4F7FA' }));
+    s.append(sv('rect', { x: 222, y: 312, width: 28, height: 18, rx: 3, fill: '#F4C95D' })); s.append(sv('rect', { x: 232, y: 312, width: 7, height: 18, fill: '#E0524D' }));
   }
-  const g = sv('g', { transform: 'translate(150 40)' });
+  const g = sv('g', { transform: 'translate(150 34)' });
   if (d.cimier === 'coeur') g.append(sv('path', { d: 'M0 14s-15-9.6-15-20.4A8.4 8.4 0 0 1 0-12a8.4 8.4 0 0 1 15 5.6C15 4.4 0 14 0 14z', fill: '#E0524D' }));
   else if (d.cimier === 'flocon') g.append(sv('path', { d: 'M0-18v36M-15.6-9l31.2 18M-15.6 9l31.2-18', stroke: '#E8F4FF', 'stroke-width': 4, 'stroke-linecap': 'round' }));
   else g.append(sv('polygon', { points: '0,-18 5.3,-6.2 18,-5.4 8.3,3.2 11.1,16 0,9.4 -11.1,16 -8.3,3.2 -18,-5.4 -5.3,-6.2', fill: '#F4C95D' }));
