@@ -52,6 +52,10 @@ header h1{font-size:28px;flex:1}
 .ball::before{content:"";position:absolute;left:36%;top:-13%;width:28%;height:17%;border-radius:2px 2px 1px 1px;background:linear-gradient(90deg,#8C6A1E,#F6D77A 45%,#B8892B);box-shadow:0 -3px 0 -1px #C9A24A}
 .ball.sel{box-shadow:0 0 0 3px #fff,0 0 14px 4px rgba(255,240,180,.8)}
 .ball.mine::after{content:"";position:absolute;right:-3px;top:-3px;width:9px;height:9px;border-radius:50%;background:var(--gold);border:1.5px solid var(--bg)}
+#affiche{position:absolute;right:12px;top:12px;max-width:34%;background:#F6E7C4;color:#4A2E1B;border:2px solid #8A5A2E;border-radius:6px;padding:6px 9px;font:700 14px/1.2 Fredoka,sans-serif;text-align:center;transform:rotate(3deg);box-shadow:0 3px 8px rgba(0,0,0,.35);display:none}
+#affiche.show{display:block}
+#affiche::before,#affiche::after{content:"";position:absolute;top:4px;width:6px;height:6px;border-radius:50%;background:#8A5A2E}
+#affiche::before{left:5px}#affiche::after{right:5px}
 .arr{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;background:rgba(14,24,48,.85);color:#fff;font-size:24px;font-weight:800;display:none;align-items:center;justify-content:center;z-index:2}
 .arr.show{display:flex}
 #prevT{left:8px}#nextT{right:8px}
@@ -65,6 +69,7 @@ header h1{font-size:28px;flex:1}
 <svg id="tree" viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true"></svg>
 <div id="balls"></div>
 <div id="count"></div>
+<div id="affiche">Un mot pour toute la famille</div>
 <button id="prevT" class="arr" aria-label="Sapin précédent">‹</button>
 <button id="nextT" class="arr" aria-label="Sapin suivant">›</button>
 <div id="tip" role="status"></div>
@@ -326,6 +331,7 @@ function renderActions() {
   $('hangBtn').style.display = open ? 'none' : '';
   $('hangBtn').textContent = cur === 'me' ? 'Accrocher une boule sur mon sapin' : 'Accrocher une boule ici';
   $('decoBtn').style.display = canDecorate() ? '' : 'none';
+  $('affiche').classList.toggle('show', cur === 'famille');
   $('ownerBox').style.display = TEST ? '' : 'none';
   $('preview25').textContent = force25 ? 'Revenir à aujourd\'hui' : 'Voir comme le 25 décembre';
 }
