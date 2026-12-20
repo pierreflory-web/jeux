@@ -1138,15 +1138,9 @@ function dessinerManege(pl) {
   const d = rideDef(pl), rs = rideState(pl.id), st = PK().plots[pl.id], t = S.t;
   ctx.save(); ctx.translate(pl.x, pl.y);
   ell(0, 118, 100, 16, "rgba(0,0,0,.12)");
-  if (st.lvl >= 4) { // niveau 4 : un anneau doré plein de lumières au sol ; niveau 5 : en plus, des étincelles d'or
-    ell(0, 116, 104, 18, null, "#E0A92A", 4); ell(0, 116, 104, 18, null, "#FFE58A", 1.5);
-    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, on = Math.floor(t * 4 + k) % 3 !== 0; ctx.globalAlpha = on ? 1 : 0.35; circ(Math.cos(a) * 104, 116 + Math.sin(a) * 18, 3, on ? "#FFF6C0" : "#F5B731"); } ctx.globalAlpha = 1;
-  }
   const dedans = rs.riders.slice(); if (S.tour && S.tour.pl === pl) dedans.unshift({ look: Object.assign({ skin: "#FFD9B8" }, lookDe(P.perso)) });
   S.siegeCtx = { riders: dedans, i: 0, joie: rs.running > 0 };
   try { drawRide(d, rs, t); } finally { S.siegeCtx = null; }
-  if (st.lvl >= 5) for (let k = 0; k < 7; k++) { const u = (t * 0.35 + k / 7) % 1, x = Math.sin(k * 2.3 + t * 0.6) * 90, y = 110 - u * 230, r = 4 * Math.sin(u * Math.PI);
-    ctx.save(); ctx.translate(x, y); ctx.rotate(t + k); ctx.fillStyle = "#FFD84A"; ctx.beginPath(); for (let j = 0; j < 8; j++) { const rr = j % 2 ? r * 0.4 : r; ctx.lineTo(Math.cos(j * Math.PI / 4) * rr, Math.sin(j * Math.PI / 4) * rr); } ctx.fill(); ctx.restore(); }
   ctx.restore();
   etiquette(pl.x, pl.y + 132, d.nom, "★".repeat(st.lvl));
   const [ox, oy] = posOperateur(pl);
@@ -1367,7 +1361,7 @@ function majCaisse(dt) {
     const file = S.visiteurs.filter(v => v.etat === "caisse" && !v.arrive && (deux ? (v.voie || 0) === voie : true)).sort((a, b) => a.rang - b.rang);
     file.forEach((v, k) => { const q = placeEntree(k, voie, deux); if (!v.pts.length && Math.hypot(v.x - q[0], v.y - q[1]) > 2) v.pts = [q]; else if (v.pts.length && (v.pts[0][0] !== q[0] || v.pts[0][1] !== q[1])) v.pts = [q]; });
     const t = file[0];
-    if (t && !t.pts.length && !t.arrive) { S.caisseT[voie] += dt; if (S.caisseT[voie] >= 1.5) { S.caisseT[voie] = 0; t.etat = "entre"; t.pts = [[450 + t.off, 960]]; } }
+    if (t && !t.pts.length && !t.arrive) { S.caisseT[voie] += dt; if (S.caisseT[voie] >= 1.1) { S.caisseT[voie] = 0; t.etat = "entre"; t.pts = [[450 + t.off, 960]]; } }
     else S.caisseT[voie] = 0;
   }
 }
@@ -1379,7 +1373,7 @@ function nouveauVisiteur(vip) {
   S.rangEntree = (S.rangEntree || 0) + 1;
   // les visiteurs arrivent du bas, mais aussi par la gauche et la droite en longeant le bas du parc
   const cote = Math.random(), depuis = cote < 0.34 ? [450 + off * 0.3, 1062, null] : cote < 0.67 ? [-20, 1050 + rnd(-6, 6), [380, 1056]] : [1180, 1050 + rnd(-6, 6), [520, 1056]];
-  const v = { x: depuis[0], y: depuis[1], off: off, pts: depuis[2] ? [depuis[2]] : [], arrive: !!depuis[2], etat: "caisse", rang: S.rangEntree, voie: deux && n1 < n0 ? 1 : 0, cible: null, fait: 0, veut: 2 + Math.floor(Math.random() * 2), // chaque client veut faire au moins 2 manèges
+  const v = { x: depuis[0], y: depuis[1], off: off, pts: depuis[2] ? [depuis[2]] : [], arrive: !!depuis[2], etat: "caisse", rang: S.rangEntree, voie: deux && n1 < n0 ? 1 : 0, cible: null, fait: 0, veut: 3 + Math.floor(Math.random() * 2), // chaque client veut faire au moins 3 manèges
     vit: rnd(42, 58), look: vip ? Object.assign({ hair: pick(CHEVEUX), skin: "#FFD9B8" }, th.vip) : lookVisiteur(), face: 1, walk: 0, bulle: null, bulleT: 0, paye: false, anniv: !vip && !VISITE && Math.random() < 0.06 };
   if (vip) { v.vip = th.vip.nom; const r = PLOTS.filter(pl => PK().plots[pl.id] && plotDispo(pl)); v.cibleVip = r.length ? pick(r) : null; v.veut = 1; }
   S.visiteurs.push(v);
@@ -1450,12 +1444,12 @@ function majVisiteurs(dt) {
       if (avancer(v, dt)) {
         const pl = v.cible; if (!pl) { v.etat = "sort"; v.pts = trajet(null, null, v.off); return; } const rs = rideState(pl.id);
         // manège en panne : on fait quand même la queue en espérant la réparation
-        if (rs.queue.length >= 8) { v.bulle = "😡"; v.bulleT = 3; v.fache = true; v.veut = 0; dire(v, "plein", 0.6); return repartir(v); }
+        if (rs.queue.length >= 10) { v.bulle = "😡"; v.bulleT = 3; v.fache = true; v.veut = 0; dire(v, "plein", 0.6); return repartir(v); }
         if (rs.broken) dire(v, "panne", 0.5);
         rs.queue.push(v); v.etat = "file"; v.attente = 0; const q = placeFile(pl, rs.queue.length - 1); v.pts = [q];
       }
     }
-    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 14 && !v.ditFile) { v.ditFile = true; dire(v, "file", 0.35); } if (v.attente > 40) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
+    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 14 && !v.ditFile) { v.ditFile = true; dire(v, "file", 0.35); } if (v.attente > 55) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
     else if (v.etat === "apres") { if (avancer(v, dt)) repartir(v); }
     else if (v.etat === "sort") { if (!v.ditSort && v.y > 900 && !v.fache) { v.ditSort = true; dire(v, "sort", 0.2); } if (avancer(v, dt)) v.parti = true; }
     if (sale && v.etat === "va" && !v.bulle && Math.random() < dt * 0.05) { v.bulle = "🤢"; v.bulleT = 2.5; dire(v, "sale", 0.5); }
@@ -1479,13 +1473,13 @@ function majManeges(dt) {
     rs.t += dt;
     if (!isStand && !rs.broken && !VISITE) { rs.nextPanne -= dt; if (rs.nextPanne <= 0 && rs.running) { rs.broken = true; rs.running = 0; toast(rideDef(pl).nom + " est en panne ! Va la réparer."); rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } }
     if (rs.broken) { rs.queue.slice().forEach(v => { if (v.attente > 3 && !v.bulleT && Math.random() < dt * 0.025) { v.bulle = "😴"; v.bulleT = 2; } if (v.attente > 8 && Math.random() < dt * 0.06) { v.bulle = "😢"; v.bulleT = 3; const k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); repartir(v); } }); if (!VISITE && S.staffBots.some(b => b.vise === pl && !b.pts.length && Math.hypot(b.x - pl.front[0] - 20, b.y - pl.front[1]) < 12)) { rs.fix += dt * (1 + 0.35 * (nivMetier(p, "meca") - 1)) * (aDirecteur(p) ? 2 : 1); if (rs.fix > 5) reparer(pl); } return; }
-    if (rs.running) { rs.running -= dt; if (rs.running <= 0) { rs.running = 0; rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; rs.pause = isStand ? 0 : 3; } return; }
+    if (rs.running) { rs.running -= dt; if (rs.running <= 0) { rs.running = 0; rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; rs.pause = isStand ? 0 : 4; } return; }
     if (rs.pause > 0) { rs.pause -= dt; return; } // on fait descendre et monter les passagers : la file attend
     const prets = rs.queue.filter(v => v.pts.length === 0);
-    if (rs.queue.length && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 4)) {
+    if (rs.queue.length && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 8)) {
       const n = Math.min(d.cap, rs.queue.length), go = rs.queue.splice(0, n);
       go.forEach(v => { v.etat = isStand ? "achat" : "ride"; if (isStand) { dire(v, "achat", 0.5); if (!VISITE) { const sd = p[pl.cle]; sd.stock = Math.max(0, stockDe(sd) - 1); dirty = true; } } if (!isStand) v.fait++; const prix = isStand ? THEMES[cleTheme(pl)].stand.prix + (p[pl.cle].lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
-      rs.riders = go; rs.running = d.duree; rs.t = 0;
+      rs.riders = go; rs.running = d.duree * 1.8; rs.t = 0; // tours plus longs : plus de monde dans les files
       rs.queue.forEach((v, k) => { v.pts = [placeFile(pl, k)]; });
     }
   });
@@ -1817,8 +1811,8 @@ function boucle(now) {
   if (PK()) {
     majHero(dt); majCaisse(dt);
     S.spawnT -= dt;
-    const st = attractivite(), max = 30 + st * 10;
-    if (S.spawnT <= 0) { S.spawnT = (VISITE ? 3.5 : 2.25) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
+    const st = attractivite(), max = 50 + st * 15;
+    if (S.spawnT <= 0) { S.spawnT = (VISITE ? 3.5 : 1.5) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
     if (!VISITE && aCaissier(P)) { S.vipT -= dt; if (S.vipT <= 0) { S.vipT = rnd(150, 240); nouveauVisiteur(true); toast("Un client VIP arrive : " + THEMES[P.theme].vip.nom + " ! Garde le parc propre."); } }
     if (!VISITE && Math.random() < dt * 0.05 * Math.max(1, S.visiteurs.length / 6) && S.dechets.length < 25) { const v = pick(S.visiteurs.filter(x => x.etat === "va" || x.etat === "sort" || x.etat === "file")); if (v) S.dechets.push({ x: v.x + rnd(-8, 8), y: v.y + rnd(2, 8), r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) }); }
     majVisiteurs(dt); majManeges(dt); majStaff(dt); majOwner(dt);
@@ -1871,7 +1865,7 @@ function feuilleConstruire(pl) {
 function feuilleManege(pl) {
   const d = rideDef(pl), st = P.plots[pl.id], cout = Math.round(d.prix * (st.lvl < 3 ? 0.6 : 1.5) * st.lvl);
   const html = (PHOTO_RIDE[d.id] ? '<img class="photoStand" src="img/' + PHOTO_RIDE[d.id] + '" alt="' + esc(d.nom) + '" style="aspect-ratio:5/3">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(d.nom) + "</b><small>Niveau " + st.lvl + " / " + NIV_MAX_MANEGE + " · " + ticketDe(pl) + " pièces par tour</small></div></div>" +
-    (st.lvl < NIV_MAX_MANEGE ? '<div class="item"><div class="txt"><b>Améliorer au niveau ' + (st.lvl + 1) + "</b><small>+2 pièces par tour, et le parc attire plus de monde." + (st.lvl === 3 ? " Le manège se couvre de lumières dorées !" : st.lvl === 4 ? " Le manège devient légendaire, en or !" : "") + "</small></div><button type=\"button\" class=\"btn\" id=\"up\">" + fmt(cout) + "</button></div>" : '<p class="muted">Ce manège est au niveau maximum. Bravo !</p>') +
+    (st.lvl < NIV_MAX_MANEGE ? '<div class="item"><div class="txt"><b>Améliorer au niveau ' + (st.lvl + 1) + "</b><small>+2 pièces par tour, et le parc attire plus de monde." + "</small></div><button type=\"button\" class=\"btn\" id=\"up\">" + fmt(cout) + "</button></div>" : '<p class="muted">Ce manège est au niveau maximum. Bravo !</p>') +
     '<div class="item"><div class="txt"><b>Remplacer ce manège</b><small>Tu récupères la moitié de son prix.</small></div><button type="button" class="btn ghost" id="rempl">Remplacer</button></div>';
   feuille(d.nom, html, c => {
     $("#vm").appendChild(vignette(d));
