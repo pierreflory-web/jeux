@@ -75,6 +75,7 @@
     bon_binome:    ["🤝", "Bon binôme", "Finir 1er du classement des duos"],
     triple_couronne:["🏆", "Triple couronne", "3 fois champion de la semaine"],
     legende:       ["👑", "Légende", "5 fois champion de la semaine"],
+    chasseur_noel: ["🛷", "Chasseur de Noël", "Trouver les 10 cadeaux cachés le jour de Noël"],
     etoile:        ["⭐", "Étoile montante", "1 000 points au total"],
     grande_etoile: ["🌟", "Grande étoile", "5 000 points au total"],
     globe_trotter: ["🌍", "Globe-trotter", "Gagner à 5 jeux différents"],
