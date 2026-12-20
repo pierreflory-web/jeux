@@ -225,8 +225,9 @@ const stickerSvg = (id, size) => { const s = STK[id]; if (!s) return null; const
 function paris() { try { const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()); const v = (t) => +p.find((x) => x.type === t).value; return { y: v('year'), m: v('month'), d: v('day') }; } catch (e) { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; } }
 const isOpenDay = () => { if (force25) return true; const p = paris(); return (p.m === 12 && p.d >= 25) || p.m === 1; };
 const treeKey = () => cur === 'me' ? ME.id : cur;
-const decoOf = (k) => k === 'famille' ? (famDeco || DEF_DECO) : (trees[k] || DEF_DECO);
-const canDecorate = () => cur === 'me' || cur === 'famille';
+const FAM_DECO = { forme: 'classique', couleur: 'vert', cimier: 'etoile', decor: 'salon', cadeaux: true }; // le sapin familial : toujours vert, devant le saloon
+const decoOf = (k) => k === 'famille' ? FAM_DECO : (trees[k] || DEF_DECO);
+const canDecorate = () => cur === 'me';
 const nameOf = (id) => id === ME.id ? 'toi' : (names[id] || 'Quelqu\'un');
 const treeTitle = (k) => k === 'famille' ? 'le sapin familial' : k === ME.id ? 'ton sapin' : 'le sapin de ' + nameOf(k);
 
