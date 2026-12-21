@@ -258,6 +258,7 @@ const STAFF = {
   livreur: { nom: "Livreur", desc: "Réapprovisionne les stands. Sans lui, un stand tombe en rupture après 20 ventes.", prix: 300, niv: 1 },
   glacier: { nom: "Glacier ambulant", desc: "Se promène avec son chariot dans sa zone et vend des glaces aux visiteurs : +3 pièces.", prix: 600, niv: 4 },
   directeur: { nom: "Directeur du parc", desc: "Un seul : tout le personnel travaille 2 fois plus vite.", prix: 3000, niv: 6 },
+  anniv: { nom: "Animateur d'anniversaire", desc: "Cherche les visiteurs avec un gâteau 🎂 et leur souhaite un joyeux anniversaire : +2 pièces à chaque fois.", prix: 700, niv: 2 },
   mascotte: { nom: "Mascotte", desc: "Se promène dans le parc : les visiteurs qui la croisent sont ravis et font un manège de plus.", prix: 1000, niv: 3 }
 };
 const PRIX_OPERATEUR = 50;
@@ -270,7 +271,7 @@ const CAISSE2 = { x: 340, y: 930 }, ROND_CAISSE2 = [340, 966], PRIX_CAISSE2 = 30
 function aCaisse2(p) { return !!(p.staff && p.staff.caisse2); }
 const ROND_MASCOTTE = [90, 975], MAX_MASCOTTES = 3;
 const PRIX_AMELIO_METIER = { agent: 600, meca: 900, livreur: 400, glacier: 700 };
-const MAX_LIVREURS = 3, MAX_GLACIERS = 3, STOCK_STAND = 20;
+const MAX_LIVREURS = 3, MAX_GLACIERS = 3, MAX_ANNIV = 2, STOCK_STAND = 20;
 function nbStaff(p, k) { const a = p.staff && p.staff[k]; return a === true ? 1 : (+a || 0); }
 function aDirecteur(p) { return !!(p.staff && p.staff.directeur); }
 // chaque métier s'améliore du niveau 1 au niveau 3 : +35 % de vitesse par niveau (le glacier : +1 pièce par glace)
@@ -906,7 +907,7 @@ function dDescenteVolcan(c, rs, t) {
   ctx.beginPath(); let dedans = false;
   for (let k = 0; k <= 180; k++) { const u = k / 180, q = spirale(u); if (devant(u)) { if (dedans) ctx.lineTo(q[0], q[1]); else ctx.moveTo(q[0], q[1]); dedans = true; } else dedans = false; }
   ctx.strokeStyle = "#8A5A2B"; ctx.lineWidth = 8; ctx.stroke(); ctx.strokeStyle = "#C9A27A"; ctx.lineWidth = 3.5; ctx.stroke();
-  const u0 = rs.running ? (rs.t * 0.1) % 1 : 0.1;
+  const u0 = rs.running ? Math.min(0.97, 0.1 + 0.87 * rs.t / (rs.dureeTour || 14)) : 0.1; // le train descend une fois, du haut jusqu'en bas
   for (let k = 0; k < 4; k++) { const uk = Math.max(0, u0 - k * 0.03), q = spirale(uk); if (!devant(uk)) continue; siege(k * 2); passager(q[0] - 3, q[1] - 9, 3.6, null, k === 0, false); passager(q[0] + 4, q[1] - 9, 3.6, null, false, false); rrect(q[0] - 9, q[1] - 6, 18, 10, 4); ctx.fillStyle = k % 2 ? "#F5B731" : "#3E9C4B"; ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.stroke(); }
 }
 function drawRide(d, rs, t) {
@@ -1429,9 +1430,17 @@ function avancer(o, dt) {
   o.x += dx / d * st; o.y += dy / d * st; return false;
 }
 function placeFile(pl, k) {
-  const r = pl.route, a = r[r.length - 1], b = r.length > 1 ? r[r.length - 2] : [450, 960];
-  const dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1;
-  return [a[0] + dx / d * k * 15, a[1] + dy / d * k * 15];
+  // la file reste toujours sur le chemin, sur une seule moitié (l'autre moitié reste libre pour passer) :
+  // elle part de l'entrée du manège et remonte le chemin, en tournant aux virages
+  const r = pl.route.slice().reverse(); let reste = 8 + k * 15;
+  for (let i = 0; i < r.length - 1; i++) {
+    const a = r[i], b = r[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+    if (reste <= d || i === r.length - 2) { const x = a[0] + ux * reste, y = a[1] + uy * reste;
+      for (const lat of [13, -13, 0]) { const qx = x - uy * lat, qy = y + ux * lat; if (surChemin(qx, qy, -6) && !FONTAINES.some(f => Math.hypot(qx - f.x, qy - f.y) < f.r + 12)) return [qx, qy]; }
+      return [x, y]; }
+    reste -= d;
+  }
+  return r[0];
 }
 function majVisiteurs(dt) {
   const sale = S.dechets.length >= 5;
@@ -1476,10 +1485,11 @@ function majManeges(dt) {
     if (rs.running) { rs.running -= dt; if (rs.running <= 0) { rs.running = 0; rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; rs.pause = isStand ? 0 : 4; } return; }
     if (rs.pause > 0) { rs.pause -= dt; return; } // on fait descendre et monter les passagers : la file attend
     const prets = rs.queue.filter(v => v.pts.length === 0);
-    if (rs.queue.length && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 8)) {
+    const volc = d.kind === "volcano" || d.kind === "volcanwheel", besoin = volc ? Math.ceil(d.cap * 2 / 3) : 1; // les volcans attendent d'être remplis aux 2/3
+    if (rs.queue.length && (rs.queue.length >= besoin || rs.queue[0].attente > 30) && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 8)) {
       const n = Math.min(d.cap, rs.queue.length), go = rs.queue.splice(0, n);
       go.forEach(v => { v.etat = isStand ? "achat" : "ride"; if (isStand) { dire(v, "achat", 0.5); if (!VISITE) { const sd = p[pl.cle]; sd.stock = Math.max(0, stockDe(sd) - 1); dirty = true; } } if (!isStand) v.fait++; const prix = isStand ? THEMES[cleTheme(pl)].stand.prix + (p[pl.cle].lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
-      rs.riders = go; rs.running = d.duree * 1.8; rs.t = 0; // tours plus longs : plus de monde dans les files
+      rs.riders = go; rs.running = rs.dureeTour = d.duree * 1.8; rs.t = 0; // tours plus longs : plus de monde dans les files
       rs.queue.forEach((v, k) => { v.pts = [placeFile(pl, k)]; });
     }
   });
@@ -1546,6 +1556,27 @@ function majLivreurs(dt) {
     avancer(b, dt);
   }
 }
+function majAnimateurs(dt) {
+  // l'animateur d'anniversaire va voir les visiteurs qui ont un gâteau et leur souhaite un joyeux anniversaire
+  const p = PK();
+  for (let n = 0; n < Math.min(MAX_ANNIV, nbStaff(p, "anniv")); n++) {
+    const cle = "anniv" + n; let b = S.staffBots.find(x => x.k === cle);
+    if (!b) { b = { k: cle, x: placeRepos(15 + n)[0], y: placeRepos(15 + n)[1], pts: [], walk: 0, face: 1, icone: "🎉", look: { shirt: "#F078B0", pants: "#7A4FD0", hat: "cap", hatColor: "#F5B731", hair: CHEVEUX[(n + 5) % CHEVEUX.length] } }; S.staffBots.push(b); }
+    b.vit = vitesseStaff(p, "anniv", 60);
+    const v = b.vise;
+    if (v && (!v.anniv || S.visiteurs.indexOf(v) < 0 || v.etat === "ride")) b.vise = null;
+    if (b.vise) {
+      if (Math.hypot(b.x - v.x, b.y - v.y) < 30) { b.pts = []; b.vise = null; S.popups.push({ x: b.x, y: b.y - 50, t: 0, txt: "Joyeux anniversaire ! 🎉" }); feterAnniv(v); }
+      else { b.recalc = (b.recalc || 0) - dt; if (b.recalc <= 0 || !b.pts.length) { b.recalc = 0.6; b.pts = Math.hypot(b.x - v.x, b.y - v.y) < 110 ? [[v.x, v.y]] : cheminPersonnel([b.x, b.y], [v.x, v.y]); } }
+    } else {
+      const pris = S.staffBots.filter(x => x !== b && x.vise).map(x => x.vise);
+      const libres = S.visiteurs.filter(x => x.anniv && x.etat !== "ride" && x.etat !== "caisse" && pris.indexOf(x) < 0);
+      if (libres.length) { const cout = x => Math.hypot(x.x - b.x, x.y - b.y) + (x.etat === "file" ? 0 : 400); libres.sort((a2, b2) => cout(a2) - cout(b2)); /* d'abord ceux qui attendent dans une file */ b.vise = libres[0]; b.recalc = 0; }
+      else rentrerAuRepos(b, 15 + n);
+    }
+    avancer(b, dt);
+  }
+}
 function majGlaciers(dt) {
   const p = PK(); S.glaciers = S.glaciers || [];
   for (let n = 0; n < Math.min(MAX_GLACIERS, nbStaff(p, "glacier")); n++) {
@@ -1567,7 +1598,7 @@ function dessinerGlacier(g) {
   ctx.restore(); personne(g.x, g.y, 8, g.look, g.face, g.walk);
 }
 function majStaff(dt) {
-  majMascottes(dt); if (!VISITE) { majLivreurs(dt); majGlaciers(dt); }
+  majMascottes(dt); if (!VISITE) { majLivreurs(dt); majGlaciers(dt); majAnimateurs(dt); }
   const p = PK(); if (VISITE) { S.staffBots = []; return; }
   for (let n = 0; n < Math.min(MAX_AGENTS, nbAgents(p)); n++) {
     const cle = n ? "agent" + n : "agent";
@@ -1640,7 +1671,7 @@ function feuilleAide() {
     ["🟡 Le bouton jaune", "Quand tu t'approches de quelque chose, un bouton jaune apparaît : construire, améliorer, réparer, ramasser, embaucher…"],
     ["⚪ Embaucher", "Marche sur un rond blanc pour embaucher : caissier, opérateurs, agents d'entretien, mécaniciens, mascottes. Tout le personnel est aussi dans Boutique → Personnel (livreurs, glaciers, directeur, améliorations)."],
     ["🎠 Les manèges", "Chaque manège a besoin de son opérateur. Améliore-les jusqu'au niveau 5 : ils rapportent plus et attirent plus de monde. Les manèges géants arrivent au niveau 8."],
-    ["🧍 Les visiteurs", "Ils font la queue à l'entrée puis devant les manèges. Trop d'attente, des déchets ou une panne : certains repartent fâchés. Un gâteau 🎂 au-dessus d'un enfant ? Touche-le : c'est son anniversaire !"],
+    ["🧍 Les visiteurs", "Ils font la queue à l'entrée puis devant les manèges. Trop d'attente, des déchets ou une panne : certains repartent fâchés. Un gâteau 🎂 au-dessus d'un enfant ? Touche-le : c'est son anniversaire ! L'animateur d'anniversaire 🎉 peut le faire pour toi."],
     ["🔧 Pannes et déchets", "Garde le doigt appuyé pour réparer une panne. Passe sur les déchets pour les ramasser. Les agents et les mécaniciens le font pour toi."],
     ["🍭 Les stands", "Un stand par zone. Sans livreur, il tombe en rupture après 20 ventes."],
     ["🗺️ Les zones", "Zone 2 au niveau 6, zone 3 au niveau 9 : chacune a son thème, 5 terrains, un stand et ses décorations."],
@@ -1672,7 +1703,7 @@ function majHero(dt) {
   if (d > 4) { S.pet.x += (px - S.pet.x) * Math.min(1, dt * 4); S.pet.y += (py - S.pet.y) * Math.min(1, dt * 4); }
 }
 function embaucher(quoi, pl) {
-  if (quoi === "livreur" || quoi === "glacier" || quoi === "directeur") {
+  if (quoi === "livreur" || quoi === "glacier" || quoi === "anniv" || quoi === "directeur") {
     const st = STAFF[quoi]; if (P.coins < st.prix) return toast("Il te manque " + (st.prix - P.coins) + " pièces.");
     P.coins -= st.prix; P.staff = P.staff || { v2: true, ops: {} };
     if (quoi === "directeur") P.staff.directeur = true; else P.staff[quoi] = nbStaff(P, quoi) + 1;
@@ -1928,7 +1959,7 @@ function feuilleBoutique(onglet) {
     [["agent", "🧹", nbAgents(P), MAX_AGENTS], ["meca", "🔧", nbMecas(P), MAX_MECAS], ["mascotte", "🐻", nbMascottes(P), MAX_MASCOTTES]].forEach(([k, ic, n, max]) => { const st = STAFF[k], niv = P.niv >= st.niv;
       html += ligne(ic, st.nom + " (" + n + " / " + max + ")", st.desc + (niv ? "" : " Niveau " + st.niv + "."), "", n < max ? btn('data-h="' + k + '"', st.prix, niv) : ""); });
     const nbZones = 1 + (P.theme2 ? 1 : 0) + (P.theme3 ? 1 : 0);
-    [["livreur", "📦", nbStaff(P, "livreur"), MAX_LIVREURS], ["glacier", "🍦", nbStaff(P, "glacier"), nbZones]].forEach(([k, ic, n, max]) => { const st = STAFF[k], niv = P.niv >= st.niv;
+    [["livreur", "📦", nbStaff(P, "livreur"), MAX_LIVREURS], ["glacier", "🍦", nbStaff(P, "glacier"), nbZones], ["anniv", "🎉", nbStaff(P, "anniv"), MAX_ANNIV]].forEach(([k, ic, n, max]) => { const st = STAFF[k], niv = P.niv >= st.niv;
       html += ligne(ic, st.nom + " (" + n + " / " + max + ")", st.desc + (niv ? "" : " Niveau " + st.niv + "."), "", n < max ? btn('data-h="' + k + '"', st.prix, niv) : ""); });
     { const st = STAFF.directeur, a = aDirecteur(P), niv = P.niv >= st.niv; html += ligne("👔", st.nom, st.desc + (niv ? "" : " Niveau " + st.niv + "."), a ? "Embauché · " : "", a ? "" : btn('data-h="directeur"', st.prix, niv)); }
     html += '<h3 style="margin:14px 0 4px">Améliorer les métiers</h3>';
