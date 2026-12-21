@@ -4438,6 +4438,7 @@
          onclick="clicJeu(event, ${gi})" onpointerdown="debutAppui(${gi})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
         ${saison ? '<span class="nouveau saison">🎄 DE SAISON</span>' : neuf ? '<span class="ruban">NOUVEAU</span>' : ""}
         ${g.url === "sapin/" ? '<span class="pastille-sapin" id="pastilleSapin" hidden></span>' : ""}
+        ${g.url === "boules/" ? '<span class="pastille-sapin" id="pastilleBoules" hidden></span>' : ""}
         <button class="fav${fav ? "" : " off"}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}" onpointerdown="event.stopPropagation();finAppui()" onclick="basculerFavori(event, ${gi})">${fav ? "★" : "☆"}</button>
         <img class="icon" src="${g.icon}" alt="">
         ${parLigne[pos] === 1 ? `<span class="une"><h2>${g.title}</h2><span class="tag">${g.tag}</span><span class="desc">${g.description}</span></span>`
@@ -4445,6 +4446,7 @@
       </a>`;
     }).join("");
     if (typeof majPastilleSapin === "function") majPastilleSapin();
+    if (typeof majPastilleBoules === "function") majPastilleBoules();
   }
   renderGames();
 
@@ -4471,6 +4473,25 @@
   }
   majPastilleSapin();
   addEventListener("pageshow", majPastilleSapin);
+
+  // ——— Pastille du Sapin à Messages : boules accrochées sur mon sapin depuis ma dernière visite ———
+  var boulesN = 0; // var : renderGames() peut appeler la pastille avant cette ligne
+  async function majPastilleBoules() {
+    const el = $("pastilleBoules");
+    if (el) { el.hidden = !boulesN; el.textContent = boulesN; el.setAttribute("aria-label", boulesN > 1 ? boulesN + " nouvelles boules sur ton sapin" : "Une nouvelle boule sur ton sapin"); }
+  }
+  async function compterBoules() {
+    try {
+      const s = JSON.parse(localStorage.getItem("mesjeux_session") || "null");
+      if (!s || !s.id) return;
+      const vu = localStorage.getItem("boules-vu-" + s.id) || "1970-01-01T00:00:00Z";
+      const rows = await sb("/boules_boules?select=id&sapin=eq." + encodeURIComponent(s.id) + "&auteur=neq." + encodeURIComponent(s.id) + "&created_at=gt." + encodeURIComponent(vu));
+      boulesN = Array.isArray(rows) ? rows.length : 0;
+      majPastilleBoules();
+    } catch { /* pas de réseau ou table absente : pas de pastille */ }
+  }
+  compterBoules();
+  addEventListener("pageshow", compterBoules);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) majPastilleSapin(); });
 
   // ——— Fiche d'un jeu : description au premier clic (ensuite le jeu se lance directement) ———

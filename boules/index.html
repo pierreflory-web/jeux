@@ -43,6 +43,7 @@ header h1{font-size:28px;flex:1}
 <h1>Le Sapin à Messages</h1>
 <div id="chip"></div>
 </header>
+<div id="alerte" role="status"></div>
 <div id="tabs" role="tablist" aria-label="Sapins"></div>
 
 <style>
@@ -64,6 +65,9 @@ header h1{font-size:28px;flex:1}
 #tip.show{display:flex}
 #tip button{margin-left:auto;font-weight:800;color:var(--red);min-height:44px;padding:0 6px}
 #status{font-size:14px;color:var(--soft);margin:10px 2px 0}
+#alerte{display:none;margin:0 0 12px;background:var(--gold);color:var(--bg);border-radius:14px;padding:10px 14px;font-weight:800;font-size:15px;align-items:center;gap:10px}
+#alerte.show{display:flex}
+#alerte button{margin-left:auto;min-height:44px;padding:0 8px;font-weight:800;color:var(--bg)}
 </style>
 <div id="scene">
 <svg id="tree" viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -161,7 +165,14 @@ const STK = {
   flocon: ['Flocon', '#4F8BD6', 'M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9'],
   cadeau: ['Cadeau', '#2F8A57', 'M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-2-4-6-3-5 0M12 7c2-4 6-3 5 0'],
   cloche: ['Cloche', '#E0A800', 'M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0'],
-  sapin: ['Sapin', '#2F8A57', 'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v4']
+  sapin: ['Sapin', '#2F8A57', 'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v4'],
+  bonhomme: ['Bonhomme de neige', '#4F8BD6', 'M12 3a3 3 0 1 1 0 6 3 3 0 1 1 0-6zM12 9a5.5 5.5 0 1 1 0 11 5.5 5.5 0 1 1 0-11zM12 13h.01M12 16h.01'],
+  renne: ['Renne', '#8A5A2E', 'M8 10C5 9 4 6 5 4M5.6 6.4 3.5 5.5M16 10c3-1 4-4 3-6M18.4 6.4l2.1-.9M8 10c0 6 2 10 4 10s4-4 4-10c-2.5-1-5.5-1-8 0zM10 13h.01M14 13h.01'],
+  chaton: ['Chaton', '#C98A3B', 'M5 10V4l4 3h6l4-3v6c0 6-3 10-7 10S5 16 5 10zM9.5 12h.01M14.5 12h.01M11 15.5l1 .8 1-.8'],
+  sucre: ['Sucre d\'orge', '#D93A3A', 'M9 21V8a3 3 0 0 1 6 0v1M9 12l3-2M9 16l3-2M9 20l3-2'],
+  chapeau: ['Chapeau de cow-boy', '#8A5A2E', 'M3 15c3 2.5 15 2.5 18 0M7 15.5c0-4.5 1-8.5 3-8.5l2 1 2-1c2 0 3 4 3 8.5'],
+  bougie: ['Bougie', '#E0A800', 'M9 21V11h6v10M12 11V8M12 3c1.3 1.6 1.3 2.8 0 3.8-1.3-1-1.3-2.2 0-3.8z'],
+  houx: ['Houx', '#2F8A57', 'M4 15c2-1 3-3 2-5 2 0 4-1 4-3 1 2 3 3 5 2-1 2 0 4 2 5-2 0-3 2-3 4-2-1-4 0-5 2-1-2-3-3-5-5zM17 6h.01M19 8h.01']
 };
 const DEF_DECO = { forme: 'classique', couleur: 'vert', cimier: 'etoile', decor: 'nuit', cadeaux: true };
 const SLOTS = [[150,210],[150,78],[74,276],[226,276],[150,144],[150,276],[131,111],[131,177],[93,243],[169,243],[169,111],[169,177],[112,210],[188,210],[131,243],[207,243],[112,276],[188,276]]; // 38 d'écart au moins : les boules ne se touchent jamais
@@ -388,9 +399,29 @@ $('hangGo').addEventListener('click', async () => {
     status('Ta boule est accrochée sur ' + treeTitle(tree) + ' 🎄');
     jumpLast = true;
     await charger();
+    recompense(tree);
   } catch (e) { $('hangErr').textContent = 'La boule n\'a pas pu être accrochée. Vérifie ta connexion et réessaie.'; }
   $('hangGo').disabled = false;
 });
+
+/* Pièces et badges Mes Jeux (points.js) : badges Lutin postier (5 boules) et Père Noël (15 boules) */
+function recompense(tree) {
+  if (TEST || !window.MesJeux || !MesJeux.award) return;
+  const n = balls.filter((b) => b.author === ME.id).length;
+  try { MesJeux.award('boules', [[30, 'Boule de Noël accrochée']], { boules: n, famille: tree === 'famille' }); } catch (e) {}
+}
+
+/* Alerte : boules accrochées sur mon sapin par les autres depuis ma dernière visite */
+function alerteNouvelles() {
+  const key = 'boules-vu-' + ME.id;
+  let vu = 0; try { vu = Date.parse(localStorage.getItem(key) || '') || 0; } catch (e) {}
+  const n = balls.filter((b) => b.tree === ME.id && b.author !== ME.id && b.at > vu).length;
+  try { localStorage.setItem(key, new Date().toISOString()); } catch (e) {}
+  if (!n) return;
+  const a = $('alerte'); a.textContent = '';
+  a.append(document.createTextNode('🎁 ' + (n > 1 ? n + ' nouvelles boules sur ton sapin !' : 'Une nouvelle boule sur ton sapin !')), el('button', { textContent: 'Voir', onclick: () => { cur = 'me'; page = Math.max(0, Math.ceil(treeBalls().length / SLOTS.length) - 1); a.classList.remove('show'); render(); } }));
+  a.classList.add('show');
+}
 
 /* ========= Ouvrir ========= */
 function showOpen(list, i) { openList = list; openIdx = Math.max(0, i); drawOpen(); $('open').classList.add('show'); }
@@ -441,7 +472,7 @@ async function demarrer() {
   }
   names[ME.id] = ME.pseudo;
   render();
-  try { await charger(); status(TEST ? 'Mode test : rien n\'est envoyé à la famille.' : ''); }
+  try { await charger(); alerteNouvelles(); status(TEST ? 'Mode test : rien n\'est envoyé à la famille.' : ''); }
   catch (e) { status('Impossible de joindre les sapins pour l\'instant. Vérifie ta connexion. Si le jeu vient d\'arriver, le script boules.sql n\'a peut-être pas encore été lancé dans Supabase.'); }
   setInterval(() => { if (!document.hidden && !$('hang').classList.contains('show')) charger().catch(() => {}); }, 30000);
 }

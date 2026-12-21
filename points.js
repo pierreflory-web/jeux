@@ -61,6 +61,8 @@
     forain:        ["🎡", "Forain", "Accueillir 50 clients en une journée dans Hyper Bunger Park"],
     grand_forain:  ["🎢", "Grand forain", "Atteindre le niveau 5 de son parc d'attractions"],
     roi_maneges:   ["👑", "Roi des manèges", "Accueillir 1 000 clients dans son parc d'attractions"],
+    lutin_postier: ["🎄", "Lutin postier", "Accrocher 5 boules au Sapin à Messages"],
+    pere_noel:     ["🎅", "Père Noël", "Accrocher 15 boules au Sapin à Messages"],
     collectionneur:["🦁", "Collectionneur", "10 avatars possédés"],
     econome:       ["💰", "Économe", "100 pièces en poche"],
     genereux:      ["🎁", "Généreux", "Offrir un cadeau"],
@@ -135,6 +137,7 @@
         wins[gameId] = today();
       }
       let pieces = Math.max(1, Math.round(total / 10));
+      if (gameId === "boules") pieces = 3; // Sapin à Messages : 3 pièces pour chaque boule accrochée
 
       // défi du jour
       const defi = defiDuJour();
@@ -180,6 +183,9 @@
       if (gameId === "parc") gagne("forain");
       if (gameId === "parc" && extra.niveau >= 5) gagne("grand_forain");
       if (gameId === "parc" && extra.clients >= 1000) gagne("roi_maneges");
+      // les badges du Sapin à Messages : le nombre de boules accrochées au total
+      if (gameId === "boules" && extra.boules >= 5) gagne("lutin_postier");
+      if (gameId === "boules" && extra.boules >= 15) gagne("pere_noel");
       // la Grande Voltige offre le cadre Or de la boutique
       let statsMaj = null;
       if (nouveaux.indexOf("grande_voltige") !== -1) {
@@ -246,6 +252,7 @@
           evenement("📬", s.pseudo + " a galopé " + (extra.m || 0) + " m et livré " + (extra.lettres || 0) + " lettre" + ((extra.lettres || 0) > 1 ? "s" : "") + " !");
         }
         if (gameId === "saloon") evenement("📜", s.pseudo + " a livré la commande du saloon !");
+        if (gameId === "boules") evenement("🎄", s.pseudo + " a accroché une boule de Noël sur " + (extra.famille ? "le sapin familial" : "un sapin de la famille") + " !");
         if (gameId === "parc") evenement("🎡", s.pseudo + " a accueilli " + (extra.jour || 50) + " clients dans son parc d'attractions !");
       }
       // le coffre peut être trouvé après la première partie du jour : annoncé à chaque fois
