@@ -84,6 +84,7 @@
     citoyen:       ["🗳️", "Citoyen du saloon", "Voter pour la 1ʳᵉ fois"],
     voix_peuple:   ["📣", "Voix du peuple", "Voter 5 fois"],
     pere_noel:     ["🎅", "Père Noël", "Ouvrir les 24 cases de l'Avent"],
+    flair_chat:    ["🐾", "Flair de chat", "Repérer les 5 détails cachés d'une enquête de Mystère à Ronronville"],
     inventeur:     ["💡", "Inventeur", "Envoyer une idée à Feather"],
     reactif:       ["😀", "Réactif", "Réagir à 10 nouvelles du saloon"],
     riche:         ["🪙", "Riche", "500 pièces en poche"],
@@ -186,6 +187,8 @@
       // les badges du Sapin à Messages : le nombre de boules accrochées au total
       if (gameId === "boules" && extra.boules >= 5) gagne("lutin_postier");
       if (gameId === "boules" && extra.boules >= 15) gagne("pere_noel");
+      // le badge de Mystère à Ronronville : les 5 détails repérés, même en repartie
+      if (gameId === "ronronville" && extra.flair) gagne("flair_chat");
       // la Grande Voltige offre le cadre Or de la boutique
       let statsMaj = null;
       if (nouveaux.indexOf("grande_voltige") !== -1) {
@@ -253,6 +256,7 @@
         }
         if (gameId === "saloon") evenement("📜", s.pseudo + " a livré la commande du saloon !");
         if (gameId === "boules") evenement("🎄", s.pseudo + " a accroché une boule de Noël sur " + (extra.famille ? "le sapin familial" : "un sapin de la famille") + " !");
+        if (gameId === "ronronville") evenement("🐾", s.pseudo + " a résolu le mystère de Ronronville !");
         if (gameId === "parc") evenement("🎡", s.pseudo + " a accueilli " + (extra.jour || 50) + " clients dans son parc d'attractions !");
       }
       // le coffre peut être trouvé après la première partie du jour : annoncé à chaque fois
