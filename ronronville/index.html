@@ -245,14 +245,14 @@ patisserie(){
 
 /* 8. Banque : les lasers */
 banque(){
- const Y=dur()?[[640,618],[566,590],[520,498],[446,470],[400,376],[322,346]]:[[612,612],[520,546],[446,420],[346,346]];
- const on=dur()?2.2:2.4,off=dur()?2.6:4,cy=on+off;let x=250,y=682,mort=0;
+ const NB=dur()?7:5,pas=(dur()?348:340)/(NB-1),Y=[...Array(NB)].map((_,i)=>{const c=640-i*pas;return[c+7,c-7]});
+ const on=dur()?2:2.2,off=dur()?3.2:4.6,cy=on+off;let x=250,y=682,mort=0;
  scene.innerHTML=fond(ART.banque+`<g transform="translate(46 262)">${ART.poils}</g>`+Y.map((l,i)=>`<g class="las"><path class="h" d="M9 ${l[0]}L381 ${l[1]}" stroke="#F0244E" stroke-width="11"/><path class="c" d="M9 ${l[0]}L381 ${l[1]}" stroke="#FFE3E8" stroke-width="4"/><path class="o" d="M9 ${l[0]}L381 ${l[1]}" stroke="#fff" stroke-width="3.5" stroke-dasharray="3 11"/>${[[9,l[0]],[381,l[1]]].map(q=>`<rect x="${q[0]-9}" y="${q[1]-13}" width="18" height="26" rx="5" fill="#AEBBD0" stroke="#15122E" stroke-width="3"/>`).join('')}</g>`).join('')+'<ellipse id="ombre" rx="40" ry="34" fill="#fff" fill-opacity=".14"/>')+`<div class="et" id="moi">${persoSVG(perso,.46)}</div>`+spot(46,260,'poils','Des poils orange, au ras du sol…')+entete('Banque')+JOY+`<p style="position:absolute;right:16px;bottom:44px;width:194px;padding:14px 16px;border-radius:18px;background:var(--creme);font-weight:700;font-size:15px;line-height:1.35;pointer-events:none">Attends que le rayon s’éteigne, puis avance vers le coffre.</p>`;
  branche();const las=$$('.las'),actif=(i,t)=>((t+i*cy*.37)%cy)<on,bientot=(i,t)=>{const q=(t+i*cy*.37)%cy;return q>cy-1};let T=0;
  return{Y,actif:(i,d=0)=>actif(i,T+d),get pos(){return{x,y}},maj(dt){T+=dt;
   las.forEach((g,i)=>{const a=actif(i,T),b=bientot(i,T)&&Math.floor(T*6)%2;g.querySelector('.h').style.display=g.querySelector('.c').style.display=a?'':'none';g.querySelector('.o').style.display=a?'none':'';g.querySelector('.o').setAttribute('stroke',b?'#FF6A85':'#fff')});
   const m=mouvement();if(mort>0){mort-=dt}else{x=borne(x+m.x*125*dt,26,364);y=borne(y+m.y*125*dt,246,700);
-   if(Y.some((l,i)=>actif(i,T)&&Math.abs(y-5-(l[0]+(l[1]-l[0])*(x-9)/372))<9)){rate();dit('Bzzz ! Alarme ! On repart du début.');x=250;y=682;mort=.5}
+   if(Y.some((l,i)=>actif(i,T)&&Math.abs(y-5-(l[0]+(l[1]-l[0])*(x-9)/372))<9)){rate();const k=Y.findIndex((l,i)=>actif(i,T)&&Math.abs(y-5-(l[0]+(l[1]-l[0])*(x-9)/372))<9);if(dur()){dit('Bzzz ! Alarme ! On repart du début.');x=250;y=682}else{dit('Bzzz ! Alarme ! Recule un peu et réessaie.');y=Math.min(682,(Y[k][0]+Y[k][1])/2+pas/2+5)}mort=.5}
    if(y<256&&x>120&&x<270)return gagne()}
   $('#moi').style.transform=`translate(${x}px,${y}px)`;$('#moi').firstChild.classList.toggle('marche',Math.hypot(m.x,m.y)>.15);$('#ombre').setAttribute('cx',x);$('#ombre').setAttribute('cy',y-30)}}},
 
@@ -270,16 +270,16 @@ librairie(){
 
 /* 10. Piscine : les couloirs */
 piscine(){
- const V=dur()?[70,88,104,120,138]:[38,48,58,70,82],YL=[602,506,410,314,218];let x=195,y=690,mort=0;
- const N=[];YL.forEach((yl,i)=>{const s=i%2?-1:1,d=hasard(400);[0,250].forEach((o,k)=>N.push({x:d+o+hasard(30),y:yl,v:V[i]*s,s,a:(i+k*2)%5}));});
+ const V=dur()?[56,70,84,98,112]:[30,38,46,54,62],YL=[602,506,410,314,218];let x=195,y=690,mort=0;
+ const N=[];YL.forEach((yl,i)=>{const s=i%2?-1:1,d=hasard(400);[0,270].forEach((o,k)=>N.push({x:d+o+hasard(16),y:yl,v:V[i]*s,s,a:(i+k*2)%5}));});
  if(dur())N.push({x:90,y:410,v:0,b:1},{x:300,y:218,v:0,b:1});else N.push({x:310,y:506,v:0,b:1});
  scene.innerHTML=fond(ART.piscine+`<g transform="translate(330 156)">${ART.pattes}</g>`+N.map(o=>`<g class="na">${o.b?ART.bouee:ART.nageurs[o.a]}</g>`).join('')+`<g id="moi">${habille(ART.plongeur,perso)}</g>`)+spot(330,154,'pattes','Des traces de pattes mouillées !',64)+entete('Piscine')+bandeau('Traverse sans toucher les nageurs.')+JOY+`<p style="position:absolute;right:16px;bottom:44px;width:194px;padding:14px 16px;border-radius:18px;background:var(--creme);font-weight:700;font-size:15px;line-height:1.35;pointer-events:none">Plus tu avances, plus les nageurs vont vite.</p>`;
  branche();const el=$$('.na');
- const touche=(o,X,Y,d=0)=>{let ox=o.x+o.v*d;if(o.v)ox=((ox+75)%540+540)%540-75;return o.b?Math.hypot(ox-X,o.y-Y)<44:Math.abs(o.y-Y)<34&&Math.abs(ox-o.s*8-X)<58};
+ const touche=(o,X,Y,d=0)=>{let ox=o.x+o.v*d;if(o.v)ox=((ox+75)%540+540)%540-75;return o.b?Math.hypot(ox-X,o.y-Y)<40:Math.abs(o.y-Y)<30&&Math.abs(ox-o.s*8-X)<52};
  return{N,touche,get pos(){return{x,y}},maj(dt){
   N.forEach((o,i)=>{o.x+=o.v*dt;if(o.v>0&&o.x>465)o.x-=540;if(o.v<0&&o.x<-75)o.x+=540;el[i].setAttribute('transform',`translate(${o.x} ${o.y}) scale(${o.s||1} 1)`)});
   const m=mouvement();if(mort>0)mort-=dt;else{x=borne(x+m.x*125*dt,24,366);y=borne(y+m.y*125*dt,150,700);
-   if(N.some(o=>touche(o,x,y))){rate();dit('Plouf ! Tu as touché un nageur.');x=195;y=690;mort=.4}
+   if(N.some(o=>touche(o,x,y))){const q=N.find(o=>touche(o,x,y));rate();if(dur()){dit('Plouf ! On repart du bord.');x=195;y=690}else{dit('Plouf ! Tu recules d’un couloir.');y=Math.min(690,q.y+(q.y>=602?88:48))}mort=.4}
    if(y<166)return gagne()}
   $('#moi').setAttribute('transform',`translate(${x} ${y})`)}}},
 
@@ -322,18 +322,19 @@ coiffeur(){
 
 /* 17. Cinéma : le film mélangé */
 cinema(){
- const I=dur()?[1,2,3,4,5,6]:[1,3,4,5];let ordre=[],mel;do mel=melange(I);while(mel.join()===I.join());
- scene.innerHTML=fond(ART.cinema)+`<svg style="position:absolute;left:272px;top:642px" width="70" height="52" viewBox="-35 -26 70 52">${ART.mouchoir}</svg>`+spot(307,668,'mouchoir','Un mouchoir oublié, brodé d’un M…',64)+entete('Cinéma')+`<p class="ban" style="top:176px">Remets le film dans l’ordre. Regarde bien l’horloge et la vitrine.</p><div style="position:absolute;left:16px;right:16px;top:${dur()?262:270}px;height:${dur()?372:304}px;display:grid;grid-template-columns:1fr 1fr;gap:10px">${mel.map(k=>`<button class="im" data-k="${k}" aria-label="Image du film" style="position:relative;border:4px solid var(--creme);border-radius:12px;overflow:hidden;min-height:0"><svg width="100%" height="100%" viewBox="0 0 168 122" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0">${ART.film[k-1]}</svg><span class="t" style="position:absolute;left:6px;bottom:6px;width:36px;height:36px;border:3px solid var(--ink);border-radius:50%;background:var(--jaune);display:none;align-items:center;justify-content:center;font-size:20px"></span></button>`).join('')}</div><div class="bas" style="bottom:32px"><button class="b j principal" id="go" style="min-height:64px" disabled>Lancer le film</button></div>`;
- const maj=()=>{$$('.im').forEach(b=>{const n=ordre.indexOf(+b.dataset.k);b.style.borderColor=n<0?'var(--creme)':'var(--jaune)';const s=b.lastChild;s.style.display=n<0?'none':'flex';s.textContent=n+1});$('#go').disabled=ordre.length<I.length};
+ const I=dur()?[1,2,3,4,5,6]:[1,3,4,5],hi=dur()?117:147;let ordre=[],mel;do mel=melange(I);while(mel.join()===I.join());
+ scene.innerHTML=fond(ART.cinema)+`<svg style="position:absolute;left:272px;top:642px" width="70" height="52" viewBox="-35 -26 70 52">${ART.mouchoir}</svg>`+spot(307,668,'mouchoir','Un mouchoir oublié, brodé d’un M…',64)+entete('Cinéma')+`<p class="ban" style="top:176px">Remets le film dans l’ordre. Regarde bien l’horloge et la vitrine.</p><div style="position:absolute;left:16px;right:16px;top:${dur()?262:270}px;height:${dur()?372:304}px;display:grid;grid-template-columns:174px 174px;grid-auto-rows:${hi}px;gap:10px">${mel.map(k=>`<button class="im" data-k="${k}" aria-label="Image du film" style="position:relative;border:4px solid var(--creme);border-radius:12px;overflow:hidden;width:174px;height:${hi}px;min-width:0;min-height:0;display:block;box-sizing:border-box;-webkit-appearance:none;appearance:none"><svg width="166" height="${hi-8}" viewBox="0 0 168 122" preserveAspectRatio="xMidYMid slice" style="position:absolute;inset:0">${ART.film[k-1]}</svg><span class="t" style="position:absolute;left:6px;bottom:6px;width:36px;height:36px;border:3px solid var(--ink);border-radius:50%;background:var(--jaune);display:flex;visibility:hidden;align-items:center;justify-content:center;font-size:20px;line-height:1"></span></button>`).join('')}</div><div class="bas" style="bottom:32px"><button class="b j principal" id="go" style="min-height:64px" disabled>Lancer le film</button></div>`;
+ const maj=()=>{$$('.im').forEach(b=>{const n=ordre.indexOf(+b.dataset.k);b.style.borderColor=n<0?'var(--creme)':'var(--jaune)';const s=b.lastChild;s.style.visibility=n<0?'hidden':'visible';s.textContent=n+1});$('#go').disabled=ordre.length<I.length};
  $$('.im').forEach(b=>b.onclick=()=>{const k=+b.dataset.k;ordre=ordre.includes(k)?ordre.filter(q=>q!==k):[...ordre,k];maj()});
  $('#go').onclick=()=>{if(ordre.join()===I.join()){$('#go').disabled=true;gagne()}else{const n=ordre.filter((k,i)=>k===I[i]).length;rate();ordre=[];maj();dit(`Pas tout à fait : ${n} image${n>1?'s':''} bien placée${n>1?'s':''} sur ${I.length}.`)}}},
 
 /* 11. La porte de Maurice */
 porte(){
  let c='';
- scene.innerHTML=fond(ART.porte)+entete('Chez Maurice',4)+`<div class="feuille"><div style="display:flex;justify-content:center;gap:10px" id="cs"></div><p id="ms" role="status" style="text-align:center;font-weight:700">Tape les 4 chiffres dans l’ordre.</p><div id="pav" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="tc t" style="height:52px;border:3px solid var(--ink);border-radius:14px;background:#fff;font-size:23px">${n}</button>`).join('')}</div></div>`;
+ scene.innerHTML=fond(ART.porte)+entete('Chez Maurice',4)+`<div class="feuille"><div style="display:flex;justify-content:center;gap:10px"><div id="cs" style="display:flex;gap:10px"></div><button id="eff" aria-label="Effacer le dernier chiffre" style="width:50px;height:58px;border:3px solid var(--ink);border-radius:14px;background:#FFD3DC;padding:0;display:grid;place-items:center"><svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#3A2350" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 2.5H24v17H8.5L2 11z"/><path d="M12.5 7.5l7 7M19.5 7.5l-7 7"/></svg></button></div><p id="ms" role="status" style="text-align:center;font-weight:700">Tape les 4 chiffres dans l’ordre.</p><div id="pav" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="tc t" style="height:52px;border:3px solid var(--ink);border-radius:14px;background:#fff;font-size:23px">${n}</button>`).join('')}</div></div>`;
  const maj=()=>$('#cs').innerHTML=[0,1,2,3].map(i=>`<div class="t" style="width:56px;height:58px;border:3px solid var(--ink);border-radius:14px;background:${c[i]?'var(--jaune)':'#fff'};display:grid;place-items:center;font-size:32px">${c[i]||''}</div>`).join('');maj();
- $$('.tc').forEach(b=>b.onclick=()=>{if(c.length>3)return;c+=b.textContent;maj();if(c.length<4)return;if(c===E.code.join('')){E.court=false;$('#ms').textContent='Clic ! La porte s’ouvre.';$('#pav').innerHTML='<button class="b principal" id="go" style="grid-column:1/-1">Pousser la porte</button>';$('#go').onclick=()=>va('fin')}else{$('#ms').textContent='Ce n’est pas ça, réessaie.';setTimeout(()=>{c='';maj()},500)}})},
+ $('#eff').onclick=()=>{if(!c||c.length>3)return;c=c.slice(0,-1);maj()};
+ $$('.tc').forEach(b=>b.onclick=()=>{if(c.length>3)return;c+=b.textContent;maj();if(c.length<4)return;if(c===E.code.join('')){E.court=false;$('#eff').remove();$('#ms').textContent='Clic ! La porte s’ouvre.';$('#pav').innerHTML='<button class="b principal" id="go" style="grid-column:1/-1">Pousser la porte</button>';$('#go').onclick=()=>va('fin')}else{$('#ms').textContent='Ce n’est pas ça, réessaie.';setTimeout(()=>{c='';maj()},500)}})},
 
 /* 12 et 18. Les deux fins */
 fin(){
