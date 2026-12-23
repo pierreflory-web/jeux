@@ -84,7 +84,9 @@
     citoyen:       ["🗳️", "Citoyen du saloon", "Voter pour la 1ʳᵉ fois"],
     voix_peuple:   ["📣", "Voix du peuple", "Voter 5 fois"],
     pere_noel:     ["🎅", "Père Noël", "Ouvrir les 24 cases de l'Avent"],
-    flair_chat:    ["🐾", "Flair de chat", "Trouver les 5 détails qui brillent d'une même enquête de Mystère à Ronronville, en une ou plusieurs parties"],
+    flair_chat:    ["🐾", "Flair de chat", "Trouver les 5 détails qui brillent dans l'enquête des miettes de Mystère à Ronronville, en une ou plusieurs parties"],
+    oeil_lynx:     ["👁️", "Œil de lynx", "Trouver les 5 détails qui brillent dans l'enquête des pétales de Mystère à Ronronville, en une ou plusieurs parties"],
+    moustaches_or: ["🏵️", "Moustaches d'or", "Trouver les 5 détails qui brillent dans l'enquête la mieux cachée de Mystère à Ronronville"],
     inventeur:     ["💡", "Inventeur", "Envoyer une idée à Feather"],
     reactif:       ["😀", "Réactif", "Réagir à 10 nouvelles du saloon"],
     riche:         ["🪙", "Riche", "500 pièces en poche"],
@@ -187,8 +189,10 @@
       // les badges du Sapin à Messages : le nombre de boules accrochées au total
       if (gameId === "boules" && extra.boules >= 5) gagne("lutin_postier");
       if (gameId === "boules" && extra.boules >= 15) gagne("pere_noel");
-      // le badge de Mystère à Ronronville : les 5 détails repérés, même en repartie
+      // les badges de Mystère à Ronronville : les 5 détails repérés, un badge par enquête
       if (gameId === "ronronville" && extra.flair) gagne("flair_chat");
+      if (gameId === "ronronville" && extra.lynx) gagne("oeil_lynx");
+      if (gameId === "ronronville" && extra.moustaches) gagne("moustaches_or");
       // la Grande Voltige offre le cadre Or de la boutique
       let statsMaj = null;
       if (nouveaux.indexOf("grande_voltige") !== -1) {

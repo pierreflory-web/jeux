@@ -3755,7 +3755,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "125";
+  const VERSION = "126";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4371,8 +4371,9 @@
     { v: 121, l: "🐾 Nouveau jeu : <b>Mystère à Ronronville</b> ! Un escape game en ville pour retrouver un collier volé, avec un badge à gagner" },
     { v: 122, l: "🐾 <b>Mystère à Ronronville</b> t'explique maintenant comment gagner le badge Flair de chat : touche les 5 détails bizarres !" },
     { v: 123, l: "🐾 <b>Mystère à Ronronville</b> : une touche pour effacer sur le code de la porte, une banque et une piscine plus faciles à traverser" },
+    { v: 124, l: "🎄 <b>Sapin à Messages</b> : le sapin familial devient le <b>Grand sapin</b>, ouvert à la famille et aux amis" },
     { v: 125, l: "🐾 <b>Mystère à Ronronville</b> : quatre nouveaux commerces, quatre nouveaux mini-jeux, et des détails qui brillent à retrouver d'une partie à l'autre" },
-    { v: 124, l: "🎄 <b>Sapin à Messages</b> : le sapin familial devient le <b>Grand sapin</b>, ouvert à la famille et aux amis" }
+    { v: 126, l: "🏅 <b>Mystère à Ronronville</b> : deux nouveaux badges à gagner, Œil de lynx et Moustaches d'or" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
