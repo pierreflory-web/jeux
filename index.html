@@ -675,6 +675,11 @@
   #cadeauToast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 99; max-width: 420px; width: calc(100% - 28px); background: #153c30; border: 1px solid #2ee6a8; color: #bff7e3; border-radius: 14px; padding: 12px 16px; font-size: 15px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
 
 
+  /* ——— Boutique en page ——— */
+  #boutiqueBox { width: 100%; max-width: 460px; }
+  #boutiqueBox .solde { margin: 4px 0 4px; }
+  #boutiqueBox .confirmbar { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); margin: 16px 0 0; padding: 12px; border: 1px solid var(--border); border-radius: 14px; z-index: 5; }
+  body.avecnav #scr-board .back, body.avecnav #scr-news .back, body.avecnav #scr-boutique .back, body.avecnav #scr-profil.moi .back { display: none; }
   /* ——— Noël 25 ——— */
   body.noel25 { background-image: radial-gradient(2px 2px at 12% 8%, #fff, transparent), radial-gradient(2px 2px at 64% 5%, #fff, transparent), radial-gradient(1.5px 1.5px at 40% 14%, #ffe9a8, transparent), radial-gradient(2px 2px at 90% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 30%, #fff, transparent), linear-gradient(180deg, #10224a 0%, #1a0b30 55%, #12081f 100%); }
   #guirlande { position: absolute; top: 0; left: 0; right: 0; z-index: 4; text-align: center; font-size: 15px; letter-spacing: 6px; white-space: nowrap; overflow: hidden; pointer-events: none; padding: 2px 0; height: 22px; }
@@ -910,7 +915,7 @@
 <!-- Page principale -->
 <div id="scr-main" class="screen" hidden>
   <div class="topbar">
-    <button class="avatar-btn" id="meAvatar" onclick="openAvatarModal()">🙂</button>
+    <button class="avatar-btn" id="meAvatar" onclick="showBoutique()">🙂</button>
     <div class="who" onclick="showProfil()" style="cursor:pointer;">
       <b id="meName">Salut !</b>
       <small id="meTitre" class="titre-line" hidden></small>
@@ -953,7 +958,7 @@
 <nav id="navBar" hidden aria-label="Navigation">
   <button class="nv" id="navJeux" onclick="showMain()"><span class="ic">🏠</span>Jeux</button>
   <button class="nv" id="navClass" onclick="showBoard()"><span class="ic">🏆</span>Classement<span class="cgp" data-k="0"></span></button>
-  <button class="nv" id="navBout" onclick="openAvatarModal()"><span class="ic">🛒</span>Boutique</button>
+  <button class="nv" id="navBout" onclick="showBoutique()"><span class="ic">🛒</span>Boutique</button>
   <button class="nv" id="newsBtn" onclick="showNews()"><span class="ic">📰</span>Nouvelles</button>
   <button class="nv" id="navMoi" onclick="showProfil()"><span class="ic">🙂</span>Moi<span class="cgp" data-k="2"></span></button>
 </nav>
@@ -1066,9 +1071,13 @@
   <div class="box" id="newsBox" style="border:2px solid var(--gold);"></div>
 </div>
 
-<!-- Modal boutique -->
-<div class="modal" id="avatarModal" hidden>
-  <div class="box" id="boutiqueBox"></div>
+<!-- Boutique : une vraie page -->
+<div id="scr-boutique" class="screen" hidden>
+  <div class="board-head">
+    <button class="back" onclick="showMain()">←</button>
+    <h1>🛒 La boutique</h1>
+  </div>
+  <div id="boutiqueBox"></div>
 </div>
 
 <!-- Fiche d'un jeu (description) -->
@@ -1268,7 +1277,10 @@
   const TITRES = [
     "Terreur de l'Ouest", "Reine du Saloon", "Roi du Saloon", "Fine Gâchette",
     "Maître des Énigmes", "Étoile Filante", "Grand Manitou", "As de la Prairie",
-    "Langue de Serpent", "Cavalier Solitaire", "Chercheur d'Or", "Légende Vivante"
+    "Langue de Serpent", "Cavalier Solitaire", "Chercheur d'Or", "Légende Vivante",
+    "Shérif du Saloon", "Chasseur de Primes", "Pistolero Rapide", "Gardien du Saloon", "Poète du Far West", "Trappeur Malin",
+    "Mineur Courageux", "Roi de la Prairie", "Reine de la Prairie", "Petit Génie", "Dompteur de Chevaux", "Ranger Intrépide",
+    "Tireur d'Élite", "Maître du Lasso", "Champion du Rodéo", "Éclaireur Rusé", "Le Plus Rapide du Comté", "Cow-boy Légendaire"
   ];
   const TITRE_PRIX = 40;
   const BADGE_TITRES = { eclair: "L'Éclair", habitue: "Pilier du Saloon", champion: "Le Champion" };
@@ -1298,6 +1310,22 @@
     brasier: { nom: "Brasier",     prix: 250, ring: "linear-gradient(0deg,#d94f3d,#ff8c42,#ffd27a)", anim: "av-feu" },
     neon:    { nom: "Néon",        prix: 300, ring: "#39ffd0", anim: "av-neon" },
     couronne:{ nom: "Couronne",    badge: "legende", ring: "linear-gradient(180deg,#ffd27a,#b8862f)", orne: "👑", anim: "av-eclat" },
+    bronze:  { nom: "Bronze",      prix: 40,  ring: "#c98a5a" },
+    amethyste:{ nom: "Améthyste",  prix: 60,  ring: "#b07cf0" },
+    turquoise:{ nom: "Turquoise",  prix: 60,  ring: "#3de1e8" },
+    soleil:  { nom: "Soleil",      prix: 100, ring: "linear-gradient(135deg,#ffd27a,#ff8c42)", orne: "☀️" },
+    lune:    { nom: "Lune",        prix: 100, ring: "linear-gradient(135deg,#1c2a5e,#c0c8d8)", orne: "🌙" },
+    cactus:  { nom: "Cactus",      prix: 100, ring: "#3f9a4d", orne: "🌵" },
+    cowboy:  { nom: "Cow-boy",     prix: 100, ring: "#8a5a2b", orne: "🤠" },
+    fleurs:  { nom: "Fleurs",      prix: 150, ring: "linear-gradient(135deg,#ff9dd6,#7ad89a)", orne: "🌸" },
+    pirate:  { nom: "Pirate",      prix: 150, ring: "linear-gradient(135deg,#2a2220,#7a6a5a)", orne: "☠️" },
+    fete:    { nom: "Fête",        prix: 150, ring: "linear-gradient(135deg,#ff5a6e,#ffd27a,#4cd37b,#5aa8ff)", orne: "🎉" },
+    foudre:  { nom: "Foudre",      prix: 200, ring: "linear-gradient(135deg,#ffe14d,#7a4fd9)", orne: "⚡" },
+    licorne: { nom: "Licorne",     prix: 200, ring: "linear-gradient(135deg,#ff9dd6,#9dd6ff,#d6ffb0)", orne: "🦄" },
+    sherif:  { nom: "Shérif",      prix: 200, ring: "linear-gradient(135deg,#ffd27a,#fff4c2,#c0c8d8)", orne: "⭐" },
+    dragon:  { nom: "Dragon",      prix: 250, ring: "linear-gradient(0deg,#d94f3d,#ff8c42,#ffd27a)", orne: "🐉", anim: "av-feu" },
+    aurore:  { nom: "Aurore",      prix: 250, ring: "linear-gradient(90deg,#2ee6a8,#8f6fe8,#3de1e8,#2ee6a8)", anim: "av-tourne" },
+    diamant: { nom: "Diamant",     prix: 300, ring: "linear-gradient(135deg,#bff6ff,#ffffff,#6fd8ff)", orne: "💎", anim: "av-eclat" },
     guirlande:{ nom: "Guirlande de Noël", ring: "linear-gradient(90deg,#ff5a6e,#ffd27a,#4cd37b,#5aa8ff,#ff9dd6,#ff5a6e)", orne: "💡", anim: "av-tourne" }, // récompense de Noël (non vendu)
     duodor:  { nom: "Duo d'or",    badge: "bon_binome", ring: "linear-gradient(135deg,#ffd27a,#fff4c2,#ffd27a)", orne: "🤝", anim: "av-eclat" }
   };
@@ -1442,13 +1470,13 @@
   const hashAnswer = (pseudo, a) => sha256("rep:" + pseudo.toLowerCase() + ":" + normAnswer(a));
 
   const $ = id => document.getElementById(id);
-  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil","scr-news"];
+  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil","scr-news","scr-boutique"];
   function show(id) {
     SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0);
     const el = $(id); if (el) { el.classList.remove("entre"); void el.offsetWidth; el.classList.add("entre"); }
     majNav(id); try { majCachettes(); } catch {}
   }
-  const NAV_ECRANS = { "scr-main": "navJeux", "scr-board": "navClass", "scr-news": "newsBtn", "scr-vote": "newsBtn", "scr-profil": "navMoi", "scr-badges": "navMoi", "scr-stats": "navMoi", "scr-admin": "" };
+  const NAV_ECRANS = { "scr-main": "navJeux", "scr-board": "navClass", "scr-news": "newsBtn", "scr-boutique": "navBout", "scr-vote": "newsBtn", "scr-profil": "navMoi", "scr-badges": "navMoi", "scr-stats": "navMoi", "scr-admin": "" };
   function majNav(id) {
     const nb = $("navBar"); if (!nb) return;
     const visible = id in NAV_ECRANS && !!me;
@@ -1729,7 +1757,7 @@
   }
   let shTier = 0;
   async function showSouhaits() {
-    show("scr-profil"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "💝 Mes souhaits";
+    show("scr-profil"); $("scr-profil").classList.remove("moi"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "💝 Mes souhaits";
     try { const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch {}
     renderSouhaits();
   }
@@ -2073,7 +2101,7 @@
     return l;
   }
   async function showCarte(id) {
-    show("scr-profil"); $("profilBack").onclick = () => showProfil(id); $("profilTitre").textContent = "💌 Carte postale";
+    show("scr-profil"); $("scr-profil").classList.remove("moi"); $("profilBack").onclick = () => showProfil(id); $("profilTitre").textContent = "💌 Carte postale";
     try { cpCible = await fetchPlayer(id); const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch { $("profilBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
     cpAv = me.avatar || ownedAvatars(me)[0]; cpMsg = ""; cpInfo = ""; cpCadre = ""; renderCarte();
   }
@@ -2154,7 +2182,7 @@
   // ——— Album des cartes reçues ———
   let albFiltre = "toutes", albOuverte = null;
   async function showAlbum() {
-    show("scr-profil"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "📚 Mes cartes";
+    show("scr-profil"); $("scr-profil").classList.remove("moi"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "📚 Mes cartes";
     $("profilBody").innerHTML = "<p class='subtitle'>Chargement…</p>";
     try { const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch {}
     albFiltre = "toutes"; albOuverte = null; renderAlbum();
@@ -2190,7 +2218,7 @@
 
   // ——— Réglages de confort (taille du texte, transitions) : gardés sur ce téléphone ———
   function showReglages() {
-    show("scr-profil"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "⚙️ Réglages"; renderReglages();
+    show("scr-profil"); $("scr-profil").classList.remove("moi"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "⚙️ Réglages"; renderReglages();
   }
   function renderReglages() {
     let t = "n", a = "1"; try { t = localStorage.getItem("mesjeux_taille") || "n"; a = localStorage.getItem("mesjeux_anim") === "0" ? "0" : "1"; } catch {}
@@ -2226,7 +2254,7 @@
   const duelsMaj = (st, duel) => ({ ...st, duels: [...(st.duels || []).filter(d => d.id !== duel.id), duel].slice(-8) });
   const duelOuvert = d => d.etat === "propose" || d.etat === "en_cours";
   async function showDefi(id) {
-    show("scr-profil"); $("profilBack").onclick = () => showProfil(id); $("profilTitre").textContent = "⚔️ Défi";
+    show("scr-profil"); $("scr-profil").classList.remove("moi"); $("profilBack").onclick = () => showProfil(id); $("profilTitre").textContent = "⚔️ Défi";
     try { dfCible = await fetchPlayer(id); const r = await fetchPlayer(me.id); if (r) me = { ...me, ...r }; } catch { $("profilBody").innerHTML = "<p class='subtitle'>Impossible de joindre le serveur.</p>"; return; }
     dfMise = 20; dfMsg = ""; renderDefi();
   }
@@ -2667,8 +2695,8 @@
     } catch {} finally { bonusEnCours = false; }
   }
   function showAide() {
-    show("scr-profil");
-    $("profilBack").onclick = showMain;
+    show("scr-profil"); $("scr-profil").classList.remove("moi");
+    $("profilBack").onclick = showMain; $("scr-profil").classList.add("moi");
     $("profilTitre").textContent = "❓ Comment ça marche ?";
     const bloc = (t, txt) => `<div class="ad-card"><h3>${t}</h3><p style="margin:0;font-size:14.5px;line-height:1.55;color:var(--cream);">${txt}</p></div>`;
     $("profilBody").innerHTML =
@@ -3124,8 +3152,8 @@
   // ——— Mon profil ———
   async function showProfil(id) {
     const autre = !!id && id !== me.id;
-    show("scr-profil");
-    $("profilBack").onclick = autre ? showBoard : showMain;
+    show("scr-profil"); $("scr-profil").classList.remove("moi");
+    $("profilBack").onclick = autre ? showBoard : showMain; $("scr-profil").classList.toggle("moi", !autre);
     $("profilTitre").textContent = autre ? "🧑 Profil" : "🧑 Mon profil";
     $("profilBody").innerHTML = "<p class='subtitle'>Chargement…</p>";
     let list = [];
@@ -3182,7 +3210,7 @@
     return t;
   }
   async function showAvatarGift(id, pre) {
-    show("scr-profil");
+    show("scr-profil"); $("scr-profil").classList.remove("moi");
     $("profilBack").onclick = () => showProfil(id);
     $("profilTitre").textContent = "🎁 Offrir un avatar";
     $("profilBody").innerHTML = "<p class='subtitle'>Chargement…</p>";
@@ -3755,7 +3783,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "127";
+  const VERSION = "128";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -3949,8 +3977,10 @@
   let panier = null; // {type:'avatar'|'titre'|'cadre', id, prix, label}
   let boutiqueTab = "avatars";
 
-  function openAvatarModal() { panier = null; renderBoutique(); $("avatarModal").hidden = false; }
-  function closeAvatarModal() { $("avatarModal").hidden = true; }
+  function showBoutique() { panier = null; show("scr-boutique"); renderBoutique(); window.scrollTo(0, 0); }
+  function boutiqueRafraichir() { const y = window.scrollY; showMain(); show("scr-boutique"); renderBoutique(); window.scrollTo(0, y); }
+  function openAvatarModal() { showBoutique(); }
+  function closeAvatarModal() { showMain(); }
   function boutiqueOnglet(t) { boutiqueTab = t; panier = null; renderBoutique(); }
 
   function manquants() {
@@ -3962,8 +3992,7 @@
     setTimeout(majCachettes, 60);
     const coins = me.coins || 0;
     const days = me.days || 0;
-    let html = `<h2>Ta collection &amp; la boutique</h2>
-      <p class="solde">🪙 ${coins} pièce${coins > 1 ? "s" : ""} · 📅 ${days} jour${days > 1 ? "s" : ""} de jeu</p>
+    let html = `<p class="solde">🪙 ${coins} pièce${coins > 1 ? "s" : ""} · 📅 ${days} jour${days > 1 ? "s" : ""} de jeu</p>
       <div class="tabs" style="margin-top:10px;">
         <button class="${boutiqueTab === "avatars" ? "on" : ""}" onclick="boutiqueOnglet('avatars')">Avatars</button>
         <button class="${boutiqueTab === "titres" ? "on" : ""}" onclick="boutiqueOnglet('titres')">Titres</button>
@@ -3983,7 +4012,6 @@
            <button class="btn-ghost" onclick="panier=null;renderBoutique()">non</button>`) +
         `</div>`;
     }
-    html += `<button class="btn-ghost" style="width:100%;margin-top:14px;" onclick="closeAvatarModal()">fermer</button>`;
     $("boutiqueBox").innerHTML = html;
   }
 
@@ -4068,7 +4096,7 @@
       [`<div onclick="choisirCadre('')" style="cursor:pointer;">${rendu("", !actif)}</div>`,
         ...possedes.map(id => `<div onclick="choisirCadre('${id}')" style="cursor:pointer;">${rendu(id, id === actif)}</div>`)
       ].join("") + `</div>`;
-    const aVendre = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].prix);
+    const aVendre = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].prix).sort((a, b) => CADRES[a].prix - CADRES[b].prix);
     const verrous = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].badge);
     if (verrous.length) html += `<p class="sect">À débloquer avec un badge</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
       verrous.map(id => `<div style="text-align:center;opacity:.6;"><div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div><small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br>🔒 ${MesJeux.BADGES[CADRES[id].badge] ? MesJeux.BADGES[CADRES[id].badge][1] : "badge"}</small></div>`).join("") + `</div>`;
@@ -4085,27 +4113,24 @@
   function preparerAchat(type, id, prix, label) {
     panier = { type, id, prix: codeRemise(prix), label, base: prix, code: codesActifsDe(me).map(c => c.code).join(" + ") };
     renderBoutique();
-    const box = $("boutiqueBox");
-    box.scrollTop = box.scrollHeight;
   }
 
   async function chooseAvatar(a) {
     const before = me.avatar;
     me.avatar = a;
-    showMain();
-    renderBoutique();
+    boutiqueRafraichir();
     try {
       await updatePlayer(me.id, { avatar: a });
       setSession({ id: me.id, pseudo: me.pseudo, avatar: a, points: me.points });
-    } catch { me.avatar = before; showMain(); renderBoutique(); }
+    } catch { me.avatar = before; boutiqueRafraichir(); }
   }
   async function choisirTitre(t) {
     const stats = { ...(me.stats || {}), titre: t };
-    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; showMain(); renderBoutique(); } catch {}
+    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; boutiqueRafraichir(); } catch {}
   }
   async function choisirCadre(id) {
     const stats = { ...(me.stats || {}), cadre: id };
-    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; showMain(); renderBoutique(); } catch {}
+    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; boutiqueRafraichir(); } catch {}
   }
 
   async function acheter() {
@@ -4130,8 +4155,7 @@
         me = { ...me, coins: nouveauxCoins, stats };
       }
       panier = null;
-      showMain();
-      renderBoutique();
+      boutiqueRafraichir();
     } catch { panier = null; renderBoutique(); }
   }
 
@@ -4168,7 +4192,7 @@
         <span class="rarete" style="background:${couleur};color:var(--bg);">${nom}</span>
         <p style="color:var(--cream);margin:14px 0 4px;">${avatar} rejoint ta collection !</p>
         <p style="color:var(--muted);font-size:14px;margin:0 0 16px;">Il te reste ${me.coins} pièce${me.coins > 1 ? "s" : ""} 🪙</p>
-        <button class="btn" onclick="closeReveal();renderBoutique();showMain();$('avatarModal').hidden=false;">Super !</button>`;
+        <button class="btn" onclick="closeReveal();showBoutique();">Super !</button>`;
       if (ownedAvatars(me).length >= 10) setTimeout(() => accorderBadge("collectionneur"), 4500);
     }, 1300);
   }
@@ -4373,14 +4397,15 @@
     { v: 123, l: "🐾 <b>Mystère à Ronronville</b> : une touche pour effacer sur le code de la porte, une banque et une piscine plus faciles à traverser" },
     { v: 124, l: "🎄 <b>Sapin à Messages</b> : le sapin familial devient le <b>Grand sapin</b>, ouvert à la famille et aux amis" },
     { v: 125, l: "🐾 <b>Mystère à Ronronville</b> : quatre nouveaux commerces, quatre nouveaux mini-jeux, et des détails qui brillent à retrouver d'une partie à l'autre" },
-    { v: 126, l: "🏅 <b>Mystère à Ronronville</b> : deux nouveaux badges à gagner, Œil de lynx et Moustaches d'or" }
+    { v: 126, l: "🏅 <b>Mystère à Ronronville</b> : deux nouveaux badges à gagner, Œil de lynx et Moustaches d'or" },
+    { v: 128, l: "🛒 La <b>boutique</b> est maintenant une vraie page, avec <b>16 nouveaux cadres</b> et <b>18 nouveaux titres</b>. Plus de flèche ← : on revient avec les boutons du bas" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
   async function afficherNouveautes() {
     if (!me || !$("scr-main") || $("scr-main").hidden || !$("newsModal").hidden) return;
     // une autre fenêtre (bonus, badge…) est ouverte : on attend qu'elle soit fermée
-    if (!$("revealModal").hidden || !$("avatarModal").hidden) { if (nouvEssais++ < 8) setTimeout(afficherNouveautes, 2500); return; }
+    if (!$("revealModal").hidden) { if (nouvEssais++ < 8) setTimeout(afficherNouveautes, 2500); return; }
     nouvEssais = 0;
     const st = me.stats || {};
     let vu = st.vu_v;
