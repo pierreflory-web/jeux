@@ -105,14 +105,24 @@ const PISTES={
   {lieu:'pepite',nom:'Chez Pépite',ticket:['Villa Dorée','Entrez sans bruit'],txt:'Dans le dossier secret, il y avait une adresse.',ind:'Cherche la porte dorée. Sa maison a deux oreilles pointues.'}]};
 /* Les fins déjà trouvées, gardées sur l'appareil : elles ouvrent le tiroir secret */
 let fins=[];try{fins=JSON.parse(localStorage.getItem('ronronville_fins')||'[]')}catch(e){}if(!Array.isArray(fins))fins=[];
+/* Lien d'essai : ?tiroir=ouvert ouvre le tiroir sur cet appareil */
+if(/[?&]tiroir=ouvert/.test(location.search)){fins=[...new Set([...fins,'filou','maurice'])];try{localStorage.setItem('ronronville_fins',JSON.stringify(fins))}catch(e){}}
 const tiroir=()=>fins.includes('filou')&&fins.includes('maurice');
 const RANG=['Premier','Deuxième','Troisième','Quatrième'];
 let E;
-function nouvelle(){const c=melange([1,2,3,4,5,6,7,8,9]).slice(0,4);E={visites:{},piste:null,etape:0,code:c,ratés:[0,0,0,0],flair:new Set,vus:new Set,temps:0,court:false,x:0,y:0,depuis:0}}
+function nouvelle(){const c=melange([1,2,3,4,5,6,7,8,9]).slice(0,4);let sol;do sol=melange(c);while(sol.join()===c.join());E={sol,porte:0,mot:null,visites:{},piste:null,etape:0,code:c,ratés:[0,0,0,0],flair:new Set,vus:new Set,temps:0,court:false,x:0,y:0,depuis:0}}
 nouvelle();
 const etape=()=>PISTES[E.piste][E.etape];
 const points=()=>E.ratés.slice(0,Math.min(4,E.etape)).reduce((a,r)=>a+10+(r?0:5),0);
-const rate=()=>{E.ratés[E.etape]++};
+const rate=()=>{E.ratés[E.etape]++;sauve()};
+/* La partie en cours est gardée sur l'appareil : on la retrouve en ville, avec ses chiffres, ses erreurs et ses détails */
+const CLE_P='ronronville_partie';
+function sauve(){if(!E.piste||E.finie)return;try{localStorage.setItem(CLE_P,JSON.stringify({...E,pause:false,flair:[...E.flair],vus:[...E.vus],niveau:perso.niveau}))}catch(e){}}
+function oublie(){try{localStorage.removeItem(CLE_P)}catch(e){}}
+function gardee(){try{const p=JSON.parse(localStorage.getItem(CLE_P)||'null'),q=a=>Array.isArray(a)&&a.length===4&&a.every(n=>n>0&&n<10);
+ return p&&PISTES[p.piste]&&p.etape>=0&&p.etape<=4&&q(p.code)&&q(p.sol)&&[...p.code].sort().join()===[...p.sol].sort().join()&&Array.isArray(p.ratés)&&p.ratés.length===4&&Number.isFinite(p.temps)&&Number.isFinite(p.x)&&Number.isFinite(p.y)?p:null}catch(e){return null}}
+function reprend(p){perso.niveau=p.niveau==='difficile'?'difficile':'facile';garde();E={...p,visites:p.visites||{},flair:new Set([...(p.flair||[]),...connus(p.piste)]),vus:new Set(p.vus||[]),depuis:p.temps,court:true,pause:false};va('ville')}
+addEventListener('pagehide',()=>sauve());document.addEventListener('visibilitychange',()=>{if(document.hidden)sauve()});setInterval(()=>{if(nomScene==='ville'&&!E.pause)sauve()},5000);
 const LANCEUR=!!window.MesJeux,URL_LANCEUR='../';
 const entete=(nom,k=E.etape)=>`<div class="haut"><div class="g"><button class="quitte" aria-label="Quitter la partie"><svg width="20" height="20" viewBox="-10 -10 20 20"><path d="M4 -7L-4 0L4 7" fill="none" stroke="#3A2350" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h1>${nom}</h1></div><div class="code" aria-label="Code trouvé">${E.code.map((c,i)=>`<i class="${i<k?'ok':''}">${i<k?c:'?'}</i>`).join('')}</div></div>`;
 const bandeau=t=>`<p class="ban">${t}</p>`;
@@ -126,7 +136,7 @@ function flair(id,t){if(E.flair.has(id))return dit('Tu as déjà repéré ce dé
  try{localStorage.setItem('ronronville_details',JSON.stringify(trouves))}catch(e){}
  $$(`[data-flair="${id}"] .ecl`).forEach(x=>x.remove());dit(t,E.piste?`${BADGE[E.piste]} ${E.flair.size}/5`:'Détail trouvé !')}
 const spot=(x,y,id,t,k=56)=>`<button class="spot" style="left:${x}px;top:${y}px;width:${k}px;height:${k}px;margin:${-k/2}px" data-flair="${id}" data-t="${t}" aria-label="Regarder ce détail de près">${E.flair.has(id)?'':`<svg class="ecl" viewBox="-12 -12 24 24" style="animation-delay:${-hasard(30)/10}s"><path d="M0 -11Q1.500 -1.500 11 0Q1.500 1.500 0 11Q-1.500 1.500 -11 0Q-1.500 -1.500 0 -11z" fill="#fff" stroke="#3A2350" stroke-width="1.200"/></svg>`}</button>`;
-function quitter(){const v=document.createElement('div');v.id='quitte';v.innerHTML=`<div class="voile" style="z-index:30"></div><div class="feuille" style="z-index:31"><h2>Quitter l’enquête ?</h2><p>La partie en cours sera perdue. Ton personnage, lui, est gardé.</p><button class="b" id="rester">Continuer à jouer</button><button class="b c" id="partir">${LANCEUR?'Retourner à Mes Jeux':'Retourner à l’accueil'}</button></div>`;E.pause=true;scene.append(v);$('#rester').onclick=()=>{v.remove();E.pause=false};$('#partir').onclick=()=>{E.pause=false;E.court=false;LANCEUR?location.href=URL_LANCEUR:va('accueil')}}
+function quitter(){const v=document.createElement('div');v.id='quitte';v.innerHTML=`<div class="voile" style="z-index:30"></div><div class="feuille" style="z-index:31"><h2>On fait une pause ?</h2><p>${E.piste?'Ta partie est gardée. Tu la retrouveras en revenant, avec tes chiffres et tes détails.':'Ton enquête n’a pas encore commencé. Ton personnage, lui, est gardé.'}</p><button class="b" id="rester">Continuer à jouer</button><button class="b c" id="partir">Quitter</button></div>`;E.pause=true;scene.append(v);$('#rester').onclick=()=>{v.remove();E.pause=false};$('#partir').onclick=()=>{if(!S.gagne)sauve();E.pause=false;E.court=false;E.finie=true;LANCEUR?location.href=URL_LANCEUR:va('accueil')}}
 scene.addEventListener('click',e=>{if(e.target.closest('.quitte')&&!$('#quitte'))return quitter();const s=e.target.closest('[data-flair]');if(s)flair(s.dataset.flair,s.dataset.t)});
 
 /* ---------- Commandes : joystick et clavier ---------- */
@@ -143,15 +153,19 @@ function branche(){const j=$('.joy'),p=$('.p',j);let id=null;dir.x=dir.y=0;
 
 /* ---------- Changement d'écran et boucle ---------- */
 let S={},nomScene='';
-function va(nom,arg){S.quitte&&S.quitte();clearTimeout(tToast);dessus.innerHTML='';dir.x=dir.y=0;nomScene=nom;S={};S=ECRANS[nom](arg)||{}}
+function va(nom,arg){S.quitte&&S.quitte();clearTimeout(tToast);dessus.innerHTML='';dir.x=dir.y=0;nomScene=nom;S={};S=ECRANS[nom](arg)||{};if(nom!=='accueil'&&nom!=='perso'&&nom!=='fin')sauve()}
 let avant=performance.now();
 function boucle(t){const dt=Math.min(.05,(t-avant)/1000);avant=t;if(!E.pause){if(E.court&&!document.hidden)E.temps+=dt;S.maj&&S.maj(dt,t/1000)};requestAnimationFrame(boucle)}
 requestAnimationFrame(boucle);
-function gagne(){dit('Bravo, c’est réussi !');S.maj=null;setTimeout(()=>{E.etape++;va('indice')},900)}
+function gagne(){dit('Bravo, c’est réussi !');S.maj=null;E.etape++;sauve();E.etape--;const s=S;s.gagne=true;setTimeout(()=>{if(S!==s)return;E.etape++;va('indice')},900)}
 
 const ECRANS={
 /* 1. Accueil */
-accueil(){
+accueil(neuf){
+ const G=neuf?null:gardee();
+ if(G){scene.innerHTML=fond(ART.accueil)+`<h1 style="position:absolute;left:24px;right:24px;top:48px;text-align:center;font-size:50px;line-height:.92;letter-spacing:-1px">Mystère à Ronronville</h1>${LANCEUR?`<a href="${URL_LANCEUR}" class="t" style="position:absolute;left:14px;top:0;padding:3px 16px 8px 0;z-index:2;color:var(--ink);font-size:16px;text-decoration:none">‹ Mes Jeux</a>`:''}<div class="feuille"><div style="display:flex;align-items:center;gap:14px"><div aria-hidden="true" style="position:relative;flex:none;width:74px;height:74px;border:3px solid var(--ink);border-radius:50%;overflow:hidden;background:#9ADCEB"><div style="position:absolute;left:34px;top:110px">${persoSVG(perso,.66,'persoGros')}</div></div><div><h2 style="font-size:22px;margin-bottom:5px">Enquête en cours</h2><div class="code" aria-label="Chiffres trouvés">${G.code.map((c,i)=>`<i style="width:30px;height:36px;font-size:19px" class="${i<G.etape?'ok':''}">${i<G.etape?c:'?'}</i>`).join('')}</div></div></div><p style="font-size:15px;line-height:1.35">Prochain arrêt : « ${PISTES[G.piste][G.etape].ind} »</p><button class="b principal" id="reprendre">Reprendre l’enquête</button><button class="b c" id="autre" style="min-height:50px">Nouvelle enquête</button></div>`;
+  $('#reprendre').onclick=()=>reprend(G);
+  $('#autre').onclick=()=>{const v=document.createElement('div');v.innerHTML=`<div class="voile" style="z-index:30"></div><div class="feuille" style="z-index:31"><h2>Recommencer à zéro ?</h2><p>Ta partie en cours sera effacée. Tes badges et les détails déjà trouvés, eux, restent gardés.</p><button class="b" id="garder">Garder ma partie</button><button class="b c" id="effacer">Effacer et recommencer</button></div>`;scene.append(v);$('#garder').onclick=()=>v.remove();$('#effacer').onclick=()=>{oublie();va('accueil',1)}};return}
  scene.innerHTML=fond(ART.accueil)+`<h1 style="position:absolute;left:24px;right:24px;top:48px;text-align:center;font-size:50px;line-height:.92;letter-spacing:-1px">Mystère à Ronronville</h1>
  <div style="position:absolute;left:24px;right:24px;bottom:44px;display:flex;flex-direction:column;gap:10px"><p style="text-align:center;font-weight:700;font-size:17px;line-height:1.35">Le collier du plus beau chat de la ville a disparu. À toi de le retrouver !</p>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:4px 6px"><button class="niv" data-n="facile" style="background:var(--jaune)">Facile</button><button class="niv" data-n="difficile" style="background:var(--rouge)">Difficile</button></div>
@@ -185,7 +199,7 @@ bijouterie(){
  const Z=[['Le tapis',180,632,190,56,()=>{$('#o-tapis').style.transform='translateX(-104px) rotate(-5deg)';trouve('miettes','Des miettes sous le tapis !','Quelqu’un a mangé ici. Il reste un autre indice, bien caché.')}],
   ['La plante',344,556,76,110,()=>{$('#o-plante').style.transform='translate(-78px,-16px)';$('#o-carton').style.transform='translate(-60px,-6px)';trouve('petales','Des pétales derrière le pot !','Pourtant, cette plante n’a pas de fleurs. Il reste un autre indice, bien caché.')}],
   ['Le carton',262,576,82,72,()=>dis('Des écrins vides','Il n’y a que du papier de soie là-dedans.')],
-  ['Le tiroir',170,424,116,52,()=>{if(!secret)return dis('Des factures','Elles sont très bien rangées. Trop bien ?');$('#tir').innerHTML=ART.tiroirOuvert;trouve('tiroir','Le tiroir s’est ouvert !')}],
+  ['Le tiroir',170,424,116,52,()=>{if(!secret)return dis('Le tiroir est coincé !',`Il s’ouvrira quand tu auras trouvé deux coupables différents. Pour l’instant : ${fins.filter(f=>f!=='pepite').length} sur 2.`);$('#tir').innerHTML=ART.tiroirOuvert;trouve('tiroir','Le tiroir s’est ouvert !')}],
   ['La vitre',237,272,70,66,()=>dis('Des rayures','La vitre est toute rayée. Drôle de voleur !')],
   ['Le coussin',195,346,112,50,()=>dis('Le coussin','Il garde encore la trace du collier.')],
   ['La vitrine de gauche',100,222,80,74,()=>dis('Rien ne manque','Les bagues et les colliers sont tous là.')],['La vitrine de droite',318,222,80,74,()=>dis('Rien ne manque','Le voleur ne voulait que le collier du chat.')]];
@@ -435,15 +449,20 @@ informatique(){
 
 /* 11 et 29. La porte du coupable */
 porte(){
- let c='';
- const pep=E.piste==='pepite';scene.innerHTML=fond(pep?ART.portePepite:ART.porte)+entete(pep?'Chez Pépite':'Chez Maurice',4)+`<div class="feuille"><div style="display:flex;justify-content:center;gap:10px"><div id="cs" style="display:flex;gap:10px"></div><button id="eff" aria-label="Effacer le dernier chiffre" style="width:50px;height:58px;border:3px solid var(--ink);border-radius:14px;background:#FFD3DC;padding:0;display:grid;place-items:center"><svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="#3A2350" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 2.5H24v17H8.5L2 11z"/><path d="M12.5 7.5l7 7M19.5 7.5l-7 7"/></svg></button></div><p id="ms" role="status" style="text-align:center;font-weight:700">Tape les 4 chiffres dans l’ordre.</p><div id="pav" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px">${[1,2,3,4,5,6,7,8,9].map(n=>`<button class="tc t" style="height:52px;border:3px solid var(--ink);border-radius:14px;background:#fff;font-size:23px">${n}</button>`).join('')}</div></div>`;
- const maj=()=>$('#cs').innerHTML=[0,1,2,3].map(i=>`<div class="t" style="width:56px;height:58px;border:3px solid var(--ink);border-radius:14px;background:${c[i]?'var(--jaune)':'#fff'};display:grid;place-items:center;font-size:32px">${c[i]||''}</div>`).join('');maj();
- $('#eff').onclick=()=>{if(!c||c.length>3)return;c=c.slice(0,-1);maj()};
- $$('.tc').forEach(b=>b.onclick=()=>{if(c.length>3)return;c+=b.textContent;maj();if(c.length<4)return;if(c===E.code.join('')){E.court=false;$('#eff').remove();$('#ms').textContent='Clic ! La porte s’ouvre.';$('#pav').innerHTML='<button class="b principal" id="go" style="grid-column:1/-1">Pousser la porte</button>';$('#go').onclick=()=>va('fin')}else{$('#ms').textContent='Ce n’est pas ça, réessaie.';setTimeout(()=>{c='';maj()},500)}})},
+ const sol=E.sol;E.mot=E.mot||motPorte(sol,dur());const aide=()=>Math.min(2,Math.floor(E.porte/4)),debut=()=>sol.map((n,i)=>i<aide()?n:0);let mis=debut(),ouvert=false;
+ const pep=E.piste==='pepite',lib='Remets tes chiffres dans l’ordre. Touche une case pour la vider.',CS='width:62px;height:62px;border-radius:16px;font-size:32px;display:grid;place-items:center;';
+ scene.innerHTML=fond(pep?ART.portePepite:ART.porte)+entete(pep?'Chez Pépite':'Chez Maurice',4)+`<div class="feuille"><div style="padding:12px 16px;border-radius:16px;background:var(--ink);color:var(--creme);font-weight:700;font-size:16px;line-height:1.45">${E.mot.map((l,i)=>`<div>${i?'':'« '}${l}${i===E.mot.length-1?' »':''}</div>`).join('')}</div><div id="cs" style="display:flex;justify-content:center;gap:12px"></div><p id="ms" role="status" style="text-align:center;font-weight:700;font-size:15px;line-height:1.3">${aide()?`Le${aide()>1?'s deux premiers chiffres sont déjà':' premier chiffre est déjà'} en place.`:lib}</p><div id="pav" style="display:flex;justify-content:center;gap:12px"></div></div>`;
+ const maj=()=>{const a=aide();$('#cs').innerHTML=mis.map((n,i)=>`<button class="cz t" data-i="${i}" aria-label="${i<a?`Le ${n}, bien placé`:n?`Enlever le ${n}`:`Case ${i+1}, vide`}" style="${CS}border:3px solid var(--ink);background:${i<a?'#A9DDB0':n?'var(--jaune)':'#fff'}">${n||''}</button>`).join('');
+  if(!ouvert)$('#pav').innerHTML=E.code.map(n=>{const u=mis.includes(n);return`<button class="tc t" data-n="${n}" aria-label="Chiffre ${n}" style="${CS}border:3px ${u?'dashed':'solid'} var(--ink);background:${u?'#F1E4CF':'var(--jaune)'};opacity:${u?.5:1}">${u?'':n}</button>`}).join('');
+  $$('.cz').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(ouvert||i<aide()||!mis[i])return;mis[i]=0;$('#ms').textContent=lib;maj()});
+  $$('.tc').forEach(b=>b.onclick=()=>{const n=+b.dataset.n,i=mis.indexOf(0);if(ouvert||i<0||mis.includes(n))return;mis[i]=n;
+   if(!mis.includes(0)){if(mis.join()===sol.join()){ouvert=true;E.court=false;$('#ms').textContent='Clic ! La porte s’ouvre.';$('#pav').innerHTML='<button class="b principal" id="go">Pousser la porte</button>';$('#go').onclick=()=>va('fin')}
+    else{const av=aide();E.porte++;sauve();const ap=aide();$('#ms').textContent=ap>av?`Un coup de pouce ! Le ${ap===1?'premier':'deuxième'} chiffre est en place.`:`Ce n’est pas le bon ordre. Essai ${E.porte+1} !`;maj();$$('.cz,.tc').forEach(x=>x.disabled=true);setTimeout(()=>{if(nomScene!=='porte')return;mis=debut();maj()},600);return}}
+   maj()})};maj()},
 
 /* 12, 18 et 30. Les fins */
 fin(){
- const avant=tiroir();if(!fins.includes(E.piste)){fins.push(E.piste);try{localStorage.setItem('ronronville_fins',JSON.stringify(fins))}catch(e){}}
+ E.finie=true;oublie();const avant=tiroir();if(!fins.includes(E.piste)){fins.push(E.piste);try{localStorage.setItem('ronronville_fins',JSON.stringify(fins))}catch(e){}}
  const bruit=!avant&&tiroir(),P=E.piste==='pepite',f=E.piste==='filou',pts=points(),err=E.ratés.reduce((a,b)=>a+b,0),s=Math.round(E.temps),badge=E.flair.size>=5;
  scene.innerHTML=fond(P?ART.finPepite:f?ART.finFilou:ART.finMaurice)+`<h1 style="position:absolute;left:14px;right:14px;top:22px;text-align:center;font-size:41px;line-height:.98${P?';color:var(--creme)':''}">${P?'La':'Le'} coupable, c’est ${P?'Pépite':f?'Filou':'Maurice'} !</h1><div class="feuille"><p>${P?'« Il était pour moi de toute façon ! Il manquait à ma collection. » Pépite n’a aucun regret, et tout le monde rit.':f?'« Mon chat ? Un voleur ? » Maurice n’en revient pas. Filou, lui, dort comme un bébé, le collier autour du cou.':'« C’est Filou qui devait être le plus beau chat de la ville ! » Jaloux, Maurice avait volé le collier.'}</p>${bruit?'<p class="devinette" style="padding:9px 14px;font-size:15px">Clic ! Un drôle de bruit vient du tiroir de la bijouterie…</p>':''}<div class="t" style="display:flex;align-items:center;justify-content:space-between;padding:6px 18px;border:3px solid var(--ink);border-radius:16px;background:var(--jaune)"><span style="font-size:20px">Points gagnés</span><span style="font-size:34px;line-height:1.2">${pts}</span></div><div class="tuiles"><div><b>${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}</b>Temps</div><div><b>${err}</b>Erreur${err>1?'s':''}</div><div><b id="pcs">+ ${Math.round(pts/10)}</b>Pièces</div><div><b>${E.flair.size}/5</b>Flair</div></div><div style="display:grid;grid-template-columns:${LANCEUR?'1fr 1fr':'1fr'};gap:8px"><button class="b principal" id="go">Rejouer</button>${LANCEUR?`<a class="b c" href="${URL_LANCEUR}" style="text-decoration:none;font-size:19px">Mes Jeux</a>`:''}</div></div>`;
  $('#go').onclick=()=>va('accueil');
@@ -479,6 +498,19 @@ const PAROLES={
  opticien:{v:['Quelqu’un y voyait mal, juste en dessous de la piscine.','J’ai entendu un « crac » de verre, à droite de la bijouterie.'],f:'Deux verres ? C’est au café, bien sûr !'},
  coiffeur:{v:['Clic clic clic… J’ai entendu des ciseaux à côté de la banque.','Il y a des cheveux par terre, tout en haut de la ville.'],f:'Un épi ? Cherche du maïs à la fromagerie.'},
  cinema:{v:['Ça sentait le pop-corn au-dessus de la piscine.','J’ai vu une grande affiche tout en haut, à droite.'],f:'Il fait nuit ? Va dormir, la banque est fermée !'}};
+/* ---------- Le mot sur la porte : trois phrases, une seule solution, aucune phrase inutile ---------- */
+function motPorte(sol,diff){
+ const P=[];(function f(a,b){b.length?b.forEach((x,i)=>f([...a,x],b.filter((_,j)=>j!==i))):P.push(a)})([],sol);
+ const G=Math.max(...sol),M=Math.min(...sol),R=['premier','deuxième','troisième','dernier'],nom=n=>n===G?'plus grand':n===M?'plus petit':n,L=[],ad=(g,t,p)=>p(sol)&&L.push({g,t,p});
+ if(!diff){for(const a of sol)for(const b of sol)if(a!==b){ad('s'+a,`Le ${nom(a)} suit juste le ${nom(b)}.`,c=>c.indexOf(a)===c.indexOf(b)+1)}
+  for(const a of sol){ad('p',`Je commence par le ${nom(a)}.`,c=>c[0]===a);ad('p',`Je finis par le ${nom(a)}.`,c=>c[3]===a);ad('p',`Le ${nom(a)} est en deuxième.`,c=>c[1]===a);ad('p',`Le ${nom(a)} est en troisième.`,c=>c[2]===a)}}
+ else{for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){const S=sol[i]+sol[j];ad('+',`Le ${R[i]} et le ${R[j]} font ${S}.`,c=>c[i]+c[j]===S);ad('<',`Le ${R[i]} est plus petit que le ${R[j]}.`,c=>c[i]<c[j]);ad('<',`Le ${R[i]} est plus grand que le ${R[j]}.`,c=>c[i]>c[j])}
+  for(const[a,t]of[[G,'plus grand'],[M,'plus petit']]){ad('n1',`Je ne commence pas par le ${t}.`,c=>c[0]!==a);ad('n4',`Je ne finis pas par le ${t}.`,c=>c[3]!==a)}
+  ad('t','Le plus grand est à côté du plus petit.',c=>Math.abs(c.indexOf(G)-c.indexOf(M))===1);ad('t','Le plus grand n’est pas à côté du plus petit.',c=>Math.abs(c.indexOf(G)-c.indexOf(M))>1);
+  ad('i','Je commence par un chiffre pair.',c=>c[0]%2===0);ad('i','Je commence par un chiffre impair.',c=>c[0]%2===1);ad('i','Je finis par un chiffre pair.',c=>c[3]%2===0);ad('i','Je finis par un chiffre impair.',c=>c[3]%2===1)}
+ const nb=l=>P.filter(c=>l.every(k=>k.p(c))).length,bon=[];
+ for(let a=0;a<L.length;a++)for(let b=a+1;b<L.length;b++)for(let c=b+1;c<L.length;c++){const l=[L[a],L[b],L[c]];if(new Set(l.map(k=>k.g)).size<3||nb(l)!==1)continue;if([[0,1],[0,2],[1,2]].every(([x,y])=>nb([l[x],l[y]])>1))bon.push(l)}
+ return (bon.length?melange(bon[hasard(bon.length)]):[{t:`Je commence par le ${sol[0]}.`},{t:`Le ${sol[1]} suit juste le ${sol[0]}.`},{t:`Je finis par le ${sol[3]}.`}]).map(k=>k.t)}
 /* ---------- Les énigmes de la librairie : fabriquées au hasard, avec toujours une seule réponse ---------- */
 const COUL={B:['bleu','#5C7FB8'],J:['jaune','#F4B942'],R:['rouge','#D93E50'],V:['vert','#3A8F8A'],P:['violet','#7A4A8C'],O:['orange','#E98A5B']};
 function enigme(diff){
