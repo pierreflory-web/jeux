@@ -261,14 +261,15 @@ patisserie(){
 
 /* 8. Banque : les lasers */
 banque(){
- const NB=dur()?7:5,pas=(dur()?348:340)/(NB-1),Y=[...Array(NB)].map((_,i)=>{const c=640-i*pas;return[c+7,c-7]});
+ /* un rayon droit, puis des paires croisées ; les deux rayons d'une croix s'éteignent ensemble */
+ const d=dur()?28:32,Y=[[dur()?646:640,dur()?646:640]],grp=[0];(dur()?[556,440,324]:[530,390]).forEach((c,k)=>{Y.push([c+d,c-d],[c-d,c+d]);grp.push(k+1,k+1)});
  const on=dur()?2:2.2,off=dur()?3.2:4.6,cy=on+off;let x=250,y=682,mort=0;
  scene.innerHTML=fond(ART.banque+`<g transform="translate(46 262)">${ART.poils}</g>`+Y.map((l,i)=>`<g class="las"><path class="h" d="M9 ${l[0]}L381 ${l[1]}" stroke="#F0244E" stroke-width="11"/><path class="c" d="M9 ${l[0]}L381 ${l[1]}" stroke="#FFE3E8" stroke-width="4"/><path class="o" d="M9 ${l[0]}L381 ${l[1]}" stroke="#fff" stroke-width="3.5" stroke-dasharray="3 11"/>${[[9,l[0]],[381,l[1]]].map(q=>`<rect x="${q[0]-9}" y="${q[1]-13}" width="18" height="26" rx="5" fill="#AEBBD0" stroke="#15122E" stroke-width="3"/>`).join('')}</g>`).join('')+'<ellipse id="ombre" rx="40" ry="34" fill="#fff" fill-opacity=".14"/>')+`<div class="et" id="moi">${persoSVG(perso,.46)}</div>`+spot(46,260,'poils','Des poils orange, au ras du sol…')+entete('Banque')+JOY+`<p style="position:absolute;right:16px;bottom:44px;width:194px;padding:14px 16px;border-radius:18px;background:var(--creme);font-weight:700;font-size:15px;line-height:1.35;pointer-events:none">Attends que le rayon s’éteigne, puis avance vers le coffre.</p>`;
- branche();const las=$$('.las'),actif=(i,t)=>((t+i*cy*.37)%cy)<on,bientot=(i,t)=>{const q=(t+i*cy*.37)%cy;return q>cy-1};let T=0;
+ branche();const las=$$('.las'),actif=(i,t)=>((t+grp[i]*cy*.37)%cy)<on,bientot=(i,t)=>{const q=(t+grp[i]*cy*.37)%cy;return q>cy-1};let T=0;
  return{Y,actif:(i,d=0)=>actif(i,T+d),get pos(){return{x,y}},maj(dt){T+=dt;
   las.forEach((g,i)=>{const a=actif(i,T),b=bientot(i,T)&&Math.floor(T*6)%2;g.querySelector('.h').style.display=g.querySelector('.c').style.display=a?'':'none';g.querySelector('.o').style.display=a?'none':'';g.querySelector('.o').setAttribute('stroke',b?'#FF6A85':'#fff')});
   const m=mouvement();if(mort>0){mort-=dt}else{x=borne(x+m.x*125*dt,26,364);y=borne(y+m.y*125*dt,246,700);
-   if(Y.some((l,i)=>actif(i,T)&&Math.abs(y-5-(l[0]+(l[1]-l[0])*(x-9)/372))<9)){rate();const k=Y.findIndex((l,i)=>actif(i,T)&&Math.abs(y-5-(l[0]+(l[1]-l[0])*(x-9)/372))<9);if(dur()){dit('Bzzz ! Alarme ! On repart du début.');x=250;y=682}else{dit('Bzzz ! Alarme ! Recule un peu et réessaie.');y=Math.min(682,(Y[k][0]+Y[k][1])/2+pas/2+5)}mort=.5}
+   if(Y.some((l,i)=>actif(i,T)&&Math.abs(y-5-(l[0]+(l[1]-l[0])*(x-9)/372))<9)){rate();const k=Y.findIndex((l,i)=>actif(i,T)&&Math.abs(y-5-(l[0]+(l[1]-l[0])*(x-9)/372))<9);if(dur()){dit('Bzzz ! Alarme ! On repart du début.');x=250;y=682}else{dit('Bzzz ! Alarme ! Recule un peu et réessaie.');y=Math.min(682,Math.max(...Y[k])+38)}mort=.5}
    if(y<256&&x>120&&x<270)return gagne()}
   $('#moi').style.transform=`translate(${x}px,${y}px)`;$('#moi').firstChild.classList.toggle('marche',Math.hypot(m.x,m.y)>.15);$('#ombre').setAttribute('cx',x);$('#ombre').setAttribute('cy',y-30)}}},
 
