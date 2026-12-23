@@ -84,7 +84,7 @@
     citoyen:       ["🗳️", "Citoyen du saloon", "Voter pour la 1ʳᵉ fois"],
     voix_peuple:   ["📣", "Voix du peuple", "Voter 5 fois"],
     pere_noel:     ["🎅", "Père Noël", "Ouvrir les 24 cases de l'Avent"],
-    flair_chat:    ["🐾", "Flair de chat", "Repérer les 5 détails cachés d'une enquête de Mystère à Ronronville"],
+    flair_chat:    ["🐾", "Flair de chat", "Toucher les 5 détails bizarres dans une même enquête de Mystère à Ronronville"],
     inventeur:     ["💡", "Inventeur", "Envoyer une idée à Feather"],
     reactif:       ["😀", "Réactif", "Réagir à 10 nouvelles du saloon"],
     riche:         ["🪙", "Riche", "500 pièces en poche"],

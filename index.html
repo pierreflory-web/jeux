@@ -3755,7 +3755,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "121";
+  const VERSION = "122";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4368,7 +4368,8 @@
     { v: 116, l: "🎄 Nouveau jeu : <b>Le Sapin à Messages</b> ! Accroche des boules avec un petit mot sur les sapins de la famille, on les ouvre le 25" },
     { v: 117, l: "🎁 <b>La chasse aux cadeaux de Noël</b> est refaite : 10 cadeaux cachés (énigmes dans l'appli et scènes à fouiller) et un badge 🛷 « Chasseur de Noël »" },
     { v: 119, l: "🎄 <b>Sapin à Messages</b> : 3 🪙 par boule accrochée, badges Lutin postier et Père Noël, pastille quand une boule arrive sur ton sapin, et 7 nouveaux autocollants" },
-    { v: 121, l: "🐾 Nouveau jeu : <b>Mystère à Ronronville</b> ! Un escape game en ville pour retrouver un collier volé, avec un badge à gagner" }
+    { v: 121, l: "🐾 Nouveau jeu : <b>Mystère à Ronronville</b> ! Un escape game en ville pour retrouver un collier volé, avec un badge à gagner" },
+    { v: 122, l: "🐾 <b>Mystère à Ronronville</b> t'explique maintenant comment gagner le badge Flair de chat : touche les 5 détails bizarres !" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
