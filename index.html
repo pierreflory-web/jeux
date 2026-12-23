@@ -1227,7 +1227,7 @@
       ajoute: "2026-12-17", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "boules/icon.svg",
       tag: "Noël",
-      description: "Décore ton sapin et le sapin familial, puis accroche des boules avec un petit mot sur les sapins de la famille. Elles s'ouvrent toutes le 25 décembre !",
+      description: "Décore ton sapin, puis accroche des boules avec un petit mot sur le grand sapin et sur les sapins de la famille et des amis. Elles s'ouvrent toutes le 25 décembre !",
       url: "boules/"
     },
     {
@@ -3755,7 +3755,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "123";
+  const VERSION = "124";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4370,7 +4370,8 @@
     { v: 119, l: "🎄 <b>Sapin à Messages</b> : 3 🪙 par boule accrochée, badges Lutin postier et Père Noël, pastille quand une boule arrive sur ton sapin, et 7 nouveaux autocollants" },
     { v: 121, l: "🐾 Nouveau jeu : <b>Mystère à Ronronville</b> ! Un escape game en ville pour retrouver un collier volé, avec un badge à gagner" },
     { v: 122, l: "🐾 <b>Mystère à Ronronville</b> t'explique maintenant comment gagner le badge Flair de chat : touche les 5 détails bizarres !" },
-    { v: 123, l: "🐾 <b>Mystère à Ronronville</b> : une touche pour effacer sur le code de la porte, une banque et une piscine plus faciles à traverser" }
+    { v: 123, l: "🐾 <b>Mystère à Ronronville</b> : une touche pour effacer sur le code de la porte, une banque et une piscine plus faciles à traverser" },
+    { v: 124, l: "🎄 <b>Sapin à Messages</b> : le sapin familial devient le <b>Grand sapin</b>, ouvert à la famille et aux amis" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;

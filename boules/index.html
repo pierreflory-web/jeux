@@ -73,7 +73,7 @@ header h1{font-size:28px;flex:1}
 <svg id="tree" viewBox="0 0 300 340" preserveAspectRatio="none" aria-hidden="true"></svg>
 <div id="balls"></div>
 <div id="count"></div>
-<div id="affiche">Un mot pour toute la famille</div>
+<div id="affiche">Un mot pour tout le monde</div>
 <button id="prevT" class="arr" aria-label="Sapin précédent">‹</button>
 <button id="nextT" class="arr" aria-label="Sapin suivant">›</button>
 <div id="tip" role="status"></div>
@@ -241,11 +241,11 @@ const stickerSvg = (id, size) => { const s = STK[id]; if (!s) return null; const
 function paris() { try { const p = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', year: 'numeric', month: 'numeric', day: 'numeric' }).formatToParts(new Date()); const v = (t) => +p.find((x) => x.type === t).value; return { y: v('year'), m: v('month'), d: v('day') }; } catch (e) { const n = new Date(); return { y: n.getFullYear(), m: n.getMonth() + 1, d: n.getDate() }; } }
 const isOpenDay = () => { if (force25) return true; const p = paris(); return (p.m === 12 && p.d >= 25) || p.m === 1; };
 const treeKey = () => cur === 'me' ? ME.id : cur;
-const FAM_DECO = { forme: 'classique', couleur: 'vert', cimier: 'etoile', decor: 'salon', cadeaux: true }; // le sapin familial : toujours vert, devant le saloon
+const FAM_DECO = { forme: 'classique', couleur: 'vert', cimier: 'etoile', decor: 'salon', cadeaux: true }; // le grand sapin (id 'famille') : toujours vert, devant le saloon
 const decoOf = (k) => k === 'famille' ? FAM_DECO : (trees[k] || DEF_DECO);
 const canDecorate = () => cur === 'me';
 const nameOf = (id) => id === ME.id ? 'toi' : (names[id] || 'Quelqu\'un');
-const treeTitle = (k) => k === 'famille' ? 'le sapin familial' : k === ME.id ? 'ton sapin' : 'le sapin de ' + nameOf(k);
+const treeTitle = (k) => k === 'famille' ? 'le grand sapin' : k === ME.id ? 'ton sapin' : 'le sapin de ' + nameOf(k);
 
 function chip() {
   const p = paris(); const y = p.m === 1 ? p.y - 1 : p.y;
@@ -255,7 +255,7 @@ function chip() {
 
 function renderTabs() {
   const t = $('tabs'); t.textContent = '';
-  const list = [['me', 'Mon sapin'], ['famille', 'Sapin familial']];
+  const list = [['me', 'Mon sapin'], ['famille', 'Grand sapin']];
   Object.keys(trees).filter((k) => k !== ME.id).sort((a, b) => (names[a] || '').localeCompare(names[b] || '', 'fr')).forEach((k) => list.push([k, names[k] || '…', true]));
   for (const [k, label, pers] of list) t.append(el('button', { className: 'pill' + (pers ? ' pers' : '') + (cur === k ? ' on' : ''), role: 'tab', 'aria-selected': String(cur === k), 'aria-label': pers ? 'Sapin de ' + label : label, textContent: label, onclick: () => { cur = k; sel = null; page = 0; $('deco').classList.remove('show'); render(); } }));
 }
@@ -467,12 +467,12 @@ async function demarrer() {
     ME = null;
     $('actions').style.display = 'none'; $('scene').style.display = 'none'; $('tabs').style.display = 'none';
     $('status').textContent = '';
-    $('status').append('Connecte-toi d\'abord sur ', el('b', { textContent: 'Mes Jeux' }), ' : les sapins sont partagés avec toute la famille. ', el('a', { href: 'https://pierreflory-web.github.io/jeux/', textContent: 'Aller sur Mes Jeux', style: 'color:var(--gold);font-weight:800' }), ' · ', el('a', { href: '?test', textContent: 'Essayer en mode test', style: 'color:var(--gold);font-weight:800' }));
+    $('status').append('Connecte-toi d\'abord sur ', el('b', { textContent: 'Mes Jeux' }), ' : les sapins sont partagés avec la famille et les amis. ', el('a', { href: 'https://pierreflory-web.github.io/jeux/', textContent: 'Aller sur Mes Jeux', style: 'color:var(--gold);font-weight:800' }), ' · ', el('a', { href: '?test', textContent: 'Essayer en mode test', style: 'color:var(--gold);font-weight:800' }));
     return;
   }
   names[ME.id] = ME.pseudo;
   render();
-  try { await charger(); alerteNouvelles(); status(TEST ? 'Mode test : rien n\'est envoyé à la famille.' : ''); }
+  try { await charger(); alerteNouvelles(); status(TEST ? 'Mode test : rien n\'est envoyé aux autres.' : ''); }
   catch (e) { status('Impossible de joindre les sapins pour l\'instant. Vérifie ta connexion. Si le jeu vient d\'arriver, le script boules.sql n\'a peut-être pas encore été lancé dans Supabase.'); }
   setInterval(() => { if (!document.hidden && !$('hang').classList.contains('show')) charger().catch(() => {}); }, 30000);
 }

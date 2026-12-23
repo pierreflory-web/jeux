@@ -255,7 +255,7 @@
           evenement("📬", s.pseudo + " a galopé " + (extra.m || 0) + " m et livré " + (extra.lettres || 0) + " lettre" + ((extra.lettres || 0) > 1 ? "s" : "") + " !");
         }
         if (gameId === "saloon") evenement("📜", s.pseudo + " a livré la commande du saloon !");
-        if (gameId === "boules") evenement("🎄", s.pseudo + " a accroché une boule de Noël sur " + (extra.famille ? "le sapin familial" : "un sapin de la famille") + " !");
+        if (gameId === "boules") evenement("🎄", s.pseudo + " a accroché une boule de Noël sur " + (extra.famille ? "le grand sapin" : "un sapin de Noël") + " !");
         if (gameId === "ronronville") evenement("🐾", s.pseudo + " a résolu le mystère de Ronronville !");
         if (gameId === "parc") evenement("🎡", s.pseudo + " a accueilli " + (extra.jour || 50) + " clients dans son parc d'attractions !");
       }
