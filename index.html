@@ -972,6 +972,7 @@
   <div class="newsliens">
     <button id="voteBtn" onclick="showVotes()" hidden>🗳️ Le vote du saloon</button>
     <button id="calBtn" onclick="openCalendrier()">📅 Le calendrier des fêtes</button>
+    <button id="histBtn" onclick="openHistoire()">🎬 L'histoire du saloon (vidéo)</button>
   </div>
   <section id="exploits" style="width:100%;max-width:460px;margin-top:14px;" hidden>
     <p style="margin:0 0 10px;color:#ff9dd6;font-size:17px;font-weight:bold;">📰 Les nouvelles du Saloon</p>
@@ -2826,6 +2827,11 @@
     return r;
   }
   setInterval(() => { try { if (me && noelJ()) { majCachettes(); majNoel(); } } catch {} }, 60000);
+  function openHistoire() {
+    $("noelBox").innerHTML = `<h2 style="margin:0 0 10px;text-align:center;">🎬 L'histoire du saloon</h2><video id="histVideo" controls playsinline preload="metadata" style="width:100%;max-height:68vh;border-radius:14px;background:#000;" src="histoire.mp4"></video><button class="btn" style="margin-top:12px;background:#3a2260;" onclick="fermerHistoire()">Fermer</button>`;
+    $("noelModal").hidden = false;
+  }
+  function fermerHistoire() { const v = $("histVideo"); if (v) v.pause(); $("noelModal").hidden = true; }
   function noelFermer() { $("noelModal").hidden = true; majNoel(true); }
   function noelOuvrir(html) { $("noelBox").innerHTML = html + `<button class="btn" style="margin-top:12px;background:#3a2260;" onclick="noelFermer()">Fermer</button>`; $("noelModal").hidden = false; }
   const noelHeure = () => noelApercu() ? 23 : new Date().getHours();
@@ -3783,7 +3789,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "131";
+  const VERSION = "132";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4400,7 +4406,8 @@
     { v: 126, l: "🏅 <b>Mystère à Ronronville</b> : deux nouveaux badges à gagner, Œil de lynx et Moustaches d'or" },
     { v: 128, l: "🛒 La <b>boutique</b> est maintenant une vraie page, avec <b>16 nouveaux cadres</b> et <b>18 nouveaux titres</b>. Plus de flèche ← : on revient avec les boutons du bas" },
     { v: 130, l: "🐾 <b>Mystère à Ronronville</b> : ta partie est gardée quand tu quittes, et une énigme t'attend à la porte du coupable" },
-    { v: 131, l: "🐾 <b>Mystère à Ronronville</b> : chacun retrouve son pseudo et son personnage, et tous les indices se cherchent dès la première partie" }
+    { v: 131, l: "🐾 <b>Mystère à Ronronville</b> : chacun retrouve son pseudo et son personnage, et tous les indices se cherchent dès la première partie" },
+    { v: 132, l: "🎬 <b>L'histoire du saloon</b> : une mini vidéo sur la page Nouvelles montre comment le lanceur a évolué depuis septembre" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
