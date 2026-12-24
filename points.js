@@ -86,7 +86,7 @@
     pere_noel:     ["🎅", "Père Noël", "Ouvrir les 24 cases de l'Avent"],
     flair_chat:    ["🐾", "Flair de chat", "Trouver les 5 détails qui brillent dans l'enquête des miettes de Mystère à Ronronville, en une ou plusieurs parties"],
     oeil_lynx:     ["👁️", "Œil de lynx", "Trouver les 5 détails qui brillent dans l'enquête des pétales de Mystère à Ronronville, en une ou plusieurs parties"],
-    moustaches_or: ["🏵️", "Moustaches d'or", "Trouver les 5 détails qui brillent dans l'enquête la mieux cachée de Mystère à Ronronville"],
+    moustaches_or: ["🏵️", "Moustaches d'or", "Trouver les 5 détails qui brillent dans l'enquête de l'addition de Mystère à Ronronville"],
     inventeur:     ["💡", "Inventeur", "Envoyer une idée à Feather"],
     reactif:       ["😀", "Réactif", "Réagir à 10 nouvelles du saloon"],
     riche:         ["🪙", "Riche", "500 pièces en poche"],

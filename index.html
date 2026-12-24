@@ -3783,7 +3783,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "130";
+  const VERSION = "131";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4399,7 +4399,8 @@
     { v: 125, l: "🐾 <b>Mystère à Ronronville</b> : quatre nouveaux commerces, quatre nouveaux mini-jeux, et des détails qui brillent à retrouver d'une partie à l'autre" },
     { v: 126, l: "🏅 <b>Mystère à Ronronville</b> : deux nouveaux badges à gagner, Œil de lynx et Moustaches d'or" },
     { v: 128, l: "🛒 La <b>boutique</b> est maintenant une vraie page, avec <b>16 nouveaux cadres</b> et <b>18 nouveaux titres</b>. Plus de flèche ← : on revient avec les boutons du bas" },
-    { v: 130, l: "🐾 <b>Mystère à Ronronville</b> : ta partie est gardée quand tu quittes, et une énigme t'attend à la porte du coupable" }
+    { v: 130, l: "🐾 <b>Mystère à Ronronville</b> : ta partie est gardée quand tu quittes, et une énigme t'attend à la porte du coupable" },
+    { v: 131, l: "🐾 <b>Mystère à Ronronville</b> : chacun retrouve son pseudo et son personnage, et tous les indices se cherchent dès la première partie" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
