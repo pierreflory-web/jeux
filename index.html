@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "137";
+  const VERSION = "138";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4419,7 +4419,8 @@
     { v: 133, l: "⭐ Nouveau jeu : <b>Le Grand Quiz</b> ! Les champions de la Bûche, en tribus : on répond sur son téléphone, le plus vite possible" },
     { v: 134, l: "🎬 La vidéo <b>L'histoire du saloon</b> est plus lente, signée Feather, avec son compte à l'écran" },
     { v: 135, l: "← Dans <b>Le Grand Quiz</b>, une petite flèche permet de revenir au lanceur" },
-    { v: 137, l: "⭐ <b>Le Grand Quiz</b> : les scores de toutes les tribus s'affichent aussi sur chaque téléphone" }
+    { v: 137, l: "⭐ <b>Le Grand Quiz</b> : les scores de toutes les tribus s'affichent aussi sur chaque téléphone" },
+    { v: 138, l: "⭐ <b>Le Grand Quiz</b> : les scores restent visibles sur le téléphone pendant les questions" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;

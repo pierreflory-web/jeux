@@ -205,6 +205,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .giant .gl.w{font-size:min(30vw,30vh)}
 .giant .gn{display:flex;align-items:center;gap:12px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:30px}
 .giant .gh{font-size:15px;font-weight:700;opacity:.75}
+.giant .ph-board{position:absolute;left:12px;right:12px;bottom:12px;margin:0}
 .ph-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
 .ph-board div{display:flex;align-items:center;gap:8px;border-radius:14px;padding:8px 10px;color:var(--c-ink);font-weight:800;font-size:15px}
 .ph-board div span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -397,7 +398,8 @@ function bootHost(data){
 /* ================= TÉLÉPHONE ================= */
 let T=null, H=null, my=null, A=null, hostOk=false;
 function sendTeam(){if(T!==null)put('t'+T,{t:T,i:my?my.i:null,ep:my?my.ep:null,a:my?my.a:null}).catch(()=>{})}
-function giant(Ltxt,sub){return `<button class="giant" data-clear style="${tv(T)}"><span class="gl${Ltxt.length>1?' w':''}">${esc(Ltxt)}</span><span class="gn">${pic(T,48)}${TR[T].n}</span><span class="gh">${sub}</span></button>`}
+function boardHTML(h){const sc=(h&&h.sc)||[0,0,0,0];const ord=[0,1,2,3].sort((a,b)=>sc[b]-sc[a]);return `<div class="ph-board">${ord.map(t=>`<div class="${t===T?'me':''}" style="${tv(t)}">${pic(t,28)}<span>${esc(TR[t].n.replace('Les ',''))}</span><b>${sc[t]}</b></div>`).join('')}</div>`}
+function giant(Ltxt,sub,extra){return `<button class="giant" data-clear style="${tv(T)}"><span class="gl${Ltxt.length>1?' w':''}">${esc(Ltxt)}</span><span class="gn">${pic(T,48)}${TR[T].n}</span><span class="gh">${sub}</span>${extra||''}</button>`}
 function renderPhone(){
  const el=$('phone');
  if(T===null){
@@ -416,7 +418,7 @@ function renderPhone(){
  else if(h.ph==='intro'){const m=M[h.m]||M[0];body=`<div class="big"><p class="ph-k">${esc(m[0])}</p><h2>${esc(m[1])}</h2><p>Préparez vos doigts !</p></div>`}
  else if(h.ph==='q'){
   const q=Q[h.i];
-  if(q&&my&&my.i===h.i&&my.ep===h.ep&&my.a!==null){el.innerHTML=giant(let_(q,my.a)==='V'?'Vrai':let_(q,my.a)==='F'?'Faux':let_(q,my.a),'Réponse envoyée ! On attend la révélation…');return}
+  if(q&&my&&my.i===h.i&&my.ep===h.ep&&my.a!==null){el.innerHTML=giant(let_(q,my.a)==='V'?'Vrai':let_(q,my.a)==='F'?'Faux':let_(q,my.a),'Réponse envoyée ! On attend la révélation…',boardHTML(h));return}
   if(q)body=`<p class="ph-k">${esc(q.l)} · ${h.i+1} / ${N}</p><p class="ph-q">${esc(q.q)}</p><div class="answers${q.vf?' vf':''}">${q.o.map((o,j)=>`<button data-a="${j}"><span class="L">${let_(q,j)}</span>${q.vf?'':`<span class="T">${esc(o)}</span>`}</button>`).join('')}</div>`;
  }
  else if(h.ph==='rev'){
@@ -427,9 +429,8 @@ function renderPhone(){
   const sc=h.sc||[0,0,0,0];const r=1+sc.filter(x=>x>sc[T]).length;
   body=`<div class="big"><p class="ph-k">Classement final</p><div class="m">${r}${r===1?'er':'e'}</div><h2>${sc[T]} point${sc[T]>1?'s':''}</h2><p>Merci d’avoir joué !</p></div>`;
  }
- const sc=h.sc||[0,0,0,0];const ord=[0,1,2,3].sort((a,b)=>sc[b]-sc[a]);
- const board=`<div class="ph-board">${ord.map(t=>`<div class="${t===T?'me':''}" style="${tv(t)}">${pic(t,28)}<span>${esc(TR[t].n.replace('Les ',''))}</span><b>${sc[t]}</b></div>`).join('')}</div>`;
- el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body">${body}${h.ph==='q'?'':board}</div>`;
+ const board=boardHTML(h);
+ el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body">${body}${board}</div>`;
 }
 async function pollPhone(){
  try{
