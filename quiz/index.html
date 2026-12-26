@@ -43,6 +43,17 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 @keyframes fwb{0%{transform:translate(0,0) scale(1);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 40px)) scale(.4);opacity:0}}
 .fw b{position:absolute;width:4px;height:16px;border-radius:2px;background:linear-gradient(#fff,var(--c));animation:fwr .55s ease-in forwards}
 @keyframes fwr{from{transform:translateY(var(--h))}to{transform:translateY(0);opacity:.2}}
+.flk{inset:0;overflow:hidden}.flk i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.45;animation:snow var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes snow{from{transform:translate(0,-10px)}to{transform:translate(var(--x),110vh)}}
+.hangs{left:0;right:0;top:20px;width:100%;height:90px}
+.ground{left:0;right:0;bottom:0;width:100%;height:46px}
+.minitree{right:14px;bottom:4px;width:78px;height:96px;opacity:.95}
+.holly.hr{left:auto;right:-6px;top:-6px;bottom:auto;transform:scaleX(-1) rotate(90deg)}
+.vines{left:0;right:0;top:22px;width:100%;height:200px}
+.stage .acts{margin-right:90px}
+.swing{transform-box:fill-box;transform-origin:50% 0;animation:swing 2.6s ease-in-out infinite alternate}.swing.s2{animation-delay:-1.3s}
+@keyframes swing{from{transform:rotate(-6deg)}to{transform:rotate(6deg)}}
+.stage.still .flk i,.stage.still .swing{animation-play-state:running!important}
 .deco{position:absolute;pointer-events:none;z-index:0}
 .stage>*:not(.deco):not(.emo){position:relative;z-index:1}
 .stage>.emo{z-index:1}
@@ -141,7 +152,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .stage .opt,.stage .chip,.stage .fact{animation:up .45s ease-out both}
 .stage .opt:nth-child(2){animation-delay:.12s}.stage .opt:nth-child(3){animation-delay:.24s}.stage .opt:nth-child(4){animation-delay:.36s}
 .stage .opt.ok{animation:up .45s ease-out both,glow 1.2s ease-out .2s 2}
-.stage.still *:not(.b):not(.flame){animation:none!important}
+.stage.still *:not(.b):not(.flame):not(.swing):not(.flk i){animation:none!important}
 .pts.pop{animation:pop .7s ease-out;display:inline-block}
 .bump{font-family:'Fredoka',sans-serif;font-weight:700;font-size:16px;background:#fff;color:var(--deep);border-radius:999px;padding:2px 8px;animation:up .4s ease-out both}
 .timer .n{font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;min-width:2ch;text-align:right}
@@ -265,6 +276,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #pstars{position:fixed;inset:0;pointer-events:none;z-index:0}
 #pstars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#FFF3C4;animation:tw 2.4s ease-in-out infinite alternate}
 #phone .ph-head,#phone .ph-body{position:relative;z-index:1}
+.pick button{position:relative;overflow:visible;margin-top:10px}
+.pick button::before{content:'';position:absolute;left:-4px;right:-4px;top:-12px;height:26px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 30' preserveAspectRatio='none'><path d='M0 30 V12 Q10 2 24 8 Q38 0 52 9 Q64 3 78 10 Q92 1 108 8 Q122 2 136 10 Q150 0 166 8 Q180 3 194 9 Q208 1 222 8 Q238 2 252 10 Q266 3 280 8 Q292 4 300 10 V14 Q290 20 278 14 Q268 24 254 16 Q240 26 226 15 Q212 22 198 16 Q184 26 168 15 Q154 22 140 16 Q126 26 110 15 Q96 22 82 16 Q68 26 54 15 Q40 22 26 16 Q12 26 0 18Z' fill='%23FFFFFF'/><path d='M0 18 Q12 26 26 16 Q40 22 54 15 Q68 26 82 16 Q96 22 110 15 Q126 26 140 16 Q154 22 168 15 Q184 26 198 16 Q212 22 226 15 Q240 26 254 16 Q268 24 278 14 Q290 20 300 14' stroke='%23D8E6F3' stroke-width='2' fill='none'/></svg>") center/100% 100% no-repeat;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
 .ph-rules{display:flex;flex-direction:column;gap:8px}
 .ph-rules div{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:10px 12px}
 .ph-rules b{flex:none;min-width:56px;text-align:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;color:var(--gold)}
@@ -418,13 +431,23 @@ function decoHTML(q,ph){
   const bam=`<svg class="deco bamb" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:20},(_,k)=>`<rect x="${k*50}" y="4" width="48" height="20" rx="6" fill="${k%2?'#C9A15A':'#B88B44'}"/><rect x="${k*50+44}" y="2" width="6" height="24" rx="2" fill="#7A5A2A"/>`).join('')}</svg>`;
   const leaf=(cls)=>`<svg class="deco palm ${cls}" viewBox="0 0 150 130" aria-hidden="true"><path d="M20 10 C60 20 90 50 110 110 C80 70 50 50 10 40Z" fill="#2E8B3E"/><path d="M10 50 C50 50 80 70 95 120 C65 90 40 80 0 80Z" fill="#3FA552"/><path d="M40 0 C80 0 120 30 140 80 C110 50 80 30 30 20Z" fill="#1F6B2C"/><path d="M20 10 C60 20 90 50 110 110" stroke="#174F20" stroke-width="2" fill="none"/></svg>`;
   const torch=(cls)=>`<svg class="deco torch ${cls}" viewBox="0 0 34 92" aria-hidden="true"><rect x="13" y="34" width="8" height="58" rx="3" fill="#6B4320"/><path d="M8 30 h18 l-3 10 h-12z" fill="#8A5A2B"/><g class="flame"><path d="M17 2 C26 14 26 24 17 32 C8 24 8 14 17 2Z" fill="#FF8A1E"/><path d="M17 12 C22 19 22 25 17 30 C12 25 12 19 17 12Z" fill="#FFD84A"/></g></svg>`;
-  return bam+leaf('l')+leaf('r')+(ph==='intro'?'':torch('l')+torch('r'));
+  const vine=(x,len)=>{let d=`M${x} 0`,lv='';for(let y=0;y<len;y+=18){const dx=(y/18)%2?8:-8;d+=` Q${x+dx} ${y+9} ${x} ${y+18}`;lv+=`<ellipse cx="${x+(dx>0?9:-9)}" cy="${y+10}" rx="8" ry="4" fill="#3FA552" transform="rotate(${dx>0?30:-30} ${x+(dx>0?9:-9)} ${y+10})"/>`}return `<path d="${d}" stroke="#2E6B2E" stroke-width="3" fill="none"/>${lv}`};
+  const vines=`<svg class="deco vines" viewBox="0 0 1000 200" preserveAspectRatio="xMidYMin meet" aria-hidden="true">${vine(250,120)}${vine(430,70)}${vine(610,150)}${vine(790,90)}</svg>`;
+  const grass=`<svg class="deco ground" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 44 Q200 34 400 44 T800 40 T1000 42 V60 H0Z" fill="#E2C48A"/>${Array.from({length:26},(_,k)=>{const x=k*40+10;return `<path d="M${x} 46 l-6 -18 l10 14 l2 -20 l5 22 l8 -14 l-4 18z" fill="${k%2?'#2E8B3E':'#3FA552'}"/>`}).join('')}</svg>`;
+  return bam+(ph==='q'||ph==='rev'?'':vines)+grass+leaf('l')+leaf('r')+(ph==='intro'?'':torch('l')+torch('r'));
  }
  const cols=['#F2C14E','#8FD3F4','#FF8FB8','#5FD08A','#FFFFFF'];
  const n=16;let b='';for(let k=0;k<n;k++){const x=(k+.5)*1000/n,y=10+12*Math.sin((k+.5)/n*Math.PI*4)**2;b+=`<rect x="${x-3}" y="${y-4}" width="6" height="6" rx="1" fill="#C9962E"/><ellipse class="b" cx="${x}" cy="${y+8}" rx="7" ry="10" fill="${cols[k%cols.length]}"/>`}
  const garl=`<svg class="deco garl" viewBox="0 0 1000 46" preserveAspectRatio="none" aria-hidden="true"><path d="${Array.from({length:n+1},(_,k)=>{const x=k*1000/n,y=10+12*Math.sin(k/n*Math.PI*4)**2;return (k?'L':'M')+x+' '+y}).join(' ')}" stroke="#2E7D32" stroke-width="3" fill="none"/>${b}</svg>`;
  const holly=`<svg class="deco holly" viewBox="0 0 70 70" aria-hidden="true"><path d="M8 52 C14 36 30 30 44 34 C38 40 40 48 34 52 C28 46 18 50 8 52Z" fill="#2E7D32"/><path d="M30 62 C34 46 46 36 62 36 C58 44 60 52 54 58 C48 52 38 58 30 62Z" fill="#3E9A42"/><circle cx="38" cy="46" r="6" fill="#D62828"/><circle cx="46" cy="50" r="6" fill="#E63946"/><circle cx="40" cy="54" r="5.5" fill="#C51F2A"/></svg>`;
- return garl+holly;
+ const holly2=holly.replace('class="deco holly"','class="deco holly hr"');
+ let fl='';for(let k=0;k<18;k++){const z=3+Math.random()*4;fl+=`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;--d:${9+Math.random()*9}s;--dl:-${Math.random()*16}s;--x:${Math.random()*40-20}px"></i>`}
+ const hang=(x,len,c)=>`<line x1="${x}" y1="0" x2="${x}" y2="${len}" stroke="#F2C14E" stroke-width="1.5"/><rect x="${x-5}" y="${len}" width="10" height="6" rx="2" fill="#C9962E"/><circle cx="${x}" cy="${len+16}" r="11" fill="${c}"/><circle cx="${x-4}" cy="${len+12}" r="3" fill="#fff" opacity=".5"/>`;
+ const star=(x,y,r,c)=>{let pts='';for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;pts+=`${x+Math.cos(a)*rr},${y+Math.sin(a)*rr} `}return `<polygon points="${pts}" fill="${c}"/>`};
+ const hangs=`<svg class="deco hangs" viewBox="0 0 1000 90" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g class="swing">${hang(470,34,'#E63946')}</g><g class="swing s2">${hang(560,22,'#F2C14E')}</g><g class="swing">${hang(650,40,'#8FD3F4')}</g><line x1="740" y1="0" x2="740" y2="30" stroke="#F2C14E" stroke-width="1.5"/><g class="swing s2">${star(740,44,14,'#F2C14E')}</g></svg>`;
+ const ground=`<svg class="deco ground" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 Q120 26 250 38 T520 34 T780 40 T1000 32 V60 H0Z" fill="#FBF6EA" opacity=".85"/><path d="M0 50 Q160 40 330 50 T700 46 T1000 48 V60 H0Z" fill="#E4ECF5" opacity=".9"/></svg>`;
+ const tree=`<svg class="deco minitree" viewBox="0 0 90 110" aria-hidden="true"><polygon points="10,92 45,30 80,92" fill="#1F6B2C"/><polygon points="18,66 45,18 72,66" fill="#2E8B3E"/><polygon points="26,42 45,8 64,42" fill="#3FA552"/><polygon points="45,0 48,7 56,7 50,12 52,20 45,15 38,20 40,12 34,7 42,7" fill="#F2C14E"/><circle cx="34" cy="78" r="3.5" fill="#D62828"/><circle cx="58" cy="60" r="3.5" fill="#8FD3F4"/><circle cx="40" cy="48" r="3" fill="#F2C14E"/><circle cx="56" cy="84" r="3" fill="#FF8FB8"/><rect x="40" y="92" width="10" height="12" fill="#6B4320"/><rect x="58" y="88" width="22" height="18" rx="2" fill="#D62828"/><rect x="67" y="88" width="4" height="18" fill="#F2C14E"/></svg>`;
+ return `<div class="deco flk">${fl}</div>`+garl+(ph==='q'||ph==='rev'?'':hangs)+ground+tree+holly+holly2;
 }
 const RULES=[['+1','Bonne réponse','Chaque tribu qui trouve la bonne réponse gagne 1 point.'],['+1','La plus rapide','La tribu la plus rapide à bien répondre gagne 1 point bonus.'],['×2','La finale','En finale, une bonne réponse vaut 2 points (3 pour la plus rapide).'],['20 s','Une seule réponse','20 secondes par question, et on ne peut pas changer d’avis !'],['0','Pas de pénalité','Une mauvaise réponse ne fait pas perdre de points.'],['+'+ADV,'Avantage des Étoiles','Elles ont déjà gagné une épreuve : elles partent avec '+ADV+' points.']];
 let fwT=0,fwRaf=0;
@@ -565,6 +588,10 @@ function phoneGarland(){
  return `<div class="deco psnow">${sn}</div><svg class="deco pgarl" viewBox="0 0 390 70" aria-hidden="true"><path d="${path}" stroke="#2E7D32" stroke-width="4" fill="none"/>${b}</svg>`+balls+phoneHolly('bl')+phoneHolly('br');
 }
 function phoneHolly(cls){return `<svg class="deco pholly ${cls}" viewBox="0 0 70 70" aria-hidden="true"><path d="M8 52 C14 36 30 30 44 34 C38 40 40 48 34 52 C28 46 18 50 8 52Z" fill="#2E7D32"/><path d="M30 62 C34 46 46 36 62 36 C58 44 60 52 54 58 C48 52 38 58 30 62Z" fill="#3E9A42"/><circle cx="38" cy="46" r="6" fill="#D62828"/><circle cx="46" cy="50" r="6" fill="#E63946"/><circle cx="40" cy="54" r="5.5" fill="#C51F2A"/></svg>`}
+function phoneTheme(on){const ph=document.getElementById('phone');ph.classList.remove('kl');ph.classList.toggle('noel',on);
+ const st=document.getElementById('pstars'),pn=document.getElementById('pnoel');
+ if(st){st.hidden=!on;if(on&&!st.childElementCount){let x='';for(let k=0;k<28;k++)x+=`<i style="left:${Math.random()*100}%;top:${Math.random()*80}%;animation-delay:-${Math.random()*2.4}s;opacity:${.4+Math.random()*.6}"></i>`;st.innerHTML=x}}
+ if(pn)pn.toggleAttribute('hidden',!on);}
 function phoneDeco(h){
  const pb=document.querySelector('#phone .ph-body');const ph=document.getElementById('phone');
  const kl=!!h&&h.m===5&&['intro','q','rev'].includes(h.ph);
@@ -581,11 +608,13 @@ function phoneDeco(h){
 function renderPhone(){
  const el=$('phone');
  if(T===null){
+  setTimeout(()=>phoneTheme(true),0);
   el.innerHTML=`<div class="ph-head" style="--c:var(--deep);--c-ink:var(--gold)"><h1>Les champions de la Bûche !</h1></div><div class="ph-body"><h2>Qui êtes-vous ?</h2><p>Un seul téléphone par tribu. Touchez votre tribu.</p><div class="pick">${[0,1,2,3].map(t=>`<button data-t="${t}" style="${tv(t)}">${pic(t,64)}<span>${TR[t].n}</span></button>`).join('')}</div><button class="small-link" data-host>Je suis l’animatrice</button></div>`;
   return;
  }
  const h=hostOk?H:null;
  if(!h){ /* pas d'écran animatrice : mode carte réponse */
+  setTimeout(()=>phoneTheme(true),0);
   if(A!==null){el.innerHTML=giant(['A','B','C','D','Vrai','Faux'][A],'Touchez pour effacer');return}
   el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body"><p>L’écran de l’animatrice n’est pas encore ouvert. En attendant, touchez une réponse pour la montrer en grand.</p><div class="pad">${['A','B','C','D'].map((l,j)=>`<button data-card="${j}"><span>${l}</span></button>`).join('')}</div><div class="pad vf">${['Vrai','Faux'].map((l,j)=>`<button data-card="${j+4}"><span>${l}</span></button>`).join('')}</div></div>`;
   return;
@@ -649,7 +678,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798306288';
+const BUILD='1798306384';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);

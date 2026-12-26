@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "152";
+  const VERSION = "153";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4639,4 +4639,5 @@
     { v: 149, l: "❄️ <b>Le Grand Quiz</b> : sur les téléphones, un vrai décor de Noël sur toute la page : nuit étoilée, neige, guirlande, boules, sapins, cadeaux et bonhomme de neige" },
     { v: 150, l: "🎆 <b>Le Grand Quiz</b> : des feux d'artifice sans fin derrière le podium final" },
     { v: 151, l: "🎆 <b>Le Grand Quiz</b> : de vrais feux d'artifice de toutes les couleurs sur le podium, et de la déco de Noël (ou de Koh-Lanta) sur toutes les pages" },
-    { v: 152, l: "📱 <b>Le Grand Quiz</b> : plus de QR code sur l'écran de l'animatrice, chaque tribu ouvre le quiz depuis le lanceur" }
+    { v: 152, l: "📱 <b>Le Grand Quiz</b> : plus de QR code sur l'écran de l'animatrice, chaque tribu ouvre le quiz depuis le lanceur" },
+    { v: 153, l: "❄️ <b>Le Grand Quiz</b> : encore plus de déco (neige, boules suspendues, sapin, lianes de Koh-Lanta) et de la neige sur les boutons des tribus" }
