@@ -69,6 +69,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .row.off .nm::after{content:'déconnectée';display:block;font-family:'Nunito Sans',sans-serif;font-size:12px;font-weight:800}
 #discoToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;background:var(--deep);border:3px solid var(--c,#F2C14E);border-radius:18px;padding:12px 18px;font-size:18px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.5);animation:up .4s ease-out both;max-width:min(640px,92vw)}
 #discoToast[hidden]{display:none}
+#phToast{position:fixed;left:12px;right:12px;bottom:12px;z-index:80;display:flex;align-items:center;gap:10px;background:var(--deep);border:3px solid var(--c,#F2C14E);border-radius:16px;padding:10px 14px;font-size:16px;color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.5);animation:up .3s ease-out both}
+#phToast[hidden]{display:none}
 .board .hint{font-size:14px;color:var(--mute);margin:4px 0 0}
 </style>
 <div id="host" class="hide">
@@ -262,6 +264,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .small-link{font-size:14px;color:var(--mute);text-decoration:underline;align-self:center;margin-top:auto}
 </style>
 <div id="phone" class="hide"></div>
+<div id="phToast" role="status" hidden></div>
 <div id="fx" aria-hidden="true"></div>
 
 <script>
@@ -297,7 +300,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 
 /* ================= ANIMATEUR ================= */
 let everConn=[0,0,0,0], toastT=0;
-function deconnexion(t){const el=document.getElementById('discoToast');if(!el)return;el.innerHTML=`${pic(t,32)}<span><b>${esc(TR[t].n)}</b> est déconnectée. Son téléphone doit rouvrir le quiz.</span>`;el.style.setProperty('--c',TR[t].c);el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},30000)}
+function deconnexion(t){const el=document.getElementById('discoToast');if(!el)return;el.innerHTML=`${pic(t,32)}<span><b>${esc(TR[t].n)}</b> est déconnectée. Son téléphone doit rouvrir le quiz.</span>`;el.style.setProperty('--c',TR[t].c);el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},15000)}
 let S=null, conn=[0,0,0,0], tick=0, revTimer=0, rdyOn=[0,0,0,0];
 const ADV=2;
 function freshState(){return {ph:'lobby',i:0,ep:0,sc:[0,0,0,ADV],ans:{},gain:null,rs:Date.now()}}
@@ -307,7 +310,7 @@ function pushPresence(){
  if(!S)return;clearTimeout(pushT);pushT=setTimeout(pushNow,60);
 }
 function pushNow(){
- const p={role:'host',rs:S.rs||0,ph:S.ph,i:S.i,ep:S.ep,sc:S.sc,ok:null,gain:null,m:Q[S.i]?Q[S.i].m:0};
+ const p={role:'host',rs:S.rs||0,ph:S.ph,i:S.i,ep:S.ep,sc:S.sc,ok:null,gain:null,m:Q[S.i]?Q[S.i].m:0,conn:conn};
  if(S.ph==='rev'){p.ok=okOf(S.i);p.gain=S.gain;p.fast=S.fast}
  p.beat=Date.now();put('host',p).then(()=>{if(!online){online=true;renderHost()}}).catch(()=>{if(online){online=false;renderHost()}});
 }
@@ -350,6 +353,7 @@ async function pollHost(){
   }
   const cc=c.join()!==conn.join()||rr.join()!==rdyOn.join();
   for(let t=0;t<4;t++){if(c[t])everConn[t]=1;if(conn[t]&&!c[t])deconnexion(t);}
+  if(c.join()!==conn.join()){conn=c;pushPresence()}
   conn=c;rdyOn=rr;
   if(changed){save();if([0,1,2,3].every(x=>S.ans[x])){clearTimeout(revTimer);revTimer=setTimeout(reveal,900)}}
   if(changed||cc)renderHost();
@@ -515,6 +519,8 @@ function renderPhone(){
  el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body">${body}${board}</div>`;
  phoneDeco(h);
 }
+let phT=0;
+function phDeco(t){const el=document.getElementById('phToast');if(!el)return;el.innerHTML=`${pic(t,28)}<span><b>${esc(TR[t].n)}</b> est déconnectée</span>`;el.style.setProperty('--c',TR[t].c);el.hidden=false;clearTimeout(phT);phT=setTimeout(()=>{el.hidden=true},5000)}
 async function pollPhone(){
  try{
   const rows=await sb('/quiz_live?select=data,updated_at&id=eq.host');
@@ -522,6 +528,7 @@ async function pollPhone(){
   const ok=!!(r&&Date.now()-Date.parse(r.updated_at)<30000);
   const h=r?r.data:null;
   if(h&&h.rs){const last=store.get('quiz-rs');if(last&&last!==h.rs&&T!==null){T=null;my=null;A=null;store.set('quiz-tribu',null)}store.set('quiz-rs',h.rs)}
+  if(ok&&h&&Array.isArray(h.conn)&&H&&Array.isArray(H.conn)&&H.rs===h.rs){for(let t=0;t<4;t++)if(H.conn[t]&&!h.conn[t]&&t!==T)phDeco(t)}
   const was=JSON.stringify([hostOk,H]);hostOk=ok;H=h;
   if(JSON.stringify([hostOk,H])!==was)renderPhone();
  }catch(e){if(hostOk){hostOk=false;renderPhone()}}
@@ -550,7 +557,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798305140';
+const BUILD='1798305472';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
