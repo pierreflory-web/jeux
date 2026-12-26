@@ -453,7 +453,7 @@ function decoHTML(q,ph){
  const hangs=`<svg class="deco hangs" viewBox="0 0 1000 90" preserveAspectRatio="xMidYMin meet" aria-hidden="true"><g class="swing">${hang(470,34,'#E63946')}</g><g class="swing s2">${hang(560,22,'#F2C14E')}</g><g class="swing">${hang(650,40,'#8FD3F4')}</g><line x1="740" y1="0" x2="740" y2="30" stroke="#F2C14E" stroke-width="1.5"/><g class="swing s2">${star(740,44,14,'#F2C14E')}</g></svg>`;
  const ground=`<svg class="deco ground" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40 Q120 26 250 38 T520 34 T780 40 T1000 32 V60 H0Z" fill="#FBF6EA" opacity=".85"/><path d="M0 50 Q160 40 330 50 T700 46 T1000 48 V60 H0Z" fill="#E4ECF5" opacity=".9"/></svg>`;
  const tree=`<svg class="deco minitree" viewBox="0 0 90 110" aria-hidden="true"><polygon points="10,92 45,30 80,92" fill="#1F6B2C"/><polygon points="18,66 45,18 72,66" fill="#2E8B3E"/><polygon points="26,42 45,8 64,42" fill="#3FA552"/><polygon points="45,0 48,7 56,7 50,12 52,20 45,15 38,20 40,12 34,7 42,7" fill="#F2C14E"/><circle cx="34" cy="78" r="3.5" fill="#D62828"/><circle cx="58" cy="60" r="3.5" fill="#8FD3F4"/><circle cx="40" cy="48" r="3" fill="#F2C14E"/><circle cx="56" cy="84" r="3" fill="#FF8FB8"/><rect x="40" y="92" width="10" height="12" fill="#6B4320"/><rect x="58" y="88" width="22" height="18" rx="2" fill="#D62828"/><rect x="67" y="88" width="4" height="18" fill="#F2C14E"/></svg>`;
- return `<div class="deco flk">${fl}</div>`+garl+(ph==='q'||ph==='rev'?'':hangs)+ground+tree+holly+holly2;
+ return `<div class="deco flk">${fl}</div>`+garl+(ph==='q'||ph==='rev'||ph==='end'?'':hangs)+ground+tree+holly+holly2;
 }
 const RULES=[['+1','Bonne réponse','Chaque tribu qui trouve la bonne réponse gagne 1 point.'],['+1','La plus rapide','La tribu la plus rapide à bien répondre gagne 1 point bonus.'],['×2','La finale','En finale, une bonne réponse vaut 2 points (3 pour la plus rapide).'],['20 s','Une seule réponse','20 secondes par question, et on ne peut pas changer d’avis !'],['0','Pas de pénalité','Une mauvaise réponse ne fait pas perdre de points.'],['+'+ADV,'Avantage des Étoiles','Elles ont déjà gagné une épreuve : elles partent avec '+ADV+' points.']];
 let fwT=0,fwRaf=0;
@@ -652,7 +652,7 @@ function renderPhone(){
  }
  else if(h.ph==='end'){
   const sc=h.sc||[0,0,0,0];const r=1+sc.filter(x=>x>sc[T]).length;
-  body=`<div class="big"><p class="ph-k">Classement final</p><div class="m">${r}${r===1?'er':'e'}</div><h2>${sc[T]} point${sc[T]>1?'s':''}</h2><p>Merci d’avoir joué !</p></div>`;
+  body=`<div class="big"><p class="ph-k">Classement final</p><div class="m">${r}${r===1?'re':'e'}</div><h2>${sc[T]} point${sc[T]>1?'s':''}</h2><p>Merci d’avoir joué !</p></div>`;
  }
  const board=boardHTML(h);
  el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body">${body}${board}</div>`;
@@ -696,7 +696,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798306857';
+const BUILD='1798307007';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
