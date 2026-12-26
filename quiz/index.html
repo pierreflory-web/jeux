@@ -36,6 +36,22 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .top .tools button{font-size:15px;padding:6px 14px;border-radius:999px;border:2px solid var(--line)}
 .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:24px 28px 28px}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.deco{position:absolute;pointer-events:none;z-index:0}
+.stage>*:not(.deco):not(.emo){position:relative;z-index:1}
+.stage>.emo{z-index:1}
+.garl{left:0;right:0;top:0;height:46px;width:100%}
+.garl .b{animation:tw 1.6s ease-in-out infinite alternate}
+.garl .b:nth-of-type(2n){animation-delay:.8s}
+@keyframes tw{from{opacity:1}to{opacity:.35}}
+.holly{left:-6px;bottom:-6px;width:70px;height:70px}
+.stage.kl{background:#24412B}
+.stage.kl .opt{background:#15291A}.stage.kl .opt.ok{background:#2E5A36}
+.stage.kl .fact,.stage.kl .timer .bar{background:#15291A}
+.bamb{left:0;right:0;top:0;height:30px;width:100%}
+.palm{top:-20px;width:150px;height:130px}.palm.l{left:-34px}.palm.r{right:-34px;transform:scaleX(-1)}
+.torch{bottom:-4px;width:34px;height:92px}.torch.l{left:6px}.torch.r{right:6px}
+.flame{transform-origin:17px 30px;animation:flk .35s ease-in-out infinite alternate}
+@keyframes flk{from{transform:scale(1,1)}to{transform:scale(.9,1.12)}}
 .stage{background:var(--card);border-radius:28px;padding:36px;display:flex;flex-direction:column;gap:22px;position:relative;overflow:hidden}
 .board{display:flex;flex-direction:column;gap:12px}
 .board h2{font-size:24px;color:var(--gold)}
@@ -110,7 +126,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .stage .opt,.stage .chip,.stage .fact{animation:up .45s ease-out both}
 .stage .opt:nth-child(2){animation-delay:.12s}.stage .opt:nth-child(3){animation-delay:.24s}.stage .opt:nth-child(4){animation-delay:.36s}
 .stage .opt.ok{animation:up .45s ease-out both,glow 1.2s ease-out .2s 2}
-.stage.still *{animation:none!important}
+.stage.still *:not(.b):not(.flame){animation:none!important}
 .pts.pop{animation:pop .7s ease-out;display:inline-block}
 .bump{font-family:'Fredoka',sans-serif;font-weight:700;font-size:16px;background:#fff;color:var(--deep);border-radius:999px;padding:2px 8px;animation:up .4s ease-out both}
 .timer .n{font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;min-width:2ch;text-align:right}
@@ -336,11 +352,26 @@ function optsHTML(q,rev){
   const who='';
   return `<div class="opt${rev?(j===ok?' ok':' dim'):''}"><span class="L">${let_(q,j)}</span><span class="T">${esc(o)}</span>${who?`<span class="who">${who}</span>`:''}</div>`}).join('')}</div>`;
 }
+function decoHTML(q,ph){
+ if(q&&q.m===5){
+  const bam=`<svg class="deco bamb" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true">${Array.from({length:20},(_,k)=>`<rect x="${k*50}" y="4" width="48" height="20" rx="6" fill="${k%2?'#C9A15A':'#B88B44'}"/><rect x="${k*50+44}" y="2" width="6" height="24" rx="2" fill="#7A5A2A"/>`).join('')}</svg>`;
+  const leaf=(cls)=>`<svg class="deco palm ${cls}" viewBox="0 0 150 130" aria-hidden="true"><path d="M20 10 C60 20 90 50 110 110 C80 70 50 50 10 40Z" fill="#2E8B3E"/><path d="M10 50 C50 50 80 70 95 120 C65 90 40 80 0 80Z" fill="#3FA552"/><path d="M40 0 C80 0 120 30 140 80 C110 50 80 30 30 20Z" fill="#1F6B2C"/><path d="M20 10 C60 20 90 50 110 110" stroke="#174F20" stroke-width="2" fill="none"/></svg>`;
+  const torch=(cls)=>`<svg class="deco torch ${cls}" viewBox="0 0 34 92" aria-hidden="true"><rect x="13" y="34" width="8" height="58" rx="3" fill="#6B4320"/><path d="M8 30 h18 l-3 10 h-12z" fill="#8A5A2B"/><g class="flame"><path d="M17 2 C26 14 26 24 17 32 C8 24 8 14 17 2Z" fill="#FF8A1E"/><path d="M17 12 C22 19 22 25 17 30 C12 25 12 19 17 12Z" fill="#FFD84A"/></g></svg>`;
+  return bam+leaf('l')+leaf('r')+(ph==='intro'?'':torch('l')+torch('r'));
+ }
+ if(ph!=='q'&&ph!=='rev')return '';
+ const cols=['#F2C14E','#8FD3F4','#FF8FB8','#5FD08A','#FFFFFF'];
+ const n=16;let b='';for(let k=0;k<n;k++){const x=(k+.5)*1000/n,y=10+12*Math.sin((k+.5)/n*Math.PI*4)**2;b+=`<rect x="${x-3}" y="${y-4}" width="6" height="6" rx="1" fill="#C9962E"/><ellipse class="b" cx="${x}" cy="${y+8}" rx="7" ry="10" fill="${cols[k%cols.length]}"/>`}
+ const garl=`<svg class="deco garl" viewBox="0 0 1000 46" preserveAspectRatio="none" aria-hidden="true"><path d="${Array.from({length:n+1},(_,k)=>{const x=k*1000/n,y=10+12*Math.sin(k/n*Math.PI*4)**2;return (k?'L':'M')+x+' '+y}).join(' ')}" stroke="#2E7D32" stroke-width="3" fill="none"/>${b}</svg>`;
+ const holly=`<svg class="deco holly" viewBox="0 0 70 70" aria-hidden="true"><path d="M8 52 C14 36 30 30 44 34 C38 40 40 48 34 52 C28 46 18 50 8 52Z" fill="#2E7D32"/><path d="M30 62 C34 46 46 36 62 36 C58 44 60 52 54 58 C48 52 38 58 30 62Z" fill="#3E9A42"/><circle cx="38" cy="46" r="6" fill="#D62828"/><circle cx="46" cy="50" r="6" fill="#E63946"/><circle cx="40" cy="54" r="5.5" fill="#C51F2A"/></svg>`;
+ return garl+holly;
+}
 let lastKey='';
 function renderHost(){
  const st=$('stage');
  const key=S.ph+'|'+S.i+'|'+S.ep;st.classList.toggle('still',key===lastKey);const fresh=key!==lastKey;lastKey=key;
  st.style.setProperty('--mc',MC[(Q[S.i]||Q[0]).m]);
+ const dq=Q[S.i];st.classList.toggle('kl',!!dq&&dq.m===5&&['intro','q','rev'].includes(S.ph));
  if(fresh||!shownSc||S.sc.join()!==shownSc.join())$('score').innerHTML=scoreHTML();
  const nc=conn.reduce((a,b)=>a+b,0);
  $('hStatus').textContent=online?`${nc} / 4 téléphones connectés`:'Hors ligne : cliquez vous-même les réponses';
@@ -372,6 +403,7 @@ function renderHost(){
   const step=k=>{const t=order[k],r=rk[k];return `<div class="step s${k+1}"><div class="who">${pic(t,k===0?110:84)}${esc(TR[t].n)}</div><div class="blk" style="${tv(t)};height:${hgt[k]}px"><span class="r">${r}</span><span class="p">${S.sc[t]} pt${S.sc[t]>1?'s':''}</span></div></div>`};
   st.innerHTML=`<div class="intro" style="min-height:auto;align-items:center;text-align:center"><span class="k">Classement final</span><h2>Bravo à tous !</h2></div><div class="podium">${[0,1,2,3].map(step).join('')}</div>`;
  }
+ st.insertAdjacentHTML('afterbegin',(['intro','q','rev'].includes(S.ph)?decoHTML(Q[S.i],S.ph):''));
 }
 function runTimer(){
  cancelAnimationFrame(tick);

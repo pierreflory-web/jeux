@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "140";
+  const VERSION = "141";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4421,7 +4421,8 @@
     { v: 137, l: "⭐ <b>Le Grand Quiz</b> : les scores de toutes les tribus s'affichent aussi sur chaque téléphone" },
     { v: 138, l: "⭐ <b>Le Grand Quiz</b> : les scores restent visibles sur le téléphone pendant les questions" },
     { v: 139, l: "🎮 Les jeux sont mieux répartis : des lignes de 3 et de 2 qui alternent, au lieu de grandes rangées de 4" },
-    { v: 140, l: "✋ <b>Le Grand Quiz</b> : « On est prêt ! » avant chaque manche, compte à rebours après la réponse, et plus d'étiquettes de tribus à la révélation" }
+    { v: 140, l: "✋ <b>Le Grand Quiz</b> : « On est prêt ! » avant chaque manche, compte à rebours après la réponse, et plus d'étiquettes de tribus à la révélation" },
+    { v: 141, l: "🎄 <b>Le Grand Quiz</b> : une guirlande lumineuse et du houx pendant les questions, et un décor de jungle pour la manche Koh-Lanta" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
