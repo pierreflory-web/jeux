@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "159";
+  const VERSION = "160";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4439,7 +4439,8 @@
     { v: 156, l: "🎄 <b>Le Grand Quiz</b> : sur les téléphones, la même déco de Noël que sur l'écran de l'animatrice, et un petit paysage enneigé qui n'est plus coupé" },
     { v: 157, l: "❓ <b>Le Grand Quiz</b> : trois nouvelles questions" },
     { v: 158, l: "🏆 <b>Le Grand Quiz</b> : la dernière manche s'appelle maintenant « La finale »" },
-    { v: 159, l: "✅ <b>Le Grand Quiz</b> : petites retouches avant la grande soirée" }
+    { v: 159, l: "✅ <b>Le Grand Quiz</b> : petites retouches avant la grande soirée" },
+    { v: 160, l: "🤫 <b>Le Grand Quiz</b> : les réponses restent secrètes tant que tout le monde n'a pas répondu, puis chacun voit les réponses des tribus, la bonne réponse et les scores" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;

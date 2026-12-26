@@ -164,6 +164,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .erow .eb{margin-left:auto;display:flex;gap:6px}
 .erow .eb button{width:46px;min-height:46px;border-radius:12px;background:rgba(0,0,0,.25);color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;font-size:22px}
 .erow .eb button:hover{background:rgba(0,0,0,.4)}
+.erow .eb.done button{opacity:.35}
 .erow .eb button.sel{background:#fff;color:var(--deep);box-shadow:0 0 0 3px var(--gold)}
 .chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .chip{border-radius:16px;padding:10px 12px;color:var(--c-ink);font-weight:800;font-size:15px;opacity:.4;text-align:center}
@@ -284,6 +285,9 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #phone .ph-head,#phone .ph-body{position:relative;z-index:1}
 .pick button{position:relative;overflow:visible;margin-top:10px}
 .pick button::before{content:'';position:absolute;left:-4px;right:-4px;top:-12px;height:26px;background:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 30' preserveAspectRatio='none'><path d='M0 30 V12 Q10 2 24 8 Q38 0 52 9 Q64 3 78 10 Q92 1 108 8 Q122 2 136 10 Q150 0 166 8 Q180 3 194 9 Q208 1 222 8 Q238 2 252 10 Q266 3 280 8 Q292 4 300 10 V14 Q290 20 278 14 Q268 24 254 16 Q240 26 226 15 Q212 22 198 16 Q184 26 168 15 Q154 22 140 16 Q126 26 110 15 Q96 22 82 16 Q68 26 54 15 Q40 22 26 16 Q12 26 0 18Z' fill='%23FFFFFF'/><path d='M0 18 Q12 26 26 16 Q40 22 54 15 Q68 26 82 16 Q96 22 110 15 Q126 26 140 16 Q154 22 168 15 Q184 26 198 16 Q212 22 226 15 Q240 26 254 16 Q268 24 278 14 Q290 20 300 14' stroke='%23D8E6F3' stroke-width='2' fill='none'/></svg>") center/100% 100% no-repeat;pointer-events:none;filter:drop-shadow(0 2px 2px rgba(0,0,0,.15))}
+.ph-ans{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 8px}
+.ph-ans div{display:flex;align-items:center;gap:8px;border-radius:14px;padding:8px 10px;color:var(--c-ink);font-weight:800;font-size:15px}
+.ph-ans div span{flex:1}.ph-ans div b{font-family:'Fredoka',sans-serif;font-size:20px}
 .ph-rules{display:flex;flex-direction:column;gap:8px}
 .ph-rules div{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:10px 12px}
 .ph-rules b{flex:none;min-width:56px;text-align:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;color:var(--gold)}
@@ -367,7 +371,7 @@ function pushPresence(){
 }
 function pushNow(){
  const p={role:'host',rs:S.rs||0,ph:S.ph,i:S.i,ep:S.ep,sc:S.sc,ok:null,gain:null,m:Q[S.i]?Q[S.i].m:0,conn:conn};
- if(S.ph==='rev'){p.ok=okOf(S.i);p.gain=S.gain;p.fast=S.fast}
+ if(S.ph==='rev'){p.ok=okOf(S.i);p.gain=S.gain;p.fast=S.fast;p.ans=[0,1,2,3].map(t=>S.ans[t]?S.ans[t].a:null)}
  p.beat=Date.now();put('host',p).then(()=>{if(!online){online=true;renderHost()}}).catch(()=>{if(online){online=false;renderHost()}});
 }
 function setPh(ph){S.ph=ph;save();pushPresence();renderHost()}
@@ -411,7 +415,7 @@ async function pollHost(){
   for(let t=0;t<4;t++){if(c[t])everConn[t]=1;if(conn[t]&&!c[t])deconnexion(t);}
   if(c.join()!==conn.join()){conn=c;pushPresence()}
   conn=c;rdyOn=rr;
-  if(changed){save();if([0,1,2,3].every(x=>S.ans[x])){clearTimeout(revTimer);revTimer=setTimeout(reveal,900)}}
+  if(changed){save();if(tous()){clearTimeout(revTimer);revTimer=setTimeout(reveal,900)}}
   if(changed||cc)renderHost();
  }catch(e){if(online){online=false;renderHost()}}
 }
@@ -424,7 +428,7 @@ function rdyHostHTML(){const n=rdyOn.reduce((a,b)=>a+b,0);return `<div class="rd
 function entryHTML(q){
  const ord=[0,1,2,3].filter(t=>S.ans[t]).sort((a,b)=>S.ans[a].ms-S.ans[b].ms);
  return [0,1,2,3].map(t=>{const a=S.ans[t];const r=ord.indexOf(t);
-  return `<div class="erow" style="${tv(t)}">${pic(t,36)}<span class="en">${esc(TR[t].n)}</span><span class="eo">${r>=0?(r+1)+(r===0?'re':'e'):''}${a&&a.tel?' 📱':''}</span><span class="eb">${q.o.map((o,j)=>`<button data-pick="${t},${j}" class="${a&&a.a===j?'sel':''}" aria-label="${esc(TR[t].n)} répond ${let_(q,j)}">${let_(q,j)}</button>`).join('')}</span></div>`}).join('');
+  return `<div class="erow" style="${tv(t)}">${pic(t,36)}<span class="en">${esc(TR[t].n)}</span><span class="eo">${a?`✓ ${r+1}${r===0?'re':'e'}${a.tel?' 📱':''}`:''}</span><span class="eb${a?' done':''}">${q.o.map((o,j)=>`<button data-pick="${t},${j}" aria-label="${esc(TR[t].n)} répond ${let_(q,j)}">${let_(q,j)}</button>`).join('')}</span></div>`}).join('');
 }
 function optsHTML(q,rev){
  const ok=okOf(S.i);
@@ -552,6 +556,7 @@ function runTimer(){
  };f();
 }
 setInterval(()=>{if(S&&S.ph==='q'&&Date.now()-S.ep>=SEC*1000)reveal()},500);
+const tous=()=>{const live=[0,1,2,3].filter(t=>conn[t]);return [0,1,2,3].every(x=>S.ans[x])||(live.length>0&&live.every(t=>S.ans[t]))};
 let resetArm=0;
 function bootHost(data){
  $('host').classList.remove('hide');snow();
@@ -560,7 +565,7 @@ function bootHost(data){
  document.addEventListener('click',e=>{
   if(e.target.closest('[data-go]'))next();
   const pk=e.target.closest('[data-pick]');
-  if(pk&&S.ph==='q'){const[t,j]=pk.dataset.pick.split(',').map(Number);if(S.ans[t]&&S.ans[t].a===j)delete S.ans[t];else S.ans[t]={a:j,ms:S.ans[t]?S.ans[t].ms:Date.now()-S.ep};save();renderHost();if([0,1,2,3].every(x=>S.ans[x])){clearTimeout(revTimer);revTimer=setTimeout(reveal,1200)}else clearTimeout(revTimer)}
+  if(pk&&S.ph==='q'){const[t,j]=pk.dataset.pick.split(',').map(Number);if(S.ans[t]&&S.ans[t].a===j)delete S.ans[t];else S.ans[t]={a:j,ms:S.ans[t]?S.ans[t].ms:Date.now()-S.ep};save();renderHost();if(tous()){clearTimeout(revTimer);revTimer=setTimeout(reveal,1200)}else clearTimeout(revTimer)}
   const a=e.target.closest('[data-adj]');
   if(a){const[t,d]=a.dataset.adj.split(',').map(Number);S.sc[t]=Math.max(0,S.sc[t]+d);save();pushPresence();renderHost()}
  });
@@ -648,7 +653,7 @@ function renderPhone(){
  }
  else if(h.ph==='rev'){
   const q=Q[h.i];const g=(h.gain||[])[T]||0;const mine=my&&my.i===h.i&&my.ep===h.ep?my.a:null;
-  body=`<div class="big">${g?`<div class="m">+${g}</div><h2>${h.fast===T?'Bravo, les plus rapides !':'Bonne réponse !'}</h2>`:`<h2>${mine===null?'Pas de réponse':'Raté !'}</h2>`}${q&&h.ok!=null?`<p>La bonne réponse : ${let_(q,h.ok)} · ${esc(q.o[h.ok])}</p>`:''}<p>Votre score : ${(h.sc||[])[T]||0} pt</p></div>`;
+  body=`<div class="big">${g?`<div class="m">+${g}</div><h2>${h.fast===T?'Bravo, les plus rapides !':'Bonne réponse !'}</h2>`:`<h2>${mine===null?'Pas de réponse':'Raté !'}</h2>`}${q&&h.ok!=null?`<p>La bonne réponse : ${let_(q,h.ok)} · ${esc(q.o[h.ok])}</p>`:''}<p>Votre score : ${(h.sc||[])[T]||0} pt</p></div>${q&&Array.isArray(h.ans)?`<p class="ph-k">Les réponses des tribus</p><div class="ph-ans">${[0,1,2,3].map(t=>{const x=h.ans[t];const ok=x!==null&&x===h.ok;return `<div style="${tv(t)}">${pic(t,26)}<span>${esc(TR[t].n.replace('Les ',''))}</span><b>${x===null?'—':let_(q,x)}${x===null?'':ok?' ✓':' ✗'}</b></div>`}).join('')}</div>`:''}`;
  }
  else if(h.ph==='end'){
   const sc=h.sc||[0,0,0,0];const r=1+sc.filter(x=>x>sc[T]).length;
@@ -696,7 +701,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798307007';
+const BUILD='1798307737';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
