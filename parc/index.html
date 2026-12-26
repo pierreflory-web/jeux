@@ -1422,8 +1422,22 @@ function recompense(niveauUp) {
   if (niveauUp) lignes.push([20, "Niveau " + P.niv + " du parc"]);
   try { MesJeux.award("parc", lignes, { clients: P.total, niveau: P.niv, jour: P.jour.n }); } catch (e) {}
 }
+// rien ni personne ne va dans une fontaine : un point dans le bassin est repoussé juste au bord
+const BORD_FONTAINE = 56;
+function posDechet(x, y, d) { const h = horsFontaine(x, y, 60); d.x = h ? h[0] : x; d.y = h ? h[1] : y; return d; }
+function horsFontaine(x, y, marge) {
+  const R = marge || BORD_FONTAINE;
+  for (const F of FONTAINES) { const d = Math.hypot(x - F.x, y - F.y); if (d < R) { if (d < 0.5) return [F.x, F.y + R]; return [F.x + (x - F.x) * R / d, F.y + (y - F.y) * R / d]; } }
+  return null;
+}
 function avancer(o, dt) {
   if (!o.pts.length) return true;
+  { const h0 = horsFontaine(o.pts[0][0], o.pts[0][1]); if (h0) o.pts[0] = h0; }
+  const r0 = avancer0(o, dt);
+  const h1 = horsFontaine(o.x, o.y); if (h1) { o.x = h1[0]; o.y = h1[1]; }
+  return r0;
+}
+function avancer0(o, dt) {
   const q = o.pts[0], dx = q[0] - o.x, dy = q[1] - o.y, d = Math.hypot(dx, dy), st = o.vit * dt;
   if (Math.abs(dx) > 0.5) o.face = dx > 0 ? 1 : -1; o.walk += dt * 10;
   if (d <= st) { o.x = q[0]; o.y = q[1]; o.pts.shift(); return !o.pts.length; }
@@ -1462,7 +1476,7 @@ function majVisiteurs(dt) {
     else if (v.etat === "apres") { if (avancer(v, dt)) repartir(v); }
     else if (v.etat === "sort") { if (!v.ditSort && v.y > 900 && !v.fache) { v.ditSort = true; dire(v, "sort", 0.2); } if (avancer(v, dt)) v.parti = true; }
     if (sale && v.etat === "va" && !v.bulle && Math.random() < dt * 0.05) { v.bulle = "🤢"; v.bulleT = 2.5; dire(v, "sale", 0.5); }
-    if (v.dechetT != null) { v.dechetT -= dt; if (v.dechetT <= 0 && (v.etat === "va" || v.etat === "sort")) { v.dechetT = null; S.dechets.push({ x: v.x + rnd(-10, 10), y: v.y + rnd(-4, 4), r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) }); } }
+    if (v.dechetT != null) { v.dechetT -= dt; if (v.dechetT <= 0 && (v.etat === "va" || v.etat === "sort")) { v.dechetT = null; S.dechets.push(posDechet(v.x + rnd(-10, 10), v.y + rnd(-4, 4), { r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) })); } }
   });
   S.visiteurs = S.visiteurs.filter(v => !v.parti);
 }
@@ -1694,7 +1708,7 @@ function majHero(dt) {
     const v = 125 * Math.min(1, (m - 0.15) / 0.85);
     const maxX = PK().theme3 ? W - 20 : PK().theme2 ? ZONE3.x + 220 : ZONE2.x + 220;
     h.x = Math.max(20, Math.min(maxX, h.x + kx / m * v * dt)); h.y = Math.max(40, Math.min(H - 20, h.y + ky / m * v * dt));
-    FONTAINES.forEach(F => { const fd = Math.hypot(h.x - F.x, h.y - F.y), rmin = 52; // on ne marche pas dans les fontaines
+    FONTAINES.forEach(F => { const fd = Math.hypot(h.x - F.x, h.y - F.y), rmin = BORD_FONTAINE; // on ne marche pas dans les fontaines
       if (fd < rmin) { const k = rmin / (fd || 1); h.x = F.x + (h.x - F.x) * k; h.y = F.y + (h.y - F.y) * (fd ? k : 1) + (fd ? 0 : rmin); } });
     if (Math.abs(kx) > 0.1) h.face = kx > 0 ? 1 : -1; h.walk += dt * 11;
   } else if (!(h.auto && h.auto.length)) h.walk = 0;
@@ -1845,7 +1859,7 @@ function boucle(now) {
     const st = attractivite(), max = 50 + st * 15;
     if (S.spawnT <= 0) { S.spawnT = (VISITE ? 3.5 : 1.5) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
     if (!VISITE && aCaissier(P)) { S.vipT -= dt; if (S.vipT <= 0) { S.vipT = rnd(150, 240); nouveauVisiteur(true); toast("Un client VIP arrive : " + THEMES[P.theme].vip.nom + " ! Garde le parc propre."); } }
-    if (!VISITE && Math.random() < dt * 0.05 * Math.max(1, S.visiteurs.length / 6) && S.dechets.length < 25) { const v = pick(S.visiteurs.filter(x => x.etat === "va" || x.etat === "sort" || x.etat === "file")); if (v) S.dechets.push({ x: v.x + rnd(-8, 8), y: v.y + rnd(2, 8), r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) }); }
+    if (!VISITE && Math.random() < dt * 0.05 * Math.max(1, S.visiteurs.length / 6) && S.dechets.length < 25) { const v = pick(S.visiteurs.filter(x => x.etat === "va" || x.etat === "sort" || x.etat === "file")); if (v) S.dechets.push(posDechet(v.x + rnd(-8, 8), v.y + rnd(2, 8), { r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) })); }
     majVisiteurs(dt); majManeges(dt); majStaff(dt); majOwner(dt);
     S.popups.forEach(q => q.t += dt); S.popups = S.popups.filter(q => q.t < 1.4);
     S.confettis.forEach(c => { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 140 * dt; }); S.confettis = S.confettis.filter(c => c.t < 1.6);
