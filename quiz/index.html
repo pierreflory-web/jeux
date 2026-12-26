@@ -225,6 +225,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .giant .ph-time .bar{flex:1;height:12px;border-radius:99px;background:rgba(0,0,0,.25);overflow:hidden}
 .giant .ph-time .fill{height:100%;width:100%;background:currentColor;border-radius:99px}
 .giant .ph-time span{font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;min-width:40px;text-align:right}
+.ph-body{position:relative;overflow:hidden}
+.ph-body>*:not(.deco){position:relative;z-index:1}
+.ph-body .garl{height:34px}.ph-body .palm{width:110px;height:96px;top:-14px}.ph-body .bamb{height:22px}
+#phone.kl{background:#24412B}#phone.kl .answers button,#phone.kl .ph-rules div{background:#15291A}
+#phone .ph-body:has(.garl){padding-top:38px}#phone .ph-body:has(.bamb){padding-top:30px}
 .ph-rules{display:flex;flex-direction:column;gap:8px}
 .ph-rules div{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:10px 12px}
 .ph-rules b{flex:none;min-width:56px;text-align:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;color:var(--gold)}
@@ -456,6 +461,17 @@ function rdyKeyP(h){return h.rs+'|'+h.ph+'|'+h.i}
 function rdyBtn(h){return RDY===rdyKeyP(h)?`<div class="rdy-ok">✅ Votre tribu est prête !<small>On attend les autres tribus…</small></div>`:`<button class="rdy-btn" data-rdy>✋ On est prêt !</button>`}
 function giant(Ltxt,sub,extra){return `<button class="giant" data-clear style="${tv(T)}"><span class="gl${Ltxt.length>1?' w':''}">${esc(Ltxt)}</span><span class="gn">${pic(T,48)}${TR[T].n}</span><span class="gh">${sub}</span>${extra||''}</button>`}
 setInterval(()=>{const f=document.getElementById('pFill'),n=document.getElementById('pSecs');if(!f||!H||H.ph!=='q')return;const left=Math.max(0,SEC-(Date.now()-H.ep)/1000);f.style.width=(left/SEC*100)+'%';n.textContent=Math.ceil(left)},200);
+function phoneDeco(h){
+ const pb=document.querySelector('#phone .ph-body');const ph=document.getElementById('phone');
+ const kl=!!h&&h.m===5&&['intro','q','rev'].includes(h.ph);
+ ph.classList.toggle('kl',kl);
+ if(!pb||!h)return;
+ if(!kl&&h.ph!=='q'&&h.ph!=='rev')return;
+ let d=decoHTML(kl?{m:5}:{m:0},kl&&h.ph==='intro'?'intro':'q');
+ if(!kl)d=d.replace(/<svg class="deco holly"[\s\S]*?<\/svg>/,'');
+ if(kl)d=d.replace(/<svg class="deco torch[\s\S]*?<\/svg>/g,'');
+ pb.insertAdjacentHTML('afterbegin',d);
+}
 function renderPhone(){
  const el=$('phone');
  if(T===null){
@@ -487,6 +503,7 @@ function renderPhone(){
  }
  const board=boardHTML(h);
  el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body">${body}${board}</div>`;
+ phoneDeco(h);
 }
 async function pollPhone(){
  try{
@@ -523,7 +540,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798304856';
+const BUILD='1798304887';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
