@@ -205,7 +205,19 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .giant .gl.w{font-size:min(30vw,30vh)}
 .giant .gn{display:flex;align-items:center;gap:12px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:30px}
 .giant .gh{font-size:15px;font-weight:700;opacity:.75}
+.giant .ph-time{position:absolute;left:24px;right:24px;bottom:128px;display:flex;align-items:center;gap:12px;color:var(--c-ink)}
+.giant .ph-time .bar{flex:1;height:12px;border-radius:99px;background:rgba(0,0,0,.25);overflow:hidden}
+.giant .ph-time .fill{height:100%;width:100%;background:currentColor;border-radius:99px}
+.giant .ph-time span{font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;min-width:40px;text-align:right}
 .giant .ph-board{position:absolute;left:12px;right:12px;bottom:12px;margin:0}
+.rdy-btn{margin-top:14px;min-height:64px;padding:12px 26px;border-radius:999px;border:0;background:var(--gold);color:#2b1000;font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;box-shadow:0 6px 0 rgba(0,0,0,.3);animation:rdyp 1.6s ease-in-out infinite}
+.rdy-ok{margin-top:14px;padding:14px 20px;border-radius:20px;background:rgba(255,255,255,.14);font-family:'Fredoka',sans-serif;font-weight:700;font-size:24px}
+.rdy-ok small{display:block;font-family:'Nunito Sans',sans-serif;font-weight:600;font-size:15px;opacity:.8;margin-top:4px}
+@keyframes rdyp{50%{transform:scale(1.05)}}
+.rdy-host{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;margin:14px 0}
+.rdy-host .rdy-t{width:100%;text-align:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;color:var(--gold)}
+.rdy-host span:not(.rdy-t){padding:8px 16px;border-radius:999px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;color:var(--c-ink);opacity:.45}
+.rdy-host span.on{opacity:1}
 .ph-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
 .ph-board div{display:flex;align-items:center;gap:8px;border-radius:14px;padding:8px 10px;color:var(--c-ink);font-weight:800;font-size:15px}
 .ph-board div span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -252,7 +264,7 @@ let online=false;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ================= ANIMATEUR ================= */
-let S=null, conn=[0,0,0,0], tick=0, revTimer=0;
+let S=null, conn=[0,0,0,0], tick=0, revTimer=0, rdyOn=[0,0,0,0];
 const ADV=2;
 function freshState(){return {ph:'lobby',i:0,ep:0,sc:[0,0,0,ADV],ans:{},gain:null,rs:Date.now()}}
 function save(){store.set('quiz-host',S)}
@@ -291,17 +303,18 @@ async function pollHost(){
  try{
   const rows=await sb('/quiz_live?select=id,data,updated_at&id=in.(t0,t1,t2,t3)');
   online=true;
-  const c=[0,0,0,0];let changed=false;
+  const c=[0,0,0,0],rr=[0,0,0,0];let changed=false;
   for(const r of rows||[]){
    const t=+r.id.slice(1),d=r.data||{},ts=Date.parse(r.updated_at);
    if(!(t>=0&&t<4))continue;
    if(d.t===t&&Date.now()-ts<25000)c[t]=1;
+   if((S.ph==='lobby'||S.ph==='intro')&&d.rdy===(S.rs+'|'+S.ph+'|'+S.i))rr[t]=1;
    if(S.ph==='q'&&d.i===S.i&&d.ep===S.ep&&(d.a===0||d.a===1||d.a===2||d.a===3)&&!S.ans[t]){
     if(Q[S.i].vf&&d.a>1)continue;
     S.ans[t]={a:d.a,ms:ts-S.ep,tel:1};changed=true;
    }
   }
-  const cc=c.join()!==conn.join();conn=c;
+  const cc=c.join()!==conn.join()||rr.join()!==rdyOn.join();conn=c;rdyOn=rr;
   if(changed){save();if([0,1,2,3].every(x=>S.ans[x])){clearTimeout(revTimer);revTimer=setTimeout(reveal,900)}}
   if(changed||cc)renderHost();
  }catch(e){if(online){online=false;renderHost()}}
@@ -311,6 +324,7 @@ function scoreHTML(){
  const prev=shownSc||S.sc.slice();shownSc=S.sc.slice();
  return [0,1,2,3].map(t=>`<div class="row" style="${tv(t)}">${pic(t,34)}<span class="nm">${TR[t].n}</span>${S.sc[t]>prev[t]?`<span class="bump">+${S.sc[t]-prev[t]}</span>`:''}<span class="pts${S.sc[t]>prev[t]?' pop':''}">${S.sc[t]}</span><span class="adj"><button data-adj="${t},1" aria-label="Ajouter un point à ${TR[t].n}">+</button><button data-adj="${t},-1" aria-label="Retirer un point à ${TR[t].n}">−</button></span></div>`).join('');
 }
+function rdyHostHTML(){const n=rdyOn.reduce((a,b)=>a+b,0);return `<div class="rdy-host"><div class="rdy-t">${n} / 4 tribus prêtes</div>${[0,1,2,3].map(t=>`<span class="${rdyOn[t]?'on':''}" style="${tv(t)}">${rdyOn[t]?'✅':'⏳'} ${esc(TR[t].n)}</span>`).join('')}</div>`}
 function entryHTML(q){
  const ord=[0,1,2,3].filter(t=>S.ans[t]).sort((a,b)=>S.ans[a].ms-S.ans[b].ms);
  return [0,1,2,3].map(t=>{const a=S.ans[t];const r=ord.indexOf(t);
@@ -319,7 +333,7 @@ function entryHTML(q){
 function optsHTML(q,rev){
  const ok=okOf(S.i);
  return `<div class="opts">${q.o.map((o,j)=>{
-  const who=rev?[0,1,2,3].filter(t=>S.ans[t]&&S.ans[t].a===j).map(t=>`<i style="${tv(t)}">${esc(TR[t].n.replace('Les ',''))}</i>`).join(''):'';
+  const who='';
   return `<div class="opt${rev?(j===ok?' ok':' dim'):''}"><span class="L">${let_(q,j)}</span><span class="T">${esc(o)}</span>${who?`<span class="who">${who}</span>`:''}</div>`}).join('')}</div>`;
 }
 let lastKey='';
@@ -332,14 +346,14 @@ function renderHost(){
  $('hStatus').textContent=online?`${nc} / 4 téléphones connectés`:'Hors ligne : cliquez vous-même les réponses';
  const q=Q[S.i];
  if(S.ph==='lobby'){
-  st.innerHTML=`<div class="lobby"><div class="qrbox">${QR}</div><div><h2>Scannez pour jouer !</h2><p>Un téléphone par tribu, sans compte. Scannez le QR code, touchez votre tribu, puis répondez sur le téléphone le plus vite possible.</p><div class="join">${[0,1,2,3].map(t=>`<div class="${conn[t]?'on':''}" style="${tv(t)}">${pic(t,52)}<span>${TR[t].n}<small>${conn[t]?'Connectée':'En attente…'}</small></span></div>`).join('')}</div><p class="adv">${pic(3,40)}<span><b>Avantage des Étoiles</b> : elles ont déjà gagné une épreuve, elles partent avec ${ADV} points d’avance.</span></p><p class="url">${esc(URL0.replace('https://',''))}</p></div></div><div class="acts"><button class="btn" data-go>Commencer le quiz</button></div>`;
+  st.innerHTML=`<div class="lobby"><div class="qrbox">${QR}</div><div><h2>Scannez pour jouer !</h2><p>Un téléphone par tribu, sans compte. Scannez le QR code, touchez votre tribu, puis répondez sur le téléphone le plus vite possible.</p><div class="join">${[0,1,2,3].map(t=>`<div class="${conn[t]?'on':''}" style="${tv(t)}">${pic(t,52)}<span>${TR[t].n}<small>${conn[t]?'Connectée':'En attente…'}</small></span></div>`).join('')}</div><p class="adv">${pic(3,40)}<span><b>Avantage des Étoiles</b> : elles ont déjà gagné une épreuve, elles partent avec ${ADV} points d’avance.</span></p><p class="url">${esc(URL0.replace('https://',''))}</p></div></div>${rdyHostHTML()}<div class="acts"><button class="btn" data-go>Commencer le quiz</button></div>`;
  }else if(S.ph==='rules'){
   const R=[['+1','Bonne réponse','Chaque tribu qui trouve la bonne réponse gagne 1 point.'],['+1','La plus rapide','La tribu la plus rapide à bien répondre gagne 1 point bonus.'],['×2','La finale','En finale, une bonne réponse vaut 2 points (3 pour la plus rapide).'],['20 s','Une seule réponse','20 secondes par question, et on ne peut pas changer d’avis !'],['0','Pas de pénalité','Une mauvaise réponse ne fait pas perdre de points.'],['+'+ADV,'Avantage des Étoiles','Elles ont déjà gagné une épreuve : elles partent avec '+ADV+' points.']];
   st.innerHTML=`<div class="intro" style="min-height:auto"><span class="k">Avant de commencer</span><h2 style="font-size:clamp(34px,3.6vw,52px)">Comment on gagne des points ?</h2></div><div class="rules">${R.map((r,k)=>`<div style="animation-delay:${k*.12}s"><b>${esc(r[0])}</b><h3>${esc(r[1])}</h3><p>${esc(r[2])}</p></div>`).join('')}</div><div class="acts"><button class="btn" data-go>On a compris !</button></div>`;
  }else if(S.ph==='intro'){
   const m=M[q.m];const cnt=Q.filter(x=>x.m===q.m).length;
   const fin=q.m===M.length-1;const col=MC[q.m];
-  st.innerHTML=`<div class="mintro"><div class="star"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 61.8,35.5 95.6,36.5 69,57.5 78.3,90 50,71 21.7,90 31,57.5 4.4,36.5 38.2,35.5" fill="${fin?'#1A0508':col}" stroke="${fin?'#F2C14E':'#FBF6EA'}" stroke-width="2.5" stroke-linejoin="round"/></svg><b style="${fin?'color:#F2C14E':''}">${fin?'F':q.m+1}</b></div><div class="txt"><span class="k" style="color:${col}">${esc(m[0])}</span><h2>${esc(m[1])}</h2><p>${cnt} questions · 20 secondes chacune${fin?' · chaque bonne réponse vaut 2 points !':''}</p></div></div><div class="acts"><button class="btn" data-go>C’est parti !</button></div>`;
+  st.innerHTML=`<div class="mintro"><div class="star"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 61.8,35.5 95.6,36.5 69,57.5 78.3,90 50,71 21.7,90 31,57.5 4.4,36.5 38.2,35.5" fill="${fin?'#1A0508':col}" stroke="${fin?'#F2C14E':'#FBF6EA'}" stroke-width="2.5" stroke-linejoin="round"/></svg><b style="${fin?'color:#F2C14E':''}">${fin?'F':q.m+1}</b></div><div class="txt"><span class="k" style="color:${col}">${esc(m[0])}</span><h2>${esc(m[1])}</h2><p>${cnt} questions · 20 secondes chacune${fin?' · chaque bonne réponse vaut 2 points !':''}</p></div></div>${rdyHostHTML()}<div class="acts"><button class="btn" data-go>C’est parti !</button></div>`;
  }else if(S.ph==='q'||S.ph==='rev'){
   const rev=S.ph==='rev';
   const rib=`<div class="ribbon"><span>${esc(M[q.m][0])} · ${esc(M[q.m][1])}</span><b>${esc(q.l)} · ${S.i+1} / ${N}</b></div>`;
@@ -396,10 +410,13 @@ function bootHost(data){
 }
 
 /* ================= TÉLÉPHONE ================= */
-let T=null, H=null, my=null, A=null, hostOk=false;
-function sendTeam(){if(T!==null)put('t'+T,{t:T,i:my?my.i:null,ep:my?my.ep:null,a:my?my.a:null}).catch(()=>{})}
+let T=null, H=null, my=null, A=null, hostOk=false, RDY=null;
+function sendTeam(){if(T!==null)put('t'+T,{t:T,i:my?my.i:null,ep:my?my.ep:null,a:my?my.a:null,rdy:RDY}).catch(()=>{})}
 function boardHTML(h){const sc=(h&&h.sc)||[0,0,0,0];const ord=[0,1,2,3].sort((a,b)=>sc[b]-sc[a]);return `<div class="ph-board">${ord.map(t=>`<div class="${t===T?'me':''}" style="${tv(t)}">${pic(t,28)}<span>${esc(TR[t].n.replace('Les ',''))}</span><b>${sc[t]}</b></div>`).join('')}</div>`}
+function rdyKeyP(h){return h.rs+'|'+h.ph+'|'+h.i}
+function rdyBtn(h){return RDY===rdyKeyP(h)?`<div class="rdy-ok">✅ Votre tribu est prête !<small>On attend les autres tribus…</small></div>`:`<button class="rdy-btn" data-rdy>✋ On est prêt !</button>`}
 function giant(Ltxt,sub,extra){return `<button class="giant" data-clear style="${tv(T)}"><span class="gl${Ltxt.length>1?' w':''}">${esc(Ltxt)}</span><span class="gn">${pic(T,48)}${TR[T].n}</span><span class="gh">${sub}</span>${extra||''}</button>`}
+setInterval(()=>{const f=document.getElementById('pFill'),n=document.getElementById('pSecs');if(!f||!H||H.ph!=='q')return;const left=Math.max(0,SEC-(Date.now()-H.ep)/1000);f.style.width=(left/SEC*100)+'%';n.textContent=Math.ceil(left)},200);
 function renderPhone(){
  const el=$('phone');
  if(T===null){
@@ -413,12 +430,12 @@ function renderPhone(){
   return;
  }
  let body='';
- if(h.ph==='lobby'){body=`<div class="big"><h2>Vous êtes prêts !</h2><p>Regardez le grand écran : le quiz va commencer.</p></div>`}
+ if(h.ph==='lobby'){body=`<div class="big"><h2>Vous êtes prêts !</h2><p>Regardez le grand écran : le quiz va commencer.</p>${rdyBtn(h)}</div>`}
  else if(h.ph==='rules'){body=`<div class="big"><h2>Les règles</h2><p>Regardez le grand écran : on explique comment gagner des points.</p></div>`}
- else if(h.ph==='intro'){const m=M[h.m]||M[0];body=`<div class="big"><p class="ph-k">${esc(m[0])}</p><h2>${esc(m[1])}</h2><p>Préparez vos doigts !</p></div>`}
+ else if(h.ph==='intro'){const m=M[h.m]||M[0];body=`<div class="big"><p class="ph-k">${esc(m[0])}</p><h2>${esc(m[1])}</h2><p>Préparez vos doigts !</p>${rdyBtn(h)}</div>`}
  else if(h.ph==='q'){
   const q=Q[h.i];
-  if(q&&my&&my.i===h.i&&my.ep===h.ep&&my.a!==null){el.innerHTML=giant(let_(q,my.a)==='V'?'Vrai':let_(q,my.a)==='F'?'Faux':let_(q,my.a),'Réponse envoyée ! On attend la révélation…',boardHTML(h));return}
+  if(q&&my&&my.i===h.i&&my.ep===h.ep&&my.a!==null){el.innerHTML=giant(let_(q,my.a)==='V'?'Vrai':let_(q,my.a)==='F'?'Faux':let_(q,my.a),'Réponse envoyée ! On attend la révélation…',`<div class="ph-time"><div class="bar"><div class="fill" id="pFill"></div></div><span id="pSecs"></span></div>`+boardHTML(h));return}
   if(q)body=`<p class="ph-k">${esc(q.l)} · ${h.i+1} / ${N}</p><p class="ph-q">${esc(q.q)}</p><div class="answers${q.vf?' vf':''}">${q.o.map((o,j)=>`<button data-a="${j}"><span class="L">${let_(q,j)}</span>${q.vf?'':`<span class="T">${esc(o)}</span>`}</button>`).join('')}</div>`;
  }
  else if(h.ph==='rev'){
@@ -450,6 +467,7 @@ function bootPhone(){
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.t!==undefined){T=+b.dataset.t;store.set('quiz-tribu',{t:T});A=null;my=null;sendTeam();renderPhone()}
+  else if(b.dataset.rdy!==undefined){if(H&&(H.ph==='lobby'||H.ph==='intro')){RDY=rdyKeyP(H);sendTeam();renderPhone()}}
   else if(b.dataset.change!==undefined){const old=T;T=null;A=null;store.set('quiz-tribu',null);put('t'+old,{t:null}).catch(()=>{});renderPhone()}
   else if(b.dataset.host!==undefined){location.hash='animatrice'}
   else if(b.dataset.card!==undefined){A=+b.dataset.card;renderPhone()}
