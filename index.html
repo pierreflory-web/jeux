@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "138";
+  const VERSION = "139";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4368,14 +4368,13 @@
   }
 
   // ——— Jeux ———
-  // Répartition des jeux par ligne : 2 – 3 – 1 (le jeu « à la une », avec sa description) – puis 2 – 3 – 4.
-  // Le jeu à la une est le dernier jeu ajouté (hors jeu de saison). Au-delà de 15 jeux, les lignes du bas montent à 4 jeux,
-  // puis de nouvelles lignes de 4 se créent.
+  // Répartition des jeux par ligne : 2 – 3 – 1 (le jeu « à la une », avec sa description) – puis des lignes de 2 et de 3
+  // qui alternent (2 – 3 – 2 – 3…), jamais de longues rangées de 4 les unes sous les autres.
+  // Le jeu à la une est le dernier jeu ajouté (hors jeu de saison).
   const lignesPour = n => {
     if (n < 7) return [2, 3, 4, 3].reduce((l, x) => (l.reduce((a, b) => a + b, 0) < n ? [...l, x] : l), []);
-    const l = [2, 3, 1, 2, 3, 4];
-    for (let extra = n - 15, r = 3; extra > 0 && r < 6; r++) { const ajout = Math.min(extra, 4 - l[r]); l[r] += ajout; extra -= ajout; }
-    for (let reste = n - l.reduce((a, b) => a + b, 0); reste > 0; reste -= 4) l.push(Math.min(4, reste));
+    const l = [2, 3, 1];
+    for (let k = 0, total = 6; total < n; k++) { const x = k % 2 === 0 ? 2 : 3; l.push(x); total += x; }
     return l;
   };
   // Jeu de saison : entre deux dates « MM-JJ » (peut chevaucher le nouvel an), chaque année
@@ -4420,7 +4419,8 @@
     { v: 134, l: "🎬 La vidéo <b>L'histoire du saloon</b> est plus lente, signée Feather, avec son compte à l'écran" },
     { v: 135, l: "← Dans <b>Le Grand Quiz</b>, une petite flèche permet de revenir au lanceur" },
     { v: 137, l: "⭐ <b>Le Grand Quiz</b> : les scores de toutes les tribus s'affichent aussi sur chaque téléphone" },
-    { v: 138, l: "⭐ <b>Le Grand Quiz</b> : les scores restent visibles sur le téléphone pendant les questions" }
+    { v: 138, l: "⭐ <b>Le Grand Quiz</b> : les scores restent visibles sur le téléphone pendant les questions" },
+    { v: 139, l: "🎮 Les jeux sont mieux répartis : des lignes de 3 et de 2 qui alternent, au lieu de grandes rangées de 4" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
