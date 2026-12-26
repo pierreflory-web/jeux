@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "134";
+  const VERSION = "135";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4417,7 +4417,8 @@
     { v: 131, l: "🐾 <b>Mystère à Ronronville</b> : chacun retrouve son pseudo et son personnage, et tous les indices se cherchent dès la première partie" },
     { v: 132, l: "🎬 <b>L'histoire du saloon</b> : une mini vidéo sur la page Nouvelles montre comment le lanceur a évolué depuis septembre" },
     { v: 133, l: "⭐ Nouveau jeu : <b>Le Grand Quiz</b> ! Les champions de la Bûche, en tribus : on répond sur son téléphone, le plus vite possible" },
-    { v: 134, l: "🎬 La vidéo <b>L'histoire du saloon</b> est plus lente, signée Feather, avec son compte à l'écran" }
+    { v: 134, l: "🎬 La vidéo <b>L'histoire du saloon</b> est plus lente, signée Feather, avec son compte à l'écran" },
+    { v: 135, l: "← Dans <b>Le Grand Quiz</b>, une petite flèche permet de revenir au lanceur" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
