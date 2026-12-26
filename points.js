@@ -261,7 +261,6 @@
         if (gameId === "saloon") evenement("📜", s.pseudo + " a livré la commande du saloon !");
         if (gameId === "boules") evenement("🎄", s.pseudo + " a accroché une boule de Noël sur " + (extra.famille ? "le grand sapin" : "un sapin de Noël") + " !");
         if (gameId === "ronronville") evenement("🐾", s.pseudo + " a résolu le mystère de Ronronville !");
-        if (gameId === "quiz") evenement("⭐", s.pseudo + " finit " + (extra.rang === 1 ? "1re" : (extra.rang || "?") + "e") + " au Grand Quiz avec " + (extra.tribu || "sa tribu") + " !");
         if (gameId === "parc") evenement("🎡", s.pseudo + " a accueilli " + (extra.jour || 50) + " clients dans son parc d'attractions !");
       }
       // le coffre peut être trouvé après la première partie du jour : annoncé à chaque fois

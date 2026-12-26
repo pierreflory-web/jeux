@@ -6,8 +6,6 @@
 <title>Le Grand Quiz – Jeu en équipes</title>
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <meta name="theme-color" content="#4A0F1C">
-<script>window.MESJEUX_SANS_RETOUR=true; /* le quiz a sa propre flèche de retour */</script>
-<script src="https://pierreflory-web.github.io/jeux/points.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -207,6 +205,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .giant .gl.w{font-size:min(30vw,30vh)}
 .giant .gn{display:flex;align-items:center;gap:12px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:30px}
 .giant .gh{font-size:15px;font-weight:700;opacity:.75}
+.ph-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+.ph-board div{display:flex;align-items:center;gap:8px;border-radius:14px;padding:8px 10px;color:var(--c-ink);font-weight:800;font-size:15px}
+.ph-board div span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ph-board div b{font-family:'Fredoka',sans-serif;font-size:22px}
+.ph-board div.me{box-shadow:0 0 0 3px #fff}
 .big{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
 .big .m{font-family:'Fredoka',sans-serif;font-weight:700;font-size:64px;line-height:1;color:var(--gold)}
 .big h2{font-size:34px}
@@ -398,7 +401,7 @@ function giant(Ltxt,sub){return `<button class="giant" data-clear style="${tv(T)
 function renderPhone(){
  const el=$('phone');
  if(T===null){
-  el.innerHTML=`<div class="ph-head" style="--c:var(--deep);--c-ink:var(--gold)"><h1>Les champions de la Bûche !</h1></div><div class="ph-body"><h2>Qui êtes-vous ?</h2><p>Un seul téléphone par tribu. Touchez votre tribu.</p>${moi()?`<p class="ph-k">Les points du quiz iront dans le lanceur à ${esc(moi().pseudo)}</p>`:`<p class="ph-k">Connectez-vous au lanceur avant pour gagner des points au classement</p>`}<div class="pick">${[0,1,2,3].map(t=>`<button data-t="${t}" style="${tv(t)}">${pic(t,64)}<span>${TR[t].n}</span></button>`).join('')}</div><button class="small-link" data-host>Je suis l’animatrice</button></div>`;
+  el.innerHTML=`<div class="ph-head" style="--c:var(--deep);--c-ink:var(--gold)"><h1>Les champions de la Bûche !</h1></div><div class="ph-body"><h2>Qui êtes-vous ?</h2><p>Un seul téléphone par tribu. Touchez votre tribu.</p><div class="pick">${[0,1,2,3].map(t=>`<button data-t="${t}" style="${tv(t)}">${pic(t,64)}<span>${TR[t].n}</span></button>`).join('')}</div><button class="small-link" data-host>Je suis l’animatrice</button></div>`;
   return;
  }
  const h=hostOk?H:null;
@@ -422,18 +425,11 @@ function renderPhone(){
  }
  else if(h.ph==='end'){
   const sc=h.sc||[0,0,0,0];const r=1+sc.filter(x=>x>sc[T]).length;
-  body=`<div class="big"><p class="ph-k">Classement final</p><div class="m">${r}${r===1?'er':'e'}</div><h2>${sc[T]} point${sc[T]>1?'s':''}</h2><p>${moi()?`Vos points ont été ajoutés au classement du lanceur pour ${esc(moi().pseudo)} !`:'Merci d’avoir joué !'}</p></div>`;
+  body=`<div class="big"><p class="ph-k">Classement final</p><div class="m">${r}${r===1?'er':'e'}</div><h2>${sc[T]} point${sc[T]>1?'s':''}</h2><p>Merci d’avoir joué !</p></div>`;
  }
- el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body">${body}</div>`;
-}
-const BONUS=[30,20,10,5];
-function moi(){try{return window.MesJeux&&MesJeux.session()}catch(e){return null}}
-function donnerPoints(h){
- if(!h||h.ph!=='end'||T===null||!h.rs)return;
- const k='quiz-award-'+h.rs;if(store.get(k))return;store.set(k,1);
- const sc=h.sc||[0,0,0,0],me=sc[T]||0,r=1+sc.filter(x=>x>me).length;
- const lines=[[me*3,`${TR[T].n} : ${me} point${me>1?'s':''} au quiz (×3)`],[BONUS[r-1],`${r}${r===1?'re':'e'} place au Grand Quiz`]];
- try{if(window.MesJeux)MesJeux.award('quiz',lines,{tribu:TR[T].n,rang:r,score:me})}catch(e){}
+ const sc=h.sc||[0,0,0,0];const ord=[0,1,2,3].sort((a,b)=>sc[b]-sc[a]);
+ const board=`<div class="ph-board">${ord.map(t=>`<div class="${t===T?'me':''}" style="${tv(t)}">${pic(t,28)}<span>${esc(TR[t].n.replace('Les ',''))}</span><b>${sc[t]}</b></div>`).join('')}</div>`;
+ el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body">${body}${h.ph==='q'?'':board}</div>`;
 }
 async function pollPhone(){
  try{
@@ -443,7 +439,6 @@ async function pollPhone(){
   const h=r?r.data:null;
   if(h&&h.rs){const last=store.get('quiz-rs');if(last&&last!==h.rs&&T!==null){T=null;my=null;A=null;store.set('quiz-tribu',null)}store.set('quiz-rs',h.rs)}
   const was=JSON.stringify([hostOk,H]);hostOk=ok;H=h;
-  if(ok)donnerPoints(h);
   if(JSON.stringify([hostOk,H])!==was)renderPhone();
  }catch(e){if(hostOk){hostOk=false;renderPhone()}}
 }
