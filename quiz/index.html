@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le Grand Quiz – Jeu en équipes</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="theme-color" content="#4A0F1C">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#4A0F1C;--ink:#FBF6EA;--deep:#33090F;--card:#6A1E2C;--line:#8A3A48;--gold:#F2C14E;--soft:#F4E6D6;--mute:#D9BFA8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Nunito Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.f{font-family:'Fredoka','Nunito Sans',sans-serif;font-weight:600;line-height:1.08;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.btn{background:var(--gold);color:var(--deep);font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;padding:12px 26px;border-radius:999px}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#host{min-height:100vh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:16px 28px;background:var(--deep);flex-wrap:wrap}
+.top h1{font-size:24px;color:var(--gold)}
+.top .grow{flex:1}
+.top .st{font-size:15px;color:var(--mute)}
+.top .tools{display:flex;gap:8px;flex-wrap:wrap}
+.top .tools button{font-size:15px;padding:6px 14px;border-radius:999px;border:2px solid var(--line)}
+.main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:24px 28px 28px}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--card);border-radius:28px;padding:36px;display:flex;flex-direction:column;gap:22px;position:relative;overflow:hidden}
+.board{display:flex;flex-direction:column;gap:12px}
+.board h2{font-size:24px;color:var(--gold)}
+.row{display:flex;align-items:center;gap:10px;border-radius:18px;padding:10px 12px;color:var(--c-ink)}
+.row .nm{flex:1;font-family:"Fredoka",sans-serif;font-weight:600;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pts{font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;min-width:44px;text-align:right}
+.row .adj{display:flex;flex-direction:column}
+.row .adj button{min-height:22px;width:30px;font-size:15px;line-height:1;border-radius:8px;opacity:.75}
+.row .adj button:hover{opacity:1;background:rgba(0,0,0,.15)}
+.row .dot{width:12px;height:12px;border-radius:50%;background:rgba(0,0,0,.25);flex:none}
+.row .dot.on{background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.2)}
+#score{display:flex;flex-direction:column;gap:10px}
+.pic{flex:none;border-radius:12px;object-fit:cover;display:block}
+.board .hint{font-size:14px;color:var(--mute);margin:4px 0 0}
+</style>
+<div id="host" class="hide">
+<div id="snow" aria-hidden="true"></div>
+<div class="top">
+<svg class="balls" width="200" height="76" viewBox="0 0 200 76" aria-hidden="true"><line x1="30" y1="0" x2="30" y2="30" stroke="#F2C14E" stroke-width="2"/><rect x="24" y="28" width="12" height="7" rx="2" fill="#C9962E"/><circle cx="30" cy="47" r="14" fill="#F2C14E"/><circle cx="25" cy="42" r="4" fill="#fff" fill-opacity=".5"/><line x1="90" y1="0" x2="90" y2="16" stroke="#F2C14E" stroke-width="2"/><rect x="84" y="14" width="12" height="7" rx="2" fill="#C9962E"/><circle cx="90" cy="34" r="16" fill="#8FD3F4"/><circle cx="84" cy="28" r="4" fill="#fff" fill-opacity=".55"/><line x1="150" y1="0" x2="150" y2="36" stroke="#F2C14E" stroke-width="2"/><rect x="145" y="34" width="10" height="6" rx="2" fill="#C9962E"/><circle cx="150" cy="51" r="12" fill="#FF8FB8"/><circle cx="146" cy="47" r="3" fill="#fff" fill-opacity=".55"/></svg>
+<h1>Les champions de la Bûche !</h1>
+<span class="st" id="hStatus">Connexion…</span>
+<span class="grow"></span>
+<div class="tools"><button id="bFull">Plein écran</button><button id="bReset">Recommencer</button></div>
+</div>
+<div class="main">
+<section class="stage" id="stage"></section>
+<aside class="board"><h2>Scores</h2><div id="score"></div><p class="hint">Bonne réponse : 1 point (2 points en finale). La tribu la plus rapide à bien répondre : 1 point bonus. Les réponses des téléphones arrivent toutes seules. Une tribu sans téléphone ? Cliquez sa lettre sous la question. Les petits + et − corrigent un score.</p></aside>
+</div>
+</div>
+
+<style>
+.lobby{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:center}
+@media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}}
+.qrbox{background:#fff;border-radius:24px;padding:18px;box-shadow:0 10px 0 var(--gold);width:min(340px,80vw)}
+.qrbox svg{display:block;width:100%;height:auto}
+.lobby h2{font-size:clamp(34px,4vw,52px)}
+.lobby p{font-size:19px;color:var(--soft);margin:12px 0 0;max-width:34ch}
+.lobby .adv{display:flex;align-items:center;gap:12px;background:var(--deep);border:2px solid #FBC02D;border-radius:16px;padding:10px 14px;font-size:17px;max-width:none;margin:0 0 14px}
+.lobby .adv b{color:#FBC02D}
+.lobby .url{font-size:14px;color:var(--mute);word-break:break-all}
+.join{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:24px 0}
+.join div{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;color:var(--c-ink);opacity:.45;transition:opacity .3s}
+.join div.on{opacity:1}
+.join small{display:block;font-family:'Nunito Sans',sans-serif;font-weight:700;font-size:14px}
+.ribbon{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.ribbon span{background:var(--mc,var(--gold));color:var(--deep);font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px;padding:6px 16px;border-radius:999px}
+.ribbon b{font-family:'Fredoka',sans-serif;font-weight:600;font-size:17px;color:var(--soft)}
+.qt{font-size:clamp(30px,3.4vw,50px);max-width:24ch}
+.qwrap{display:flex;gap:28px;align-items:flex-start}
+.qcol{flex:1;display:flex;flex-direction:column;gap:22px}
+.qph{flex:none;width:clamp(150px,17vw,240px);aspect-ratio:1;object-fit:cover;border-radius:20px;border:4px solid var(--gold)}
+@media(max-width:700px){.qph{width:110px}}
+.emo{position:absolute;right:30px;top:24px;font-size:72px;opacity:.9}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.opt{display:flex;align-items:center;gap:16px;background:var(--deep);border-radius:20px;padding:16px 20px;border:3px solid transparent;transition:opacity .3s,border-color .3s}
+.opt .L{flex:none;width:54px;height:54px;border-radius:14px;background:var(--gold);color:var(--deep);font-family:'Fredoka',sans-serif;font-weight:700;font-size:30px;display:grid;place-items:center}
+.opt .T{font-family:'Fredoka',sans-serif;font-weight:500;font-size:clamp(22px,2.2vw,30px);line-height:1.15}
+.opt.dim{opacity:.32}
+.opt.ok{border-color:var(--gold);background:#5A1424}
+.who{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.who i{font-style:normal;font-size:13px;font-weight:800;padding:3px 9px;border-radius:999px;color:var(--c-ink)}
+.timer{display:flex;align-items:center;gap:16px}
+.timer .bar{flex:1;height:16px;border-radius:999px;background:var(--deep);overflow:hidden}
+.timer .fill{height:100%;background:var(--gold);border-radius:999px;width:100%;transition:background .3s}
+.timer.hurry .fill{background:#FF5A5A}
+.timer.hurry .n{color:#FF7A7A;animation:pulse .5s ease-in-out infinite alternate}
+@keyframes pulse{from{transform:scale(1)}to{transform:scale(1.25)}}
+@keyframes up{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(242,193,78,.9)}100%{box-shadow:0 0 0 18px rgba(242,193,78,0)}}
+@keyframes pop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+@keyframes spin{from{transform:rotate(-20deg) scale(.4);opacity:0}to{transform:none;opacity:1}}
+.stage .opt,.stage .chip,.stage .fact{animation:up .45s ease-out both}
+.stage .opt:nth-child(2){animation-delay:.12s}.stage .opt:nth-child(3){animation-delay:.24s}.stage .opt:nth-child(4){animation-delay:.36s}
+.stage .opt.ok{animation:up .45s ease-out both,glow 1.2s ease-out .2s 2}
+.stage.still *{animation:none!important}
+.pts.pop{animation:pop .7s ease-out;display:inline-block}
+.bump{font-family:'Fredoka',sans-serif;font-weight:700;font-size:16px;background:#fff;color:var(--deep);border-radius:999px;padding:2px 8px;animation:up .4s ease-out both}
+.timer .n{font-family:'Fredoka',sans-serif;font-weight:700;font-size:34px;min-width:2ch;text-align:right}
+.entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(max-width:1100px){.entry{grid-template-columns:minmax(0,1fr)}}
+.erow{display:flex;align-items:center;gap:10px;border-radius:16px;padding:8px 10px;color:var(--c-ink)}
+.erow .en{font-family:'Fredoka',sans-serif;font-weight:600;font-size:18px;white-space:nowrap}
+.erow .eo{font-weight:800;font-size:14px;min-width:28px}
+.erow .eb{margin-left:auto;display:flex;gap:6px}
+.erow .eb button{width:46px;min-height:46px;border-radius:12px;background:rgba(0,0,0,.25);color:#fff;font-family:'Fredoka',sans-serif;font-weight:700;font-size:22px}
+.erow .eb button:hover{background:rgba(0,0,0,.4)}
+.erow .eb button.sel{background:#fff;color:var(--deep);box-shadow:0 0 0 3px var(--gold)}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.chip{border-radius:16px;padding:10px 12px;color:var(--c-ink);font-weight:800;font-size:15px;opacity:.4;text-align:center}
+.chip.on{opacity:1}
+.chip b{display:block;font-family:'Fredoka',sans-serif;font-weight:700;font-size:22px}
+.fact{background:var(--deep);border-radius:18px;padding:16px 20px;font-size:19px;color:var(--soft);max-width:none}
+.fact b{color:var(--gold)}
+.acts{display:flex;gap:12px;justify-content:flex-end;flex-wrap:wrap;margin-top:auto}
+.intro{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;min-height:50vh}
+.rules{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.rules div{background:var(--deep);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:8px;animation:up .45s ease-out both}
+.rules b{font-family:'Fredoka',sans-serif;font-weight:700;font-size:44px;line-height:1;color:var(--gold)}
+.rules h3{font-size:24px}
+.rules p{margin:0;font-size:17px;color:var(--soft)}
+.rules div:last-child{border:2px solid #FBC02D}
+.mintro{flex:1;display:flex;align-items:center;gap:48px;min-height:50vh;flex-wrap:wrap}
+.star{position:relative;width:clamp(220px,26vw,380px);aspect-ratio:1;flex:none;animation:spin .7s cubic-bezier(.2,1.4,.4,1) both}
+.star svg{position:absolute;inset:0;width:100%;height:100%}
+.star b{position:absolute;inset:0;display:grid;place-items:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:clamp(90px,10vw,150px);color:var(--deep);padding-top:6%}
+.mintro .txt{display:flex;flex-direction:column;gap:14px;animation:up .6s ease-out .25s both}
+.mintro .k{font-family:'Fredoka',sans-serif;font-weight:600;font-size:30px}
+.mintro h2{font-size:clamp(46px,5.5vw,84px)}
+.mintro p{font-size:20px;color:var(--soft);margin:0}
+.podium{display:flex;align-items:flex-end;justify-content:center;gap:18px;margin-top:10px}
+.step{flex:1;max-width:260px;display:flex;flex-direction:column;align-items:center;gap:10px;animation:up .6s ease-out both}
+.step .who{display:flex;flex-direction:column;align-items:center;gap:8px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:24px;text-align:center}
+.step .who .pic{border:4px solid #fff}
+.step .blk{width:100%;border-radius:18px 18px 6px 6px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:14px;color:var(--c-ink);font-family:'Fredoka',sans-serif;font-weight:700}
+.step .blk .r{font-size:52px;line-height:1}
+.step .blk .p{font-size:22px;font-weight:600}
+.step.s1{animation-delay:1.2s}.step.s2{animation-delay:.8s}.step.s3{animation-delay:.45s}.step.s4{animation-delay:.1s}
+.podium{gap:10px}.step{max-width:none}
+.fourth{display:flex;justify-content:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.fourth div{display:flex;align-items:center;gap:12px;border-radius:16px;padding:8px 16px;color:var(--c-ink);font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;animation:up .5s ease-out 1.2s both}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+#fx i{position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;animation:fall var(--d) cubic-bezier(.3,.6,.6,1) forwards}
+@keyframes fall{from{transform:translate(0,0) rotate(0)}to{transform:translate(var(--x),110vh) rotate(var(--r))}}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+#snow i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.5;animation:snow var(--d) linear infinite;animation-delay:var(--dl)}
+@keyframes snow{from{transform:translate(0,-10px)}to{transform:translate(var(--x),105vh)}}
+#host>*{position:relative;z-index:1}
+.balls{position:absolute;right:300px;top:0;pointer-events:none}
+@media(max-width:900px){.balls{display:none}}
+.intro .k{font-family:'Fredoka',sans-serif;font-weight:600;font-size:28px;color:var(--gold)}
+.intro h2{font-size:clamp(48px,6vw,88px)}
+.intro p{font-size:20px;color:var(--soft);margin:0}
+.pod{display:flex;flex-direction:column;gap:12px}
+.pod div{display:flex;align-items:center;gap:18px;border-radius:20px;padding:16px 22px;color:var(--c-ink);font-family:'Fredoka',sans-serif;font-weight:600;font-size:26px}
+.pod div:first-child{font-size:36px;padding:24px 26px}
+.pod div span:nth-child(2){flex:1}
+</style>
+
+<style>
+#phone{min-height:100vh;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.ph-head{padding:18px 20px;display:flex;align-items:center;gap:12px;color:var(--c-ink);background:var(--c)}
+.ph-head h1{font-size:24px;flex:1}
+.ph-head button{font-size:14px;font-weight:800;padding:4px 12px;border-radius:999px;background:rgba(0,0,0,.18)}
+.ph-body{flex:1;display:flex;flex-direction:column;gap:16px;padding:20px}
+.ph-body h2{font-size:30px}
+.ph-body p{margin:0;font-size:18px;color:var(--soft)}
+.pick{display:grid;gap:14px}
+.pick button{display:flex;align-items:center;gap:16px;border-radius:22px;padding:14px 18px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:28px;color:var(--c-ink);text-align:left}
+.ph-q{font-family:'Fredoka',sans-serif;font-weight:500;font-size:21px;line-height:1.25;color:var(--ink)}
+.ph-k{font-size:14px;font-weight:800;color:var(--gold)}
+.answers{display:grid;gap:12px;flex:1;align-content:start}
+.answers.vf{grid-template-columns:repeat(2,minmax(0,1fr))}
+.answers button{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:20px;padding:16px;text-align:left;min-height:72px;border:3px solid transparent}
+.answers.vf button{flex-direction:column;justify-content:center;min-height:150px;text-align:center}
+.answers button .L{flex:none;width:48px;height:48px;border-radius:12px;background:var(--gold);color:var(--deep);font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;display:grid;place-items:center}
+.answers.vf button .L{width:64px;height:64px;font-size:34px}
+.answers button .T{font-weight:700;font-size:19px;line-height:1.2}
+.answers button:active{transform:scale(.98)}
+.pad{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pad button{background:var(--card);border-radius:22px;min-height:min(22vh,150px);display:grid;place-items:center;border:3px solid var(--line)}
+.pad button span{font-family:'Fredoka',sans-serif;font-weight:700;font-size:64px;color:var(--gold);line-height:1}
+.pad.vf button{min-height:96px}.pad.vf button span{font-size:38px}
+.pad button:active{transform:scale(.97)}
+.giant{position:fixed;inset:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:var(--c-ink);border-radius:0}
+.giant .gl{font-family:'Fredoka',sans-serif;font-weight:700;font-size:min(62vw,56vh);line-height:.9}
+.giant .gl.w{font-size:min(30vw,30vh)}
+.giant .gn{display:flex;align-items:center;gap:12px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:30px}
+.giant .gh{font-size:15px;font-weight:700;opacity:.75}
+.big{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:14px}
+.big .m{font-family:'Fredoka',sans-serif;font-weight:700;font-size:64px;line-height:1;color:var(--gold)}
+.big h2{font-size:34px}
+.hostbtn{margin-top:auto;align-self:stretch;padding:16px 22px;font-size:22px}
+.small-link{font-size:14px;color:var(--mute);text-decoration:underline;align-self:center;margin-top:auto}
+</style>
+<div id="phone" class="hide"></div>
+<div id="fx" aria-hidden="true"></div>
+
+<script>
+const D={"M": [["Manche 1", "Objets et inventions"], ["Manche 2", "Célébrités"], ["Manche 3", "Sports et jeux"], ["Manche 4", "Records du monde"], ["Manche 5", "Pêle-mêle"], ["Manche 6", "Koh-Lanta"], ["Finale", "Les plus dures"]], "Q": [{"m": 0, "l": "Question 1", "q": "Lequel de ces objets a été inventé en premier ?", "o": ["Le stylo à bille", "La machine à vapeur", "Le microscope", "L’ampoule électrique"], "vf": false, "k": 14, "f": "Le stylo à bille n’est apparu qu’en 1938, et l’ampoule en 1879. Bien avant, vers 1590, des opticiens néerlandais observaient déjà des puces de très près !", "e": "💡"}, {"m": 0, "l": "Question 2", "q": "La première photographie de l’histoire a été prise par un Français.", "o": ["Vrai", "Faux"], "vf": true, "k": 32, "f": "Nicéphore Niépce a pris cette vue depuis sa fenêtre, vers 1826. La pose a duré des heures : impossible de faire un selfie à l’époque !", "e": "📷"}, {"m": 0, "l": "Question 3", "q": "Qui a inventé le paratonnerre ?", "o": ["Thomas Edison", "Benjamin Franklin", "Isaac Newton", "Nikola Tesla"], "vf": false, "k": 17, "f": "En 1752, Benjamin Franklin aurait fait voler un cerf-volant sous l’orage pour étudier la foudre. Une expérience à ne surtout pas refaire !", "e": "🌩️"}, {"m": 0, "l": "Question 4", "q": "Qui a déposé le brevet du téléphone en 1876 ?", "o": ["Thomas Edison", "Guglielmo Marconi", "Samuel Morse", "Alexander Graham Bell"], "vf": false, "k": 3, "f": "Graham Bell aurait déposé son brevet quelques heures seulement avant Elisha Gray, un concurrent. Une course gagnée de justesse !", "e": "☎️", "p": "img/q4.jpg", "pa": "Un vieux manuscrit écrit à la plume sur du papier jauni"}, {"m": 0, "l": "Question 5", "q": "En quelle année les frères Lumière ont-ils organisé la première séance de cinéma payante ?", "o": ["1875", "1895", "1915", "1935"], "vf": false, "k": 21, "f": "La séance a eu lieu le 28 décembre 1895, au Grand Café à Paris. On raconte que des spectateurs ont eu peur d’un train qui arrivait à l’écran !", "e": "🎬"}, {"m": 1, "l": "Question 6", "q": "Quel est le vrai nom de famille du chanteur Stromae ?", "o": ["Van Damme", "Dupont", "Van Haver", "Mertens"], "vf": false, "k": 6, "f": "Stromae, c’est « maestro » en verlan ! Son vrai nom est Paul Van Haver, et il est belge.", "e": "🎤"}, {"m": 1, "l": "Question 7", "q": "Omar Sy a reçu le César du meilleur acteur pour le film « Intouchables ».", "o": ["Vrai", "Faux"], "vf": true, "k": 24, "f": "En 2012, Omar Sy est devenu le premier acteur noir à recevoir ce César. Le film a attiré plus de 19 millions de spectateurs en France !", "e": "🎞️"}, {"m": 1, "l": "Question 8", "q": "Dans quel pays est née la chanteuse Rihanna ?", "o": ["La Jamaïque", "Trinité-et-Tobago", "La Barbade", "Les Bahamas"], "vf": false, "k": 10, "f": "Rihanna est née à la Barbade, une île des Caraïbes, en 1988. Son pays l’a même nommée « héroïne nationale » en 2021 !", "e": "🏝️"}, {"m": 1, "l": "Question 9", "q": "En quelle année Teddy Riner est-il devenu champion du monde de judo pour la première fois ?", "o": ["2005", "2007", "2009", "2011"], "vf": false, "k": 29, "f": "Teddy Riner a été sacré champion du monde dès 2007, à seulement 18 ans. Il a ensuite remporté plus de dix titres mondiaux !", "e": "🥋"}, {"m": 1, "l": "Question 10", "q": "Jean Dujardin a gagné l’Oscar du meilleur acteur.", "o": ["Vrai", "Faux"], "vf": true, "k": 12, "f": "Jean Dujardin a gagné l’Oscar en 2012 pour « The Artist », un film muet en noir et blanc. C’est le premier Français récompensé dans cette catégorie !", "e": "🏆"}, {"m": 2, "l": "Question 11", "q": "Aux échecs, comment s’appelle le coup où le roi et une tour bougent en même temps ?", "o": ["La promotion", "Le pat", "Le roque", "L’échec et mat"], "vf": false, "k": 34, "f": "Le roque permet de mettre son roi à l’abri derrière une tour. C’est le seul coup où deux pièces bougent en même temps !", "e": "♟️"}, {"m": 2, "l": "Question 12", "q": "Au rugby à XV, un drop réussi rapporte 3 points.", "o": ["Vrai", "Faux"], "vf": true, "k": 16, "f": "Un drop, c’est un tir où le ballon touche le sol juste avant d’être frappé. Une pénalité réussie rapporte aussi 3 points !", "e": "🏉"}, {"m": 2, "l": "Question 13", "q": "Combien de points faut-il pour gagner un set de volley-ball (hors 5e set) ?", "o": ["21", "25", "15", "30"], "vf": false, "k": 1, "f": "Un set se gagne en 25 points, avec au moins 2 points d’écart. Le 5e set, lui, se joue en 15 points !", "e": "🏐", "p": "img/q13.jpg", "pa": "Ballons et raquettes de différents sports"}, {"m": 2, "l": "Question 14", "q": "Au golf, comment appelle-t-on un trou réussi avec un coup de moins que prévu ?", "o": ["Un eagle", "Un bogey", "Un birdie", "Un albatros"], "vf": false, "k": 22, "f": "« Birdie » veut dire « petit oiseau » en anglais. Avec deux coups de moins, c’est un « eagle » (aigle), et avec trois, un « albatros » !", "e": "⛳"}, {"m": 3, "l": "Question 15", "q": "Après la Russie, quel est le plus grand pays du monde par sa superficie ?", "o": ["La Chine", "Le Canada", "Les États-Unis", "Le Brésil"], "vf": false, "k": 5, "f": "Le Canada est immense mais ne compte qu’environ 40 millions d’habitants. Il possède aussi le plus long littoral du monde !", "e": "🗺️"}, {"m": 3, "l": "Question 16", "q": "Quel arbre détient le record du plus grand arbre du monde ?", "o": ["L’eucalyptus", "Le baobab", "Le séquoia", "Le sapin de Douglas"], "vf": false, "k": 26, "f": "Le plus grand séquoia connu, surnommé Hypérion, mesure plus de 115 mètres, plus haut que la statue de la Liberté ! Son emplacement exact est gardé secret pour le protéger.", "e": "🌳"}, {"m": 3, "l": "Question 17", "q": "Le lac Baïkal, en Russie, contient environ 20 % de l’eau douce liquide en surface de la planète.", "o": ["Vrai", "Faux"], "vf": true, "k": 8, "f": "Le lac Baïkal est aussi le plus profond du monde, avec plus de 1 600 mètres ! Il existe depuis environ 25 millions d’années.", "e": "💧", "p": "img/q17.jpg", "pa": "Une rivière turquoise entre des falaises et des sapins"}, {"m": 3, "l": "Question 18", "q": "Quel est le plus haut sommet d’Afrique ?", "o": ["Le mont Kenya", "Le Ras Dashen", "Le mont Stanley", "Le Kilimandjaro"], "vf": false, "k": 31, "f": "Le Kilimandjaro, en Tanzanie, culmine à 5 895 mètres. Malgré sa position près de l’équateur, son sommet est couvert de glace !", "e": "🏔️"}, {"m": 4, "l": "Question 19", "q": "En quelle année Sanrio a-t-elle créé Hello Kitty ?", "o": ["1964", "1974", "1984", "1994"], "vf": false, "k": 13, "f": "D’après son histoire officielle, Hello Kitty s’appelle Kitty White, vit près de Londres et mesure cinq pommes de haut !", "e": "🎀", "p": "img/q19.jpg", "pa": "Dessin kawaii de petits lapins avec des nœuds bleus"}, {"m": 4, "l": "Question 20", "q": "Le nom « Lego » vient de deux mots danois qui veulent dire « joue bien ».", "o": ["Vrai", "Faux"], "vf": true, "k": 32, "f": "« Leg godt » veut dire « joue bien » en danois. L’entreprise est née en 1932, et ses tout premiers jouets étaient… en bois !", "e": "🧱"}, {"m": 4, "l": "Question 21", "q": "Combien de rennes tirent le traîneau du Père Noël, sans compter Rudolph ?", "o": ["8", "6", "10", "12"], "vf": false, "k": 16, "f": "Les huit rennes du Père Noël viennent d’un poème américain de 1823. Rudolph, le renne au nez rouge, n’est arrivé qu’en 1939 !", "e": "🦌"}, {"m": 4, "l": "Question 22", "q": "On écrit « quatre-vingts euros » avec un « s » à « vingt ».", "o": ["Vrai", "Faux"], "vf": true, "k": 0, "f": "« Vingt » prend un « s » quand il termine le nombre : quatre-vingts. Mais il le perd s’il est suivi d’un autre nombre : quatre-vingt-un !", "e": "✏️"}, {"m": 4, "l": "Question 23", "q": "Dans quel pays est né le compositeur Frédéric Chopin ?", "o": ["La France", "L’Autriche", "La Pologne", "L’Allemagne"], "vf": false, "k": 22, "f": "Chopin est né en Pologne en 1810, puis a passé la fin de sa vie à Paris. Il composait déjà des morceaux à 7 ans !", "e": "🎼", "p": "img/q23.jpg", "pa": "Une clé de sol en forme d’arbre fleuri, avec des oiseaux et des notes"}, {"m": 4, "l": "Bonus 1", "q": "Hello Kitty a une sœur jumelle qui s’appelle Mimmy.", "o": ["Vrai", "Faux"], "vf": true, "k": 4, "f": "Pour les distinguer, regardez le nœud : Kitty le porte sur l’oreille gauche, et Mimmy sur l’oreille droite !", "e": "🎀"}, {"m": 4, "l": "Bonus 2", "q": "D’après Sanrio, Hello Kitty mesure combien de pommes de haut ?", "o": ["3", "5", "7", "10"], "vf": false, "k": 25, "f": "Hello Kitty pèse aussi le poids de trois pommes. Et elle adore les tartes aux pommes de sa grand-mère !", "e": "🍎"}, {"m": 5, "l": "Épreuve 1", "q": "En quelle année la toute première saison de Koh-Lanta a-t-elle été diffusée en France ?", "o": ["1999", "2001", "2004", "2008"], "vf": false, "k": 9, "f": "La première saison a été tournée en Thaïlande. Depuis, l’aventure a posé ses caméras dans de nombreux pays du monde !", "e": "🏝️"}, {"m": 5, "l": "Épreuve 2", "q": "Denis Brogniart était journaliste sportif avant de présenter Koh-Lanta.", "o": ["Vrai", "Faux"], "vf": true, "k": 28, "f": "Avant de lâcher les aventuriers sur une île, il commentait le sport à la télévision. Ses phrases lors des conseils sont devenues cultes !", "e": "🎙️"}, {"m": 5, "l": "Épreuve 3", "q": "Quel objet permet d’allumer un feu grâce aux rayons du soleil ?", "o": ["Un miroir plat", "Une loupe", "Une boussole", "Un sifflet"], "vf": false, "k": 13, "f": "La loupe concentre la lumière sur un petit point, qui chauffe jusqu’à enflammer l’herbe sèche. Sans elle, il faut frotter du bois pendant très longtemps !", "e": "🔥"}, {"m": 5, "l": "Épreuve 4", "q": "Comment s’appelle la célèbre épreuve où les aventuriers tiennent en équilibre le plus longtemps possible ?", "o": ["L’orientation", "Le parcours du combattant", "Les poteaux", "La course d’endurance"], "vf": false, "k": 34, "f": "Il faut parfois tenir des heures en plein soleil, sur une toute petite planche ! C’est l’épreuve la plus attendue de chaque saison.", "e": "🪵"}, {"m": 5, "l": "Épreuve 5", "q": "Pour survivre sur une île, on peut boire l’eau de mer si on n’a plus d’eau douce.", "o": ["Vrai", "Faux"], "vf": true, "k": 17, "f": "L’eau de mer contient trop de sel : en boire donne encore plus soif et déshydrate le corps. Les aventuriers font bouillir l’eau douce qu’ils trouvent.", "e": "🌊"}, {"m": 6, "l": "Question 24", "q": "Quel est le symbole chimique du potassium ?", "o": ["Po", "K", "P", "Pt"], "vf": false, "k": 1, "f": "Le symbole K vient du latin « kalium ». Le potassium pur prend feu au contact de l’eau ! Heureusement, celui des bananes est sans danger.", "e": "🧪"}, {"m": 6, "l": "Question 25", "q": "Le Soleil représente à lui seul plus de 99 % de la masse de tout le système solaire.", "o": ["Vrai", "Faux"], "vf": true, "k": 20, "f": "Il faudrait environ 1,3 million de Terres pour remplir le Soleil. Et sa lumière met à peu près 8 minutes pour arriver jusqu’à nous !", "e": "☀️"}, {"m": 6, "l": "Question 26", "q": "Combien de touches compte un piano classique ?", "o": ["76", "82", "88", "96"], "vf": false, "k": 6, "f": "Un piano classique compte 52 touches blanches et 36 noires. Et il cache plus de 200 cordes à l’intérieur !", "e": "🎹"}]};
+const QR=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 41 41" shape-rendering="crispEdges"><rect width="41" height="41" fill="#FBF6EA"/><path d="M4,4h1v1h-1zM5,4h1v1h-1zM6,4h1v1h-1zM7,4h1v1h-1zM8,4h1v1h-1zM9,4h1v1h-1zM10,4h1v1h-1zM12,4h1v1h-1zM13,4h1v1h-1zM15,4h1v1h-1zM18,4h1v1h-1zM19,4h1v1h-1zM20,4h1v1h-1zM21,4h1v1h-1zM22,4h1v1h-1zM25,4h1v1h-1zM27,4h1v1h-1zM30,4h1v1h-1zM31,4h1v1h-1zM32,4h1v1h-1zM33,4h1v1h-1zM34,4h1v1h-1zM35,4h1v1h-1zM36,4h1v1h-1zM4,5h1v1h-1zM10,5h1v1h-1zM20,5h1v1h-1zM21,5h1v1h-1zM23,5h1v1h-1zM25,5h1v1h-1zM26,5h1v1h-1zM28,5h1v1h-1zM30,5h1v1h-1zM36,5h1v1h-1zM4,6h1v1h-1zM6,6h1v1h-1zM7,6h1v1h-1zM8,6h1v1h-1zM10,6h1v1h-1zM16,6h1v1h-1zM17,6h1v1h-1zM19,6h1v1h-1zM23,6h1v1h-1zM24,6h1v1h-1zM26,6h1v1h-1zM30,6h1v1h-1zM32,6h1v1h-1zM33,6h1v1h-1zM34,6h1v1h-1zM36,6h1v1h-1zM4,7h1v1h-1zM6,7h1v1h-1zM7,7h1v1h-1zM8,7h1v1h-1zM10,7h1v1h-1zM12,7h1v1h-1zM15,7h1v1h-1zM18,7h1v1h-1zM19,7h1v1h-1zM21,7h1v1h-1zM22,7h1v1h-1zM24,7h1v1h-1zM25,7h1v1h-1zM27,7h1v1h-1zM30,7h1v1h-1zM32,7h1v1h-1zM33,7h1v1h-1zM34,7h1v1h-1zM36,7h1v1h-1zM4,8h1v1h-1zM6,8h1v1h-1zM7,8h1v1h-1zM8,8h1v1h-1zM10,8h1v1h-1zM12,8h1v1h-1zM13,8h1v1h-1zM14,8h1v1h-1zM17,8h1v1h-1zM18,8h1v1h-1zM22,8h1v1h-1zM23,8h1v1h-1zM24,8h1v1h-1zM28,8h1v1h-1zM30,8h1v1h-1zM32,8h1v1h-1zM33,8h1v1h-1zM34,8h1v1h-1zM36,8h1v1h-1zM4,9h1v1h-1zM10,9h1v1h-1zM12,9h1v1h-1zM14,9h1v1h-1zM15,9h1v1h-1zM18,9h1v1h-1zM20,9h1v1h-1zM23,9h1v1h-1zM26,9h1v1h-1zM30,9h1v1h-1zM36,9h1v1h-1zM4,10h1v1h-1zM5,10h1v1h-1zM6,10h1v1h-1zM7,10h1v1h-1zM8,10h1v1h-1zM9,10h1v1h-1zM10,10h1v1h-1zM12,10h1v1h-1zM14,10h1v1h-1zM16,10h1v1h-1zM18,10h1v1h-1zM20,10h1v1h-1zM22,10h1v1h-1zM24,10h1v1h-1zM26,10h1v1h-1zM28,10h1v1h-1zM30,10h1v1h-1zM31,10h1v1h-1zM32,10h1v1h-1zM33,10h1v1h-1zM34,10h1v1h-1zM35,10h1v1h-1zM36,10h1v1h-1zM12,11h1v1h-1zM13,11h1v1h-1zM14,11h1v1h-1zM15,11h1v1h-1zM19,11h1v1h-1zM20,11h1v1h-1zM21,11h1v1h-1zM22,11h1v1h-1zM25,11h1v1h-1zM28,11h1v1h-1zM4,12h1v1h-1zM8,12h1v1h-1zM10,12h1v1h-1zM11,12h1v1h-1zM12,12h1v1h-1zM14,12h1v1h-1zM15,12h1v1h-1zM18,12h1v1h-1zM20,12h1v1h-1zM21,12h1v1h-1zM23,12h1v1h-1zM25,12h1v1h-1zM26,12h1v1h-1zM27,12h1v1h-1zM29,12h1v1h-1zM30,12h1v1h-1zM31,12h1v1h-1zM32,12h1v1h-1zM33,12h1v1h-1zM36,12h1v1h-1zM6,13h1v1h-1zM8,13h1v1h-1zM9,13h1v1h-1zM11,13h1v1h-1zM13,13h1v1h-1zM14,13h1v1h-1zM16,13h1v1h-1zM17,13h1v1h-1zM18,13h1v1h-1zM19,13h1v1h-1zM20,13h1v1h-1zM22,13h1v1h-1zM27,13h1v1h-1zM29,13h1v1h-1zM33,13h1v1h-1zM34,13h1v1h-1zM35,13h1v1h-1zM4,14h1v1h-1zM6,14h1v1h-1zM7,14h1v1h-1zM10,14h1v1h-1zM12,14h1v1h-1zM16,14h1v1h-1zM19,14h1v1h-1zM20,14h1v1h-1zM21,14h1v1h-1zM24,14h1v1h-1zM25,14h1v1h-1zM26,14h1v1h-1zM27,14h1v1h-1zM29,14h1v1h-1zM30,14h1v1h-1zM33,14h1v1h-1zM5,15h1v1h-1zM8,15h1v1h-1zM9,15h1v1h-1zM11,15h1v1h-1zM12,15h1v1h-1zM18,15h1v1h-1zM19,15h1v1h-1zM20,15h1v1h-1zM21,15h1v1h-1zM22,15h1v1h-1zM24,15h1v1h-1zM25,15h1v1h-1zM29,15h1v1h-1zM30,15h1v1h-1zM35,15h1v1h-1zM36,15h1v1h-1zM5,16h1v1h-1zM8,16h1v1h-1zM9,16h1v1h-1zM10,16h1v1h-1zM13,16h1v1h-1zM14,16h1v1h-1zM17,16h1v1h-1zM18,16h1v1h-1zM19,16h1v1h-1zM22,16h1v1h-1zM24,16h1v1h-1zM28,16h1v1h-1zM30,16h1v1h-1zM32,16h1v1h-1zM33,16h1v1h-1zM5,17h1v1h-1zM6,17h1v1h-1zM8,17h1v1h-1zM11,17h1v1h-1zM13,17h1v1h-1zM15,17h1v1h-1zM16,17h1v1h-1zM17,17h1v1h-1zM20,17h1v1h-1zM23,17h1v1h-1zM26,17h1v1h-1zM27,17h1v1h-1zM28,17h1v1h-1zM33,17h1v1h-1zM4,18h1v1h-1zM7,18h1v1h-1zM9,18h1v1h-1zM10,18h1v1h-1zM11,18h1v1h-1zM13,18h1v1h-1zM14,18h1v1h-1zM15,18h1v1h-1zM20,18h1v1h-1zM23,18h1v1h-1zM27,18h1v1h-1zM29,18h1v1h-1zM30,18h1v1h-1zM31,18h1v1h-1zM32,18h1v1h-1zM34,18h1v1h-1zM35,18h1v1h-1zM4,19h1v1h-1zM5,19h1v1h-1zM9,19h1v1h-1zM11,19h1v1h-1zM13,19h1v1h-1zM15,19h1v1h-1zM17,19h1v1h-1zM18,19h1v1h-1zM21,19h1v1h-1zM23,19h1v1h-1zM24,19h1v1h-1zM25,19h1v1h-1zM26,19h1v1h-1zM29,19h1v1h-1zM30,19h1v1h-1zM31,19h1v1h-1zM4,20h1v1h-1zM6,20h1v1h-1zM7,20h1v1h-1zM8,20h1v1h-1zM10,20h1v1h-1zM11,20h1v1h-1zM14,20h1v1h-1zM15,20h1v1h-1zM16,20h1v1h-1zM17,20h1v1h-1zM18,20h1v1h-1zM19,20h1v1h-1zM21,20h1v1h-1zM22,20h1v1h-1zM24,20h1v1h-1zM25,20h1v1h-1zM26,20h1v1h-1zM27,20h1v1h-1zM30,20h1v1h-1zM32,20h1v1h-1zM35,20h1v1h-1zM4,21h1v1h-1zM5,21h1v1h-1zM7,21h1v1h-1zM8,21h1v1h-1zM11,21h1v1h-1zM12,21h1v1h-1zM18,21h1v1h-1zM19,21h1v1h-1zM20,21h1v1h-1zM21,21h1v1h-1zM22,21h1v1h-1zM24,21h1v1h-1zM25,21h1v1h-1zM27,21h1v1h-1zM33,21h1v1h-1zM34,21h1v1h-1zM35,21h1v1h-1zM5,22h1v1h-1zM7,22h1v1h-1zM10,22h1v1h-1zM11,22h1v1h-1zM16,22h1v1h-1zM17,22h1v1h-1zM19,22h1v1h-1zM20,22h1v1h-1zM22,22h1v1h-1zM24,22h1v1h-1zM27,22h1v1h-1zM28,22h1v1h-1zM31,22h1v1h-1zM33,22h1v1h-1zM35,22h1v1h-1zM6,23h1v1h-1zM7,23h1v1h-1zM8,23h1v1h-1zM11,23h1v1h-1zM12,23h1v1h-1zM13,23h1v1h-1zM14,23h1v1h-1zM16,23h1v1h-1zM19,23h1v1h-1zM26,23h1v1h-1zM27,23h1v1h-1zM28,23h1v1h-1zM29,23h1v1h-1zM31,23h1v1h-1zM35,23h1v1h-1zM5,24h1v1h-1zM6,24h1v1h-1zM7,24h1v1h-1zM8,24h1v1h-1zM9,24h1v1h-1zM10,24h1v1h-1zM20,24h1v1h-1zM26,24h1v1h-1zM30,24h1v1h-1zM31,24h1v1h-1zM32,24h1v1h-1zM33,24h1v1h-1zM35,24h1v1h-1zM4,25h1v1h-1zM9,25h1v1h-1zM14,25h1v1h-1zM15,25h1v1h-1zM16,25h1v1h-1zM18,25h1v1h-1zM21,25h1v1h-1zM22,25h1v1h-1zM23,25h1v1h-1zM24,25h1v1h-1zM25,25h1v1h-1zM27,25h1v1h-1zM31,25h1v1h-1zM35,25h1v1h-1zM8,26h1v1h-1zM9,26h1v1h-1zM10,26h1v1h-1zM11,26h1v1h-1zM12,26h1v1h-1zM15,26h1v1h-1zM19,26h1v1h-1zM22,26h1v1h-1zM24,26h1v1h-1zM25,26h1v1h-1zM27,26h1v1h-1zM28,26h1v1h-1zM32,26h1v1h-1zM33,26h1v1h-1zM34,26h1v1h-1zM35,26h1v1h-1zM6,27h1v1h-1zM7,27h1v1h-1zM8,27h1v1h-1zM11,27h1v1h-1zM12,27h1v1h-1zM14,27h1v1h-1zM15,27h1v1h-1zM18,27h1v1h-1zM19,27h1v1h-1zM20,27h1v1h-1zM21,27h1v1h-1zM25,27h1v1h-1zM26,27h1v1h-1zM27,27h1v1h-1zM32,27h1v1h-1zM4,28h1v1h-1zM5,28h1v1h-1zM7,28h1v1h-1zM10,28h1v1h-1zM12,28h1v1h-1zM16,28h1v1h-1zM20,28h1v1h-1zM21,28h1v1h-1zM23,28h1v1h-1zM25,28h1v1h-1zM26,28h1v1h-1zM27,28h1v1h-1zM28,28h1v1h-1zM29,28h1v1h-1zM30,28h1v1h-1zM31,28h1v1h-1zM32,28h1v1h-1zM12,29h1v1h-1zM13,29h1v1h-1zM16,29h1v1h-1zM17,29h1v1h-1zM18,29h1v1h-1zM19,29h1v1h-1zM20,29h1v1h-1zM22,29h1v1h-1zM28,29h1v1h-1zM32,29h1v1h-1zM34,29h1v1h-1zM35,29h1v1h-1zM4,30h1v1h-1zM5,30h1v1h-1zM6,30h1v1h-1zM7,30h1v1h-1zM8,30h1v1h-1zM9,30h1v1h-1zM10,30h1v1h-1zM12,30h1v1h-1zM13,30h1v1h-1zM15,30h1v1h-1zM17,30h1v1h-1zM18,30h1v1h-1zM19,30h1v1h-1zM21,30h1v1h-1zM25,30h1v1h-1zM26,30h1v1h-1zM28,30h1v1h-1zM30,30h1v1h-1zM32,30h1v1h-1zM33,30h1v1h-1zM35,30h1v1h-1zM4,31h1v1h-1zM10,31h1v1h-1zM15,31h1v1h-1zM17,31h1v1h-1zM19,31h1v1h-1zM20,31h1v1h-1zM21,31h1v1h-1zM22,31h1v1h-1zM23,31h1v1h-1zM25,31h1v1h-1zM28,31h1v1h-1zM32,31h1v1h-1zM36,31h1v1h-1zM4,32h1v1h-1zM6,32h1v1h-1zM7,32h1v1h-1zM8,32h1v1h-1zM10,32h1v1h-1zM12,32h1v1h-1zM13,32h1v1h-1zM17,32h1v1h-1zM19,32h1v1h-1zM22,32h1v1h-1zM23,32h1v1h-1zM24,32h1v1h-1zM28,32h1v1h-1zM29,32h1v1h-1zM30,32h1v1h-1zM31,32h1v1h-1zM32,32h1v1h-1zM33,32h1v1h-1zM4,33h1v1h-1zM6,33h1v1h-1zM7,33h1v1h-1zM8,33h1v1h-1zM10,33h1v1h-1zM13,33h1v1h-1zM15,33h1v1h-1zM16,33h1v1h-1zM17,33h1v1h-1zM18,33h1v1h-1zM20,33h1v1h-1zM23,33h1v1h-1zM25,33h1v1h-1zM26,33h1v1h-1zM27,33h1v1h-1zM28,33h1v1h-1zM30,33h1v1h-1zM31,33h1v1h-1zM32,33h1v1h-1zM33,33h1v1h-1zM34,33h1v1h-1zM35,33h1v1h-1zM4,34h1v1h-1zM6,34h1v1h-1zM7,34h1v1h-1zM8,34h1v1h-1zM10,34h1v1h-1zM15,34h1v1h-1zM16,34h1v1h-1zM20,34h1v1h-1zM22,34h1v1h-1zM23,34h1v1h-1zM27,34h1v1h-1zM28,34h1v1h-1zM30,34h1v1h-1zM31,34h1v1h-1zM32,34h1v1h-1zM4,35h1v1h-1zM10,35h1v1h-1zM13,35h1v1h-1zM14,35h1v1h-1zM15,35h1v1h-1zM18,35h1v1h-1zM21,35h1v1h-1zM22,35h1v1h-1zM23,35h1v1h-1zM24,35h1v1h-1zM25,35h1v1h-1zM27,35h1v1h-1zM28,35h1v1h-1zM29,35h1v1h-1zM4,36h1v1h-1zM5,36h1v1h-1zM6,36h1v1h-1zM7,36h1v1h-1zM8,36h1v1h-1zM9,36h1v1h-1zM10,36h1v1h-1zM12,36h1v1h-1zM14,36h1v1h-1zM16,36h1v1h-1zM17,36h1v1h-1zM18,36h1v1h-1zM19,36h1v1h-1zM21,36h1v1h-1zM25,36h1v1h-1zM26,36h1v1h-1zM27,36h1v1h-1zM28,36h1v1h-1zM30,36h1v1h-1zM33,36h1v1h-1zM36,36h1v1h-1z" fill="#1E0B0F"/></svg>`;
+const URL0='https://pierreflory-web.github.io/jeux/quiz/';
+</script>
+<script>
+{
+const TR=[
+ {n:'Les Rennes',c:'#7B5230',k:'#FFFFFF',i:'img/rennes.jpg'},
+ {n:'Les Sapins',c:'#2E7D32',k:'#FFFFFF',i:'img/sapins.jpg'},
+ {n:'Les Flocons',c:'#1565C0',k:'#FFFFFF',i:'img/flocons.jpg'},
+ {n:'Les Étoiles',c:'#FBC02D',k:'#2B1A00',i:'img/etoiles.jpg'}];
+const SEC=20;
+const MC=['#8FD3F4','#4FD1C5','#B99AFF','#F2C14E','#FF8FB8','#5FD08A','#F2C14E'];
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function confetti(cols,n){if(calm())return;const fx=document.getElementById('fx');let h='';for(let k=0;k<(n||90);k++){h+=`<i style="left:${Math.random()*100}vw;background:${cols[k%cols.length]};--x:${(Math.random()*40-20)}vw;--r:${Math.random()*900-450}deg;--d:${2+Math.random()*2}s;animation-delay:${Math.random()*.6}s"></i>`}fx.innerHTML=h;clearTimeout(confetti.t);confetti.t=setTimeout(()=>{fx.innerHTML=''},5000)}
+function snow(){if(calm())return;const el=document.getElementById('snow');let h='';for(let k=0;k<34;k++){const z=2+Math.random()*5;h+=`<i style="left:${Math.random()*100}vw;width:${z}px;height:${z}px;--x:${Math.random()*10-5}vw;--d:${9+Math.random()*10}s;--dl:-${Math.random()*18}s"></i>`}el.innerHTML=h}
+const Q=D.Q, M=D.M, N=Q.length;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okOf=i=>Q[i].k%4;
+const let_=(q,j)=>q.vf?(j?'F':'V'):'ABCD'[j];
+const tv=t=>`--c:${TR[t].c};--c-ink:${TR[t].k};background:${TR[t].c}`;
+const pic=(t,s)=>`<img class="pic" src="${TR[t].i}" alt="" width="${s}" height="${s}" style="width:${s}px;height:${s}px">`;
+const isHost=()=>location.hash==='#animatrice'||location.hash==='#animateur';
+const SB='https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1',KEY='sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz';
+async function sb(path,opt){const o=opt||{};const r=await fetch(SB+path,{method:o.method||'GET',body:o.body,cache:'no-store',headers:Object.assign({apikey:KEY,Authorization:'Bearer '+KEY,'Content-Type':'application/json'},o.headers||{})});if(!r.ok)throw new Error('sb '+r.status);const t=await r.text();return t?JSON.parse(t):null}
+function put(id,data){return sb('/quiz_live?on_conflict=id',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({id,data})})}
+let online=false;
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ================= ANIMATEUR ================= */
+let S=null, conn=[0,0,0,0], tick=0, revTimer=0;
+const ADV=2;
+function freshState(){return {ph:'lobby',i:0,ep:0,sc:[0,0,0,ADV],ans:{},gain:null,rs:Date.now()}}
+function save(){store.set('quiz-host',S)}
+let pushT=0;
+function pushPresence(){
+ if(!S)return;clearTimeout(pushT);pushT=setTimeout(pushNow,60);
+}
+function pushNow(){
+ const p={role:'host',rs:S.rs||0,ph:S.ph,i:S.i,ep:S.ep,sc:S.sc,ok:null,gain:null,m:Q[S.i]?Q[S.i].m:0};
+ if(S.ph==='rev'){p.ok=okOf(S.i);p.gain=S.gain;p.fast=S.fast}
+ p.beat=Date.now();put('host',p).then(()=>{if(!online){online=true;renderHost()}}).catch(()=>{if(online){online=false;renderHost()}});
+}
+function setPh(ph){S.ph=ph;save();pushPresence();renderHost()}
+function startQ(i){S.i=i;S.ep=Date.now();S.ans={};S.gain=null;setPh('q')}
+function next(){
+ if(S.ph==='lobby'){S.i=0;setPh('rules');return}
+ if(S.ph==='rules'){S.i=0;setPh('intro');return}
+ if(S.ph==='intro'){startQ(S.i);return}
+ if(S.ph==='q'){reveal();return}
+ if(S.ph==='rev'){
+  if(S.i+1>=N){setPh('end');setTimeout(()=>confetti(['#F2C14E','#FFFFFF'].concat(TR.map(x=>x.c)),160),1100);return}
+  const ni=S.i+1;
+  if(Q[ni].m!==Q[S.i].m){S.i=ni;S.ans={};S.gain=null;setPh('intro')}else startQ(ni);
+ }
+}
+function reveal(){
+ if(S.ph!=='q')return;
+ clearTimeout(revTimer);
+ const ok=okOf(S.i);const base=Q[S.i].m===M.length-1?2:1;const g=[0,0,0,0];let best=-1,bt=1e12;
+ for(let t=0;t<4;t++){const a=S.ans[t];if(a&&a.a===ok){g[t]=base;if(a.ms<bt){bt=a.ms;best=t}}}
+ if(best>=0)g[best]=base+1;S.fast=best;
+ for(let t=0;t<4;t++)S.sc[t]+=g[t];
+ S.gain=g;setPh('rev');const win=[0,1,2,3].filter(t=>g[t]);if(win.length)confetti(win.map(t=>TR[t].c).concat(['#F2C14E','#FFFFFF']),70);
+}
+async function pollHost(){
+ try{
+  const rows=await sb('/quiz_live?select=id,data,updated_at&id=in.(t0,t1,t2,t3)');
+  online=true;
+  const c=[0,0,0,0];let changed=false;
+  for(const r of rows||[]){
+   const t=+r.id.slice(1),d=r.data||{},ts=Date.parse(r.updated_at);
+   if(!(t>=0&&t<4))continue;
+   if(d.t===t&&Date.now()-ts<25000)c[t]=1;
+   if(S.ph==='q'&&d.i===S.i&&d.ep===S.ep&&(d.a===0||d.a===1||d.a===2||d.a===3)&&!S.ans[t]){
+    if(Q[S.i].vf&&d.a>1)continue;
+    S.ans[t]={a:d.a,ms:ts-S.ep,tel:1};changed=true;
+   }
+  }
+  const cc=c.join()!==conn.join();conn=c;
+  if(changed){save();if([0,1,2,3].every(x=>S.ans[x])){clearTimeout(revTimer);revTimer=setTimeout(reveal,900)}}
+  if(changed||cc)renderHost();
+ }catch(e){if(online){online=false;renderHost()}}
+}
+let shownSc=null;
+function scoreHTML(){
+ const prev=shownSc||S.sc.slice();shownSc=S.sc.slice();
+ return [0,1,2,3].map(t=>`<div class="row" style="${tv(t)}">${pic(t,34)}<span class="nm">${TR[t].n}</span>${S.sc[t]>prev[t]?`<span class="bump">+${S.sc[t]-prev[t]}</span>`:''}<span class="pts${S.sc[t]>prev[t]?' pop':''}">${S.sc[t]}</span><span class="adj"><button data-adj="${t},1" aria-label="Ajouter un point à ${TR[t].n}">+</button><button data-adj="${t},-1" aria-label="Retirer un point à ${TR[t].n}">−</button></span></div>`).join('');
+}
+function entryHTML(q){
+ const ord=[0,1,2,3].filter(t=>S.ans[t]).sort((a,b)=>S.ans[a].ms-S.ans[b].ms);
+ return [0,1,2,3].map(t=>{const a=S.ans[t];const r=ord.indexOf(t);
+  return `<div class="erow" style="${tv(t)}">${pic(t,36)}<span class="en">${esc(TR[t].n)}</span><span class="eo">${r>=0?(r+1)+(r===0?'re':'e'):''}${a&&a.tel?' 📱':''}</span><span class="eb">${q.o.map((o,j)=>`<button data-pick="${t},${j}" class="${a&&a.a===j?'sel':''}" aria-label="${esc(TR[t].n)} répond ${let_(q,j)}">${let_(q,j)}</button>`).join('')}</span></div>`}).join('');
+}
+function optsHTML(q,rev){
+ const ok=okOf(S.i);
+ return `<div class="opts">${q.o.map((o,j)=>{
+  const who=rev?[0,1,2,3].filter(t=>S.ans[t]&&S.ans[t].a===j).map(t=>`<i style="${tv(t)}">${esc(TR[t].n.replace('Les ',''))}</i>`).join(''):'';
+  return `<div class="opt${rev?(j===ok?' ok':' dim'):''}"><span class="L">${let_(q,j)}</span><span class="T">${esc(o)}</span>${who?`<span class="who">${who}</span>`:''}</div>`}).join('')}</div>`;
+}
+let lastKey='';
+function renderHost(){
+ const st=$('stage');
+ const key=S.ph+'|'+S.i+'|'+S.ep;st.classList.toggle('still',key===lastKey);const fresh=key!==lastKey;lastKey=key;
+ st.style.setProperty('--mc',MC[(Q[S.i]||Q[0]).m]);
+ if(fresh||!shownSc||S.sc.join()!==shownSc.join())$('score').innerHTML=scoreHTML();
+ const nc=conn.reduce((a,b)=>a+b,0);
+ $('hStatus').textContent=online?`${nc} / 4 téléphones connectés`:'Hors ligne : cliquez vous-même les réponses';
+ const q=Q[S.i];
+ if(S.ph==='lobby'){
+  st.innerHTML=`<div class="lobby"><div class="qrbox">${QR}</div><div><h2>Scannez pour jouer !</h2><p>Un téléphone par tribu, sans compte. Scannez le QR code, touchez votre tribu, puis répondez sur le téléphone le plus vite possible.</p><div class="join">${[0,1,2,3].map(t=>`<div class="${conn[t]?'on':''}" style="${tv(t)}">${pic(t,52)}<span>${TR[t].n}<small>${conn[t]?'Connectée':'En attente…'}</small></span></div>`).join('')}</div><p class="adv">${pic(3,40)}<span><b>Avantage des Étoiles</b> : elles ont déjà gagné une épreuve, elles partent avec ${ADV} points d’avance.</span></p><p class="url">${esc(URL0.replace('https://',''))}</p></div></div><div class="acts"><button class="btn" data-go>Commencer le quiz</button></div>`;
+ }else if(S.ph==='rules'){
+  const R=[['+1','Bonne réponse','Chaque tribu qui trouve la bonne réponse gagne 1 point.'],['+1','La plus rapide','La tribu la plus rapide à bien répondre gagne 1 point bonus.'],['×2','La finale','En finale, une bonne réponse vaut 2 points (3 pour la plus rapide).'],['20 s','Une seule réponse','20 secondes par question, et on ne peut pas changer d’avis !'],['0','Pas de pénalité','Une mauvaise réponse ne fait pas perdre de points.'],['+'+ADV,'Avantage des Étoiles','Elles ont déjà gagné une épreuve : elles partent avec '+ADV+' points.']];
+  st.innerHTML=`<div class="intro" style="min-height:auto"><span class="k">Avant de commencer</span><h2 style="font-size:clamp(34px,3.6vw,52px)">Comment on gagne des points ?</h2></div><div class="rules">${R.map((r,k)=>`<div style="animation-delay:${k*.12}s"><b>${esc(r[0])}</b><h3>${esc(r[1])}</h3><p>${esc(r[2])}</p></div>`).join('')}</div><div class="acts"><button class="btn" data-go>On a compris !</button></div>`;
+ }else if(S.ph==='intro'){
+  const m=M[q.m];const cnt=Q.filter(x=>x.m===q.m).length;
+  const fin=q.m===M.length-1;const col=MC[q.m];
+  st.innerHTML=`<div class="mintro"><div class="star"><svg viewBox="0 0 100 100" aria-hidden="true"><polygon points="50,4 61.8,35.5 95.6,36.5 69,57.5 78.3,90 50,71 21.7,90 31,57.5 4.4,36.5 38.2,35.5" fill="${fin?'#1A0508':col}" stroke="${fin?'#F2C14E':'#FBF6EA'}" stroke-width="2.5" stroke-linejoin="round"/></svg><b style="${fin?'color:#F2C14E':''}">${fin?'F':q.m+1}</b></div><div class="txt"><span class="k" style="color:${col}">${esc(m[0])}</span><h2>${esc(m[1])}</h2><p>${cnt} questions · 20 secondes chacune${fin?' · chaque bonne réponse vaut 2 points !':''}</p></div></div><div class="acts"><button class="btn" data-go>C’est parti !</button></div>`;
+ }else if(S.ph==='q'||S.ph==='rev'){
+  const rev=S.ph==='rev';
+  const rib=`<div class="ribbon"><span>${esc(M[q.m][0])} · ${esc(M[q.m][1])}</span><b>${esc(q.l)} · ${S.i+1} / ${N}</b></div>`;
+  const head=q.p?`<div class="qwrap"><div class="qcol">${rib}<h2 class="qt">${esc(q.q)}</h2></div><img class="qph" src="${q.p}" alt="${esc(q.pa)}"></div>`:rib+`<div class="emo" aria-hidden="true">${esc(q.e)}</div><h2 class="qt">${esc(q.q)}</h2>`;
+  if(!rev){
+   st.innerHTML=head+optsHTML(q,false)+`<div class="timer"><div class="bar"><div class="fill" id="fill"></div></div><span class="n" id="secs">${SEC}</span></div><div class="entry">${entryHTML(q)}</div><div class="acts"><button class="btn" data-go>Révéler la réponse</button></div>`;
+   runTimer();
+  }else{
+   const g=S.gain||[0,0,0,0];
+   st.innerHTML=head+optsHTML(q,true)+`<p class="fact"><b>Le saviez-vous ?</b> ${esc(q.f)}</p><div class="chips">${[0,1,2,3].map(t=>`<div class="chip on" style="${tv(t)}">${esc(TR[t].n)}<b>${g[t]?`+${g[t]}${S.fast===t?' · la plus rapide':''}`:(S.ans[t]?'Raté':'Pas de réponse')}</b></div>`).join('')}</div><div class="acts"><button class="btn" data-go>${S.i+1>=N?'Voir le classement':'Question suivante'}</button></div>`;
+  }
+ }else if(S.ph==='end'){
+  const order=[0,1,2,3].sort((a,b)=>S.sc[b]-S.sc[a]);
+  const rk=order.map(t=>1+S.sc.filter(x=>x>S.sc[t]).length);
+  const hgt=[240,185,140,100];
+  const step=k=>{const t=order[k],r=rk[k];return `<div class="step s${k+1}"><div class="who">${pic(t,k===0?110:84)}${esc(TR[t].n)}</div><div class="blk" style="${tv(t)};height:${hgt[k]}px"><span class="r">${r}</span><span class="p">${S.sc[t]} pt${S.sc[t]>1?'s':''}</span></div></div>`};
+  st.innerHTML=`<div class="intro" style="min-height:auto;align-items:center;text-align:center"><span class="k">Classement final</span><h2>Bravo à tous !</h2></div><div class="podium">${[0,1,2,3].map(step).join('')}</div>`;
+ }
+}
+function runTimer(){
+ cancelAnimationFrame(tick);
+ const f=()=>{
+  if(S.ph!=='q')return;
+  const left=Math.max(0,SEC-(Date.now()-S.ep)/1000);
+  const fl=$('fill'),n=$('secs');
+  if(fl)fl.style.width=(left/SEC*100)+'%';
+  if(n)n.textContent=Math.ceil(left);
+  const tm=fl&&fl.closest('.timer');if(tm)tm.classList.toggle('hurry',left<=5);
+  if(left<=0){reveal();return}
+  tick=requestAnimationFrame(f);
+ };f();
+}
+let resetArm=0;
+function bootHost(data){
+ $('host').classList.remove('hide');snow();
+ S=(data&&data.ph)?data:(store.get('quiz-host')||freshState());
+ if(S.ph==='lobby'&&S.sc.every(x=>x===0))S.sc[3]=ADV;
+ document.addEventListener('click',e=>{
+  if(e.target.closest('[data-go]'))next();
+  const pk=e.target.closest('[data-pick]');
+  if(pk&&S.ph==='q'){const[t,j]=pk.dataset.pick.split(',').map(Number);if(S.ans[t]&&S.ans[t].a===j)delete S.ans[t];else S.ans[t]={a:j,ms:S.ans[t]?S.ans[t].ms:Date.now()-S.ep};save();renderHost();if([0,1,2,3].every(x=>S.ans[x])){clearTimeout(revTimer);revTimer=setTimeout(reveal,1200)}else clearTimeout(revTimer)}
+  const a=e.target.closest('[data-adj]');
+  if(a){const[t,d]=a.dataset.adj.split(',').map(Number);S.sc[t]=Math.max(0,S.sc[t]+d);save();pushPresence();renderHost()}
+ });
+ document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter'||e.key==='ArrowRight')&&!e.target.closest('button')){e.preventDefault();next()}});
+ $('bFull').addEventListener('click',()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+ $('bReset').addEventListener('click',e=>{
+  if(!resetArm){resetArm=1;e.target.textContent='Sûr ? Cliquer encore';setTimeout(()=>{resetArm=0;e.target.textContent='Recommencer'},3000);return}
+  resetArm=0;S=freshState();save();pushPresence();setTimeout(()=>{location.hash=''},300);
+ });
+ renderHost();
+ pushPresence();setInterval(pushPresence,4000);
+ pollHost();setInterval(pollHost,700);
+}
+
+/* ================= TÉLÉPHONE ================= */
+let T=null, H=null, my=null, A=null, hostOk=false;
+function sendTeam(){if(T!==null)put('t'+T,{t:T,i:my?my.i:null,ep:my?my.ep:null,a:my?my.a:null}).catch(()=>{})}
+function giant(Ltxt,sub){return `<button class="giant" data-clear style="${tv(T)}"><span class="gl${Ltxt.length>1?' w':''}">${esc(Ltxt)}</span><span class="gn">${pic(T,48)}${TR[T].n}</span><span class="gh">${sub}</span></button>`}
+function renderPhone(){
+ const el=$('phone');
+ if(T===null){
+  el.innerHTML=`<div class="ph-head" style="--c:var(--deep);--c-ink:var(--gold)"><h1>Les champions de la Bûche !</h1></div><div class="ph-body"><h2>Qui êtes-vous ?</h2><p>Un seul téléphone par tribu. Touchez votre tribu.</p><div class="pick">${[0,1,2,3].map(t=>`<button data-t="${t}" style="${tv(t)}">${pic(t,64)}<span>${TR[t].n}</span></button>`).join('')}</div><button class="small-link" data-host>Je suis l’animatrice</button></div>`;
+  return;
+ }
+ const h=hostOk?H:null;
+ if(!h){ /* pas d'écran animatrice : mode carte réponse */
+  if(A!==null){el.innerHTML=giant(['A','B','C','D','Vrai','Faux'][A],'Touchez pour effacer');return}
+  el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body"><p>L’écran de l’animatrice n’est pas encore ouvert. En attendant, touchez une réponse pour la montrer en grand.</p><div class="pad">${['A','B','C','D'].map((l,j)=>`<button data-card="${j}"><span>${l}</span></button>`).join('')}</div><div class="pad vf">${['Vrai','Faux'].map((l,j)=>`<button data-card="${j+4}"><span>${l}</span></button>`).join('')}</div></div>`;
+  return;
+ }
+ let body='';
+ if(h.ph==='lobby'){body=`<div class="big"><h2>Vous êtes prêts !</h2><p>Regardez le grand écran : le quiz va commencer.</p></div>`}
+ else if(h.ph==='rules'){body=`<div class="big"><h2>Les règles</h2><p>Regardez le grand écran : on explique comment gagner des points.</p></div>`}
+ else if(h.ph==='intro'){const m=M[h.m]||M[0];body=`<div class="big"><p class="ph-k">${esc(m[0])}</p><h2>${esc(m[1])}</h2><p>Préparez vos doigts !</p></div>`}
+ else if(h.ph==='q'){
+  const q=Q[h.i];
+  if(q&&my&&my.i===h.i&&my.ep===h.ep&&my.a!==null){el.innerHTML=giant(let_(q,my.a)==='V'?'Vrai':let_(q,my.a)==='F'?'Faux':let_(q,my.a),'Réponse envoyée ! On attend la révélation…');return}
+  if(q)body=`<p class="ph-k">${esc(q.l)} · ${h.i+1} / ${N}</p><p class="ph-q">${esc(q.q)}</p><div class="answers${q.vf?' vf':''}">${q.o.map((o,j)=>`<button data-a="${j}"><span class="L">${let_(q,j)}</span>${q.vf?'':`<span class="T">${esc(o)}</span>`}</button>`).join('')}</div>`;
+ }
+ else if(h.ph==='rev'){
+  const q=Q[h.i];const g=(h.gain||[])[T]||0;const mine=my&&my.i===h.i&&my.ep===h.ep?my.a:null;
+  body=`<div class="big">${g?`<div class="m">+${g}</div><h2>${h.fast===T?'Bravo, les plus rapides !':'Bonne réponse !'}</h2>`:`<h2>${mine===null?'Pas de réponse':'Raté !'}</h2>`}${q&&h.ok!=null?`<p>La bonne réponse : ${let_(q,h.ok)} · ${esc(q.o[h.ok])}</p>`:''}<p>Votre score : ${(h.sc||[])[T]||0} pt</p></div>`;
+ }
+ else if(h.ph==='end'){
+  const sc=h.sc||[0,0,0,0];const r=1+sc.filter(x=>x>sc[T]).length;
+  body=`<div class="big"><p class="ph-k">Classement final</p><div class="m">${r}${r===1?'er':'e'}</div><h2>${sc[T]} point${sc[T]>1?'s':''}</h2><p>Merci d’avoir joué !</p></div>`;
+ }
+ el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body">${body}</div>`;
+}
+async function pollPhone(){
+ try{
+  const rows=await sb('/quiz_live?select=data,updated_at&id=eq.host');
+  const r=rows&&rows[0];
+  const ok=!!(r&&Date.now()-Date.parse(r.updated_at)<30000);
+  const h=r?r.data:null;
+  if(h&&h.rs){const last=store.get('quiz-rs');if(last&&last!==h.rs&&T!==null){T=null;my=null;A=null;store.set('quiz-tribu',null)}store.set('quiz-rs',h.rs)}
+  const was=JSON.stringify([hostOk,H]);hostOk=ok;H=h;
+  if(JSON.stringify([hostOk,H])!==was)renderPhone();
+ }catch(e){if(hostOk){hostOk=false;renderPhone()}}
+}
+function bootPhone(){
+ $('phone').classList.remove('hide');
+ const saved=store.get('quiz-tribu');
+ T=saved&&saved.t>=0&&saved.t<4?saved.t:null;
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.t!==undefined){T=+b.dataset.t;store.set('quiz-tribu',{t:T});A=null;my=null;sendTeam();renderPhone()}
+  else if(b.dataset.change!==undefined){const old=T;T=null;A=null;store.set('quiz-tribu',null);put('t'+old,{t:null}).catch(()=>{});renderPhone()}
+  else if(b.dataset.host!==undefined){location.hash='animatrice'}
+  else if(b.dataset.card!==undefined){A=+b.dataset.card;renderPhone()}
+  else if(b.dataset.clear!==undefined){if(A!==null){A=null;renderPhone()}}
+  else if(b.dataset.a!==undefined&&hostOk&&H&&H.ph==='q'&&!(my&&my.i===H.i&&my.ep===H.ep)){my={i:H.i,ep:H.ep,a:+b.dataset.a};sendTeam();renderPhone()}
+ });
+ renderPhone();
+ pollPhone();setInterval(pollPhone,800);
+ setInterval(sendTeam,5000);
+}
+
+function start(){
+ if(isHost())bootHost(null);else bootPhone();
+}
+addEventListener('hashchange',()=>location.reload());
+start();
+}
+</script>
+</body>
+</html>

@@ -1247,6 +1247,14 @@
       tag: "Escape game",
       description: "Le collier du plus beau chat de la ville a disparu ! Promène-toi au joystick, interroge les passants, réussis les mini-jeux des commerces et trouve le code à 4 chiffres pour démasquer le coupable.",
       url: "ronronville/"
+    },
+    {
+      title: "Le Grand Quiz",
+      ajoute: "2026-12-26", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
+      icon: "quiz/icon.svg",
+      tag: "Quiz",
+      description: "Les champions de la Bûche ! Le quiz en tribus : les questions sur le grand écran de l'animatrice, et chaque tribu répond le plus vite possible sur son téléphone.",
+      url: "quiz/"
     }
   ];
 
@@ -3789,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "132";
+  const VERSION = "133";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4407,7 +4415,8 @@
     { v: 128, l: "🛒 La <b>boutique</b> est maintenant une vraie page, avec <b>16 nouveaux cadres</b> et <b>18 nouveaux titres</b>. Plus de flèche ← : on revient avec les boutons du bas" },
     { v: 130, l: "🐾 <b>Mystère à Ronronville</b> : ta partie est gardée quand tu quittes, et une énigme t'attend à la porte du coupable" },
     { v: 131, l: "🐾 <b>Mystère à Ronronville</b> : chacun retrouve son pseudo et son personnage, et tous les indices se cherchent dès la première partie" },
-    { v: 132, l: "🎬 <b>L'histoire du saloon</b> : une mini vidéo sur la page Nouvelles montre comment le lanceur a évolué depuis septembre" }
+    { v: 132, l: "🎬 <b>L'histoire du saloon</b> : une mini vidéo sur la page Nouvelles montre comment le lanceur a évolué depuis septembre" },
+    { v: 133, l: "⭐ Nouveau jeu : <b>Le Grand Quiz</b> ! Les champions de la Bûche, en tribus : on répond sur son téléphone, le plus vite possible" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
