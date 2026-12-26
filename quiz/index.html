@@ -97,6 +97,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 </div>
 
 <style>
+.lobby.solo{grid-template-columns:minmax(0,1fr)!important;max-width:760px}
 .lobby{display:grid;grid-template-columns:auto minmax(0,1fr);gap:40px;align-items:center}
 @media(max-width:900px){.lobby{grid-template-columns:minmax(0,1fr)}}
 .qrbox{background:#fff;border-radius:24px;padding:18px;box-shadow:0 10px 0 var(--gold);width:min(340px,80vw)}
@@ -478,7 +479,7 @@ function renderHost(){
  $('hStatus').textContent=online?`${nc} / 4 téléphones connectés`:'Hors ligne : cliquez vous-même les réponses';
  const q=Q[S.i];
  if(S.ph==='lobby'){
-  st.innerHTML=`<div class="lobby"><div class="qrbox">${QR}</div><div><h2>Scannez pour jouer !</h2><p>Un téléphone par tribu, sans compte. Scannez le QR code, touchez votre tribu, puis répondez sur le téléphone le plus vite possible.</p><div class="join">${[0,1,2,3].map(t=>`<div class="${conn[t]?'on':''}" style="${tv(t)}">${pic(t,52)}<span>${TR[t].n}<small>${conn[t]?'Connectée':'En attente…'}</small></span></div>`).join('')}</div><p class="adv">${pic(3,40)}<span><b>Avantage des Étoiles</b> : elles ont déjà gagné une épreuve, elles partent avec ${ADV} points d’avance.</span></p><p class="url">${esc(URL0.replace('https://',''))}</p></div></div>${rdyHostHTML()}<div class="acts"><button class="btn" data-go>Commencer le quiz</button></div>`;
+  st.innerHTML=`<div class="lobby solo"><div><h2>Les tribus arrivent !</h2><p>Un téléphone par tribu : ouvrez Le Grand Quiz dans le lanceur, touchez votre tribu, puis répondez le plus vite possible.</p><div class="join">${[0,1,2,3].map(t=>`<div class="${conn[t]?'on':''}" style="${tv(t)}">${pic(t,52)}<span>${TR[t].n}<small>${conn[t]?'Connectée':'En attente…'}</small></span></div>`).join('')}</div><p class="adv">${pic(3,40)}<span><b>Avantage des Étoiles</b> : elles ont déjà gagné une épreuve, elles partent avec ${ADV} points d’avance.</span></p></div></div>${rdyHostHTML()}<div class="acts"><button class="btn" data-go>Commencer le quiz</button></div>`;
  }else if(S.ph==='rules'){
   const R=RULES;
   st.innerHTML=`<div class="intro" style="min-height:auto"><span class="k">Avant de commencer</span><h2 style="font-size:clamp(34px,3.6vw,52px)">Comment on gagne des points ?</h2></div><div class="rules">${R.map((r,k)=>`<div style="animation-delay:${k*.12}s"><b>${esc(r[0])}</b><h3>${esc(r[1])}</h3><p>${esc(r[2])}</p></div>`).join('')}</div><div class="acts"><button class="btn" data-go>On a compris !</button></div>`;
@@ -648,7 +649,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798306210';
+const BUILD='1798306288';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
