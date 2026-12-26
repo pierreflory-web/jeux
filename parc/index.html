@@ -246,10 +246,10 @@ const DECO_SPOTS = DECO_SPOTS_Z1.concat(DECO_SPOTS_Z1.map(q => [q[0] + 860, q[1]
 function spotOuvert(i) { const q = DECO_SPOTS[i], p = PK(); return q[0] > ZONE3.x ? !!p.theme3 : q[0] > ZONE2.x ? !!p.theme2 : true; }
 function spotLibre() { const pris = (P.decos || []).map(x => x.s); return DECO_SPOTS.findIndex((q, i) => pris.indexOf(i) === -1 && spotOuvert(i)); }
 const DECOS = {
-  fleurs: { nom: "Massif de fleurs", prix: 60, pts: 0.5 },
-  banc: { nom: "Banc", prix: 90, pts: 0.5 },
-  lampadaire: { nom: "Lampadaire", prix: 120, pts: 0.7 },
-  statue: { nom: "Statue du thème", prix: 350, pts: 1.5 }
+  fleurs: { nom: "Massif de fleurs", prix: 60, pts: 0.5, desc: "Les visiteurs sont de bonne humeur (+1 pièce de temps en temps), jettent moins de déchets et patientent plus longtemps dans la file." },
+  banc: { nom: "Banc", prix: 90, pts: 0.5, desc: "Un visiteur fatigué s'y repose puis refait un manège. Ceux qui ont acheté au stand s'y assoient pour manger : +1 pièce." },
+  lampadaire: { nom: "Lampadaire", prix: 120, pts: 0.7, desc: "Les visiteurs qui passent font un manège de plus. La nuit, il s'allume : +1 pièce par visiteur qui passe." },
+  statue: { nom: "Statue du thème", prix: 350, pts: 1.5, desc: "Les visiteurs s'arrêtent pour une photo souvenir 📸 : +2 pièces. Elle attire plus de monde dans sa zone." }
 };
 const STAFF = {
   caisse: { nom: "Caissier", desc: "Fait payer l'entrée. Sans caissier, personne n'entre dans le parc.", prix: 50, niv: 1 },
@@ -1313,7 +1313,7 @@ function dessiner() {
   dessinables.push({ y: S.pet.y, f: () => mascotte(S.pet.x, S.pet.y, (P.perso || {}).pet || 0) });
   if (!S.tour) dessinables.push({ y: S.hero.y, f: () => { const lk = lookDe(P.perso); personne(S.hero.x, S.hero.y, 10 * lk.taille, lk, S.hero.face, S.hero.walk); ctx.fillStyle = "#F5B731"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.hero.x - 7, S.hero.y - 50); ctx.lineTo(S.hero.x + 7, S.hero.y - 50); ctx.lineTo(S.hero.x, S.hero.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
   dessinables.sort((a, b) => a.y - b.y).forEach(d => d.f());
-  dPorte(th); dCaisse(th); dessinerFlecheTuto();
+  dPorte(th); dCaisse(th); dessinerNuit(vw, vh); dessinerFlecheTuto();
   S.confettis.forEach(c => { ctx.globalAlpha = Math.max(0, 1 - c.t / 1.6); ctx.fillStyle = c.c; ctx.fillRect(c.x - 2, c.y - 2, 4, 4); }); ctx.globalAlpha = 1;
   S.popups.forEach(q => { ctx.globalAlpha = Math.max(0, 1 - q.t / 1.4); ctx.font = "800 14px Nunito, sans-serif"; const w = ctx.measureText(q.txt).width + 12; rrect(q.x - w / 2, q.y - q.t * 30 - 10, w, 20, 10); ctx.fillStyle = q.c || "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(q.txt, q.x, q.y - q.t * 30); ctx.globalAlpha = 1; });
   if (fete === "noel") { ctx.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 40; i++) { const x = S.camX + ((i * 97 + S.t * 18 * (1 + i % 3)) % vw), y = S.camY + ((i * 53 + S.t * 40 * (1 + i % 2)) % vh); circ(x, y, 1.5 + (i % 3), "rgba(255,255,255,.8)"); } }
@@ -1382,7 +1382,7 @@ function nouveauVisiteur(vip) {
 function choisirCible(v) {
   if (v.cibleVip && v.fait === 0) return v.cibleVip;
   let cs = cibles().filter(c => c !== v.cible); if (!cs.length) cs = cibles().filter(c => !c.estStand); if (!cs.length) return null; // un seul manège : on le refait
-  const poids = cs.map(c => c.estStand ? 1 : 1 + (PK().plots[c.id].lvl || 1)); let tot = poids.reduce((a, b) => a + b, 0), r = Math.random() * tot;
+  const poids = cs.map(c => (c.estStand ? 1 : 1 + (PK().plots[c.id].lvl || 1)) * (1 + 0.6 * statuesZone(c.x))); let tot = poids.reduce((a, b) => a + b, 0), r = Math.random() * tot;
   for (let i = 0; i < cs.length; i++) { r -= poids[i]; if (r <= 0) return cs[i]; } return cs[0];
 }
 function gagner(n, x, y, txt) {
@@ -1456,12 +1456,54 @@ function placeFile(pl, k) {
   }
   return r[0];
 }
+/* ================= Décorations utiles et cycle jour-nuit ================= */
+// une journée dure 6 minutes : 4 min de jour, 15 s de crépuscule, 1 min 30 de nuit, 15 s d'aube
+const CYCLE = 360;
+function nuitK() { const t = S.t % CYCLE; return t < 240 ? 0 : t < 255 ? (t - 240) / 15 : t < 345 ? 1 : (CYCLE - t) / 15; }
+function decosPos() { return (PK().decos || []).map((d, i) => { const q = posDeco(d); return { t: d.t, i: i, x: q[0], y: q[1] }; }).filter(d => d.x != null && spotOuvertXY(d.x)); }
+function spotOuvertXY(x) { const p = PK(); return x > ZONE3.x ? !!p.theme3 : x > ZONE2.x ? !!p.theme2 : true; }
+function zoneDe(x) { return x < ZONE2.x ? 0 : x < ZONE3.x ? 1 : 2; }
+function statuesZone(x) { return (S.decoPos || []).filter(d => d.t === "statue" && (x < 0 || zoneDe(d.x) === zoneDe(x))).length; }
+function bancLibre(x, y, rmax) { let best = null, bd = rmax; (S.decoPos || []).forEach(d => { if (d.t !== "banc") return; const n = S.visiteurs.filter(v => v.banc === d.i && (v.etat === "banc" || v.etat === "versBanc")).length, dd = Math.hypot(d.x - x, d.y - y); if (n < 2 && dd < bd) { bd = dd; best = d; } }); return best; }
+function jeterDechet(x, y, d) { // près des fleurs, on fait attention : beaucoup moins de déchets
+  if ((S.decoPos || []).some(q => q.t === "fleurs" && Math.hypot(q.x - x, q.y - y) < 110) && Math.random() < 0.65) return;
+  S.dechets.push(posDechet(x, y, d));
+}
+function majDecos(dt) {
+  S.decoPos = decosPos();
+  const k = nuitK(), nuit = k > 0.5;
+  if (nuit !== !!S.etaitNuit) { S.etaitNuit = nuit; if (S.t > 5) toast(nuit ? "🌙 La nuit tombe : moins de visiteurs, les lampadaires s'allument." : "☀️ Le jour se lève : les visiteurs reviennent !"); }
+  S.visiteurs.forEach(v => {
+    if (v.etat === "ride" || v.etat === "caisse" || v.etat === "entre") return;
+    v.vu = v.vu || {}; v.fleurs = false;
+    S.decoPos.forEach(d => {
+      const dd = Math.hypot(v.x - d.x, v.y - d.y);
+      if (d.t === "fleurs") { if (v.etat === "file" && dd < 130) v.fleurs = true;
+        if (dd < 80 && !v.vu["f" + d.i]) { v.vu["f" + d.i] = 1; if (!v.bulle) { v.bulle = "🌸"; v.bulleT = 2; } if (Math.random() < 0.3) gagner(1, v.x, v.y, "+1 🌸"); } }
+      else if (d.t === "lampadaire" && dd < 80 && !v.vu["l" + d.i]) { v.vu["l" + d.i] = 1;
+        if (!v.lampe && (v.etat === "va" || v.etat === "apres")) { v.lampe = 1; v.veut = (v.veut || 1) + 1; }
+        if (nuit) { gagner(1, v.x, v.y, "+1 💡"); if (!v.bulle) { v.bulle = "💡"; v.bulleT = 2; } } }
+      else if (d.t === "statue" && dd < 75 && !v.photo && v.etat === "va") { v.photo = 1; v.pauseT = 1.5; v.bulle = "📸"; v.bulleT = 2; gagner(2, v.x, v.y, "+2 📸"); }
+    });
+  });
+}
+function dessinerNuit(vw, vh) {
+  const k = nuitK(); if (k <= 0) return;
+  ctx.fillStyle = "rgba(16, 14, 58, " + (0.5 * k) + ")"; ctx.fillRect(S.camX - 60, S.camY - 60, vw + 120, vh + 120);
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  (S.decoPos || []).forEach(d => { if (d.t !== "lampadaire") return; const y0 = d.y - 46, g = ctx.createRadialGradient(d.x, y0, 4, d.x, d.y - 10, 95);
+    g.addColorStop(0, "rgba(255, 214, 130, " + (0.55 * k) + ")"); g.addColorStop(1, "rgba(255, 214, 130, 0)"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(d.x, d.y - 10, 95, 0, 7); ctx.fill(); });
+  ctx.restore();
+}
 function majVisiteurs(dt) {
   const sale = S.dechets.length >= 5;
   S.visiteurs.forEach(v => {
     if (v.bulleT > 0) { v.bulleT -= dt; if (v.bulleT <= 0) v.bulle = null; }
     if (v.paroleT > 0) v.paroleT -= dt;
+    if (v.pauseT > 0) { v.pauseT -= dt; return; } // arrêt photo devant une statue
     if (v.etat === "caisse") { avancer(v, dt); return; }
+    if (v.etat === "versBanc") { if (avancer(v, dt)) { v.etat = "banc"; v.assisT = 4; v.bulle = v.bancGlace ? "🍦" : "😌"; v.bulleT = 4; } return; }
+    if (v.etat === "banc") { v.assisT -= dt; if (v.assisT <= 0) { if (v.bancGlace) gagner(1, v.x, v.y, "+1 🍦"); else v.veut = (v.veut || 1) + 1; v.etat = "apres"; v.pts = cheminPersonnel([v.x, v.y], v.cible ? v.cible.front : [450, 960]); } return; }
     if (v.etat === "entre") { if (avancer(v, dt)) { if (!v.paye) { v.paye = true; gagner(PRIX_ENTREE, v.x, v.y); client(); dire(v, "entre", 0.25); } v.cible = choisirCible(v); if (!v.cible) { v.etat = "sort"; v.pts = trajet(null, null, v.off); } else { v.etat = "va"; v.pts = trajet(null, v.cible, v.off); } } }
     else if (v.etat === "va") {
       if (avancer(v, dt)) {
@@ -1472,16 +1514,20 @@ function majVisiteurs(dt) {
         rs.queue.push(v); v.etat = "file"; v.attente = 0; const q = placeFile(pl, rs.queue.length - 1); v.pts = [q];
       }
     }
-    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 14 && !v.ditFile) { v.ditFile = true; dire(v, "file", 0.35); } if (v.attente > 55) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
+    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 14 && !v.ditFile) { v.ditFile = true; dire(v, "file", 0.35); } if (v.attente > (v.fleurs ? 70 : 55)) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
     else if (v.etat === "apres") { if (avancer(v, dt)) repartir(v); }
     else if (v.etat === "sort") { if (!v.ditSort && v.y > 900 && !v.fache) { v.ditSort = true; dire(v, "sort", 0.2); } if (avancer(v, dt)) v.parti = true; }
     if (sale && v.etat === "va" && !v.bulle && Math.random() < dt * 0.05) { v.bulle = "🤢"; v.bulleT = 2.5; dire(v, "sale", 0.5); }
-    if (v.dechetT != null) { v.dechetT -= dt; if (v.dechetT <= 0 && (v.etat === "va" || v.etat === "sort")) { v.dechetT = null; S.dechets.push(posDechet(v.x + rnd(-10, 10), v.y + rnd(-4, 4), { r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) })); } }
+    if (v.dechetT != null) { v.dechetT -= dt; if (v.dechetT <= 0 && (v.etat === "va" || v.etat === "sort")) { v.dechetT = null; jeterDechet(v.x + rnd(-10, 10), v.y + rnd(-4, 4), { r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) }); } }
   });
   S.visiteurs = S.visiteurs.filter(v => !v.parti);
 }
 function repartir(v) {
   const sale = S.dechets.length >= 5;
+  if (v.banc == null && !VISITE) { // un banc pas loin : on s'y assoit pour manger ce qu'on a acheté, ou pour se reposer
+    const glace = !!(v.cible && v.cible.estStand), fatigue = v.fait >= 1 && Math.random() < 0.4;
+    if (glace || fatigue) { const b = bancLibre(v.x, v.y, 360); if (b) { v.banc = b.i; v.bancGlace = glace; v.etat = "versBanc"; const o = S.visiteurs.some(x => x !== v && x.banc === b.i && (x.etat === "banc" || x.etat === "versBanc")) ? 9 : -9; v.pts = cheminPersonnel([v.x, v.y], [b.x + o, b.y + 6]); return; } }
+  }
   if (sale && Math.random() < 0.4) { v.veut = 0; v.bulle = v.bulle || "🤢"; v.bulleT = 3; }
   const de = v.cible;
   if (v.fait < v.veut) { const c = choisirCible(v); if (c) { v.etat = "va"; v.pts = trajet(de, c, v.off); v.cible = c; return; } }
@@ -1613,6 +1659,7 @@ function dessinerGlacier(g) {
 }
 function majStaff(dt) {
   majMascottes(dt); if (!VISITE) { majLivreurs(dt); majGlaciers(dt); majAnimateurs(dt); }
+  majDecos(dt);
   const p = PK(); if (VISITE) { S.staffBots = []; return; }
   for (let n = 0; n < Math.min(MAX_AGENTS, nbAgents(p)); n++) {
     const cle = n ? "agent" + n : "agent";
@@ -1857,9 +1904,9 @@ function boucle(now) {
     majHero(dt); majCaisse(dt);
     S.spawnT -= dt;
     const st = attractivite(), max = 50 + st * 15;
-    if (S.spawnT <= 0) { S.spawnT = (VISITE ? 3.5 : 1.5) / (0.6 + st * 0.35) * rnd(0.7, 1.3); if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
+    if (S.spawnT <= 0) { S.spawnT = (VISITE ? 3.5 : 1.5) / (0.6 + st * 0.35) * rnd(0.7, 1.3) * (1 + 2 * nuitK()) / (1 + 0.06 * Math.min(6, statuesZone(-1))); /* la nuit, beaucoup moins de monde */ if (aCaissier(PK()) && S.visiteurs.length < max && document.visibilityState === "visible") nouveauVisiteur(false); }
     if (!VISITE && aCaissier(P)) { S.vipT -= dt; if (S.vipT <= 0) { S.vipT = rnd(150, 240); nouveauVisiteur(true); toast("Un client VIP arrive : " + THEMES[P.theme].vip.nom + " ! Garde le parc propre."); } }
-    if (!VISITE && Math.random() < dt * 0.05 * Math.max(1, S.visiteurs.length / 6) && S.dechets.length < 25) { const v = pick(S.visiteurs.filter(x => x.etat === "va" || x.etat === "sort" || x.etat === "file")); if (v) S.dechets.push(posDechet(v.x + rnd(-8, 8), v.y + rnd(2, 8), { r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) })); }
+    if (!VISITE && Math.random() < dt * 0.05 * Math.max(1, S.visiteurs.length / 6) && S.dechets.length < 25) { const v = pick(S.visiteurs.filter(x => x.etat === "va" || x.etat === "sort" || x.etat === "file")); if (v) jeterDechet(v.x + rnd(-8, 8), v.y + rnd(2, 8), { r: rnd(0, 3), c: pick(["#F7B6D3", "#FFFFFF", "#F5B731", "#9FE3E3"]) }); }
     majVisiteurs(dt); majManeges(dt); majStaff(dt); majOwner(dt);
     S.popups.forEach(q => q.t += dt); S.popups = S.popups.filter(q => q.t < 1.4);
     S.confettis.forEach(c => { c.t += dt; c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 140 * dt; }); S.confettis = S.confettis.filter(c => c.t < 1.6);
@@ -1961,7 +2008,7 @@ function feuilleBoutique(onglet) {
   if (onglet === "deco") {
     const libres = DECO_SPOTS.filter((q, i) => spotOuvert(i) && !(P.decos || []).some(x => x.s === i)).length;
     html += '<p class="muted">Les décorations rendent ton parc plus beau : il attire plus de clients. Emplacements libres : ' + libres + ".</p>" +
-      Object.keys(DECOS).map(k => { const d = DECOS[k], n = (P.decos || []).filter(x => x.t === k).length; return '<div class="item"><div class="txt"><b>' + esc(d.nom) + "</b><small>Tu en as " + n + '</small></div><button type="button" class="btn" data-d="' + k + '"' + (libres ? "" : " disabled") + ">" + d.prix + "</button></div>"; }).join("");
+      Object.keys(DECOS).map(k => { const d = DECOS[k], n = (P.decos || []).filter(x => x.t === k).length; return '<div class="item"><div class="txt"><b>' + esc(d.nom) + "</b><small>" + esc(d.desc) + " Tu en as " + n + ".</small>"+'</div><button type="button" class="btn" data-d="' + k + '"' + (libres ? "" : " disabled") + ">" + d.prix + "</button></div>"; }).join("");
   } else {
     const ligne = (icone, nom, desc, etat, bouton) => '<div class="item"><span style="font-size:24px" aria-hidden="true">' + icone + '</span><div class="txt"><b>' + esc(nom) + "</b><small>" + etat + esc(desc) + "</small></div>" + bouton + "</div>";
     const btn = (attr, prix, ok) => '<button type="button" class="btn teal" ' + attr + (ok ? "" : " disabled") + ">" + prix + "</button>";
