@@ -65,6 +65,10 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .row .dot.on{background:#fff;box-shadow:0 0 0 3px rgba(0,0,0,.2)}
 #score{display:flex;flex-direction:column;gap:10px}
 .pic{flex:none;border-radius:12px;object-fit:cover;display:block}
+.row.off{filter:grayscale(1);opacity:.45}
+.row.off .nm::after{content:'déconnectée';display:block;font-family:'Nunito Sans',sans-serif;font-size:12px;font-weight:800}
+#discoToast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:70;display:flex;align-items:center;gap:12px;background:var(--deep);border:3px solid var(--c,#F2C14E);border-radius:18px;padding:12px 18px;font-size:18px;color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.5);animation:up .4s ease-out both;max-width:min(640px,92vw)}
+#discoToast[hidden]{display:none}
 .board .hint{font-size:14px;color:var(--mute);margin:4px 0 0}
 </style>
 <div id="host" class="hide">
@@ -78,7 +82,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 </div>
 <div class="main">
 <section class="stage" id="stage"></section>
-<aside class="board"><h2>Scores</h2><div id="score"></div><p class="hint">Bonne réponse : 1 point (2 points en finale). La tribu la plus rapide à bien répondre : 1 point bonus. Les réponses des téléphones arrivent toutes seules. Une tribu sans téléphone ? Cliquez sa lettre sous la question. Les petits + et − corrigent un score.</p></aside>
+<aside class="board"><h2>Scores</h2><div id="score"></div>
+<div id="discoToast" role="status" hidden></div><p class="hint">Bonne réponse : 1 point (2 points en finale). La tribu la plus rapide à bien répondre : 1 point bonus. Les réponses des téléphones arrivent toutes seules. Une tribu sans téléphone ? Cliquez sa lettre sous la question. Les petits + et − corrigent un score.</p></aside>
 </div>
 </div>
 
@@ -291,6 +296,8 @@ let online=false;
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
 /* ================= ANIMATEUR ================= */
+let everConn=[0,0,0,0], toastT=0;
+function deconnexion(t){const el=document.getElementById('discoToast');if(!el)return;el.innerHTML=`${pic(t,32)}<span><b>${esc(TR[t].n)}</b> est déconnectée. Son téléphone doit rouvrir le quiz.</span>`;el.style.setProperty('--c',TR[t].c);el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{el.hidden=true},30000)}
 let S=null, conn=[0,0,0,0], tick=0, revTimer=0, rdyOn=[0,0,0,0];
 const ADV=2;
 function freshState(){return {ph:'lobby',i:0,ep:0,sc:[0,0,0,ADV],ans:{},gain:null,rs:Date.now()}}
@@ -341,7 +348,9 @@ async function pollHost(){
     S.ans[t]={a:d.a,ms:ts-S.ep,tel:1};changed=true;
    }
   }
-  const cc=c.join()!==conn.join()||rr.join()!==rdyOn.join();conn=c;rdyOn=rr;
+  const cc=c.join()!==conn.join()||rr.join()!==rdyOn.join();
+  for(let t=0;t<4;t++){if(c[t])everConn[t]=1;if(conn[t]&&!c[t])deconnexion(t);}
+  conn=c;rdyOn=rr;
   if(changed){save();if([0,1,2,3].every(x=>S.ans[x])){clearTimeout(revTimer);revTimer=setTimeout(reveal,900)}}
   if(changed||cc)renderHost();
  }catch(e){if(online){online=false;renderHost()}}
@@ -349,7 +358,7 @@ async function pollHost(){
 let shownSc=null;
 function scoreHTML(){
  const prev=shownSc||S.sc.slice();shownSc=S.sc.slice();
- return [0,1,2,3].map(t=>`<div class="row" style="${tv(t)}">${pic(t,34)}<span class="nm">${TR[t].n}</span>${S.sc[t]>prev[t]?`<span class="bump">+${S.sc[t]-prev[t]}</span>`:''}<span class="pts${S.sc[t]>prev[t]?' pop':''}">${S.sc[t]}</span><span class="adj"><button data-adj="${t},1" aria-label="Ajouter un point à ${TR[t].n}">+</button><button data-adj="${t},-1" aria-label="Retirer un point à ${TR[t].n}">−</button></span></div>`).join('');
+ return [0,1,2,3].map(t=>`<div class="row${online&&everConn[t]&&!conn[t]?' off':''}" style="${tv(t)}">${pic(t,34)}<span class="nm">${TR[t].n}</span>${S.sc[t]>prev[t]?`<span class="bump">+${S.sc[t]-prev[t]}</span>`:''}<span class="pts${S.sc[t]>prev[t]?' pop':''}">${S.sc[t]}</span><span class="adj"><button data-adj="${t},1" aria-label="Ajouter un point à ${TR[t].n}">+</button><button data-adj="${t},-1" aria-label="Retirer un point à ${TR[t].n}">−</button></span></div>`).join('');
 }
 function rdyHostHTML(){const n=rdyOn.reduce((a,b)=>a+b,0);return `<div class="rdy-host"><div class="rdy-t">${n} / 4 tribus prêtes</div>${[0,1,2,3].map(t=>`<span class="${rdyOn[t]?'on':''}" style="${tv(t)}">${rdyOn[t]?'✅':'⏳'} ${esc(TR[t].n)}</span>`).join('')}</div>`}
 function entryHTML(q){
@@ -384,7 +393,8 @@ function renderHost(){
  const key=S.ph+'|'+S.i+'|'+S.ep;st.classList.toggle('still',key===lastKey);const fresh=key!==lastKey;lastKey=key;
  st.style.setProperty('--mc',MC[(Q[S.i]||Q[0]).m]);
  const dq=Q[S.i];st.classList.toggle('kl',!!dq&&dq.m===5&&['intro','q','rev'].includes(S.ph));
- if(fresh||!shownSc||S.sc.join()!==shownSc.join())$('score').innerHTML=scoreHTML();
+ const ck=conn.join()+online;
+ if(fresh||!shownSc||S.sc.join()!==shownSc.join()||ck!==renderHost.ck){renderHost.ck=ck;$('score').innerHTML=scoreHTML();}
  const nc=conn.reduce((a,b)=>a+b,0);
  $('hStatus').textContent=online?`${nc} / 4 téléphones connectés`:'Hors ligne : cliquez vous-même les réponses';
  const q=Q[S.i];
@@ -540,7 +550,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798304887';
+const BUILD='1798305140';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
