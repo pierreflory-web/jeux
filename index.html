@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "150";
+  const VERSION = "151";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4637,4 +4637,5 @@
     { v: 147, l: "📵 <b>Le Grand Quiz</b> : quand une tribu se déconnecte, tout le monde le voit 5 secondes sur son téléphone, et l'animatrice 15 secondes" },
     { v: 148, l: "⏱️ <b>Le Grand Quiz</b> : le temps restant s'affiche sur les téléphones, la réponse se révèle toute seule à 0, les scores sont juste sous les réponses et les décos sont plus grandes" },
     { v: 149, l: "❄️ <b>Le Grand Quiz</b> : sur les téléphones, un vrai décor de Noël sur toute la page : nuit étoilée, neige, guirlande, boules, sapins, cadeaux et bonhomme de neige" },
-    { v: 150, l: "🎆 <b>Le Grand Quiz</b> : des feux d'artifice sans fin derrière le podium final" }
+    { v: 150, l: "🎆 <b>Le Grand Quiz</b> : des feux d'artifice sans fin derrière le podium final" },
+    { v: 151, l: "🎆 <b>Le Grand Quiz</b> : de vrais feux d'artifice de toutes les couleurs sur le podium, et de la déco de Noël (ou de Koh-Lanta) sur toutes les pages" }
