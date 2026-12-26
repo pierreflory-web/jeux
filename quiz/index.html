@@ -636,10 +636,10 @@ function renderPhone(){
   return;
  }
  const h=hostOk?H:null;
- if(!h){ /* pas d'écran animatrice : mode carte réponse */
+ if(!h){ /* pas encore d'écran animatrice : on attend */
   setTimeout(()=>phoneTheme(true),0);
-  if(A!==null){el.innerHTML=giant(['A','B','C','D','Vrai','Faux'][A],'Touchez pour effacer');return}
-  el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body"><p>L’écran de l’animatrice n’est pas encore ouvert. En attendant, touchez une réponse pour la montrer en grand.</p><div class="pad">${['A','B','C','D'].map((l,j)=>`<button data-card="${j}"><span>${l}</span></button>`).join('')}</div><div class="pad vf">${['Vrai','Faux'].map((l,j)=>`<button data-card="${j+4}"><span>${l}</span></button>`).join('')}</div></div>`;
+  A=null;
+  el.innerHTML=`<div class="ph-head" style="${tv(T)}">${pic(T,44)}<h1>${TR[T].n}</h1><button data-change>Changer</button></div><div class="ph-body"><div class="big"><h2>On attend l’animatrice…</h2><p>Le quiz démarre dès que l’écran de l’animatrice est ouvert. Restez sur cette page !</p></div></div>`;
   return;
  }
  let body='';
@@ -669,7 +669,7 @@ async function pollPhone(){
  try{
   const rows=await sb('/quiz_live?select=data,updated_at&id=eq.host');
   const r=rows&&rows[0];
-  const ok=!!(r&&Date.now()-Date.parse(r.updated_at)<30000);
+  const ok=!!(r&&Date.now()-Date.parse(r.updated_at)<15*60000);
   const h=r?r.data:null;
   if(h&&h.rs){const last=store.get('quiz-rs');if(last&&last!==h.rs&&T!==null){T=null;my=null;A=null;store.set('quiz-tribu',null)}store.set('quiz-rs',h.rs)}
   if(ok&&h&&Array.isArray(h.conn)&&H&&Array.isArray(H.conn)&&H.rs===h.rs){for(let t=0;t<4;t++)if(H.conn[t]&&!h.conn[t]&&t!==T)phDeco(t)}
@@ -701,7 +701,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798307737';
+const BUILD='1798308656';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
