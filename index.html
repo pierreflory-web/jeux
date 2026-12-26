@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "143";
+  const VERSION = "144";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4630,4 +4630,5 @@
   })();
 </script>
 </body>
-</html>
+</html>,
+    { v: 144, l: "🔄 <b>Le Grand Quiz</b> se met à jour tout seul sur les téléphones, sans avoir à le rouvrir" }

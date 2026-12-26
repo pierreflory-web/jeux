@@ -522,6 +522,11 @@ function start(){
  if(isHost())bootHost(null);else bootPhone();
 }
 addEventListener('hashchange',()=>location.reload());
+/* mise à jour automatique : si une nouvelle version du lanceur sort, la page se recharge toute seule (jamais pendant une question) */
+let V0=null;
+async function verifMaj(){try{const r=await fetch('../version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json());if(V0===null){V0=r.v;return}
+ if(r.v!==V0){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.reload()}}catch(e){}}
+verifMaj();setInterval(verifMaj,30000);
 start();
 }
 </script>
