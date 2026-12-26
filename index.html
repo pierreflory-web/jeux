@@ -1247,14 +1247,6 @@
       tag: "Escape game",
       description: "Le collier du plus beau chat de la ville a disparu ! Promène-toi au joystick, interroge les passants, réussis les mini-jeux des commerces et trouve le code à 4 chiffres pour démasquer le coupable.",
       url: "ronronville/"
-    },
-    {
-      title: "Le Grand Quiz",
-      ajoute: "2026-12-26", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
-      icon: "quiz/icon.svg?v=2",
-      tag: "Quiz",
-      description: "Les champions de la Bûche ! Le quiz en tribus : les questions sur le grand écran de l'animatrice, et chaque tribu répond le plus vite possible sur son téléphone.",
-      url: "quiz/"
     }
   ];
 
@@ -3797,7 +3789,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "162";
+  const VERSION = "163";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4441,7 +4433,8 @@
     { v: 158, l: "🏆 <b>Le Grand Quiz</b> : la dernière manche s'appelle maintenant « La finale »" },
     { v: 159, l: "✅ <b>Le Grand Quiz</b> : petites retouches avant la grande soirée" },
     { v: 160, l: "🤫 <b>Le Grand Quiz</b> : les réponses restent secrètes tant que tout le monde n'a pas répondu, puis chacun voit les réponses des tribus, la bonne réponse et les scores" },
-    { v: 162, l: "📱 <b>Le Grand Quiz</b> : plus d'ancien écran A B C D à montrer, le téléphone attend simplement l'animatrice" }
+    { v: 162, l: "📱 <b>Le Grand Quiz</b> : plus d'ancien écran A B C D à montrer, le téléphone attend simplement l'animatrice" },
+    { v: 163, l: "🦌 <b>Le Grand Quiz</b> est terminé : bravo aux Rennes ! Le quiz quitte le lanceur" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
