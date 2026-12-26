@@ -237,6 +237,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .ph-body .garl{height:34px}.ph-body .palm{width:110px;height:96px;top:-14px}.ph-body .bamb{height:22px}
 #phone.kl{background:#24412B}#phone.kl .answers button,#phone.kl .ph-rules div{background:#15291A}
 #phone .ph-body:has(.garl){padding-top:38px}#phone .ph-body:has(.bamb){padding-top:30px}
+.ph-body .pgarl{left:0;right:0;top:0;width:100%;height:70px}
+.pholly{width:64px;height:64px}
+#phone .ph-body:has(.pgarl){padding-top:66px}
+.ph-body .palm{width:170px!important;height:150px!important;top:-18px!important}.ph-body .palm.l{left:-40px}.ph-body .palm.r{right:-40px}
+.ph-body .bamb{height:34px!important}#phone .ph-body:has(.bamb){padding-top:44px}
 .ph-rules{display:flex;flex-direction:column;gap:8px}
 .ph-rules div{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:16px;padding:10px 12px}
 .ph-rules b{flex:none;min-width:56px;text-align:center;font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;color:var(--gold)}
@@ -252,7 +257,14 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .rdy-host .rdy-t{width:100%;text-align:center;font-family:'Fredoka',sans-serif;font-weight:600;font-size:22px;color:var(--gold)}
 .rdy-host span:not(.rdy-t){padding:8px 16px;border-radius:999px;font-family:'Fredoka',sans-serif;font-weight:600;font-size:20px;color:var(--c-ink);opacity:.45}
 .rdy-host span.on{opacity:1}
-.ph-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:auto}
+.ph-board{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.answers{flex:none!important}
+.ph-body>.big{flex:none!important;padding:18px 0 6px}
+.ph-tm{display:flex;align-items:center;gap:10px}
+.ph-tm .bar{flex:1;height:12px;border-radius:99px;background:rgba(255,255,255,.15);overflow:hidden}
+.ph-tm .fill{height:100%;width:100%;background:var(--gold);border-radius:99px}
+.answers.fini{opacity:.4;pointer-events:none}
+.ph-tm span{white-space:nowrap;font-family:'Fredoka',sans-serif;font-weight:700;font-size:26px;min-width:36px;text-align:right;color:var(--gold)}
 .ph-board div{display:flex;align-items:center;gap:8px;border-radius:14px;padding:8px 10px;color:var(--c-ink);font-weight:800;font-size:15px}
 .ph-board div span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ph-board div b{font-family:'Fredoka',sans-serif;font-size:22px}
@@ -444,6 +456,7 @@ function runTimer(){
   tick=requestAnimationFrame(f);
  };f();
 }
+setInterval(()=>{if(S&&S.ph==='q'&&Date.now()-S.ep>=SEC*1000)reveal()},500);
 let resetArm=0;
 function bootHost(data){
  $('host').classList.remove('hide');snow();
@@ -474,15 +487,23 @@ function boardHTML(h){const sc=(h&&h.sc)||[0,0,0,0];const ord=[0,1,2,3].sort((a,
 function rdyKeyP(h){return h.rs+'|'+h.ph+'|'+h.i}
 function rdyBtn(h){return RDY===rdyKeyP(h)?`<div class="rdy-ok">✅ Votre tribu est prête !<small>On attend les autres tribus…</small></div>`:`<button class="rdy-btn" data-rdy>✋ On est prêt !</button>`}
 function giant(Ltxt,sub,extra){return `<button class="giant" data-clear style="${tv(T)}"><span class="gl${Ltxt.length>1?' w':''}">${esc(Ltxt)}</span><span class="gn">${pic(T,48)}${TR[T].n}</span><span class="gh">${sub}</span>${extra||''}</button>`}
-setInterval(()=>{const f=document.getElementById('pFill'),n=document.getElementById('pSecs');if(!f||!H||H.ph!=='q')return;const left=Math.max(0,SEC-(Date.now()-H.ep)/1000);f.style.width=(left/SEC*100)+'%';n.textContent=Math.ceil(left)},200);
+function pLeft(h){return h&&h.ep?Math.max(0,SEC-(Date.now()-h.ep)/1000):SEC}
+setInterval(()=>{const f=document.getElementById('pFill'),n=document.getElementById('pSecs');if(!f||!H||H.ph!=='q')return;const left=pLeft(H);f.style.width=(left/SEC*100)+'%';n.textContent=left>0?Math.ceil(left):'Temps écoulé !';const a=document.querySelector('#phone .answers');if(a)a.classList.toggle('fini',left<=0)},200);
+function phoneGarland(){
+ const cols=['#F2C14E','#8FD3F4','#FF8FB8','#5FD08A','#FFFFFF','#FF6B6B'];const n=8,Y=k=>8+16*Math.sin((k)/n*Math.PI*2)**2;
+ let path='',b='';for(let k=0;k<=n;k++){path+=(k?'L':'M')+(k*390/n)+' '+Y(k)}
+ for(let k=0;k<n;k++){const x=(k+.5)*390/n,y=Y(k+.5);b+=`<rect x="${x-5}" y="${y-3}" width="10" height="8" rx="2" fill="#C9962E"/><ellipse class="b" cx="${x}" cy="${y+17}" rx="10" ry="14" fill="${cols[k%cols.length]}"/><ellipse cx="${x-3}" cy="${y+12}" rx="3" ry="5" fill="#fff" opacity=".55"/>`}
+ const ball=(x,len,c)=>`<line x1="${x}" y1="0" x2="${x}" y2="${len}" stroke="#F2C14E" stroke-width="2"/><rect x="${x-7}" y="${len}" width="14" height="8" rx="2" fill="#C9962E"/><circle cx="${x}" cy="${len+24}" r="17" fill="${c}"/><circle cx="${x-6}" cy="${len+18}" r="5" fill="#fff" opacity=".5"/>`;
+ return `<svg class="deco pgarl" viewBox="0 0 390 70" aria-hidden="true"><path d="${path}" stroke="#2E7D32" stroke-width="4" fill="none"/>${b}</svg>`;
+}
+function phoneHolly(cls){return `<svg class="deco pholly ${cls}" viewBox="0 0 70 70" aria-hidden="true"><path d="M8 52 C14 36 30 30 44 34 C38 40 40 48 34 52 C28 46 18 50 8 52Z" fill="#2E7D32"/><path d="M30 62 C34 46 46 36 62 36 C58 44 60 52 54 58 C48 52 38 58 30 62Z" fill="#3E9A42"/><circle cx="38" cy="46" r="6" fill="#D62828"/><circle cx="46" cy="50" r="6" fill="#E63946"/><circle cx="40" cy="54" r="5.5" fill="#C51F2A"/></svg>`}
 function phoneDeco(h){
  const pb=document.querySelector('#phone .ph-body');const ph=document.getElementById('phone');
  const kl=!!h&&h.m===5&&['intro','q','rev'].includes(h.ph);
  ph.classList.toggle('kl',kl);
  if(!pb||!h)return;
  if(!kl&&h.ph!=='q'&&h.ph!=='rev')return;
- let d=decoHTML(kl?{m:5}:{m:0},kl&&h.ph==='intro'?'intro':'q');
- if(!kl)d=d.replace(/<svg class="deco holly"[\s\S]*?<\/svg>/,'');
+ let d=kl?decoHTML({m:5},h.ph==='intro'?'intro':'q'):phoneGarland();
  if(kl)d=d.replace(/<svg class="deco torch[\s\S]*?<\/svg>/g,'');
  pb.insertAdjacentHTML('afterbegin',d);
 }
@@ -504,8 +525,8 @@ function renderPhone(){
  else if(h.ph==='intro'){const m=M[h.m]||M[0];body=`<div class="big"><p class="ph-k">${esc(m[0])}</p><h2>${esc(m[1])}</h2><p>Préparez vos doigts !</p>${rdyBtn(h)}</div>`}
  else if(h.ph==='q'){
   const q=Q[h.i];
-  if(q&&my&&my.i===h.i&&my.ep===h.ep&&my.a!==null){el.innerHTML=giant(let_(q,my.a)==='V'?'Vrai':let_(q,my.a)==='F'?'Faux':let_(q,my.a),'Réponse envoyée ! On attend la révélation…',`<div class="ph-time"><div class="bar"><div class="fill" id="pFill"></div></div><span id="pSecs"></span></div>`+boardHTML(h));return}
-  if(q)body=`<p class="ph-k">${esc(q.l)} · ${h.i+1} / ${N}</p><p class="ph-q">${esc(q.q)}</p><div class="answers${q.vf?' vf':''}">${q.o.map((o,j)=>`<button data-a="${j}"><span class="L">${let_(q,j)}</span>${q.vf?'':`<span class="T">${esc(o)}</span>`}</button>`).join('')}</div>`;
+  if(q&&my&&my.i===h.i&&my.ep===h.ep&&my.a!==null){el.innerHTML=giant(let_(q,my.a)==='V'?'Vrai':let_(q,my.a)==='F'?'Faux':let_(q,my.a),'Réponse envoyée ! On attend la révélation…',`<div class="ph-time"><div class="bar"><div class="fill" id="pFill" style="width:${pLeft(h)/SEC*100}%"></div></div><span id="pSecs">${Math.ceil(pLeft(h))}</span></div>`+boardHTML(h));return}
+  if(q)body=`<p class="ph-k">${esc(q.l)} · ${h.i+1} / ${N}</p><p class="ph-q">${esc(q.q)}</p><div class="ph-tm"><div class="bar"><div class="fill" id="pFill" style="width:${pLeft(h)/SEC*100}%"></div></div><span id="pSecs">${Math.ceil(pLeft(h))}</span></div><div class="answers${q.vf?' vf':''}">${q.o.map((o,j)=>`<button data-a="${j}"><span class="L">${let_(q,j)}</span>${q.vf?'':`<span class="T">${esc(o)}</span>`}</button>`).join('')}</div>`;
  }
  else if(h.ph==='rev'){
   const q=Q[h.i];const g=(h.gain||[])[T]||0;const mine=my&&my.i===h.i&&my.ep===h.ep?my.a:null;
@@ -557,7 +578,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798305472';
+const BUILD='1798305608';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
