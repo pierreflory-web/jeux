@@ -3797,7 +3797,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "155";
+  const VERSION = "156";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4435,7 +4435,8 @@
     { v: 152, l: "📱 <b>Le Grand Quiz</b> : plus de QR code sur l'écran de l'animatrice, chaque tribu ouvre le quiz depuis le lanceur" },
     { v: 153, l: "❄️ <b>Le Grand Quiz</b> : encore plus de déco (neige, boules suspendues, sapin, lianes de Koh-Lanta) et de la neige sur les boutons des tribus" },
     { v: 154, l: "🛠️ Petite réparation : un morceau de texte s'affichait en bas de la page des jeux" },
-    { v: 155, l: "🎄 <b>Le Grand Quiz</b> : les sapins et les cadeaux en bas des téléphones ne sont plus coupés" }
+    { v: 155, l: "🎄 <b>Le Grand Quiz</b> : les sapins et les cadeaux en bas des téléphones ne sont plus coupés" },
+    { v: 156, l: "🎄 <b>Le Grand Quiz</b> : sur les téléphones, la même déco de Noël que sur l'écran de l'animatrice, et un petit paysage enneigé qui n'est plus coupé" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;

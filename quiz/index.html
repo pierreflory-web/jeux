@@ -268,9 +268,15 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #phone .ph-body:has(.pballs)>h2,#phone .ph-body:has(.pballs)>.big>h2:first-child{padding-right:90px}
 .ph-body .palm{width:170px!important;height:150px!important;top:-18px!important}.ph-body .palm.l{left:-40px}.ph-body .palm.r{right:-40px}
 .ph-body .bamb{height:34px!important}#phone .ph-body:has(.bamb){padding-top:44px}
-#phone.noel{background:#13233F}
-#phone.noel .answers button,#phone.noel .ph-rules div,#phone.noel .pad button{background:#22375F;border-color:#34507F}
-#phone.noel .ph-body{padding-bottom:150px}
+#phone.noel .ph-body{padding-bottom:112px}
+#pfloor{position:fixed;left:0;right:0;bottom:0;height:96px;z-index:2;pointer-events:none;padding-bottom:env(safe-area-inset-bottom)}
+#pfloor[hidden]{display:none}
+#pfloor .deco{position:absolute}
+#pfloor .ground{left:0;right:0;bottom:0;width:100%;height:40px}
+#pfloor .minitree{right:10px;bottom:2px;width:70px;height:86px}
+#pfloor .pgift{left:12px;bottom:4px;width:96px;height:56px}
+.ph-body .holly{left:auto;right:auto}
+
 #pnoel{position:fixed;left:0;right:0;bottom:0;width:100%;height:130px;pointer-events:none;z-index:2;padding-bottom:env(safe-area-inset-bottom);box-sizing:content-box}
 #pnoel[hidden],#pstars[hidden]{display:none}
 #pstars{position:fixed;inset:0;pointer-events:none;z-index:0}
@@ -588,10 +594,20 @@ function phoneGarland(){
  return `<div class="deco psnow">${sn}</div><svg class="deco pgarl" viewBox="0 0 390 70" aria-hidden="true"><path d="${path}" stroke="#2E7D32" stroke-width="4" fill="none"/>${b}</svg>`+balls+phoneHolly('bl')+phoneHolly('br');
 }
 function phoneHolly(cls){return `<svg class="deco pholly ${cls}" viewBox="0 0 70 70" aria-hidden="true"><path d="M8 52 C14 36 30 30 44 34 C38 40 40 48 34 52 C28 46 18 50 8 52Z" fill="#2E7D32"/><path d="M30 62 C34 46 46 36 62 36 C58 44 60 52 54 58 C48 52 38 58 30 62Z" fill="#3E9A42"/><circle cx="38" cy="46" r="6" fill="#D62828"/><circle cx="46" cy="50" r="6" fill="#E63946"/><circle cx="40" cy="54" r="5.5" fill="#C51F2A"/></svg>`}
+function phoneNoelDeco(withGarland){
+ let fl='';for(let k=0;k<16;k++){const z=3+Math.random()*4;fl+=`<i style="left:${Math.random()*100}%;width:${z}px;height:${z}px;--d:${9+Math.random()*9}s;--dl:-${Math.random()*16}s;--x:${Math.random()*40-20}px"></i>`}
+ const ground=`<svg class="deco ground" viewBox="0 0 390 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 24 Q60 12 130 22 T260 18 T390 20 V40 H0Z" fill="#FBF6EA" opacity=".9"/><path d="M0 32 Q90 24 190 32 T390 30 V40 H0Z" fill="#E4ECF5"/></svg>`;
+ const tree=`<svg class="deco minitree" viewBox="0 0 90 110" aria-hidden="true"><polygon points="10,92 45,30 80,92" fill="#1F6B2C"/><polygon points="18,66 45,18 72,66" fill="#2E8B3E"/><polygon points="26,42 45,8 64,42" fill="#3FA552"/><polygon points="45,0 48,7 56,7 50,12 52,20 45,15 38,20 40,12 34,7 42,7" fill="#F2C14E"/><circle cx="34" cy="78" r="3.5" fill="#D62828"/><circle cx="58" cy="60" r="3.5" fill="#8FD3F4"/><circle cx="40" cy="48" r="3" fill="#F2C14E"/><circle cx="56" cy="84" r="3" fill="#FF8FB8"/><rect x="40" y="92" width="10" height="12" fill="#6B4320"/></svg>`;
+ const gifts=`<svg class="deco pgift" viewBox="0 0 96 56" aria-hidden="true"><rect x="2" y="22" width="34" height="30" rx="3" fill="#D62828"/><rect x="16" y="22" width="6" height="30" fill="#F2C14E"/><rect x="0" y="16" width="38" height="8" rx="2" fill="#B3121E"/><path d="M19 16 c-8 -12 -20 -8 -14 0 M19 16 c8 -12 20 -8 14 0" stroke="#F2C14E" stroke-width="3" fill="none"/><rect x="44" y="30" width="26" height="22" rx="3" fill="#1565C0"/><rect x="54" y="30" width="6" height="22" fill="#FBF6EA"/><rect x="42" y="25" width="30" height="7" rx="2" fill="#0D47A1"/><rect x="74" y="36" width="20" height="16" rx="2" fill="#5FD08A"/><rect x="82" y="36" width="5" height="16" fill="#FF8FB8"/></svg>`;
+ phoneFloor(ground+tree+gifts);
+ return `<div class="deco flk">${fl}</div>`+(withGarland?phoneGarland():'');
+}
+function phoneFloor(html){let f=document.getElementById('pfloor');if(!f){document.getElementById('phone').insertAdjacentHTML('beforeend','<div id="pfloor" aria-hidden="true"></div>');f=document.getElementById('pfloor')}if(html!==null&&!f.childElementCount)f.innerHTML=html;f.hidden=html===null}
+function phoneNoelInsert(){const pb=document.querySelector('#phone .ph-body');if(pb&&!pb.querySelector('.ground'))pb.insertAdjacentHTML('afterbegin',phoneNoelDeco(true))}
 function phoneTheme(on){const ph=document.getElementById('phone');ph.classList.remove('kl');ph.classList.toggle('noel',on);
  const st=document.getElementById('pstars'),pn=document.getElementById('pnoel');
  if(st){st.hidden=!on;if(on&&!st.childElementCount){let x='';for(let k=0;k<28;k++)x+=`<i style="left:${Math.random()*100}%;top:${Math.random()*80}%;animation-delay:-${Math.random()*2.4}s;opacity:${.4+Math.random()*.6}"></i>`;st.innerHTML=x}}
- if(pn)pn.toggleAttribute('hidden',!on);}
+ if(st)st.hidden=true;if(pn)pn.toggleAttribute('hidden',true);if(on)phoneNoelInsert();}
 function phoneDeco(h){
  const pb=document.querySelector('#phone .ph-body');const ph=document.getElementById('phone');
  const kl=!!h&&h.m===5&&['intro','q','rev'].includes(h.ph);
@@ -599,11 +615,13 @@ function phoneDeco(h){
  const noel=!!h&&!kl;ph.classList.toggle('noel',noel);
  const st=document.getElementById('pstars'),pn=document.getElementById('pnoel');
  if(st){st.hidden=!noel;if(noel&&!st.childElementCount){let x='';for(let k=0;k<28;k++)x+=`<i style="left:${Math.random()*100}%;top:${Math.random()*80}%;animation-delay:-${Math.random()*2.4}s;opacity:${.4+Math.random()*.6}"></i>`;st.innerHTML=x}}
- if(pn)pn.toggleAttribute('hidden',!noel);
+ if(st)st.hidden=true;if(pn)pn.toggleAttribute('hidden',true);
+ if(kl)phoneFloor(null);
  if(!pb||!h)return;
- let d=kl?decoHTML({m:5},h.ph==='intro'?'intro':'q'):phoneGarland();
+ let d=kl?decoHTML({m:5},h.ph==='intro'?'intro':'q'):phoneNoelDeco(true);
  if(kl)d=d.replace(/<svg class="deco torch[\s\S]*?<\/svg>/g,'');
  pb.insertAdjacentHTML('afterbegin',d);
+ if(!kl&&h.ph==='q'){phoneFloor(null);pb.style.paddingBottom='20px'}else pb.style.paddingBottom='';
 }
 function renderPhone(){
  const el=$('phone');
@@ -678,7 +696,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798306561';
+const BUILD='1798306698';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
