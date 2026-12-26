@@ -36,6 +36,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 .top .tools button{font-size:15px;padding:6px 14px;border-radius:999px;border:2px solid var(--line)}
 .main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;padding:24px 28px 28px}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
+.fw{inset:0;overflow:hidden}
+.fw i{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px var(--c);animation:fwb 1.4s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes fwb{0%{transform:translate(0,0) scale(1);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 40px)) scale(.4);opacity:0}}
+.fw b{position:absolute;width:4px;height:16px;border-radius:2px;background:linear-gradient(#fff,var(--c));animation:fwr .55s ease-in forwards}
+@keyframes fwr{from{transform:translateY(var(--h))}to{transform:translateY(0);opacity:.2}}
 .deco{position:absolute;pointer-events:none;z-index:0}
 .stage>*:not(.deco):not(.emo){position:relative;z-index:1}
 .stage>.emo{z-index:1}
@@ -419,6 +424,21 @@ function decoHTML(q,ph){
  return garl+holly;
 }
 const RULES=[['+1','Bonne réponse','Chaque tribu qui trouve la bonne réponse gagne 1 point.'],['+1','La plus rapide','La tribu la plus rapide à bien répondre gagne 1 point bonus.'],['×2','La finale','En finale, une bonne réponse vaut 2 points (3 pour la plus rapide).'],['20 s','Une seule réponse','20 secondes par question, et on ne peut pas changer d’avis !'],['0','Pas de pénalité','Une mauvaise réponse ne fait pas perdre de points.'],['+'+ADV,'Avantage des Étoiles','Elles ont déjà gagné une épreuve : elles partent avec '+ADV+' points.']];
+let fwT=0;
+function feuxArtifice(){
+ clearInterval(fwT);
+ const st=$('stage');if(!st||S.ph!=='end'||calm())return;
+ let fw=st.querySelector('.fw');if(!fw){st.insertAdjacentHTML('afterbegin','<div class="deco fw" aria-hidden="true"></div>');fw=st.querySelector('.fw')}
+ const cols=['#F2C14E','#FF8FB8','#8FD3F4','#5FD08A','#FFFFFF','#FF6B6B','#B99AFF'];
+ const boum=()=>{
+  if(S.ph!=='end'||!document.body.contains(fw)){clearInterval(fwT);return}
+  const W=fw.clientWidth,Hh=fw.clientHeight,x=40+Math.random()*(W-80),y=30+Math.random()*Hh*.45,c=cols[Math.floor(Math.random()*cols.length)];
+  const r=document.createElement('b');r.style.cssText=`left:${x}px;top:${y}px;--c:${c};--h:${Hh-y}px`;fw.appendChild(r);
+  setTimeout(()=>{r.remove();let h='';const n=30,R=90+Math.random()*80;for(let k=0;k<n;k++){const a=k/n*Math.PI*2;h+=`<i style="left:${x}px;top:${y}px;--c:${k%3?c:cols[(k+2)%cols.length]};--dx:${Math.cos(a)*R}px;--dy:${Math.sin(a)*R}px"></i>`}
+   const g=document.createElement('div');g.innerHTML=h;fw.appendChild(g);setTimeout(()=>g.remove(),1500)},550);
+ };
+ boum();fwT=setInterval(boum,650);
+}
 let lastKey='';
 function renderHost(){
  const st=$('stage');
@@ -458,6 +478,7 @@ function renderHost(){
   st.innerHTML=`<div class="intro" style="min-height:auto;align-items:center;text-align:center"><span class="k">Classement final</span><h2>Bravo à tous !</h2></div><div class="podium">${[0,1,2,3].map(step).join('')}</div>`;
  }
  st.insertAdjacentHTML('afterbegin',(['intro','q','rev'].includes(S.ph)?decoHTML(Q[S.i],S.ph):''));
+ if(S.ph==='end'){if(fresh||!st.querySelector('.fw'))feuxArtifice()}else clearInterval(fwT);
 }
 function runTimer(){
  cancelAnimationFrame(tick);
@@ -600,7 +621,7 @@ function start(){
 }
 addEventListener('hashchange',()=>location.reload());
 /* mise à jour automatique : si une nouvelle version du quiz sort (changer BUILD à chaque modification), la page se recharge toute seule (jamais pendant une question) */
-const BUILD='1798305942';
+const BUILD='1798306067';
 async function verifMaj(){try{const t=await fetch('./index.html?t='+Date.now(),{cache:'no-store'}).then(r=>r.text());const m=t.match(/const BUILD='(\d+)'/);
  if(m&&m[1]!==BUILD){const enQ=isHost()?(S&&S.ph==='q'):(H&&H.ph==='q');if(!enQ)location.replace(location.pathname+'?v='+m[1]+location.hash)}}catch(e){}}
 verifMaj();setInterval(verifMaj,30000);
