@@ -929,6 +929,7 @@
   <div id="feteCard"></div>
   <div id="annivCard"></div>
   <div id="noelCard"></div>
+  <div id="deuxCard" style="width:100%;max-width:460px;"></div>
   <div class="auj" id="auj">
     <button class="auj-h" id="aujH" onclick="basculerAuj()"></button>
     <div id="aujBody" hidden>
@@ -1718,6 +1719,7 @@
     if (JSON.stringify(favorisJeux()) !== favRendu) renderGames();
     setTimeout(afficherNouveautes, 1500);
     chargerExploits();
+    majDeux();
     chargerEquipe();
     majAdminBtn();
     afficherCadeau();
@@ -3177,6 +3179,7 @@
         <button class="ad-b" style="flex:1;padding:11px;" onclick="showAvatarGift('${moi.id}')">🎁 Offrir un avatar</button>
       </div>
       <button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="showDefi('${moi.id}')">⚔️ Défier ${esc(moi.pseudo)}</button>
+      <button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="location.href='deux/?avec=${moi.id}'">🎲 Jouer à deux</button>
       <button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="showCarte('${moi.id}')">💌 Carte postale</button>
       <button class="ad-b g" style="width:100%;padding:11px;" onclick="badgesFrom='board';renderBadges(${JSON.stringify(moi.pseudo).replace(/"/g, "&quot;")}, ${JSON.stringify(moi.badges || []).replace(/"/g, "&quot;")}, false)">🎖️ Voir ses badges</button>`
       : `<button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>
@@ -4569,6 +4572,35 @@
   compterBoules();
   addEventListener("pageshow", compterBoules);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) majPastilleSapin(); });
+
+  // ——— Jouer à deux : les invitations reçues, et le bouton pour inviter quelqu'un ———
+  var deuxVu = ""; // var : showMain() peut appeler la carte avant cette ligne
+  const deuxDate = iso => { const d = new Date(iso), j = new Date(), n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(j).setHours(0, 0, 0, 0)) / 86400000); return (n === 0 ? "aujourd'hui" : n === 1 ? "demain" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + " à " + d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); };
+  const DEUX_JEUX = { p4: "Puissance 4", morpion: "Morpion", memory: "Memory", chat: "Quel chat est-ce ?" };
+  async function majDeux() {
+    const z = $("deuxCard"); if (!z || !me) return;
+    let l;
+    try { l = await sb(`/deux_parties?select=id,a,b,na,nb,ava,avb,quand,quand2,quand2_par,statut,jeux,vu_a,vu_b&or=(a.eq.${me.id},b.eq.${me.id})&statut=in.(propose,jeu)&order=quand.asc`); }
+    catch { z.innerHTML = ""; deuxVu = ""; return; } // table pas encore créée ou pas de réseau : rien ne s'affiche
+    if (!me || !Array.isArray(l)) return;
+    const t = Date.now(), attente = 5 * 60000;
+    const vives = l.filter(p => p.statut === "jeu" ? t - Math.max(new Date(p.vu_a || 0), new Date(p.vu_b || 0)) < 600000 : t < new Date(p.quand).getTime() + attente).map(p => {
+      const moi = p.a === me.id ? "a" : "b", lui = moi === "a" ? "b" : "a", heure = t >= new Date(p.quand);
+      const repondre = p.jeux.some(g => g[moi] == null) || (p.quand2 && p.quand2_par === lui);
+      return { p, moi, lui, heure, repondre, rang: p.statut === "jeu" ? 0 : heure ? 1 : repondre ? 2 : 3 };
+    }).sort((x, y) => x.rang - y.rang);
+    const html = vives.slice(0, 2).map(({ p, moi, lui, heure, repondre }) => `
+      <div class="carte-x" style="display:flex;align-items:center;gap:12px;${heure || p.statut === "jeu" ? "" : "border-color:var(--border);"}">
+        <span style="font-size:36px;line-height:1;">${esc(p["av" + lui])}</span>
+        <span style="flex:1;min-width:0;"><b style="color:var(--gold);">${p.statut === "jeu" ? "Partie en cours avec " + esc(p["n" + lui]) : heure ? "C'est l'heure de jouer avec " + esc(p["n" + lui]) + " !" : moi === "b" ? esc(p["n" + lui]) + " t'invite à jouer" : "Rendez-vous avec " + esc(p["n" + lui])}</b>
+        <span style="display:block;font-size:13.5px;color:var(--muted);line-height:1.35;">${deuxDate(p.quand).replace(/^./, c => c.toUpperCase())}<br>${p.jeux.filter(g => g.a !== false && g.b !== false).map(g => DEUX_JEUX[g.k] || g.k).join(", ")}</span></span>
+        <button class="bt" style="margin:0;flex:none;" onclick="location.href='deux/?p=${p.id}'">${p.statut === "jeu" ? "Rejoindre" : heure ? "Jouer !" : repondre ? "Répondre" : "Voir"}</button>
+      </div>`).join("") + `
+      <button onclick="location.href='deux/'" style="width:100%;margin-top:10px;display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg-card);border:1.5px solid #ff9dd6;border-radius:18px;padding:12px 14px;color:var(--cream);font:inherit;cursor:pointer;">
+        <span style="font-size:30px;line-height:1;">🎲</span><span style="flex:1;"><b style="color:#ff9dd6;font-size:17px;">Jouer à deux</b><span style="display:block;font-size:13.5px;color:var(--muted);">${vives.length > 2 ? "Encore " + (vives.length - 2) + " autre" + (vives.length > 3 ? "s" : "") + " invitation" + (vives.length > 3 ? "s" : "") : "Invite quelqu'un, maintenant ou à une heure précise"}</span></span><span style="color:#ff9dd6;font-size:20px;">→</span></button>`;
+    if (html !== deuxVu) { deuxVu = html; z.innerHTML = html; }
+  }
+  setInterval(() => { if (me && !document.hidden && !$("scr-main").hidden) majDeux(); }, 15000);
 
   // ——— Fiche d'un jeu : description au premier clic (ensuite le jeu se lance directement) ———
   // Appui long sur une tuile = revoir la description.

@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Jouer à deux</title>
+<meta name="theme-color" content="#2a1445">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+  :root { --bg: #2a1445; --carte: #331d5c; --bord: #5a3d94; --or: #ffd27a; --creme: #f0eaff; --doux: #d9c8f2; --rose: #ff9dd6; --vert: #3ddc84; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; min-height: 100%; }
+  body { background: linear-gradient(135deg, #2a1445 0%, #4b2a8c 62%, #6d3aa0 100%) fixed; color: var(--creme); font-family: Georgia, 'Times New Roman', serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+  #app { max-width: 460px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+  button, input { font-family: inherit; }
+  button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  button:active { transform: scale(.98); }
+  button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: 24px; color: var(--or); font-weight: 600; }
+  h2 { font-size: 17px; }
+  .tete { display: flex; align-items: center; gap: 12px; }
+  .rond { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--bord); background: var(--carte); color: var(--or); font-size: 22px; padding: 0; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .b { width: 100%; min-height: 54px; border: 0; border-radius: 16px; background: var(--or); color: var(--bg); font-size: 18px; font-weight: bold; padding: 8px 14px; }
+  .b[disabled] { background: #4a2f80; color: var(--creme); opacity: 1; cursor: default; }
+  .b2 { width: 100%; min-height: 48px; border: 1px solid var(--or); border-radius: 14px; background: var(--carte); color: var(--or); font-size: 16px; padding: 6px 10px; }
+  .b2.gris { border-color: #8a76b8; color: var(--creme); }
+  .b2.plus { border: 2px dashed var(--rose); color: var(--rose); }
+  .deuxcol { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .troiscol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .carte { border: 1px solid var(--bord); border-radius: 18px; background: var(--carte); padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .carte.or { border: 2px solid var(--or); }
+  .doux { color: var(--doux); font-size: 15px; line-height: 1.4; }
+  .bas { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+  .jeu .msg:empty { display: none; } .msg { min-height: 20px; text-align: center; color: #ffb3c1; font-size: 15px; }
+  .choix { border: 2px solid var(--bord); border-radius: 14px; background: var(--carte); color: var(--creme); font-size: 15px; padding: 8px 4px; min-height: 48px; position: relative; overflow-wrap: anywhere; }
+  .choix[aria-pressed="true"] { border-color: var(--or); background: #523085; }
+  .choix .em { display: block; font-size: 30px; line-height: 1.25; }
+  .choix .so { display: block; font-size: 13px; color: var(--doux); }
+  .choix.pris { background: #55505f; border-color: #6c6776; color: #c9c5d0; filter: grayscale(1); cursor: default; } .choix.pris .so { color: #e6e3ea; } .choix.pris .rondcoul { opacity: .35; }
+  .joueurs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; max-height: 236px; overflow-y: auto; }
+  .champ { width: 100%; height: 50px; border: 1px solid var(--bord); border-radius: 14px; background: var(--creme); color: var(--bg); font-size: 18px; padding: 0 14px; }
+  .ligne { display: flex; align-items: center; gap: 10px; border: 2px solid var(--bord); border-radius: 14px; background: var(--carte); padding: 6px 8px 6px 12px; min-height: 58px; }
+  .ligne .em { font-size: 25px; } .ligne .nm { flex: 1; min-width: 0; font-weight: bold; font-size: 16px; line-height: 1.2; } .ligne small { display: block; font-weight: normal; font-size: 13px; color: var(--doux); }
+  .on { width: 56px; height: 44px; border: 0; border-radius: 10px; background: #4a2f80; color: #fff; font-size: 16px; font-weight: bold; padding: 0; }
+  .on.oui { background: #1c7a4c; } .on.non { background: #b02a4c; }
+  .duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .duo > div { border: 3px solid var(--bord); border-radius: 20px; background: var(--carte); padding: 16px 8px; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+  .duo > div.ok { border-color: var(--vert); } .duo .em { font-size: 52px; line-height: 1.15; } .duo b { font-size: 18px; }
+
+  /* ——— la salle de jeu ——— */
+  body.p4 { background: #0f2036; } body.morpion { background: #d9efe3; color: #17392b; } body.memory { background: #f4e3b8; color: #3b2508; } body.chat { background: #dcd3f5; color: #2c2050; }
+  body.jeu #app { gap: 10px; }
+  .scores { display: grid; grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr); gap: 8px; align-items: center; }
+  .sc { position: relative; border: 3px solid transparent; border-radius: 16px; background: #1b3352; color: #eef4ff; padding: 7px 8px; display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 15px; }
+  .sc .em { font-size: 28px; } .sc .qui { flex: 1; min-width: 0; } .sc b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc .n { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 7px; line-height: 1.2; }
+  .sc .pion { width: 20px; height: 20px; border-radius: 50%; flex: none; }
+  body.morpion .sc, body.memory .sc, body.chat .sc { background: #fff; color: inherit; }
+  .sc.tour { border-color: #ffc53d; } body.morpion .sc.tour { border-color: #c2410c; } body.memory .sc.tour { border-color: #8a2f1b; } body.chat .sc.tour { border-color: #2c2050; }
+  .chrono { width: 52px; height: 52px; border-radius: 50%; border: 3px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: bold; font-variant-numeric: tabular-nums; }
+  .chrono.vite { background: #c22a1e; color: #fff; border-color: #c22a1e; }
+  .titre { text-align: center; } .titre h1 { color: inherit; font-size: 24px; } body.p4 .titre h1 { color: #ffc53d; } .titre p { font-size: 15px; line-height: 1.35; margin-top: 3px; min-height: 20px; }
+  .bulle { position: absolute; top: calc(100% + 5px); left: 6px; z-index: 5; background: #fff; color: #2a1445; border: 2px solid #2a1445; border-radius: 14px; padding: 4px 12px; font-size: 17px; font-weight: bold; white-space: nowrap; animation: pop .25s ease both; }
+  .sc:last-child .bulle { left: auto; right: 6px; }
+  @keyframes pop { from { opacity: 0; transform: scale(.6); } }
+  .plateau4 { border-radius: 20px; background: #28507d; padding: 6px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .plateau4 button { border: 0; background: none; padding: 0; display: flex; flex-direction: column; }
+  .plateau4 i { display: block; width: calc(100% - 6px); aspect-ratio: 1; margin: 3px; border-radius: 50%; background: #0f2036; }
+  .plateau4 i.der { animation: tombe .35s ease-in both; } .plateau4 i.gagne { outline: 4px solid #fff; }
+  @keyframes tombe { from { transform: translateY(-260px); } }
+  .grille3 { border-radius: 22px; background: #1f5a43; padding: 10px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .grille3 button { aspect-ratio: 1; border: 0; border-radius: 16px; background: #fff; font-size: min(17vw, 74px); line-height: 1; padding: 0; } .grille3 button.gagne { background: #ffe08a; }
+  .cartes { display: grid; gap: 7px; } .cartes button { border: 3px solid #6b2213; border-radius: 12px; background: #8a2f1b; color: #f4e3b8; padding: 0; line-height: 1; }
+  .cartes button.o { background: #fffaf0; border-color: #d9bd86; } .cartes button.qa { border-color: #8a2f1b; background: #ffe1cf; } .cartes button.qb { border-color: #1f5f8b; background: #d5ebfa; }
+  .chats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+  .chats button { border: 2px solid transparent; border-radius: 12px; background: #f7f4ff; color: #2c2050; font-size: 13px; line-height: 1; padding: 2px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
+  .chats svg { width: 100%; height: min(12.5vw, 50px); } .chats button.x { background: #c3b7e6; } .chats button.x svg { opacity: .18; } .chats button.sel { border-color: #c2185b; background: #ffe3ee; }
+  .onglets { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; } .onglets button { min-height: 44px; border: 0; border-radius: 12px; background: #c3b7e6; color: #2c2050; font-size: 15px; font-weight: bold; padding: 0; } .onglets button[aria-pressed="true"] { background: #2c2050; color: #fff; }
+  .qs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .qs button { min-height: 44px; border: 2px solid #2c2050; border-radius: 12px; background: #fff; color: #2c2050; font-size: 15px; line-height: 1.1; padding: 2px; } .qs button.oui { background: #c9f2da; border-color: #1c7a4c; } .qs button.non { background: #ffd9e0; border-color: #b02a4c; } .qs button[disabled] { cursor: default; color: #2c2050; }
+  .info { border-radius: 14px; background: #2c2050; color: #fff; padding: 9px 10px; text-align: center; font-size: 16px; line-height: 1.3; }
+  .outils { display: flex; gap: 8px; } .outils button { flex: 1; min-height: 46px; border-radius: 14px; border: 2px solid currentColor; background: none; color: inherit; font-size: 15px; }
+  .emotes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; } .emotes button { min-height: 46px; border: 0; border-radius: 12px; background: #fff; color: #2a1445; font-size: 24px; padding: 0; } .emotes .ph { grid-column: span 3; font-size: 15px; font-weight: bold; }
+  .voile { position: fixed; inset: 0; z-index: 20; background: #12081fd9; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .voile > div { position: relative; width: 100%; max-width: 400px; max-height: 92vh; overflow-y: auto; border: 2px solid var(--or); border-radius: 22px; background: var(--bg); color: var(--creme); padding: 20px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
+  #feu { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 19; pointer-events: none; background: #0a0418; }
+  @media (prefers-reduced-motion: reduce) { .plateau4 i.der, .bulle { animation: none; } }
+</style>
+</head>
+<body>
+<div id="app"><p class="doux" style="margin:auto;">Un instant, étranger…</p></div>
+<div id="dessus"></div>
+<script src="regles.js"></script>
+<script>window.MESJEUX_SANS_RETOUR = true;</script>
+<script src="../points.js"></script>
+<script>
+(function () {
+'use strict';
+const SB_URL = 'https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1', SB_KEY = 'sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz';
+const D = window.Deux, JEUX = D.JEUX, autre = D.autre;
+const TOUR = 30000, ATTENTE = 5 * 60000, ABSENT = 60000, PAYEES = 20;       // 30 s par tour, 5 min de retard, 1 min sans nouvelles, 20 parties payées par jour
+const GAINS = { gagne: [10, 10], nul: [7, 7], perdu: [5, 5] };                // [points, pièces]
+const EMOTES = ['😂', '👏', '😱', '😭', '😎', '🤔'], PHRASES = ['Bien joué !', 'À toi !', 'Oh non !', 'Revanche ?'];
+
+async function sb(path, opt) {
+  opt = opt || {};
+  if (window.DEUX_SB) return window.DEUX_SB(path, opt);                       // version d'essai : base de données fictive
+  const res = await fetch(SB_URL + path, Object.assign({}, opt, { headers: Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, opt.headers || {}) }));
+  if (!res.ok) throw new Error('supabase ' + res.status);
+  return res.status === 204 || res.status === 201 && !(opt.headers || {}).Prefer ? null : res.json();
+}
+const RENVOIE = { Prefer: 'return=representation' };
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const $ = id => document.getElementById(id);
+const lire = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+
+// ——— L'heure du serveur : les deux téléphones comptent les mêmes secondes ———
+let decal = 0, rttMin = 1e9;
+const heure = () => Date.now() + decal;
+function caler(row, t0) { const rtt = Date.now() - t0; if (row && row.updated_at && rtt <= rttMin * 1.3) { rttMin = Math.min(rttMin, rtt); decal = Date.parse(row.updated_at) - (t0 + rtt / 2); } }
+
+// ——— État ———
+let ME = null, joueurs = [], parties = [], ecran = 'accueil', P = null, erreur = '', F = null, R = null, occupe = false;
+let onglet = 0, viser = false, bulles = false, quitter = false, vuRev = -1, dernierVu = 0, gains = {}, agenda = null, face = null, pasDeTable = false;
+
+const role = p => p.a === ME.id ? 'a' : 'b';
+const nom = (p, r) => p['n' + r], ava = (p, r) => p['av' + r];
+const accord = p => p.jeux.filter(g => g.a && g.b).map(g => g.k);
+const attendMoi = p => p.jeux.some(g => g[role(p)] == null);
+const debut = p => Date.parse(p.quand);
+const ouvert = p => heure() >= debut(p) && heure() < debut(p) + ATTENTE;
+const pad = n => String(n).padStart(2, '0');
+const hhmm = d => d.getHours() + ' h ' + pad(d.getMinutes());
+function dateDite(iso) {
+  const d = new Date(iso), j = new Date(); j.setHours(0, 0, 0, 0);
+  const n = Math.floor((new Date(d).setHours(0, 0, 0, 0) - j) / 86400000 + .5);
+  return (n === 0 ? 'aujourd\'hui' : n === 1 ? 'demain' : n === -1 ? 'hier' : d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })) + ' à ' + hhmm(d);
+}
+const maj1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+function dans(ms) { const m = Math.max(0, Math.ceil(ms / 60000)), h = Math.floor(m / 60); return h >= 48 ? Math.round(h / 24) + ' jours' : h ? h + ' h ' + pad(m % 60) + ' min' : m + ' min'; }
+const liste = l => l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' et ' + l[l.length - 1];
+const nomsJeux = l => liste(l.map(k => JEUX[k] ? JEUX[k].nom : k));
+
+// ——— Base de données ———
+async function charger() {
+  try {
+    const r = await sb('/deux_parties?select=*&or=(a.eq.' + ME.id + ',b.eq.' + ME.id + ')&statut=in.(propose,jeu,refuse)&order=quand.asc'), t = heure();
+    parties = r; pasDeTable = false;
+    for (const p of r) {
+      if (p.statut === 'propose' && t > debut(p) + ATTENTE) { p.statut = 'expire'; modifier(p, { statut: 'expire' }); }
+      if (p.statut === 'jeu' && t - Math.max(Date.parse(p.vu_a || 0), Date.parse(p.vu_b || 0)) > 600000) { p.statut = 'fini'; modifier(p, { statut: 'fini' }); }
+    }
+    parties = r.filter(p => p.statut === 'propose' || p.statut === 'jeu' || (p.statut === 'refuse' && p.a === ME.id && !(lire('deux_vus') || []).includes(p.id)));
+  } catch (e) { pasDeTable = /40[04]/.test(e.message); throw e; }
+}
+/* modifie une partie seulement si personne ne l'a changée entre-temps (rev) ; renvoie la ligne, ou null */
+async function modifier(p, patch) {
+  const t0 = Date.now();
+  try {
+    const r = await sb('/deux_parties?id=eq.' + p.id + '&rev=eq.' + p.rev, { method: 'PATCH', headers: RENVOIE, body: JSON.stringify(Object.assign({}, patch, { rev: p.rev + 1 })) });
+    if (!r || !r.length) return null;
+    caler(r[0], t0); return r[0];
+  } catch (e) { return null; }
+}
+async function relire(id) { const r = await sb('/deux_parties?select=*&id=eq.' + id); return r && r[0]; }
+/* présence et petits messages : sans toucher à rev, pour ne gêner personne */
+async function signaler(patch) {
+  if (!P) return; const r = role(P), t0 = Date.now(); dernierVu = Date.now();
+  try { const l = await sb('/deux_parties?id=eq.' + P.id, { method: 'PATCH', headers: RENVOIE, body: JSON.stringify(Object.assign({ ['vu_' + r]: new Date(heure()).toISOString() }, patch || {})) }); if (l && l[0]) { caler(l[0], t0); recevoir(l[0]); } } catch (e) {}
+}
+function recevoir(l) { if (!P || !l || l.id !== P.id || l.rev < P.rev) return; const change = l.rev !== P.rev || JSON.stringify([l.emote_a, l.emote_b, l.ok_a, l.ok_b]) !== JSON.stringify([P.emote_a, P.emote_b, P.ok_a, P.ok_b]); P = l; if (change) suivre(); }
+
+/* envoie un nouvel état de jeu ; t0 vide = le chronomètre repart maintenant */
+async function envoyer(j, plus) {
+  if (!j || occupe) return; occupe = true;
+  if (j.t0 == null) j.t0 = Math.round(heure());
+  const patch = Object.assign({ jeu: j }, plus || {});
+  if (j.phase === 'fin' && P.jeu.phase !== 'fin' && j.gagnant !== 'nul') patch.scores = Object.assign({}, P.scores, { [j.gagnant]: (P.scores[j.gagnant] || 0) + 1 });
+  const avant = P, l = await modifier(P, patch); occupe = false;
+  if (P !== avant && P.id !== avant.id) return;
+  if (l) recevoir(l); else { try { recevoir(await relire(avant.id)); } catch (e) { erreur = 'Pas de réseau, on réessaie…'; } dessiner(); }
+}
+
+/* les deux joueurs peuvent toucher en même temps (couleur, chat secret, revanche) : on relit et on recommence */
+async function agir(calcul) {
+  for (let n = 0; n < 4; n++) {
+    const avant = P && P.rev, j = P && calcul(P.jeu); if (!j) return dessiner();
+    while (occupe) await new Promise(f => setTimeout(f, 60));
+    if (!P || P.rev !== avant) continue;
+    await envoyer(j); if (!P || !P.jeu || JSON.stringify(P.jeu) === JSON.stringify(j)) return;
+  }
+}
+
+// ——— Le cœur : on suit la partie en cours toutes les secondes ———
+let enCours = false;
+async function battre() {
+  if (enCours || !ME) return; enCours = true;
+  try {
+    if (P && (ecran === 'salle' || ecran === 'invit')) {
+      if (Date.now() - dernierVu > 5000 && (ecran === 'salle' || P['ok_' + role(P)])) await signaler();
+      else recevoir(await relire(P.id));
+      if (erreur === 'Pas de réseau, on réessaie…') { erreur = ''; dessiner(); }
+      await veiller();
+    }
+  } catch (e) { if (!/supabase|fetch|network|load/i.test(e.message)) console.error('jeu à deux', e); if (ecran === 'salle' && !erreur) { erreur = 'Pas de réseau, on réessaie…'; dessiner(); } }
+  enCours = false;
+}
+async function veiller() {
+  if (!P) return; const r = role(P), o = autre(r), t = heure();
+  if (P.statut === 'propose' && ecran === 'invit') {
+    if (P.ok_a && P.ok_b && t - Date.parse(P['vu_' + o] || 0) < 20000 && accord(P).length) {       // les deux ont accepté : on ouvre la salle
+      const j = D.creer(accord(P)[0], 1, Math.random() < .5 ? 'a' : 'b'); j.t0 = Math.round(t);
+      const l = await modifier(P, { statut: 'jeu', jeu: j }); if (l) recevoir(l);
+    } else if (t > debut(P) + ATTENTE) { const l = await modifier(P, { statut: 'expire' }); if (l) recevoir(l); }
+    return;
+  }
+  const j = P.jeu; if (P.statut !== 'jeu' || !j || j.phase === 'fin') return;
+  const passe = t - j.t0;
+  if (t - Math.max(Date.parse(P['vu_' + o] || 0), Date.parse(P.created_at)) > ABSENT && t - Date.parse(P['vu_' + o] || 0) > ABSENT) return envoyer(D.abandon(j, o));
+  if (j.phase === 'options') { if (passe > TOUR + (r === 'a' ? 0 : 3000)) envoyer(D.lancer(j)); return; }
+  if (j.e.pause) { if (passe > 0 && Date.now() - pauseVue > (j.tour === r ? 1500 : 5000)) envoyer(D.apres(j)); return; }
+  if (passe > TOUR + ((j.e.choix ? r === 'a' : j.tour === r) ? 300 : 3500)) envoyer(D.passer(j));
+}
+let pauseVue = 0;
+function suivre() {
+  const j = P.jeu;
+  if (P.statut === 'jeu' && ecran !== 'salle') { ecran = 'salle'; bulles = viser = quitter = false; dernierVu = 0; window.scrollTo(0, 0); }
+  if (j && j.e && j.e.pause && vuRev !== P.rev) pauseVue = Date.now();
+  if (j && (vuRev === -1 || vuRev !== P.rev)) { if (j.tour !== role(P)) viser = false; }
+  vuRev = P.rev;
+  if (j && j.phase === 'fin') recompenser(); else feu(false);
+  dessiner();
+}
+
+// ——— Récompenses : chacun met à jour ses propres points, une seule fois par partie ———
+async function recompenser() {
+  const j = P.jeu, cle = P.id + ':' + j.num, r = role(P);
+  if (gains[cle]) return; gains[cle] = { attente: true };
+  if (j.gagnant === r) feu(true);
+  const res = j.gagnant === 'nul' ? 'nul' : j.gagnant === r ? 'gagne' : 'perdu';
+  try {
+    const row = (await sb('/players?select=id,pseudo,points,coins,wins,badges,week_points,week_id,stats&id=eq.' + ME.id))[0];
+    const st = Object.assign({}, row.stats), d = Object.assign({ jour: '', n: 0, vic: 0, serie: 0, jeux: {}, faits: [] }, st.deux), jour = MesJeux.today();
+    if (d.faits.includes(cle)) { gains[cle] = { deja: true }; return dessiner(); }
+    if (d.jour !== jour) { d.jour = jour; d.n = 0; }
+    const paye = d.n < PAYEES; d.n++;
+    d.faits = d.faits.concat(cle).slice(-40);
+    const g = paye ? GAINS[res] : [0, 0], badges = (row.badges || []).slice(), neufs = [], gagne = b => { if (!badges.includes(b)) { badges.push(b); neufs.push(b); } }, wins = Object.assign({}, row.wins);
+    if (res === 'gagne') {
+      d.vic++; d.serie++; d.jeux = Object.assign({}, d.jeux, { [j.k]: (d.jeux[j.k] || 0) + 1 }); if (j.raison !== 'abandon') wins.deux = jour;
+      gagne('duo_premier'); if (d.serie >= 5) gagne('duo_serie'); if (d.vic >= 25) gagne('duo_rival'); if (Object.keys(d.jeux).length >= 4) gagne('duo_touche');
+      if (j.k === 'chat' && !j.raison && j.e.q[r].length <= 5) gagne('duo_limier');
+    } else if (res === 'perdu') d.serie = 0;
+    st.deux = d; const wk = MesJeux.weekId(), pieces = g[1] + neufs.length * 10;
+    await sb('/players?id=eq.' + ME.id, { method: 'PATCH', body: JSON.stringify({ points: (row.points || 0) + g[0], coins: (row.coins || 0) + pieces, badges, wins, stats: st, week_points: (row.week_id === wk ? row.week_points || 0 : 0) + g[0], week_id: wk }) });
+    gains[cle] = { pts: g[0], pieces: g[1], neufs, paye };
+    // dans les Nouvelles : seulement les exploits
+    neufs.forEach(b => MesJeux.evenement('🎖️', row.pseudo + ' a gagné le badge ' + MesJeux.BADGES[b][0] + ' ' + MesJeux.BADGES[b][1] + ' !'));
+    if (res === 'gagne' && d.serie >= 5 && d.serie % 5 === 0) MesJeux.evenement('🔥', row.pseudo + ' enchaîne ' + d.serie + ' victoires de suite aux jeux à deux !');
+  } catch (e) { delete gains[cle]; setTimeout(() => { if (P && P.jeu && P.jeu.phase === 'fin' && P.id + ':' + P.jeu.num === cle) recompenser(); }, 3000); }
+  dessiner();
+}
+/* le face-à-face : toutes les parties entre nous deux */
+async function chargerFace(id) {
+  face = null;
+  try { const l = await sb('/deux_parties?select=a,b,scores&or=(and(a.eq.' + ME.id + ',b.eq.' + id + '),and(a.eq.' + id + ',b.eq.' + ME.id + '))&limit=1000'); face = { id, moi: 0, lui: 0 }; l.forEach(p => { const r = p.a === ME.id ? 'a' : 'b'; face.moi += (p.scores || {})[r] || 0; face.lui += (p.scores || {})[autre(r)] || 0; }); dessiner(); } catch (e) {}
+}
+
+// ——— Feu d'artifice ———
+let feuT = 0;
+function feu(oui) {
+  let c = $('feu'); if (!oui) { if (c) c.remove(); cancelAnimationFrame(feuT); return; }
+  if (c || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  c = document.createElement('canvas'); c.id = 'feu'; document.body.appendChild(c);
+  const x = c.getContext('2d'), k = Math.min(2, devicePixelRatio || 1), L = [], C = ['#ffd23f', '#ff5a7a', '#46b4ff', '#3ddc84', '#ff9430', '#b07bff', '#ffffff']; let W, H, n = 0;
+  const t = () => { W = c.width = innerWidth * k; H = c.height = innerHeight * k; }; t(); addEventListener('resize', t);
+  (function f() {
+    if (!c.isConnected) { removeEventListener('resize', t); return; }
+    x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(10,4,24,.2)'; x.fillRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+    if (n++ % 32 === 0) { const X = W * (.15 + Math.random() * .7), Y = H * (.1 + Math.random() * .4), col = C[Math.floor(Math.random() * 7)]; for (let i = 0; i < 70; i++) { const a = Math.random() * 6.283, v = (1.5 + Math.random() * 4.5) * k; L.push([X, Y, Math.cos(a) * v, Math.sin(a) * v, 1, col]); } }
+    for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; p[0] += p[2]; p[1] += p[3]; p[2] *= .975; p[3] = p[3] * .975 + .05 * k; p[4] -= .014; if (p[4] <= 0) { L.splice(i, 1); continue; } x.globalAlpha = p[4]; x.fillStyle = p[5]; x.beginPath(); x.arc(p[0], p[1], 2.4 * k, 0, 6.3); x.fill(); }
+    x.globalAlpha = 1; feuT = requestAnimationFrame(f);
+  })();
+}
+
+// ——— Dessin d'un chat ———
+function chatSVG(x) {
+  const E = '#2c2050', P = ['#ff8a1f', '#a9b9d0', '#1d1930', '#ffffff', '#ffe59a', '#8c4a20'][x.poil], M = ['#b04400', '#5a6f90', '#8a82b5', '#b9b4cf', '#d49a2a', '#4a240c'][x.poil];
+  const rond = (a, b, r) => `M${a - r} ${b} a${r} ${r} 0 1 0 ${2 * r} 0 a${r} ${r} 0 1 0 ${-2 * r} 0 Z `; let t = '';
+  const p = (d, f, s = 'none', w = 0) => { t += `<path d="${d}" fill="${f}" stroke="${s}" stroke-width="${w}"/>`; };
+  p('M11 34 L12 13 L26 23 Z', P, E, 2); p('M53 34 L52 13 L38 23 Z', P, E, 2);
+  p('M9 39 C9 27 19 21 32 21 C45 21 55 27 55 39 C55 51 45 57 32 57 C19 57 9 51 9 39 Z', P, E, 2);
+  if (x.motif === 1) p('M27 23 V30 M32 22 V31 M37 23 V30 M11 41 H17 M12 47 L18 45 M53 41 H47 M52 47 L46 45', 'none', M, 3);
+  if (x.motif === 2) p('M13 31 Q19 22 27 24 Q29 32 22 34 Q15 36 13 31 Z M44 46 Q52 42 53 45 Q51 53 44 54 Q40 50 44 46 Z', M);
+  if (x.joue) p(rond(16, 46, 3.5) + rond(48, 46, 3.5), '#ff7fa0');
+  p(rond(23, 38, 6) + rond(41, 38, 6), ['#58c84d', '#4aa8f0', '#ffd53d'][x.yeux], E, 1.2); p(rond(23, 38, 2.6) + rond(41, 38, 2.6), '#120c22');
+  if (x.lan) p('M29 49 H35 V52 Q32 58 29 52 Z', '#ff5f7f', E, 1.2);
+  p('M29 44 H35 L32 48 Z', '#e0607e');
+  if (x.mou) p('M20 46 L4 43 M20 49 L4 51 M44 46 L60 43 M44 49 L60 51', 'none', x.poil === 2 ? '#8a82b5' : E, 1.5);
+  if (x.lun) p(rond(23, 38, 8.5) + rond(41, 38, 8.5) + 'M31 37 H33', 'none', '#c2185b', 2.8);
+  if (x.tete === 1) { p('M22 5 H42 V19 H22 Z', '#1f6f5c', E, 1.5); p('M14 18 H50 V23 H14 Z', '#1f6f5c', E, 1.5); }
+  if (x.tete === 2) p('M19 22 V7 L26 14 L32 4 L38 14 L45 7 V22 Z', '#ffc928', E, 1.5);
+  if (x.tete === 3) { p(rond(43, 13, 4) + rond(51, 13, 4) + rond(44, 20, 4) + rond(51, 20, 4), '#ff6fb0', E, 1); p(rond(47, 16.5, 3), '#ffd53d'); }
+  if (x.tete === 4) { p('M15 24 Q17 7 32 7 Q47 7 49 24 Z', '#3d7de0', E, 1.5); p('M13 20 H51 V26 H13 Z', '#ffffff', E, 1.5); p(rond(32, 6, 4.5), '#ffffff', E, 1.5); }
+  if (x.cou === 1) p('M32 60 L20 54 V66 Z M32 60 L44 54 V66 Z', '#e23a4e', E, 1.2);
+  if (x.cou === 2) { p('M18 54 Q32 62 46 54', 'none', '#7a3fd0', 3.5); p(rond(32, 61, 4.5), '#ffc928', E, 1.2); }
+  if (x.cou === 3) p('M15 52 Q32 64 49 52 L50 58 Q32 69 14 58 Z M40 59 L48 57 L49 66 H41 Z', '#1fa58a', E, 1.2);
+  return `<svg viewBox="0 0 64 68" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${t}</svg>`;
+}
+
+// ——— Écrans ———
+const tete = (t, act) => `<div class="tete"><button class="rond" data-a="${act || 'accueil'}" aria-label="Retour">←</button><h1>${t}</h1></div>`;
+function dessiner() {
+  const f = { accueil: vAccueil, inviter: vInviter, choisir: vChoisir, invit: vInvit, salle: vSalle }[ecran], actif = document.activeElement && document.activeElement.id;
+  document.body.className = ecran === 'salle' && P && P.jeu ? 'jeu ' + (P.jeu.phase === 'options' ? '' : P.jeu.k) : '';
+  $('app').innerHTML = f(); $('dessus').innerHTML = dessus();
+  if (actif && $(actif) && actif !== 'app') $(actif).focus();
+  chrono();
+}
+function carteInvit(p) {
+  const r = role(p), o = autre(r), t = heure(), h = ouvert(p);
+  if (p.statut === 'refuse') return `<div class="carte"><div class="tete"><span style="font-size:36px">${esc(ava(p, o))}</span><div><b>${esc(nom(p, o))} ne peut pas jouer</b><div class="doux">${esc(maj1(dateDite(p.quand)))}</div></div></div><button class="b2 gris" data-a="vu" data-v="${p.id}">D'accord</button></div>`;
+  const etat = p.statut === 'jeu' ? 'Partie en cours' : h ? 'C\'est l\'heure !' : attendMoi(p) || p.quand2 && p.quand2_par !== r ? 'À toi de répondre' : p.jeux.some(g => g[o] == null) || p.quand2 ? 'On attend sa réponse' : 'Rendez-vous pris';
+  return `<div class="carte ${p.statut === 'jeu' || h || attendMoi(p) ? 'or' : ''}"><div class="tete"><span style="font-size:40px;line-height:1">${esc(ava(p, o))}</span><div style="min-width:0"><b style="font-size:18px;color:var(--or)">${r === 'b' ? esc(nom(p, o)) + ' t\'invite' : 'Avec ' + esc(nom(p, o))}</b><div class="doux">${esc(maj1(dateDite(p.quand)))}<br>${esc(nomsJeux(accord(p).length && !attendMoi(p) ? accord(p) : p.jeux.filter(g => g.a !== false && g.b !== false).map(g => g.k)) || 'Aucun jeu en commun')}</div></div></div>
+    <button class="${p.statut === 'jeu' || h || attendMoi(p) ? 'b' : 'b2'}" data-a="ouvrir" data-v="${p.id}">${p.statut === 'jeu' ? 'Rejoindre la partie' : h ? 'C\'est l\'heure, on joue !' : etat}</button></div>`;
+}
+function vAccueil() {
+  const l = parties.slice().sort((x, y) => (y.statut === 'jeu') - (x.statut === 'jeu') || debut(x) - debut(y));
+  return `<div class="tete"><a class="rond" href="../" aria-label="Retour à Mes Jeux">←</a><h1>Jouer à deux</h1></div>
+    <button class="b" data-a="inviter">Inviter quelqu'un</button>
+    ${l.length ? `<h2>Mes invitations</h2>${l.map(carteInvit).join('')}` : `<div class="carte" style="text-align:center;padding:26px 16px"><span style="font-size:46px">🤠🦊</span><p class="doux" style="font-size:17px">Aucune invitation pour l'instant.<br>Choisis un joueur, des jeux et une heure !</p></div>`}
+    <p class="msg">${pasDeTable ? 'Les jeux à deux ne sont pas encore installés : il reste un script à lancer dans Supabase.' : esc(erreur)}</p>`;
+}
+function vInviter() {
+  const q = (F.q || '').toLowerCase(), l = joueurs.filter(j => !q || j.pseudo.toLowerCase().includes(q));
+  const jours = [0, 1, 2, 3, 4, 5].map(n => { const d = new Date(); d.setDate(d.getDate() + n); return n === 0 ? 'Aujourd\'hui' : n === 1 ? 'Demain' : maj1(d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' })); });
+  return tete('Inviter quelqu\'un') + `
+    <h2>Avec qui ?</h2>
+    ${joueurs.length > 9 ? `<input class="champ" id="rech" placeholder="Chercher un joueur" aria-label="Chercher un joueur" value="${esc(F.q || '')}">` : ''}
+    <div class="joueurs">${l.map(j => `<button class="choix" data-a="qui" data-v="${j.id}" aria-pressed="${F.qui === j.id}"><span class="em">${esc(j.avatar || '🙂')}</span>${esc(j.pseudo)}</button>`).join('') || '<p class="doux">Personne à ce nom.</p>'}</div>
+    ${face && face.id === F.qui && face.moi + face.lui ? `<p class="doux" style="text-align:center">Entre vous : toi <b>${face.moi}</b> · ${esc((joueurs.find(j => j.id === F.qui) || {}).pseudo)} <b>${face.lui}</b></p>` : ''}
+    <h2>À quels jeux ?</h2>
+    <div class="deuxcol">${F.jeux.map(k => `<button class="choix" data-a="oter" data-v="${k}" aria-label="Enlever ${JEUX[k].nom}">${JEUX[k].ic} ${JEUX[k].nom} <b style="color:var(--or)">×</b></button>`).join('')}</div>
+    <button class="b2 plus" data-a="choisir">+ Choisir les jeux</button>
+    <h2>Quand ?</h2>
+    <button class="choix" data-a="tout" aria-pressed="${F.now}">⚡ Maintenant</button>
+    <div class="troiscol">${jours.map((t, i) => `<button class="choix" data-a="jour" data-v="${i}" aria-pressed="${!F.now && F.jour === i}">${t}</button>`).join('')}</div>
+    ${F.now ? '' : `<label for="hh" class="doux">À quelle heure ?</label><input class="champ" type="time" id="hh" value="${F.hh}" style="text-align:center;font-size:24px;font-weight:bold">`}
+    <p class="msg">${esc(erreur)}</p>
+    <div class="bas"><button class="b" data-a="envoi" ${F.qui && F.jeux.length ? '' : 'disabled'}>${!F.qui ? 'Choisis un joueur' : !F.jeux.length ? 'Choisis au moins un jeu' : F.now ? 'Inviter maintenant' : 'Envoyer l\'invitation'}</button></div>`;
+}
+function vChoisir() {
+  return tete(F.pour === 'plus' ? 'Propose d\'autres jeux' : 'Choisis plusieurs jeux', 'fermerChoix') + `<div class="deuxcol">${Object.keys(JEUX).filter(k => F.pour !== 'plus' || !P.jeux.some(g => g.k === k)).map(k => `<button class="choix" style="min-height:126px" data-a="cocher" data-v="${k}" aria-pressed="${F.sel.includes(k)}"><span class="em" style="font-size:40px">${JEUX[k].ic}</span><b style="font-size:17px;color:var(--or)">${JEUX[k].nom}</b><span class="so">${JEUX[k].sorte}</span></button>`).join('')}</div>
+    <p class="doux" style="text-align:center">D'autres jeux arrivent bientôt.</p><div class="bas"><button class="b" data-a="valider">${F.sel.length ? 'Valider ' + F.sel.length + (F.sel.length > 1 ? ' jeux' : ' jeu') : 'Retour'}</button></div>`;
+}
+function vInvit() {
+  const p = P, r = role(p), o = autre(r), t = heure(), L = nom(p, o), h = ouvert(p), mien = g => R.rep[g.k] !== undefined ? R.rep[g.k] : g[r];
+  const enTete = tete(r === 'b' ? 'Ton invitation' : 'Ton rendez-vous') + `<div class="carte or" style="flex-direction:row;align-items:center"><span style="font-size:46px;line-height:1">${esc(ava(p, o))}</span><div><b style="font-size:18px">${r === 'b' ? esc(L) + ' t\'invite' : 'Avec ' + esc(L)}</b><div style="font-size:19px;font-weight:bold;color:var(--or)">${esc(maj1(dateDite(p.quand)))}</div><div class="doux" id="rebours"></div></div></div>`;
+  if (p.statut !== 'propose') {
+    const m = { expire: p['ok_' + r] ? esc(L) + ' n\'est pas venu à temps.' : 'L\'heure est passée : l\'invitation est fermée.', refuse: 'Cette invitation a été refusée.', annule: 'Cette invitation a été annulée.', fini: 'Cette partie est terminée.' }[p.statut] || '';
+    return enTete + `<div class="carte" style="text-align:center"><span style="font-size:44px">⏰</span><p style="font-size:18px;line-height:1.4">${m}</p></div><div class="bas"><button class="b" data-a="reproposer">Proposer un autre moment</button><button class="b2" data-a="accueil">Retour</button></div>`;
+  }
+  const lignes = p.jeux.concat(R.plus.map(k => ({ k, par: r, [r]: true, [o]: null, neuf: 1 }))).map(g => {
+    const m = mien(g), s = g.neuf ? 'ton idée' : g.par === r ? 'ton idée' : 'proposé par ' + esc(L), lui = g[o] === true ? '✓ ' + esc(L) + ' est d\'accord' : g[o] === false ? '✕ ' + esc(L) + ' ne veut pas' : g.neuf ? '' : '⏳ pas encore de réponse';
+    const boutons = g.par === r || g.neuf ? '' : `<button class="on ${m === true ? 'oui' : ''}" data-a="rep" data-v="${g.k}:1" aria-pressed="${m === true}" aria-label="Oui à ${JEUX[g.k].nom}">Oui</button><button class="on ${m === false ? 'non' : ''}" data-a="rep" data-v="${g.k}:0" aria-pressed="${m === false}" aria-label="Non à ${JEUX[g.k].nom}">Non</button>`;
+    return `<div class="ligne" style="border-color:${m === false || g[o] === false ? '#ff8fa3' : m && g[o] ? 'var(--vert)' : 'var(--bord)'}"><span class="em">${JEUX[g.k].ic}</span><span class="nm">${JEUX[g.k].nom}<small>${s}${g.par === r && lui ? ' · ' + lui : ''}</small></span>${boutons}</div>`;
+  }).join('');
+  const manque = p.jeux.filter(g => mien(g) == null).length, change = R.plus.length || p.jeux.some(g => R.rep[g.k] !== undefined && R.rep[g.k] !== g[r]), ac = accord(p), tous = p.jeux.every(g => g.a != null && g.b != null);
+  const autreHeure = p.quand2 ? (p.quand2_par === r ? `<p class="doux" style="text-align:center">Tu as proposé <b>${esc(dateDite(p.quand2))}</b>. On attend ${esc(L)}.</p>` : `<div class="carte or" style="text-align:center"><p>${esc(L)} préfère <b style="color:var(--or)">${esc(dateDite(p.quand2))}</b></p><div class="deuxcol"><button class="b" data-a="heureOui">D'accord</button><button class="b2 gris" data-a="heureNon">Garder l'heure</button></div></div>`) : '';
+  const duo = `<div class="duo">${[r, o].map(q => `<div class="${p['ok_' + q] ? 'ok' : ''}"><div class="em">${esc(ava(p, q))}</div><b>${esc(nom(p, q))}</b><div class="doux">${p['ok_' + q] ? '✓ a accepté' : q === r ? 'à toi de répondre' : 'pas encore'}</div></div>`).join('')}</div>`;
+  const envoyerRep = change || manque ? `<button class="b" data-a="repondre" ${manque ? 'disabled' : ''}>${manque ? 'Encore ' + manque + (manque > 1 ? ' jeux' : ' jeu') + ' : oui ou non ?' : 'Envoyer ma réponse'}</button>` : '';
+  let suite;
+  if (h && !change && !manque && ac.length) suite = `<h1 style="text-align:center;font-size:30px">C'est l'heure !</h1><p style="text-align:center;font-size:18px">${ac.map(k => JEUX[k].ic + ' ' + JEUX[k].nom).join(', puis ')}</p>${duo}
+      ${p['ok_' + r] ? `<p style="text-align:center;font-size:18px;line-height:1.4">On attend ${esc(L)}…<br><span class="doux">Garde cette page ouverte.</span></p>` : `<div class="bas"><button class="b" style="min-height:64px;font-size:22px" data-a="accepter">J'accepte</button><button class="b2 gris" data-a="refuser">Refuser</button></div>`}`;
+  else suite = `<h2>${manque ? 'À quoi veux-tu jouer ?' : 'Les jeux'}</h2>${lignes}
+      ${p.jeux.length + R.plus.length < Object.keys(JEUX).length ? '<button class="b2 plus" data-a="autres">+ Proposer d\'autres jeux</button>' : ''}
+      ${tous && !ac.length && !change ? `<p style="text-align:center;font-size:17px;line-height:1.4;color:var(--rose)">Vous n'avez aucun jeu en commun : change une réponse ou proposez d'autres jeux !</p>` : ''}
+      ${autreHeure}<p class="msg">${esc(erreur)}</p>
+      <div class="bas">${envoyerRep}<button class="b2" data-a="agenda">📅 Mettre dans mon agenda</button>
+      <div class="deuxcol"><button class="b2" data-a="autreHeure" ${p.quand2 ? 'disabled style="opacity:.6"' : ''}>Une autre heure</button><button class="b2 gris" data-a="${r === 'a' ? 'annuler' : 'refuser'}">${r === 'a' ? 'Annuler' : 'Je ne peux pas'}</button></div></div>`;
+  return enTete + suite;
+}
+
+// ——— La salle de jeu ———
+const rvb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+const proches = j => { const a = rvb(coul(j, 'a')), b = rvb(coul(j, 'b')); return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) < 110; };
+const coul = (j, q) => { const c = j.c.coul; return c ? JEUX.p4.options[0].l.find(x => x[0] === c[q])[2] : '#888'; };
+function vSalle() {
+  const p = P, j = p.jeu, r = role(p), o = autre(r), L = nom(p, o), J = JEUX[j.k], fini = j.phase === 'fin', choixChat = j.e && j.e.choix;
+  const bulle = q => { const e = p['emote_' + q]; return e && heure() - e.t < 5000 ? `<span class="bulle">${esc(e.e)}</span>` : ''; };
+  const n = q => j.k === 'morpion' && j.e ? j.e.m[q] + '/' + j.e.but : j.k === 'memory' && j.e ? D.points(j.e)[q] : p.scores[q] || 0;
+  const pion = q => j.phase === 'options' ? '' : j.k === 'p4' ? `<span class="pion" style="background:${coul(j, q)}"></span>` : j.k === 'morpion' ? `<span style="font-size:20px">${j.c.signe[q]}</span>` : '';
+  const sc = q => `<div class="sc ${j.phase === 'joue' && !choixChat && j.tour === q ? 'tour' : ''}"><span class="em">${esc(ava(p, q))}</span><span class="qui"><b>${q === r ? 'Toi' : esc(nom(p, q))}</b><span class="n">${pion(q)}${n(q)}</span></span>${bulle(q)}</div>`;
+  const barre = `<div class="scores">${sc(r)}<div class="chrono" id="chrono" aria-label="Temps restant"></div>${sc(o)}</div>`;
+  let titre = j.tour === r ? 'À toi de jouer' : 'Au tour de ' + esc(L), sous = J.regle, corps = '';
+  if (j.phase === 'options') {
+    const fait = J.options.every(x => j.opt[r][x.id] != null);
+    return barre + `<div class="titre"><h1>${J.ic} ${J.nom}</h1><p>${fait ? 'On attend ' + esc(L) + '…' : 'Avant de commencer, choisis :'}</p></div>` + J.options.map(x => `<h2>${x.titre}</h2><div class="troiscol">${x.l.map(v => { const pris = x.unique && j.opt[o][x.id] === v[0]; return `<button class="choix ${pris ? 'pris' : ''}" style="min-height:${x.id === 'coul' ? 66 : x.unique ? 74 : 54}px;padding:4px" data-a="opt" data-v="${x.id}:${v[0]}" ${pris ? 'disabled' : ''} aria-pressed="${j.opt[r][x.id] === v[0]}">${v[2] ? `<span class="rondcoul" style="display:block;width:28px;height:28px;margin:0 auto 3px;border-radius:50%;background:${v[2]}"></span>` : ''}${v[0] === v[1] ? `<span class="em">${v[1]}</span>` : v[1]}${pris ? `<span class="so">pris par ${esc(L)}</span>` : ''}</button>`; }).join('')}</div>${x.unique ? '' : '<p class="doux" style="text-align:center">Si vous n\'êtes pas d\'accord, le jeu tire au sort.</p>'}`).join('') + outils();
+  }
+  if (j.passe && j.phase === 'joue' && !choixChat && P.jeu.passe !== passeVu) sous = j.tour === r ? 'Temps écoulé pour ' + esc(L) + ' : c\'est à toi.' : 'Temps écoulé ! C\'est à ' + esc(L) + '.';
+  if (j.k === 'p4') {
+    const w = D.ligneP4(j.e.cols), g = w ? w.l : [], pr = proches(j);
+    corps = `<div class="plateau4">${j.e.cols.map((c, i) => `<button data-a="coup" data-v="${i}" aria-label="Colonne ${i + 1}">${[5, 4, 3, 2, 1, 0].map(y => { const k = i + '-' + y; return `<i class="${k === j.e.der && vuDer !== P.rev ? 'der' : ''} ${g.includes(k) ? 'gagne' : ''}" ${c[y] ? `style="background:${coul(j, c[y])}${pr && c[y] === 'b' ? ';box-shadow:inset 0 0 0 5px #0f2036aa' : ''}"` : ''}></i>`; }).join('')}</button>`).join('')}</div>`;
+    setTimeout(() => { vuDer = P ? P.rev : -1; }, 400);
+  }
+  if (j.k === 'morpion') {
+    const w = D.ligneMorpion(j.e.g) || [];
+    if (j.e.pause) { titre = j.e.pause === 'nul' ? 'Manche nulle' : j.e.pause === r ? 'Manche gagnée !' : esc(L) + ' gagne la manche'; sous = 'La suivante arrive…'; } else if (j.e.but > 1) sous = 'Manche ' + j.e.n + ' · ' + sous;
+    corps = `<div class="grille3">${j.e.g.map((x, i) => `<button data-a="coup" data-v="${i}" class="${w.includes(i) ? 'gagne' : ''}" aria-label="Case ${i + 1}">${x ? j.c.signe[x] : ''}</button>`).join('')}</div>`;
+  }
+  if (j.k === 'memory') {
+    const N = j.e.c.length, c = N === 36 ? 6 : 4, haut = N === 16 ? 'min(21vw,92px)' : N === 24 ? 'min(17vw,74px)' : 'min(15vw,66px)';
+    if (j.e.pause) sous = 'Pas de paire…';
+    corps = `<div class="cartes" style="grid-template-columns:repeat(${c},minmax(0,1fr))">${j.e.c.map((x, i) => { const q = j.e.q[i], v = q || j.e.v.includes(i); return `<button data-a="coup" data-v="${i}" class="${v ? 'o' : ''} ${q ? (q === r ? 'qa' : 'qb') : ''}" style="height:${haut};font-size:${N === 36 ? 28 : 36}px" aria-label="${v ? x : 'Carte ' + (i + 1) + ' cachée'}">${v ? x : '★'}</button>`; }).join('')}</div>`;
+  }
+  if (j.k === 'chat') {
+    const e = j.e, l = D.grilleChats(e.g), cle = 'deux_non_' + p.id + '_' + j.num, non = lire(cle) || [], moi = e.s[r];
+    const grille = (act, cls) => `<div class="chats">${l.map(x => `<button data-a="${act}" data-v="${x.id}" class="${cls(x)}">${chatSVG(x)}<span>${x.nom}</span></button>`).join('')}</div>`;
+    if (e.choix) { titre = moi == null ? 'Choisis ton chat secret' : 'Ton chat : ' + D.CHATS[moi].nom; sous = moi == null ? esc(L) + ' devra le trouver. Ne le montre pas !' : 'On attend que ' + esc(L) + ' choisisse…'; corps = grille('secret', x => x.id === moi ? 'sel' : ''); }
+    else {
+      const m = e.mot, qui = m && (m.r === r ? 'Toi' : esc(L)), att = e.att, aRep = att && att.r === o && !fini, monChat = D.CHATS[moi];
+      if (aRep) titre = esc(L) + ' te demande :'; else if (att) titre = 'On attend la réponse de ' + esc(L);
+      sous = 'Ton chat secret : <b>' + D.CHATS[moi].nom + '</b> · encore ' + (25 - non.length) + ' possibles';
+      const txt = viser ? 'Touche le chat que tu penses être le sien.' : att ? `Tu as demandé : « ${D.question(att.q)[1]} »` : !m ? 'Pose une question, puis touche les chats à éliminer.' : m.q ? `${qui} : « ${D.question(m.q)[1]} » → <b>${m.o ? 'oui !' : 'non.'}</b>` : `${qui} : « C'est ${D.CHATS[m.faux].nom} ? » → <b>raté !</b>`;
+      const rep = Object.fromEntries(e.q[r]), a = j.tour === r && !fini && !att;
+      if (aRep) return barre + `<div class="titre" aria-live="polite"><h1>${titre}</h1></div><p style="text-align:center;font-size:27px;font-weight:bold">« ${D.question(att.q)[1]} »</p><div class="chats" style="display:block"><button style="width:210px;margin:0 auto;font-size:19px;padding:10px 0 14px;pointer-events:none"><span style="display:block;width:180px;margin:0 auto">${chatSVG(monChat).replace('<svg', '<svg style="height:180px"')}</span>${monChat.nom}, ton chat secret</button></div><p class="info">${mauvaise ? '🙈 Regarde bien ton chat !' : 'Regarde ton chat et réponds.'}</p><div class="deuxcol"><button class="b" style="background:#1c7a4c;color:#fff;min-height:70px;font-size:24px" data-a="reponse" data-v="1">Oui</button><button class="b" style="background:#b02a4c;color:#fff;min-height:70px;font-size:24px" data-a="reponse" data-v="0">Non</button></div>` + outils();
+      corps = grille(viser ? 'nommer' : 'plier', x => non.includes(x.id) ? 'x' : '') + `<div class="info">${txt}</div>` + (viser ? '<div class="outils"><button data-a="viser">Annuler</button></div>' : `<div class="onglets">${D.QUESTIONS.map((q, i) => `<button data-a="onglet" data-v="${i}" aria-pressed="${onglet === i}">${q[0]}</button>`).join('')}</div>
+        <div class="qs">${D.QUESTIONS[onglet][1].map(q => { const v = rep[q[0]]; return `<button data-a="question" data-v="${q[0]}" class="${v === 1 ? 'oui' : v === 0 ? 'non' : ''}" ${v !== undefined || !a ? 'disabled' : ''} style="${v === undefined && !a ? 'opacity:.55' : ''}">${v === undefined ? q[1] : q[1].replace(' ?', '') + ' : ' + (v ? 'oui' : 'non')}</button>`; }).join('')}</div>
+`);
+    }
+  }
+  return barre + `<div class="titre" aria-live="polite"><h1>${fini ? 'Partie terminée' : titre}</h1><p>${sous}</p></div>` + corps + (fini ? '' : outils(j.k === 'chat' && !choixChat && !viser && j.tour === r && !j.e.att));
+}
+let vuDer = -1, passeVu = 0;
+const outils = devine => `${bulles ? `<div class="emotes">${EMOTES.map(e => `<button data-a="emote" data-v="${e}">${e}</button>`).join('')}${PHRASES.map(e => `<button class="ph" data-a="emote" data-v="${e}">${e}</button>`).join('')}</div>` : ''}<p class="msg" id="absent" style="color:inherit">${esc(erreur)}</p><div class="outils" style="margin-top:auto">${devine ? '<button data-a="viser" style="flex:1.7;background:#2c2050;color:#fff;font-weight:bold">Je sais qui c\'est !</button>' : ''}<button data-a="bulles">💬 ${bulles ? 'Fermer' : devine ? 'Mot' : 'Envoyer un petit mot'}</button><button data-a="quitter">Quitter</button></div>`;
+
+function dessus() {
+  if (agenda) return `<div class="voile" role="dialog" aria-modal="true"><div><h1>📅 Mon agenda</h1><p class="doux">Ton téléphone te préviendra 10 minutes avant, puis à l'heure.</p><button class="b" data-a="ics">Ajouter à mon calendrier</button><a class="b2" style="display:flex;align-items:center;justify-content:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(lienGoogle())}">Ouvrir Google Agenda</a><button class="b2 gris" data-a="fermer">Fermer</button></div></div>`;
+  if (F && F.heure) return `<div class="voile" role="dialog" aria-modal="true"><div><h1>Une autre heure</h1><div class="troiscol">${[0, 1, 2].map(n => `<button class="choix" data-a="jour" data-v="${n}" aria-pressed="${F.jour === n}">${['Aujourd\'hui', 'Demain', 'Après-demain'][n]}</button>`).join('')}</div><input class="champ" type="time" id="hh" aria-label="Heure" value="${F.hh}" style="text-align:center;font-size:24px;font-weight:bold"><p class="msg">${esc(erreur)}</p><button class="b" data-a="heureEnvoi">Proposer cette heure</button><button class="b2 gris" data-a="fermer">Fermer</button></div></div>`;
+  if (ecran !== 'salle' || !P || !P.jeu) return '';
+  const j = P.jeu, r = role(P), o = autre(r), L = nom(P, o);
+  if (quitter && P.statut === 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><h1>Quitter la partie ?</h1><p style="font-size:17px;line-height:1.4">Si tu quittes maintenant, c'est ${esc(L)} qui gagne.</p><button class="b" data-a="rester">Rester</button><button class="b2 gris" data-a="partir">Quitter quand même</button></div></div>`;
+  if (P.statut !== 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><span style="font-size:50px">👋</span><h1>La partie est finie</h1><p style="font-size:20px">Toi <b>${P.scores[r] || 0}</b> · ${esc(L)} <b>${P.scores[o] || 0}</b></p><button class="b" data-a="sortir">Retour</button></div></div>`;
+  if (j.phase !== 'fin' || voirPlateau) return j.phase === 'fin' ? '<div style="position:fixed;left:16px;right:16px;bottom:20px;z-index:25"><button class="b" data-a="plateau">Voir le résultat</button></div>' : '';
+  const g = gains[P.id + ':' + j.num] || {}, s = j.suite || {}, moi = s[r], lui = s[o], ac = accord(P), titre = j.gagnant === 'nul' ? '🤝 Égalité !' : j.gagnant === r ? '🎆 Tu as gagné !' : esc(L) + ' gagne';
+  const extra = j.raison === 'abandon' ? (j.gagnant === r ? esc(L) + ' a quitté la partie.' : 'Tu as quitté la partie.') : j.k === 'chat' && j.e ? 'Son chat secret était ' + D.CHATS[j.e.s[o]].nom + '.' : j.k === 'memory' && j.e ? D.points(j.e)[r] + ' paires contre ' + D.points(j.e)[o] : '';
+  return `<div class="voile" role="dialog" aria-modal="true"><div><span style="font-size:52px;line-height:1.1">${esc(j.gagnant === 'nul' ? ava(P, 'a') + ava(P, 'b') : ava(P, j.gagnant))}</span><h1 style="font-size:27px">${titre}</h1>${extra ? `<p style="font-size:16px">${extra}</p>` : ''}
+    <p style="font-size:19px">Toi <b>${P.scores[r] || 0}</b> · ${esc(L)} <b>${P.scores[o] || 0}</b></p>
+    <p style="color:var(--or);font-size:17px;line-height:1.4">${g.attente ? '…' : g.pts != null ? (g.paye ? `⭐ +${g.pts} points · 🪙 +${g.pieces} pièces` : 'Tu as déjà joué ' + PAYEES + ' parties aujourd\'hui : pas de pièces en plus.') : ''}${(g.neufs || []).map(b => `<br>🎖️ Badge ${MesJeux.BADGES[b][0]} ${MesJeux.BADGES[b][1]} (+10 🪙)`).join('')}</p>
+    <p class="doux">${lui && lui !== moi ? esc(L) + ' voudrait jouer à ' + JEUX[lui].nom + '.' : moi ? 'On attend ' + esc(L) + '…' : 'On rejoue ? Choisis un jeu :'}</p>
+    <div class="deuxcol">${ac.map(k => `<button class="choix" data-a="suite" data-v="${k}" aria-pressed="${moi === k}" ${lui === k ? 'style="border-color:var(--rose)"' : ''}><span class="em">${JEUX[k].ic}</span>${k === j.k ? 'Revanche' : JEUX[k].nom}</button>`).join('')}</div>
+    <button class="b2" data-a="plateau">Revoir le plateau</button><button class="b2 gris" data-a="terminer">Arrêter de jouer</button></div></div>`;
+}
+let voirPlateau = false, mauvaise = false;
+function chrono() {
+  const c = $('chrono'), a = $('absent'), h = $('rebours');
+  if (P && c && P.jeu) {
+    const j = P.jeu, s = j.phase === 'fin' || (j.e && j.e.pause) ? null : Math.max(0, Math.min(30, Math.ceil((TOUR - (heure() - j.t0)) / 1000)));
+    c.textContent = s == null ? '–' : s; c.classList.toggle('vite', s != null && s <= 5);
+    if (a && !erreur) { const m = heure() - Date.parse(P['vu_' + autre(role(P))] || P.created_at); a.textContent = m > 15000 ? nom(P, autre(role(P))) + ' est déconnecté… ' + Math.max(0, Math.ceil((ABSENT - m) / 1000)) + ' s' : ''; }
+  }
+  if (h && P && P.statut === 'propose') { const m = debut(P) - heure(); h.textContent = m > 0 ? 'La partie ouvre dans ' + dans(m) : 'Encore ' + dans(debut(P) + ATTENTE - heure()) + ' pour accepter'; }
+}
+
+// ——— Agenda ———
+const compact = d => new Date(d).toISOString().replace(/[-:]|\.\d{3}/g, '');
+const lienJeu = () => location.href.split(/[?#]/)[0];
+function lienGoogle() { const p = agenda, t = 'Jouer avec ' + nom(p, autre(role(p))) + ' (Mes Jeux)'; return 'https://calendar.google.com/calendar/render?action=TEMPLATE&text=' + encodeURIComponent(t) + '&dates=' + compact(p.quand) + '/' + compact(debut(p) + 1800000) + '&details=' + encodeURIComponent('Ouvre le lanceur et accepte la partie : https://pierreflory-web.github.io/jeux/'); }
+function ics(p) {
+  const t = ('Jouer avec ' + nom(p, autre(role(p))) + ' (Mes Jeux)').replace(/([,;\\])/g, '\\$1');
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Mes Jeux//Jouer a deux//FR', 'BEGIN:VEVENT', 'UID:' + p.id + '@mesjeux', 'DTSTAMP:' + compact(Date.now()), 'DTSTART:' + compact(p.quand), 'DTEND:' + compact(debut(p) + 1800000), 'SUMMARY:' + t, 'DESCRIPTION:Ouvre le lanceur et accepte la partie.', 'URL:https://pierreflory-web.github.io/jeux/', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + t, 'TRIGGER:-PT10M', 'END:VALARM', 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + t, 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR', ''].join('\r\n');
+}
+async function telechargerICS(p) {
+  const f = new File([ics(p)], 'partie.ics', { type: 'text/calendar' });
+  const u = URL.createObjectURL(f), a = document.createElement('a'); a.href = u; a.download = 'partie.ics'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
+}
+
+// ——— Actions ———
+const prochaine = () => { const d = new Date(Date.now() + 30 * 60000); d.setMinutes(Math.ceil(d.getMinutes() / 15) * 15, 0, 0); return { jour: d.getDate() === new Date().getDate() ? 0 : 1, hh: pad(d.getHours()) + ':' + pad(d.getMinutes()) }; };
+const momentDe = f => { const d = new Date(), [h, m] = f.hh.split(':').map(Number); d.setDate(d.getDate() + f.jour); d.setHours(h, m, 0, 0); return d; };
+const aller = e => { ecran = e; erreur = ''; window.scrollTo(0, 0); dessiner(); };
+/* change l'invitation ; si l'autre vient de la modifier, on relit et on refait la demande sur la version à jour */
+async function faire(f) {
+  const id = P.id, statut = P.statut; let reseau = false;
+  for (let n = 0; n < 5; n++) {
+    while (occupe) await new Promise(ok => setTimeout(ok, 60));
+    if (!P || P.id !== id || P.statut !== statut) break;
+    occupe = true; const l = await modifier(P, typeof f === 'function' ? f(P) : f); occupe = false;
+    if (l) { erreur = ''; recevoir(l); return true; }
+    try { recevoir(await relire(id)); reseau = false; } catch (e) { reseau = true; }
+  }
+  erreur = reseau ? 'Pas de réseau, réessaie.' : 'Ça vient de changer, regarde et réessaie.'; dessiner(); return false;
+}
+const A = {
+  async accueil() { P = null; F = null; feu(false); aller('accueil'); try { await charger(); erreur = ''; } catch (e) { erreur = pasDeTable ? '' : 'Pas de réseau, réessaie.'; } if (ecran === 'accueil') dessiner(); },
+  sortir() { A.accueil(); },
+  async inviter(v) { F = Object.assign({ qui: v || null, jeux: Object.keys(JEUX).slice(0, 3), now: false, sel: [] }, prochaine()); face = null; aller('inviter'); if (v) chargerFace(v); try { joueurs = (await sb('/players?select=id,pseudo,avatar,last_day,stats&order=last_day.desc,pseudo.asc')).filter(j => j.id !== ME.id && !(j.stats || {}).retire); } catch (e) { erreur = 'Pas de réseau, réessaie.'; } if (ecran === 'inviter') dessiner(); },
+  qui(v) { F.qui = v; dessiner(); chargerFace(v); },
+  oter(v) { F.jeux = F.jeux.filter(k => k !== v); dessiner(); },
+  choisir() { F.pour = 'invite'; F.sel = F.jeux.slice(); aller('choisir'); },
+  cocher(v) { F.sel = F.sel.includes(v) ? F.sel.filter(k => k !== v) : F.sel.concat(v); dessiner(); },
+  valider() { if (F.pour === 'plus') { R.plus = F.sel.slice(); F = null; aller('invit'); } else { F.jeux = Object.keys(JEUX).filter(k => F.sel.includes(k)); aller('inviter'); } },
+  fermerChoix() { if (F.pour === 'plus') { F = null; aller('invit'); } else aller('inviter'); },
+  tout() { F.now = !F.now; dessiner(); },
+  jour(v) { F.jour = +v; F.now = false; dessiner(); },
+  async envoi() {
+    const l = joueurs.find(j => j.id === F.qui), q = F.now ? new Date(heure()) : momentDe(F);
+    if (!l || occupe) return; if (isNaN(q)) { erreur = 'Choisis une heure.'; return dessiner(); } if (!F.now && q <= Date.now()) { erreur = 'Cette heure est déjà passée !'; return dessiner(); }
+    occupe = true;
+    try {
+      const t0 = Date.now(), x = (await sb('/deux_parties', { method: 'POST', headers: RENVOIE, body: JSON.stringify({ a: ME.id, b: l.id, na: ME.pseudo, nb: l.pseudo, ava: ME.avatar || '🙂', avb: l.avatar || '🙂', quand: q.toISOString(), jeux: F.jeux.map(k => ({ k, par: 'a', a: true, b: null })) }) }))[0];
+      caler(x, t0); occupe = false; F = null; entrer(x);
+    } catch (e) { occupe = false; erreur = /40[04]/.test(e.message) ? 'Il reste un script à lancer dans Supabase.' : 'Rien n\'a été envoyé, réessaie.'; dessiner(); }
+  },
+  async ouvrir(v) { const p = parties.find(x => x.id === v); if (p) entrer(p); },
+  vu(v) { ecrire('deux_vus', (lire('deux_vus') || []).concat(v).slice(-60)); parties = parties.filter(p => p.id !== v); dessiner(); },
+  rep(v) { const [k, x] = v.split(':'); R.rep[k] = x === '1'; dessiner(); },
+  autres() { F = { pour: 'plus', sel: R.plus.slice() }; aller('choisir'); },
+  async repondre() {
+    const rep = Object.assign({}, R.rep), plus = R.plus.slice();
+    if (await faire(p => { const r = role(p), o = autre(r); return { jeux: p.jeux.map(g => rep[g.k] === undefined || g.par === r ? g : Object.assign({}, g, { [r]: rep[g.k] })).concat(plus.filter(k => !p.jeux.some(g => g.k === k)).map(k => ({ k, par: r, [r]: true, [o]: null }))) }; })) { R = { rep: {}, plus: [] }; dessiner(); }
+  },
+  accepter() { const r = role(P); faire({ ['ok_' + r]: true, ['vu_' + r]: new Date(heure()).toISOString() }); },
+  async refuser() { if (await faire({ statut: 'refuse' })) A.accueil(); },
+  async annuler() { if (await faire({ statut: 'annule' })) A.accueil(); },
+  reproposer() { A.inviter(P[autre(role(P))]); },
+  agenda() { agenda = P; dessiner(); }, ics() { telechargerICS(agenda); },
+  fermer() { agenda = null; if (F && F.heure) F = null; erreur = ''; dessiner(); },
+  autreHeure() { F = Object.assign({ heure: true }, prochaine()); erreur = ''; dessiner(); },
+  async heureEnvoi() { const q = momentDe(F); if (isNaN(q) || q <= Date.now()) { erreur = 'Cette heure est déjà passée !'; return dessiner(); } if (await faire({ quand2: q.toISOString(), quand2_par: role(P) })) { F = null; erreur = ''; dessiner(); } },
+  heureOui() { faire(p => p.quand2 ? { quand: p.quand2, quand2: null, quand2_par: null, ok_a: false, ok_b: false } : {}); }, heureNon() { faire({ quand2: null, quand2_par: null }); },
+  opt(v) { const i = v.indexOf(':'), id = v.slice(0, i), x = v.slice(i + 1), o = JEUX[P.jeu.k].options.find(q => q.id === id).l.find(q => String(q[0]) === x); agir(j => { const n = D.choisir(j, role(P), id, o[0]); if (n && n.phase === 'options') n.t0 = j.t0; return n; }); },
+  coup(v) { passeVu = P.jeu.passe || 0; const n = D.jouer(P.jeu, role(P), +v); if (n) envoyer(n); },
+  secret(v) { agir(j => { const n = D.secret(j, role(P), +v); if (n && n.e.choix) n.t0 = j.t0; return n; }); },
+  plier(v) { if (P.jeu.phase === 'fin') return; const c = 'deux_non_' + P.id + '_' + P.jeu.num, l = lire(c) || []; ecrire(c, l.includes(+v) ? l.filter(x => x !== +v) : l.concat(+v)); dessiner(); },
+  reponse(v) { const n = D.jouer(P.jeu, role(P), { rep: +v }); mauvaise = !n; if (n) envoyer(n); else dessiner(); },
+  onglet(v) { onglet = +v; dessiner(); }, viser() { viser = !viser; dessiner(); },
+  question(v) { const n = D.jouer(P.jeu, role(P), { q: v }); if (n) envoyer(n); }, nommer(v) { viser = false; const n = D.jouer(P.jeu, role(P), { nom: +v }); if (n) envoyer(n); },
+  bulles() { bulles = !bulles; dessiner(); }, emote(v) { bulles = false; signaler({ ['emote_' + role(P)]: { e: v, t: Math.round(heure()) } }); setTimeout(() => { if (ecran === 'salle') dessiner(); }, 5200); dessiner(); },
+  quitter() { quitter = true; dessiner(); }, rester() { quitter = false; dessiner(); },
+  async partir() { quitter = false; await envoyer(D.abandon(P.jeu, role(P))); },
+  plateau() { voirPlateau = !voirPlateau; if (voirPlateau) feu(false); dessiner(); },
+  suite(v) {
+    const r = role(P), o = autre(r), num = P.jeu.num; voirPlateau = false;
+    return agir(x => { if (x.phase !== 'fin' || x.num !== num) return null; const j = JSON.parse(JSON.stringify(x)); j.suite = Object.assign({}, j.suite, { [r]: v }); return j.suite[o] === v ? D.creer(v, num + 1, autre(j.premier)) : j; });
+  },
+  async terminer() { await faire({ statut: 'fini' }); A.accueil(); }
+};
+function entrer(p) { P = p; R = { rep: {}, plus: [] }; F = null; vuRev = -1; dernierVu = 0; voirPlateau = false; erreur = ''; if (p.statut === 'jeu') suivre(); else aller('invit'); battre(); }
+
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) f(b.dataset.v); });
+document.addEventListener('input', ev => { if (ev.target.id === 'hh' && F) F.hh = ev.target.value; if (ev.target.id === 'rech' && F) { F.q = ev.target.value; const c = ev.target.selectionStart; dessiner(); const i = $('rech'); if (i) { i.focus(); i.setSelectionRange(c, c); } } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { dernierVu = 0; battre(); if (ecran === 'accueil') A.accueil(); } });
+
+(async function () {
+  ME = window.DEUX_MOI || (window.MesJeux && MesJeux.session());
+  if (!ME) { $('app').innerHTML = '<div class="carte" style="margin:auto 0;text-align:center"><span style="font-size:46px">🤠</span><p style="font-size:18px;line-height:1.4">Connecte-toi d\'abord sur « Mes Jeux » pour jouer à deux.</p><a class="b" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../">Aller sur Mes Jeux</a></div>'; return; }
+  const u = new URLSearchParams(location.search);
+  if (u.get('avec')) await A.inviter(u.get('avec')); else { await A.accueil(); if (u.get('p')) A.ouvrir(u.get('p')); }
+  setInterval(battre, 1100); setInterval(chrono, 250);
+  setInterval(async () => { if (ecran !== 'accueil' || document.hidden) return; const avant = JSON.stringify(parties); try { await charger(); } catch (e) { return; } if (ecran === 'accueil' && JSON.stringify(parties) !== avant) dessiner(); }, 5000);
+  setInterval(() => { if ((ecran === 'accueil' || ecran === 'invit') && !(F && F.heure) && !agenda) { const o = parties.concat(P || []).map(p => ouvert(p) + '|' + p.statut).join(); if (o !== etatHeure) { etatHeure = o; dessiner(); } } }, 1000);
+})();
+let etatHeure = '';
+})();
+</script>
+</body>
+</html>

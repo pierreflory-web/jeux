@@ -95,7 +95,12 @@
     tour_france:   ["🗺️", "Tour de France", "Parcourir 3 000 m d'une course (Courrier Express)"],
     facteur_or:    ["✉️", "Facteur en or", "Attraper 20 lettres d'une course (Courrier Express)"],
     eleveur_legende:["🐑", "Éleveur de légende", "12 animaux au ranch"],
-    genereux_dix:  ["💝", "Grand cœur", "Offrir 10 cadeaux"]
+    genereux_dix:  ["💝", "Grand cœur", "Offrir 10 cadeaux"],
+    duo_premier:   ["🎲", "Premier duo", "Gagner une première partie à deux"],
+    duo_serie:     ["🔥", "Invincible", "Gagner 5 parties à deux de suite"],
+    duo_rival:     ["🤺", "Grand rival", "Gagner 25 parties à deux"],
+    duo_touche:    ["🃏", "Touche-à-tout", "Gagner à 4 jeux à deux différents"],
+    duo_limier:    ["🐈", "Fin limier", "Trouver le chat secret en 5 questions ou moins"]
   };
 
   // ——— Défi du jour ———
