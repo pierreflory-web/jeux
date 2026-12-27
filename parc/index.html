@@ -20,6 +20,7 @@ button{font:inherit;color:inherit}
 canvas#monde{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 .hud{position:absolute;left:10px;right:10px;top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;pointer-events:none;z-index:5}
 .retourLanceur{pointer-events:auto;width:40px;height:40px;flex-shrink:0;border-radius:50%;border:2px solid #fff;background:#1300BE;color:#fff;font:800 22px/1 var(--display),sans-serif;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 0 rgba(0,0,0,.25);cursor:pointer}
+@keyframes etoile{0%{transform:scale(.3);opacity:0}15%{transform:scale(1.1);opacity:1}80%{opacity:1}100%{transform:translateY(40px) scale(.8);opacity:0}}
 .outils{position:absolute;right:12px;top:42%;z-index:6;display:flex;flex-direction:column;gap:10px}
 .rondBtn{width:46px;height:46px;border-radius:50%;border:3px solid #fff;background:#1300BE;color:#fff;font:800 22px/1 var(--display),sans-serif;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 3px 0 rgba(0,0,0,.25);cursor:pointer}
 .carteParc{display:block;width:100%;height:auto;border-radius:14px;touch-action:manipulation;cursor:pointer;background:#8FD18A}
@@ -1451,12 +1452,12 @@ function dessiner() {
   if (!VISITE && aDirecteur(p)) { const dx = REPOS.x + REPOS.w + 16, dy = REPOS.y + 40; dessinables.push({ y: dy, f: () => { personne(dx, dy, 9, { shirt: "#2B2340", pants: "#2B2340", hat: null, hair: "#8A8A8A" }, -1, 0); ctx.fillStyle = "#E8503A"; ctx.fillRect(dx - 1, dy - 22, 2, 7); bulle(dx + 12, dy - 34, "👔"); } }); }
   if (S.evt && (S.evt.k === "parade" || S.evt.k === "star") && !VISITE) dessinables.push({ y: S.evt.y, f: () => dessinerEvenement() });
   (S.mascottes || []).slice(0, nbMascottes(p)).forEach(m => dessinables.push({ y: m.y, f: () => dessinerMascotte(m.x, m.y, m.cle, m.walk, m.face) }));
-  S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, b.face || 1, b.walk); outilStaff(b); bulle(b.x + 12, b.y - 32, !b.pts.length && !b.vise ? "💤" : b.icone); } }));
+  S.staffBots.forEach(b => dessinables.push({ y: b.y, f: () => { personne(b.x, b.y, 8, b.look, b.face || 1, b.walk); outilStaff(b); bulle(b.x + 12, b.y - 32, !b.pts.length && !b.vise ? "💤" : (b.fatigue || 0) > 0.7 ? "😓" : b.icone); } }));
   if (S.owner) dessinables.push({ y: S.owner.y, f: () => { personne(S.owner.x, S.owner.y, 10, S.owner.look, S.owner.face, S.owner.walk); etiquette(S.owner.x, S.owner.y - 58, S.owner.nom); } });
   dessinables.push({ y: S.pet.y, f: () => mascotte(S.pet.x, S.pet.y, (P.perso || {}).pet || 0) });
   if (!S.tour) dessinables.push({ y: S.hero.y, f: () => { const lk = lookDe(P.perso); personne(S.hero.x, S.hero.y, 10 * lk.taille, lk, S.hero.face, S.hero.walk); ctx.fillStyle = "#F5B731"; ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(S.hero.x - 7, S.hero.y - 50); ctx.lineTo(S.hero.x + 7, S.hero.y - 50); ctx.lineTo(S.hero.x, S.hero.y - 42); ctx.closePath(); ctx.fill(); ctx.stroke(); } });
   dessinables.sort((a, b) => a.y - b.y).forEach(d => d.f());
-  dPorte(th); dCaisse(th); dessinerMeteo(vw, vh); dessinerNuit(vw, vh); dessinerPub(vw, vh); dessinerFlecheTuto();
+  dPorte(th); dCaisse(th); dessinerSaison(vw, vh); dessinerMeteo(vw, vh); dessinerNuit(vw, vh); dessinerPub(vw, vh); dessinerFlecheTuto();
   S.confettis.forEach(c => { ctx.globalAlpha = Math.max(0, 1 - c.t / 1.6); ctx.fillStyle = c.c; ctx.fillRect(c.x - 2, c.y - 2, 4, 4); }); ctx.globalAlpha = 1;
   S.popups.forEach(q => { ctx.globalAlpha = Math.max(0, 1 - q.t / 1.4); ctx.font = "800 14px Nunito, sans-serif"; const w = ctx.measureText(q.txt).width + 12; rrect(q.x - w / 2, q.y - q.t * 30 - 10, w, 20, 10); ctx.fillStyle = q.c || "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(q.txt, q.x, q.y - q.t * 30); ctx.globalAlpha = 1; });
   if (fete === "noel") { ctx.fillStyle = "rgba(255,255,255,.85)"; for (let i = 0; i < 40; i++) { const x = S.camX + ((i * 97 + S.t * 18 * (1 + i % 3)) % vw), y = S.camY + ((i * 53 + S.t * 40 * (1 + i % 2)) % vh); circ(x, y, 1.5 + (i % 3), "rgba(255,255,255,.8)"); } }
@@ -1472,6 +1473,9 @@ function outilStaff(b) {
   else if (k.startsWith("anniv")) { [["#F078B0", -4], ["#5FB3F0", 0], ["#F5B731", 4]].forEach(([c, d], i) => { const by = b.y - 40 - i % 2 * 4; ctx.strokeStyle = "rgba(43,35,64,.5)"; ctx.lineWidth = 0.7; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + d, by + 5); ctx.stroke(); ell(hx + d, by, 4, 5, c, "#2B2340", 0.6); }); }
 }
 function accessoires(v, t, pluie) {
+  const sa = saison();
+  if (sa === "hiver") { ctx.fillStyle = pick2(v, ["#E8503A", "#3B5BA9", "#3E9C4B", "#F5B731"]); rrect(v.x - t * 0.62, v.y - t * 1.82, t * 1.24, t * 0.3, t * 0.12); ctx.fill(); if (!v.look.hat || v.look.hat === "none") { ctx.beginPath(); ctx.arc(v.x, v.y - t * 2.45, t * 0.6, Math.PI, 0); ctx.fill(); circ(v.x, v.y - t * 3.1, t * 0.2, "#FFFFFF"); } }
+  else if (sa === "ete" && !v.look.enfant && (v.off || 0) > 3) { const ex = v.x + (v.face > 0 ? t * 0.12 : -t * 0.12); ctx.fillStyle = "#2B2340"; rrect(ex - t * 0.36, v.y - t * 2.32, t * 0.3, t * 0.2, t * 0.06); ctx.fill(); rrect(ex + t * 0.06, v.y - t * 2.32, t * 0.3, t * 0.2, t * 0.06); ctx.fill(); }
   if (v.pass) { ctx.font = "11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⚡", v.x + t * 0.9, v.y - t * 2.9); }
   const hx = v.x + (v.face || 1) * t * 0.75, hy = v.y - t * 1.1;
   if (v.look.ballon) { const bx = hx + Math.sin(S.t * 1.7 + v.off) * 3, by = v.y - t * 5.2; ctx.strokeStyle = "rgba(43,35,64,.6)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + 3, (hy + by) / 2, bx, by + 7); ctx.stroke(); ell(bx, by, 5.5, 7, v.look.ballon, "#2B2340", 0.8); ell(bx - 1.8, by - 2.5, 1.4, 2, "rgba(255,255,255,.6)"); }
@@ -1544,7 +1548,7 @@ function nouveauVisiteur(vip) {
 function choisirCible(v) {
   if (v.cibleVip && v.fait === 0) return v.cibleVip;
   let cs = cibles().filter(c => c !== v.cible); if (!cs.length) cs = cibles().filter(c => !c.estStand); if (!cs.length) return null; // un seul manège : on le refait
-  const poids = cs.map(c => (c.estStand ? 1 : 1 + (PK().plots[c.id].lvl || 1)) * (1 + 0.6 * statuesZone(c.x, c.y))); let tot = poids.reduce((a, b) => a + b, 0), r = Math.random() * tot;
+  const poids = cs.map(c => (c.estStand ? (saison() === "ete" ? 2.5 : 1) : 1 + (PK().plots[c.id].lvl || 1)) * (1 + 0.6 * statuesZone(c.x, c.y))); let tot = poids.reduce((a, b) => a + b, 0), r = Math.random() * tot;
   for (let i = 0; i < cs.length; i++) { r -= poids[i]; if (r <= 0) return cs[i]; } return cs[0];
 }
 function gagner(n, x, y, txt) {
@@ -1612,7 +1616,7 @@ function avancer(o, dt) {
   return r0;
 }
 function avancer0(o, dt) {
-  const q = o.pts[0], dx = q[0] - o.x, dy = q[1] - o.y, d = Math.hypot(dx, dy), st = o.vit * dt;
+  const q = o.pts[0], dx = q[0] - o.x, dy = q[1] - o.y, d = Math.hypot(dx, dy), st = o.vit * (1 - 0.55 * (o.fatigue || 0)) * dt; // un employé fatigué va moins vite
   if (Math.abs(dx) > 0.5) o.face = dx > 0 ? 1 : -1; o.walk += dt * 10;
   if (d <= st) { o.x = q[0]; o.y = q[1]; o.pts.shift(); return !o.pts.length; }
   o.x += dx / d * st; o.y += dy / d * st; return false;
@@ -1654,7 +1658,7 @@ function majDecos(dt) {
     S.decoPos.forEach(d => {
       const dd = Math.hypot(v.x - d.x, v.y - d.y);
       if (d.t === "fleurs") { if (v.etat === "file" && dd < 130) v.fleurs = true;
-        if (dd < 80 && !v.vu["f" + d.i]) { v.vu["f" + d.i] = 1; if (!v.bulle) { v.bulle = "🌸"; v.bulleT = 2; } if (Math.random() < 0.3) gagner(1, v.x, v.y, "+1 🌸"); } }
+        if (dd < 80 && !v.vu["f" + d.i]) { v.vu["f" + d.i] = 1; if (!v.bulle) { v.bulle = "🌸"; v.bulleT = 2; } if (Math.random() < (saison() === "printemps" ? 0.5 : 0.3)) gagner(1, v.x, v.y, "+1 🌸"); } }
       else if (d.t === "lampadaire" && dd < 80 && !v.vu["l" + d.i]) { v.vu["l" + d.i] = 1;
         if (!v.lampe && (v.etat === "va" || v.etat === "apres")) { v.lampe = 1; v.veut = (v.veut || 1) + 1; }
         if (nuit) { gagner(1, v.x, v.y, "+1 💡"); if (!v.bulle) { v.bulle = "💡"; v.bulleT = 2; } } }
@@ -1704,6 +1708,7 @@ function feuilleMissions() {
 /* ================= Météo ================= */
 // soleil : plus de visiteurs ; nuages : normal ; pluie : moins de visiteurs, certains rentrent chez eux, les autres sortent leur parapluie
 function majMeteo(dt) {
+  if (!S.saisonDite && S.t > 3 && P && !VISITE) { S.saisonDite = true; const sa = SAISONS[saison()]; toast(sa.ic + " C'est " + sa.nom + " au parc ! " + sa.txt, 4200); }
   if (!S.meteo) S.meteo = { k: "soleil", t: rnd(60, 120) };
   S.meteo.t -= dt;
   if (S.meteo.t <= 0) { const r = Math.random(), k = r < 0.35 ? "soleil" : r < 0.75 ? "nuages" : "pluie";
@@ -1730,6 +1735,17 @@ function majBonheur(dt) {
 }
 function facteurBonheur() { return 0.7 + (S.bonheur == null ? 70 : S.bonheur) / 166; } // de 0,7 à 1,3
 function facteurMeteo() { const k = S.meteo ? S.meteo.k : "soleil"; return k === "pluie" ? 1.8 : k === "soleil" ? 0.8 : 1; }
+/* ================= Saisons ================= */
+function saison() { const m = new Date().getMonth() + 1; return m === 12 || m <= 2 ? "hiver" : m <= 5 ? "printemps" : m <= 8 ? "ete" : "automne"; }
+const SAISONS = { hiver: { nom: "l'hiver", ic: "❄️", txt: "Il neige ! Les visiteurs ont sorti bonnets et écharpes." }, printemps: { nom: "le printemps", ic: "🌸", txt: "Les pétales volent et les fleurs attirent encore plus les visiteurs." }, ete: { nom: "l'été", ic: "☀️", txt: "Il fait chaud : les visiteurs ont leurs lunettes de soleil et achètent plus au stand." }, automne: { nom: "l'automne", ic: "🍂", txt: "Les feuilles tombent sur le parc." } };
+function dessinerSaison(vw, vh) {
+  const sa = saison(), n = 36;
+  if (sa === "hiver") { ctx.fillStyle = "rgba(235,245,255,.10)"; ctx.fillRect(S.camX - 60, S.camY - 60, vw + 120, vh + 120); if (fete !== "noel") for (let i = 0; i < 40; i++) { const x = S.camX + ((i * 97 + S.t * 18 * (1 + i % 3)) % vw), y = S.camY + ((i * 53 + S.t * 40 * (1 + i % 2)) % vh); circ(x, y, 1.5 + (i % 3), "rgba(255,255,255,.8)"); } }
+  else if (sa === "printemps" || sa === "automne") { const cols = sa === "printemps" ? ["#F7B6D3", "#FFFFFF", "#F078B0"] : ["#E8823A", "#C9502A", "#F5B731", "#9A5A2B"];
+    for (let i = 0; i < n; i++) { const x = S.camX + ((i * 113 + S.t * (14 + i % 4 * 5)) % (vw + 40)) - 20, y = S.camY + ((i * 71 + S.t * (22 + i % 3 * 6)) % (vh + 40)) - 20, a = S.t * 2 + i;
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a); ctx.fillStyle = cols[i % cols.length]; ctx.globalAlpha = 0.85; if (sa === "printemps") ell(0, 0, 3.2, 2, cols[i % cols.length]); else { ctx.beginPath(); ctx.moveTo(0, -4); ctx.quadraticCurveTo(4, 0, 0, 4); ctx.quadraticCurveTo(-4, 0, 0, -4); ctx.fill(); } ctx.restore(); } ctx.globalAlpha = 1; }
+  else if (sa === "ete" && nuitK() < 0.3) { ctx.fillStyle = "rgba(255,200,90,.05)"; ctx.fillRect(S.camX - 60, S.camY - 60, vw + 120, vh + 120); }
+}
 function dessinerMeteo(vw, vh) {
   const k = S.meteo ? S.meteo.k : "soleil";
   if (k === "nuages") { ctx.fillStyle = "rgba(60,70,90,.07)"; ctx.fillRect(S.camX - 60, S.camY - 60, vw + 120, vh + 120); for (let i = 0; i < 4; i++) { const x = S.camX + ((i * 260 + S.t * 9) % (vw + 400)) - 200, y = S.camY + 80 + i * 170; ell(x, y, 150, 60, "rgba(30,30,60,.06)"); } }
@@ -1930,7 +1946,17 @@ function dessinerGlacier(g) {
   circ(-4, -19, 3, "#F5D84A"); circ(2, -19, 3, "#9FE3E3");
   ctx.restore(); personne(g.x, g.y, 8, g.look, g.face, g.walk);
 }
+// les employés se fatiguent en travaillant et se reposent sur leur carré ; le directeur les fatigue moitié moins
+function majFatigue(dt) {
+  if (VISITE) return; const dir = aDirecteur(PK());
+  S.staffBots.forEach(b => {
+    const repos = !b.pts.length && b.x > REPOS.x - 6 && b.x < REPOS.x + REPOS.w + 6 && b.y > REPOS.y - 6 && b.y < REPOS.y + REPOS.h + 6;
+    b.fatigue = b.fatigue || 0;
+    if (repos) b.fatigue = Math.max(0, b.fatigue - dt / 15); else if (b.pts.length) b.fatigue = Math.min(1, b.fatigue + dt / (dir ? 240 : 120));
+  });
+}
 function majStaff(dt) {
+  majFatigue(dt);
   majMascottes(dt); if (!VISITE) { majLivreurs(dt); majGlaciers(dt); majAnimateurs(dt); }
   majDecos(dt); majMeteo(dt); majPub(dt); majBonheur(dt);
   const p = PK(); if (VISITE) { S.staffBots = []; return; }
@@ -1984,12 +2010,48 @@ function allerVers(x, y) {
   y = Math.max(bh ? -HAUT + 40 : 40, Math.min(H - 20, y));
   S.hero.auto = cheminPersonnel([S.hero.x, S.hero.y], [x, y]);
 }
+/* ---- Photo souvenir : une belle image de tout le parc, à garder ou à envoyer */
+function photoParc() {
+  const p = PK(), y0 = p.theme4 ? -HAUT : 0, xmax = p.theme3 ? W : p.theme2 ? ZONE3.x : ZONE2.x, k = Math.min(0.5, 1400 / xmax), bandeau = 90;
+  const c = document.createElement("canvas"); c.width = Math.round(xmax * k); c.height = Math.round((H - y0) * k) + bandeau; const g = c.getContext("2d");
+  g.fillStyle = "#FFF6EA"; g.fillRect(0, 0, c.width, c.height);
+  dessinAvec(g, () => {
+    ctx.save(); ctx.translate(0, bandeau); ctx.scale(k, k); ctx.translate(0, -y0);
+    ctx.drawImage(fondRealiste(p.theme, p.theme2, 1, p.theme3, p.theme4, p.theme5), 0, 0, W, H);
+    if (y0) ctx.drawImage(fondHaut(p.theme, p.theme4, p.theme5, 1), 0, -HAUT, W, HAUT);
+    FONTAINES.forEach((F, i) => { if (!zoneOuverte(p, zoneXY(F.x, F.y))) return; const tz = THEMES[themesZones(p)[zoneXY(F.x, F.y)] || p.theme]; circ(F.x, F.y, 45, tz.rim); circ(F.x, F.y, 35, tz.water); circ(F.x, F.y, 10, "#fff"); });
+    const dess = [];
+    (p.decos || []).forEach((d, i) => { const q = posDeco(d); if (q && spotOuvertXY(q[0], q[1])) dess.push({ y: q[1], f: () => dessinerDeco(d, i, THEMES[cleTheme([{}, { zone2: 1 }, { zone3: 1 }, { zone4: 1 }, { zone5: 1 }][zoneXY(q[0], q[1])])]) }); });
+    PLOTS.forEach(pl => { if (p.plots[pl.id] && plotDispo(pl) && rideDef(pl)) dess.push({ y: pl.y + 100, f: () => dessinerManege(pl) }); });
+    STANDS.forEach(S0 => { const sd = p[S0.cle]; if (sd && plotDispo(S0)) { const ck = cleTheme(S0); dess.push({ y: S0.y + 40, f: () => { ctx.save(); ctx.translate(S0.x, S0.y); dStand(THEMES[ck].stand.c, ck); ctx.restore(); } }); } });
+    S.visiteurs.forEach(v => { if (v.etat !== "ride") dess.push({ y: v.y, f: () => personne(v.x, v.y, v.look.enfant ? 6.2 : 8, v.look, v.face, v.walk) }); });
+    dess.sort((a, b) => a.y - b.y).forEach(d => d.f());
+    dPorte(THEMES[p.theme]);
+    ctx.restore();
+    ctx.fillStyle = "#1300BE"; ctx.fillRect(0, 0, c.width, bandeau);
+    ctx.fillStyle = "#FFFFFF"; ctx.textAlign = "left"; ctx.textBaseline = "middle"; ctx.font = "800 34px 'Baloo 2', Nunito, sans-serif";
+    ctx.fillText((VISITE ? "Le parc de " + VISITE.pseudo : $("#titre").textContent) + "  ·  Hyper Bunger Park", 24, 36);
+    ctx.font = "800 20px Nunito, sans-serif"; ctx.fillStyle = "#F5B731";
+    const nbM = Object.keys(p.plots || {}).filter(id => p.plots[id]).length, d0 = new Date();
+    ctx.fillText("Niveau " + (p.niv || 1) + "  ·  " + nbM + " manèges  ·  " + fmt(p.total || 0) + " visiteurs  ·  " + d0.toLocaleDateString("fr-FR"), 24, 70);
+  });
+  return c;
+}
+function feuillePhoto() {
+  let c; try { c = photoParc(); } catch (e) { return toast("La photo n'a pas pu être faite."); }
+  const url = c.toDataURL("image/jpeg", 0.88);
+  feuille("📸 Photo souvenir", '<img src="' + url + '" alt="Photo de tout ton parc" style="width:100%;border-radius:14px;box-shadow:0 2px 0 #EADCC8">' +
+    '<div style="display:flex;gap:8px;margin-top:10px"><a class="btn" style="flex:1;text-align:center;text-decoration:none" href="' + url + '" download="mon-parc.jpg">Enregistrer</a>' + (navigator.share ? '<button type="button" class="btn teal" style="flex:1" id="partager">Envoyer</button>' : "") + "</div>", el => {
+    const b = el.querySelector("#partager"); if (b) b.addEventListener("click", () => { c.toBlob(async bl => { try { const f = new File([bl], "mon-parc.jpg", { type: "image/jpeg" }); if (navigator.canShare && navigator.canShare({ files: [f] })) await navigator.share({ files: [f], title: "Mon parc", text: "Regarde mon parc d'attractions !" }); else await navigator.share({ title: "Mon parc", text: "Regarde mon parc d'attractions dans Hyper Bunger Park !" }); } catch (e) {} }, "image/jpeg", 0.88); });
+  });
+}
 function feuilleCarte() {
   const p = PK(), y0 = p.theme4 ? -HAUT : 0, HT = H - y0, largeur = Math.min(VW - 40, 520), k = largeur / W, haut = Math.round(HT * k);
   const zones = [["Entrée", 450, 900, true], ["Zone 1", 450, 600, true], ["Zone 2", 1310, 600, !!p.theme2], ["Zone 3", 2170, 600, !!p.theme3], ["Zone 4", 860, 600 - HAUT, !!p.theme4], ["Zone 5", 1720, 600 - HAUT, !!p.theme5], ["Personnel", REPOS.x + 40, REPOS.y + 40, !VISITE]];
   feuille("Carte du parc", '<canvas class="carteParc" id="carteParc" width="' + Math.round(largeur * 2) + '" height="' + haut * 2 + '" aria-label="Carte : touche un endroit pour y aller"></canvas>' +
     '<p class="muted">Touche un endroit de la carte : ton personnage y court tout seul. 🔧 manège en panne · <b style="color:#E8503A">6</b> longue file · ❗ stand vide · <span style="color:#E8503A">●</span> déchet</p><div class="raccourcis">' +
-    zones.filter(z => z[3]).map((z, i) => '<button type="button" class="btn ghost" data-z="' + i + '">' + z[0] + "</button>").join("") + "</div>", c => {
+    zones.filter(z => z[3]).map((z, i) => '<button type="button" class="btn ghost" data-z="' + i + '">' + z[0] + "</button>").join("") + '</div><button type="button" class="btn" id="photo" style="display:block;width:100%;margin-top:10px">📸 Photo souvenir de mon parc</button>', c => {
+    c.querySelector("#photo").addEventListener("click", feuillePhoto);
     const cv2 = $("#carteParc"), g = cv2.getContext("2d"), kk = cv2.width / W;
     try { g.drawImage(fondRealiste(p.theme, p.theme2, 1, p.theme3, p.theme4, p.theme5), 0, -y0 * kk, W * kk, H * kk); if (y0) g.drawImage(fondHaut(p.theme, p.theme4, p.theme5, 1), 0, 0, W * kk, HAUT * kk); } catch (e) {}
     g.setTransform(kk, 0, 0, kk, 0, -y0 * kk);
@@ -2018,6 +2080,10 @@ function feuilleAide() {
     ["🔧 Pannes et déchets", "Garde le doigt appuyé pour réparer une panne. Passe sur les déchets pour les ramasser. Les agents et les mécaniciens le font pour toi."],
     ["🍭 Les stands", "Un stand par zone. Sans livreur, il tombe en rupture après 20 ventes."],
     ["🗺️ Les zones", "Zone 2 au niveau 6, zone 3 au niveau 9, puis les zones 4 (niveau 10) et 5 (niveau 12) tout en haut du parc : chacune a son thème, 5 terrains, un stand et ses décorations. Chaque thème une seule fois !"],
+    ["🎢 Faire un tour", "Dans un de tes manèges (bouton « Améliorer », puis « Monter ») ou chez la famille : pendant le tour, touche les étoiles ⭐ pour gagner 2 pièces chacune."],
+    ["😓 La fatigue", "Le personnel se fatigue en travaillant et va moins vite. Il se repose sur son carré. Avec un directeur, il se fatigue deux fois moins."],
+    ["❄️ Les saisons", "Neige en hiver, pétales au printemps, lunettes de soleil en été, feuilles mortes en automne. Au printemps les fleurs rapportent plus, en été le stand vend plus."],
+    ["📸 Photo souvenir", "Dans la carte 🗺️, fais une belle photo de tout ton parc pour l'enregistrer ou l'envoyer à la famille."],
     ["🎯 Missions du jour", "Chaque jour, 3 défis à réussir (bouton 🎯) : chacun rapporte des pièces."],
     ["🌦️ Météo et nuit", "Au soleil, il vient plus de monde ; sous la pluie, moins, et certains rentrent chez eux. La nuit aussi, il y a moins de visiteurs, mais les lampadaires et les manèges s'illuminent."],
     ["🎆 Les événements", "Feu d'artifice, parade des mascottes et visite d'une star arrivent de temps en temps : profites-en !"],
@@ -2262,9 +2328,11 @@ function feuilleManege(pl) {
   const html = (PHOTO_RIDE[d.id] ? '<img class="photoStand" src="img/' + PHOTO_RIDE[d.id] + '" alt="' + esc(d.nom) + '" style="aspect-ratio:5/3">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(d.nom) + "</b><small>Niveau " + st.lvl + " / " + NIV_MAX_MANEGE + " · " + ticketDe(pl) + " pièces par tour · Qualité : " + qualiteDe(st).ic + " " + qualiteDe(st).nom + "</small></div></div>" +
     (st.q !== "luxe" ? '<div class="item"><div class="txt"><b>Renforcer : ' + (st.q === "eco" ? "qualité normale" : "haute qualité") + '</b><small>' + (st.q === "eco" ? "Moins de pannes." : "Presque plus jamais de panne.") + '</small></div><button type="button" class="btn" id="qual">' + fmt(coutQualite(d, st)) + "</button></div>" : "") +
     (st.lvl < NIV_MAX_MANEGE ? '<div class="item"><div class="txt"><b>Améliorer au niveau ' + (st.lvl + 1) + "</b><small>+2 pièces par tour, et le parc attire plus de monde." + "</small></div><button type=\"button\" class=\"btn\" id=\"up\">" + (P.bonsAmelio > 0 ? "Offert 🎁" : fmt(cout)) + "</button></div>" : '<p class="muted">Ce manège est au niveau maximum. Bravo !</p>') +
+    '<div class="item"><div class="txt"><b>Faire un tour 🎢</b><small>Monte dans le manège et attrape un maximum d\'étoiles : 2 pièces par étoile !</small></div><button type="button" class="btn teal" id="tour"' + (rideState(pl.id).broken ? " disabled" : "") + '>Monter</button></div>' +
     '<div class="item"><div class="txt"><b>Remplacer ce manège</b><small>Tu récupères la moitié de son prix.</small></div><button type="button" class="btn ghost" id="rempl">Remplacer</button></div>';
   feuille(d.nom, html, c => {
     $("#vm").appendChild(vignette(d));
+    $("#tour").addEventListener("click", () => { fermer(); S.hero.x = pl.front[0]; S.hero.y = pl.front[1] + 10; faireUnTour(pl); });
     const qb = $("#qual"); if (qb) qb.addEventListener("click", () => { const c2 = coutQualite(d, st); if (P.coins < c2) return toast("Il te manque " + fmt(c2 - P.coins) + " pièces."); P.coins -= c2; st.q = st.q === "eco" ? "normal" : "luxe"; dirty = true; fermer(); toast(d.nom + " : qualité " + qualiteDe(st).nom.toLowerCase() + " !"); sauver(); });
     const up = $("#up"); if (up) up.addEventListener("click", () => { if (P.bonsAmelio > 0) P.bonsAmelio--; else { if (P.coins < cout) return toast("Il te manque " + fmt(cout - P.coins) + " pièces."); P.coins -= cout; } st.lvl++; dirty = true; fermer(); toast(d.nom + " passe au niveau " + st.lvl + " !"); sauver(); });
     $("#rempl").addEventListener("click", () => { P.coins += Math.round(d.prix * qualiteDe(st).prix / 2); delete P.plots[pl.id]; delete S.rides[pl.id]; S.visiteurs.forEach(v => { if (v.cible === pl) { v.etat = "sort"; v.pts = trajet(pl, null, v.off); } }); dirty = true; feuilleConstruire(pl); });
@@ -2442,13 +2510,35 @@ function visiter(j) {
     }));
   });
 }
+/* ---- Mini-jeu pendant un tour : attrape les étoiles qui apparaissent ! */
+const DUREE_TOUR = 12;
+function miniJeu() {
+  fermer(); const z = document.createElement("div"); z.id = "mini"; z.setAttribute("aria-label", "Mini-jeu : touche les étoiles");
+  z.style.cssText = "position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden";
+  z.innerHTML = '<div id="miniScore" style="position:absolute;left:50%;top:150px;transform:translateX(-50%);background:#2B2340;color:#fff;font:800 20px Nunito,sans-serif;padding:8px 18px;border-radius:20px">⭐ 0 · touche les étoiles !</div>';
+  document.body.appendChild(z); S.mini = { n: 0, t: 0, z: z };
+}
+function majMiniJeu(dt) {
+  const m = S.mini; if (!m) return; m.t -= dt; if (m.t > 0) return; m.t = 0.42;
+  const b = document.createElement("button"), gros = Math.random() < 0.15; b.type = "button"; b.textContent = gros ? "🌟" : "⭐"; b.setAttribute("aria-label", gros ? "Grosse étoile" : "Étoile");
+  const x = 30 + Math.random() * (innerWidth - 90), y = 210 + Math.random() * (innerHeight - 420);
+  b.style.cssText = "position:absolute;left:" + x + "px;top:" + y + "px;width:58px;height:58px;font-size:" + (gros ? 44 : 36) + "px;border:0;background:none;pointer-events:auto;cursor:pointer;transition:transform .15s,opacity .2s;animation:etoile 1.7s ease-in forwards";
+  b.addEventListener("pointerdown", e => { e.stopPropagation(); if (b.dataset.pris) return; b.dataset.pris = 1; m.n += gros ? 3 : 1; son("piece"); b.style.transform = "scale(1.8)"; b.style.opacity = "0"; $("#miniScore").textContent = "⭐ " + m.n; setTimeout(() => b.remove(), 220); });
+  m.z.appendChild(b); setTimeout(() => b.remove(), 1750);
+}
+function finMiniJeu() {
+  const m = S.mini; if (!m) return; S.mini = null; m.z.remove();
+  const gain = m.n * 2; if (gain > 0) { P.coins += gain; dirty = true; toast("🎢 Tour terminé : " + m.n + " étoile" + (m.n > 1 ? "s" : "") + " attrapée" + (m.n > 1 ? "s" : "") + " = +" + gain + " pièces !", 3200); son("tada"); sauver(); }
+  else toast("🎢 Tour terminé ! La prochaine fois, touche les étoiles pour gagner des pièces.");
+}
 async function faireUnTour(pl) {
   if (S.tour) return;
   const rs = rideState(pl.id), d = rideDef(pl);
   if (rs.broken) return toast(d.nom + " est en panne.");
-  // le personnage monte vraiment dans le manège
-  S.tour = { pl: pl, t: d.duree + 1 }; rs.running = d.duree + 1; rs.t = 0;
-  S.popups.push({ x: pl.front[0], y: pl.front[1] - 40, t: 0, txt: "C'est parti ! 🤩" });
+  // le personnage monte vraiment dans le manège, et pendant le tour on attrape des étoiles
+  S.tour = { pl: pl, t: DUREE_TOUR }; rs.running = DUREE_TOUR; rs.t = 0; rs.dureeTour = DUREE_TOUR;
+  S.popups.push({ x: pl.front[0], y: pl.front[1] - 40, t: 0, txt: "C'est parti ! 🤩" }); miniJeu();
+  if (!VISITE) return;
   const k = "parc-tours-" + jour(); let n = 0; try { n = +localStorage.getItem(k) || 0; } catch (e) {}
   if (n >= 5) { toast("Bon tour sur " + d.nom + " ! (Tu as déjà offert 5 tours à la famille aujourd'hui.)"); return; }
   try { await API.offrir(VISITE.id, "tour", 5); try { localStorage.setItem(k, n + 1); } catch (e) {} S.popups.push({ x: pl.front[0], y: pl.front[1] - 20, t: 0, txt: "+5 pour " + VISITE.pseudo }); toast("Super tour sur " + d.nom + " ! Tu as offert 5 pièces à " + VISITE.pseudo + "."); }
@@ -2456,12 +2546,12 @@ async function faireUnTour(pl) {
 }
 function finDuTour(dt) {
   if (!S.tour) return false;
-  S.tour.t -= dt;
-  if (S.tour.t <= 0) { const pl = S.tour.pl; S.tour = null; S.hero.x = pl.front[0]; S.hero.y = pl.front[1] + 18; S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Trop bien !" }); return false; }
+  S.tour.t -= dt; majMiniJeu(dt);
+  if (S.tour.t <= 0) { const pl = S.tour.pl; S.tour = null; finMiniJeu(); S.hero.x = pl.front[0]; S.hero.y = pl.front[1] + 18; S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Trop bien !" }); return false; }
   return true;
 }
 function rentrer() {
-  S.tour = null;
+  S.tour = null; if (S.mini) { S.mini.z.remove(); S.mini = null; }
   const sv = VISITE.sauve; VISITE = null; S.owner = null;
   S.hero = sv.hero; S.rides = sv.rides; S.visiteurs = sv.visiteurs; S.dechets = sv.dechets; S.staffBots = sv.staff;
   const b = $("#bandeau"); if (b) b.remove(); $("#hud").hidden = false; $("#nav").hidden = false; fermer();
