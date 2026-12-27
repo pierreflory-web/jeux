@@ -3800,7 +3800,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "172";
+  const VERSION = "173";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4499,6 +4499,7 @@
     { id: "reflexion", e: "🧠", n: "Réflexion" },
     { id: "creer", e: "🎨", n: "Créer & dessiner" },
     { id: "noel", e: "🎄", n: "Noël" },
+    { id: "a2", e: "👥", n: "À 2" },
     { id: "autres", e: "🎲", n: "Autres jeux" }
   ];
   const CATS_PAR_URL = {
