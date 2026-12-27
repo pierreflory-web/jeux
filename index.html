@@ -245,6 +245,13 @@
   }
 
   /* Jeux */
+  .catbar { width: 100%; max-width: 460px; display: flex; gap: 8px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+  .catbar::-webkit-scrollbar { display: none; }
+  .cat { flex: none; white-space: nowrap; padding: 8px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: inherit; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .cat.on { background: var(--gold); color: #2b1000; border-color: var(--gold); }
+  .cat-titre { grid-column: 1 / -1; margin: 10px 2px 0; font-size: 17px; display: flex; justify-content: space-between; align-items: baseline; }
+  .cat-titre em { font-style: normal; font-size: 12px; opacity: .6; font-weight: normal; }
+  .game .aussi { font-size: 10px; opacity: .7; margin-top: 2px; }
   main.games { width: 100%; max-width: 460px; display: grid; grid-template-columns: repeat(12, 1fr); gap: 10px; }
   .game {
     display: flex; flex-direction: column; align-items: center; text-align: center; gap: 7px;
@@ -950,6 +957,7 @@
     <p class="subtitle">Choisissez votre partie, étranger…</p>
     <hr class="rule">
   </header>
+  <div class="catbar" id="catBar"></div>
   <main class="games" id="games"></main>
   <footer style="margin-top:22px;padding-top:0;">Bonne partie à toi</footer>
   <section id="equipeZone" class="eq-zone" hidden></section>
@@ -3792,7 +3800,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "170";
+  const VERSION = "171";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4437,7 +4445,8 @@
     { v: 159, l: "✅ <b>Le Grand Quiz</b> : petites retouches avant la grande soirée" },
     { v: 160, l: "🤫 <b>Le Grand Quiz</b> : les réponses restent secrètes tant que tout le monde n'a pas répondu, puis chacun voit les réponses des tribus, la bonne réponse et les scores" },
     { v: 162, l: "📱 <b>Le Grand Quiz</b> : plus d'ancien écran A B C D à montrer, le téléphone attend simplement l'animatrice" },
-    { v: 163, l: "🦌 <b>Le Grand Quiz</b> est terminé : bravo aux Rennes ! Le quiz quitte le lanceur" }
+    { v: 163, l: "🦌 <b>Le Grand Quiz</b> est terminé : bravo aux Rennes ! Le quiz quitte le lanceur" },
+    { v: 171, l: "🗂️ <b>Jeux par catégorie</b> : boutons en haut de l'accueil (Aventure, Construire, Arcade, Réflexion, Créer, Noël) ; un jeu peut être dans plusieurs catégories" }
   ];
   const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
   let nouvEssais = 0;
@@ -4482,48 +4491,105 @@
     if (!me) return;
     try { const row = await fetchPlayer(me.id), st = { ...(row.stats || {}), favoris: n }; await patchV(me.id, { stats: st }); me = { ...me, stats: st }; } catch {}
   }
-  function renderGames() {
-    const favs = favorisJeux(); favRendu = JSON.stringify(favs);
-    // ordre d'affichage : les jeux de saison d'abord, les autres dans l'ordre de la liste
-    let ordre = GAMES.map((g, i) => i).sort((a, b) => (enSaison(GAMES[b]) ? 1 : 0) - (enSaison(GAMES[a]) ? 1 : 0) || a - b);
-    // jeu à la une : le dernier ajouté (date « ajoute » la plus récente, le dernier de la liste en cas d'égalité)
-    let aLaUne = -1;
-    if (ordre.length >= 7) {
-      for (const gi of ordre) {
-        const g = GAMES[gi];
-        if (enSaison(g) || !g.ajoute) continue;
-        if (aLaUne < 0 || g.ajoute >= GAMES[aLaUne].ajoute) aLaUne = gi;
-      }
-      if (aLaUne >= 0) { ordre.splice(ordre.indexOf(aLaUne), 1); ordre.splice(5, 0, aLaUne); }
+  // ——— Catégories : un jeu peut figurer dans plusieurs (champ `cats` d'un jeu, sinon la table ci-dessous) ———
+  const CATEGORIES = [
+    { id: "aventure", e: "🤠", n: "Aventure & enquête" },
+    { id: "construire", e: "🏗️", n: "Construire & gérer" },
+    { id: "arcade", e: "🕹️", n: "Arcade & vitesse" },
+    { id: "reflexion", e: "🧠", n: "Réflexion" },
+    { id: "creer", e: "🎨", n: "Créer & dessiner" },
+    { id: "noel", e: "🎄", n: "Noël" },
+    { id: "autres", e: "🎲", n: "Autres jeux" }
+  ];
+  const CATS_PAR_URL = {
+    "https://pierreflory-web.github.io/cowboy-city/": ["aventure"],
+    "https://pierreflory-web.github.io/quest/": ["aventure"],
+    "ronronville/": ["aventure", "reflexion"],
+    "tresor/": ["aventure"],
+    "ville/": ["construire"],
+    "parc/": ["construire"],
+    "https://pierreflory-web.github.io/ranch/": ["construire"],
+    "ronrons/": ["construire"],
+    "perles/": ["construire", "arcade"],
+    "https://pierreflory-web.github.io/witch/": ["arcade"],
+    "https://pierreflory-web.github.io/cubix/": ["arcade"],
+    "https://pierreflory-web.github.io/courrier/": ["arcade"],
+    "coffre/": ["reflexion"],
+    "etoile/": ["reflexion"],
+    "painting/": ["creer", "arcade"],
+    "cartes/": ["creer", "noel"],
+    "sapin/": ["noel"],
+    "atelier/": ["noel", "reflexion"],
+    "boules/": ["noel"]
+  };
+  function catsDe(g) {
+    const c = (g.cats && g.cats.length ? g.cats : CATS_PAR_URL[g.url]) || ["autres"];
+    return c.filter(x => CATEGORIES.some(k => k.id === x));
+  }
+  let catSel = "tous";
+  try { catSel = sessionStorage.getItem("mesjeux_cat") || "tous"; } catch {}
+  function choisirCat(id) {
+    catSel = id;
+    try { sessionStorage.setItem("mesjeux_cat", id); } catch {}
+    renderGames();
+  }
+  // lignes d'une série de n jeux : 1, 2, 3, 2+2, 3+2, 3+3, puis 3 par ligne (jamais un jeu seul sur la dernière ligne)
+  function lignesSerie(n) {
+    const r = [];
+    while (n > 0) {
+      let x = n <= 3 ? n : n === 4 ? 2 : 3;
+      if (n - x === 1) x = n - 2;
+      r.push(x); n -= x;
     }
-    // les favoris passent devant (sans changer leur ordre entre eux)
-    ordre = [...ordre.filter(gi => favs.includes(GAMES[gi].url)), ...ordre.filter(gi => !favs.includes(GAMES[gi].url))];
-    const LIGNES = lignesPour(ordre.length);
-    // tailles réelles des lignes ; un jeu ne reste jamais seul sur la dernière ligne
-    const reels = [];
-    for (let i = 0, l = 0; i < ordre.length; l++) {
-      const n = Math.min(LIGNES[l] || 3, ordre.length - i);
-      reels.push(n); i += n;
-    }
-    const dern = reels.length - 1;
-    if (dern >= 1 && reels[dern] === 1 && reels[dern - 1] >= 3 && !(aLaUne >= 0 && dern - 1 === 2)) { reels[dern - 1]--; reels[dern] = 2; }
-    else if (dern >= 1 && reels[dern] === 1 && reels[dern - 1] === 2) { reels.pop(); reels[dern - 1] = 3; }
-    const parLigne = [];
-    reels.forEach(n => { for (let k = 0; k < n; k++) parLigne.push(n); });
-    $("games").innerHTML = ordre.map((gi, pos) => {
-      const g = GAMES[gi], saison = enSaison(g), neuf = !saison && estNouveau(g), fav = favs.includes(g.url);
-      return `
-      <a class="game r${parLigne[pos]}${saison ? " saison" : neuf ? " neuf" : ""}" style="grid-column: span ${12 / parLigne[pos]}" href="${g.url}"
+    return r;
+  }
+  function tuileJeu(gi, taille, favs, ici) {
+    const g = GAMES[gi], saison = enSaison(g), neuf = !saison && estNouveau(g), fav = favs.includes(g.url);
+    const aussi = catsDe(g).filter(c => c !== ici).map(c => CATEGORIES.find(k => k.id === c).e).join(" ");
+    return `
+      <a class="game r${taille}${saison ? " saison" : neuf ? " neuf" : ""}" style="grid-column: span ${12 / taille}" href="${g.url}"
          onclick="clicJeu(event, ${gi})" onpointerdown="debutAppui(${gi})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
         ${saison ? '<span class="nouveau saison">🎄 DE SAISON</span>' : neuf ? '<span class="ruban">NOUVEAU</span>' : ""}
         ${g.url === "sapin/" ? '<span class="pastille-sapin" id="pastilleSapin" hidden></span>' : ""}
         ${g.url === "boules/" ? '<span class="pastille-sapin" id="pastilleBoules" hidden></span>' : ""}
         <button class="fav${fav ? "" : " off"}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}" onpointerdown="event.stopPropagation();finAppui()" onclick="basculerFavori(event, ${gi})">${fav ? "★" : "☆"}</button>
         <img class="icon" src="${g.icon}" alt="">
-        ${parLigne[pos] === 1 ? `<span class="une"><h2>${g.title}</h2><span class="tag">${g.tag}</span><span class="desc">${g.description}</span></span>`
+        ${taille === 1 ? `<span class="une"><h2>${g.title}</h2><span class="tag">${g.tag}</span><span class="desc">${g.description}</span></span>`
           : `<h2>${g.title}</h2><span class="tag">${g.tag}</span>`}
+        ${aussi && taille > 1 ? `<span class="aussi" title="Aussi dans d'autres catégories">aussi ${aussi}</span>` : ""}
       </a>`;
-    }).join("");
+  }
+  function serieHTML(liste, favs, ici) {
+    let p = 0;
+    return lignesSerie(liste.length).map(n => { const h = liste.slice(p, p + n).map(gi => tuileJeu(gi, n, favs, ici)).join(""); p += n; return h; }).join("");
+  }
+  function renderGames() {
+    const favs = favorisJeux(); favRendu = JSON.stringify(favs);
+    // ordre : les jeux de saison d'abord, puis l'ordre de la liste ; les favoris devant
+    let ordre = GAMES.map((g, i) => i).sort((a, b) => (enSaison(GAMES[b]) ? 1 : 0) - (enSaison(GAMES[a]) ? 1 : 0) || a - b);
+    ordre = [...ordre.filter(gi => favs.includes(GAMES[gi].url)), ...ordre.filter(gi => !favs.includes(GAMES[gi].url))];
+    // catégories réellement utilisées
+    const utiles = CATEGORIES.filter(k => ordre.some(gi => catsDe(GAMES[gi]).includes(k.id)));
+    if (catSel !== "tous" && catSel !== "fav" && !utiles.some(k => k.id === catSel)) catSel = "tous";
+    if (catSel === "fav" && !favs.length) catSel = "tous";
+    $("catBar").innerHTML = [{ id: "tous", e: "", n: "Tous" }, ...(favs.length ? [{ id: "fav", e: "⭐", n: "Favoris" }] : []), ...utiles]
+      .map(k => `<button class="cat${k.id === catSel ? " on" : ""}" onclick="choisirCat('${k.id}')">${k.e ? k.e + " " : ""}${k.n.split(" ")[0] === "Aventure" ? "Aventure" : k.n.split(" & ")[0]}</button>`).join("");
+    let html = "";
+    if (catSel === "fav") html = serieHTML(ordre.filter(gi => favs.includes(GAMES[gi].url)), favs, "");
+    else if (catSel !== "tous") html = serieHTML(ordre.filter(gi => catsDe(GAMES[gi]).includes(catSel)), favs, catSel);
+    else {
+      // jeu à la une : le dernier ajouté
+      let aLaUne = -1;
+      if (ordre.length >= 7) for (const gi of ordre) { const g = GAMES[gi]; if (enSaison(g) || !g.ajoute) continue; if (aLaUne < 0 || g.ajoute >= GAMES[aLaUne].ajoute) aLaUne = gi; }
+      if (aLaUne >= 0) html += `<h3 class="cat-titre">✨ À la une</h3>` + tuileJeu(aLaUne, 1, favs, "");
+      // les catégories qui contiennent un jeu de saison passent devant
+      const cats = [...utiles].sort((a, b) => ordre.filter(gi => catsDe(GAMES[gi]).includes(b.id) && enSaison(GAMES[gi])).length - ordre.filter(gi => catsDe(GAMES[gi]).includes(a.id) && enSaison(GAMES[gi])).length);
+      for (const k of cats) {
+        const liste = ordre.filter(gi => catsDe(GAMES[gi]).includes(k.id));
+        html += `<h3 class="cat-titre" onclick="choisirCat('${k.id}')">${k.e} ${k.n}<em>${liste.length} jeu${liste.length > 1 ? "x" : ""}</em></h3>` + serieHTML(liste, favs, k.id);
+      }
+    }
+    $("games").innerHTML = html;
     if (typeof majPastilleSapin === "function") majPastilleSapin();
     if (typeof majPastilleBoules === "function") majPastilleBoules();
   }
