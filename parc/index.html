@@ -1540,7 +1540,7 @@ function majManeges(dt) {
     const rs = rideState(pl.id), d = isStand ? { cap: 1, duree: 2 } : rideDef(pl);
     if (!isStand) { rs.ang += dt * (rs.running ? 1.2 : 0.15); }
     rs.t += dt;
-    if (!isStand && !rs.broken && !VISITE) { rs.nextPanne -= dt; if (rs.nextPanne <= 0 && rs.running) { rs.broken = true; rs.running = 0; toast(rideDef(pl).nom + " est en panne ! Va la réparer."); rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } }
+    if (!isStand && !rs.broken && !VISITE) { rs.nextPanne -= dt / qualiteDe(p.plots[pl.id]).panne; if (rs.nextPanne <= 0 && rs.running) { rs.broken = true; rs.running = 0; toast(rideDef(pl).nom + " est en panne ! Va la réparer."); rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } }
     if (rs.broken) { rs.queue.slice().forEach(v => { if (v.attente > 3 && !v.bulleT && Math.random() < dt * 0.025) { v.bulle = "😴"; v.bulleT = 2; } if (v.attente > 8 && Math.random() < dt * 0.06) { v.bulle = "😢"; v.bulleT = 3; const k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); repartir(v); } }); if (!VISITE && S.staffBots.some(b => b.vise === pl && !b.pts.length && Math.hypot(b.x - pl.front[0] - 20, b.y - pl.front[1]) < 12)) { rs.fix += dt * (1 + 0.35 * (nivMetier(p, "meca") - 1)) * (aDirecteur(p) ? 2 : 1); if (rs.fix > 5) reparer(pl); } return; }
     if (rs.running) { rs.running -= dt; if (rs.running <= 0) { rs.running = 0; rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; rs.pause = isStand ? 0 : 4; } return; }
     if (rs.pause > 0) { rs.pause -= dt; return; } // on fait descendre et monter les passagers : la file attend
@@ -1940,29 +1940,44 @@ function vignette(d) { // petite image du manège, dessinée avec les mêmes fon
   return c;
 }
 function dessinAvec(g, f) { const o = ctx; ctx = g; try { f(); } finally { ctx = o; } }
+// qualité de construction : un manège pas cher tombe plus souvent en panne, un manège de haute qualité s'abîme beaucoup moins
+const QUALITES = {
+  eco: { nom: "Économique", ic: "🔩", prix: 0.6, panne: 0.45, txt: "pas cher, mais tombe souvent en panne" },
+  normal: { nom: "Normale", ic: "⚙️", prix: 1, panne: 1, txt: "le prix normal, des pannes de temps en temps" },
+  luxe: { nom: "Haute qualité", ic: "💎", prix: 1.8, panne: 2.8, txt: "plus cher, mais presque jamais en panne" }
+};
+function qualiteDe(st) { return QUALITES[(st && st.q) || "normal"] || QUALITES.normal; }
+let qualiteChoisie = "normal";
 function feuilleConstruire(pl) {
   const th = themeDe(pl);
-  const html = '<p class="muted">Choisis le manège à construire ici. Les clients paient à chaque tour.</p>' + th.rides.map((r, i) => {
+  const Q = QUALITES[qualiteChoisie];
+  const html = '<p class="muted">Choisis la qualité, puis le manège à construire ici. Les clients paient à chaque tour.</p>' +
+    '<div style="display:flex;gap:6px;margin:6px 0 4px">' + Object.keys(QUALITES).map(k => '<button type="button" class="btn' + (k === qualiteChoisie ? "" : " ghost") + '" data-q="' + k + '" style="flex:1;padding:8px 4px;font-size:13px">' + QUALITES[k].ic + " " + QUALITES[k].nom + "</button>").join("") + "</div>" +
+    '<p class="muted" style="margin:0 0 6px;text-align:center">' + Q.ic + " " + Q.nom + " : " + Q.txt + ".</p>" + th.rides.map((r, i) => {
     const ok = P.niv >= (r.niv || 1);
-    return '<div class="item' + (ok ? "" : " off") + '"><div class="vis" data-vis="' + i + '"></div><div class="txt"><b>' + esc(r.nom) + "</b><small>" + (ok ? r.ticket + " pièces par tour · " + r.cap + " places" : "Se débloque au niveau " + r.niv) + '</small></div><button type="button" class="btn" data-r="' + i + '"' + (ok ? "" : " disabled") + ">" + fmt(r.prix) + "</button></div>";
+    return '<div class="item' + (ok ? "" : " off") + '"><div class="vis" data-vis="' + i + '"></div><div class="txt"><b>' + esc(r.nom) + "</b><small>" + (ok ? r.ticket + " pièces par tour · " + r.cap + " places" : "Se débloque au niveau " + r.niv) + '</small></div><button type="button" class="btn" data-r="' + i + '"' + (ok ? "" : " disabled") + ">" + fmt(Math.round(r.prix * Q.prix)) + "</button></div>";
   }).join("");
   feuille("Construire", html, c => {
+    c.querySelectorAll("[data-q]").forEach(b => b.addEventListener("click", () => { qualiteChoisie = b.dataset.q; feuilleConstruire(pl); }));
     c.querySelectorAll("[data-vis]").forEach(el => el.appendChild(vignette(th.rides[+el.dataset.vis])));
     c.querySelectorAll("[data-r]").forEach(b => b.addEventListener("click", () => {
-      const r = th.rides[+b.dataset.r]; if (P.coins < r.prix) return toast("Il te manque " + fmt(r.prix - P.coins) + " pièces.");
-      P.coins -= r.prix; P.plots[pl.id] = { ride: r.id, lvl: 1 }; S.rides[pl.id] = null; delete S.rides[pl.id]; dirty = true; fermer(); toast(aOperateur(P, pl.id) ? r.nom + " est construit ! Les clients arrivent." : r.nom + " est construit ! Embauche un opérateur pour l'ouvrir."); sauver();
+      const r = th.rides[+b.dataset.r], prix = Math.round(r.prix * Q.prix); if (P.coins < prix) return toast("Il te manque " + fmt(prix - P.coins) + " pièces.");
+      P.coins -= prix; P.plots[pl.id] = { ride: r.id, lvl: 1, q: qualiteChoisie }; S.rides[pl.id] = null; delete S.rides[pl.id]; dirty = true; fermer(); toast(aOperateur(P, pl.id) ? r.nom + " est construit ! Les clients arrivent." : r.nom + " est construit ! Embauche un opérateur pour l'ouvrir."); sauver();
     }));
   });
 }
+function coutQualite(d, st) { return Math.round(d.prix * ((st.q === "eco" ? QUALITES.normal.prix : QUALITES.luxe.prix) - qualiteDe(st).prix)); }
 function feuilleManege(pl) {
   const d = rideDef(pl), st = P.plots[pl.id], cout = Math.round(d.prix * (st.lvl < 3 ? 0.6 : 1.5) * st.lvl);
-  const html = (PHOTO_RIDE[d.id] ? '<img class="photoStand" src="img/' + PHOTO_RIDE[d.id] + '" alt="' + esc(d.nom) + '" style="aspect-ratio:5/3">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(d.nom) + "</b><small>Niveau " + st.lvl + " / " + NIV_MAX_MANEGE + " · " + ticketDe(pl) + " pièces par tour</small></div></div>" +
+  const html = (PHOTO_RIDE[d.id] ? '<img class="photoStand" src="img/' + PHOTO_RIDE[d.id] + '" alt="' + esc(d.nom) + '" style="aspect-ratio:5/3">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(d.nom) + "</b><small>Niveau " + st.lvl + " / " + NIV_MAX_MANEGE + " · " + ticketDe(pl) + " pièces par tour · Qualité : " + qualiteDe(st).ic + " " + qualiteDe(st).nom + "</small></div></div>" +
+    (st.q !== "luxe" ? '<div class="item"><div class="txt"><b>Renforcer : ' + (st.q === "eco" ? "qualité normale" : "haute qualité") + '</b><small>' + (st.q === "eco" ? "Moins de pannes." : "Presque plus jamais de panne.") + '</small></div><button type="button" class="btn" id="qual">' + fmt(coutQualite(d, st)) + "</button></div>" : "") +
     (st.lvl < NIV_MAX_MANEGE ? '<div class="item"><div class="txt"><b>Améliorer au niveau ' + (st.lvl + 1) + "</b><small>+2 pièces par tour, et le parc attire plus de monde." + "</small></div><button type=\"button\" class=\"btn\" id=\"up\">" + fmt(cout) + "</button></div>" : '<p class="muted">Ce manège est au niveau maximum. Bravo !</p>') +
     '<div class="item"><div class="txt"><b>Remplacer ce manège</b><small>Tu récupères la moitié de son prix.</small></div><button type="button" class="btn ghost" id="rempl">Remplacer</button></div>';
   feuille(d.nom, html, c => {
     $("#vm").appendChild(vignette(d));
+    const qb = $("#qual"); if (qb) qb.addEventListener("click", () => { const c2 = coutQualite(d, st); if (P.coins < c2) return toast("Il te manque " + fmt(c2 - P.coins) + " pièces."); P.coins -= c2; st.q = st.q === "eco" ? "normal" : "luxe"; dirty = true; fermer(); toast(d.nom + " : qualité " + qualiteDe(st).nom.toLowerCase() + " !"); sauver(); });
     const up = $("#up"); if (up) up.addEventListener("click", () => { if (P.coins < cout) return toast("Il te manque " + fmt(cout - P.coins) + " pièces."); P.coins -= cout; st.lvl++; dirty = true; fermer(); toast(d.nom + " passe au niveau " + st.lvl + " !"); sauver(); });
-    $("#rempl").addEventListener("click", () => { P.coins += Math.round(d.prix / 2); delete P.plots[pl.id]; delete S.rides[pl.id]; S.visiteurs.forEach(v => { if (v.cible === pl) { v.etat = "sort"; v.pts = trajet(pl, null, v.off); } }); dirty = true; feuilleConstruire(pl); });
+    $("#rempl").addEventListener("click", () => { P.coins += Math.round(d.prix * qualiteDe(st).prix / 2); delete P.plots[pl.id]; delete S.rides[pl.id]; S.visiteurs.forEach(v => { if (v.cible === pl) { v.etat = "sort"; v.pts = trajet(pl, null, v.off); } }); dirty = true; feuilleConstruire(pl); });
   });
 }
 const PHOTO_STAND = { kawaii: "bonbons.jpg", pirate: "taverne.jpg", dino: "fossiles.jpg", espace: "glaces-cosmiques.jpg", classique: "barbe-a-papa.jpg" };
