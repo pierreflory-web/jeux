@@ -3508,13 +3508,13 @@
   async function renderAdmin() {
     const f = estFeather();
     let tabs = "";
-    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["codes","🍀 Codes"],["cartes","💌 Cartes"],["noel","🎄 Noël"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
+    if (f) tabs = `<div class="ad-tabs">${[["coins","🪙 Pièces"],["msg","📌 Messages"],["votes","🗳️ Votes"],["duos","🤝 Duos"],["cag","🐷 Cagnotte"],["codes","🍀 Codes"],["cartes","💌 Cartes"],["joueurs","👥 Joueurs"]].map(([k, l]) => `<button class="${adOnglet === k ? "on" : ""}" onclick="showAdmin('${k}')">${l}</button>`).join("")}</div>`;
     $("adBody").innerHTML = tabs + "<p class='subtitle'>Chargement…</p>";
     let corps = "";
     try {
       if (adOnglet === "msg") corps = await adMessages(f);
       else if (adOnglet === "votes") corps = await adVotes();
-      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adOnglet === "cag" ? adCagnotte() : adOnglet === "codes" ? adCodes() : adOnglet === "cartes" ? adCartes() : adOnglet === "noel" ? adNoel() : adJoueurs(); }
+      else { adListe = await fetchTous(); corps = adOnglet === "coins" ? adPieces() : adOnglet === "duos" ? adDuos() : adOnglet === "cag" ? adCagnotte() : adOnglet === "codes" ? adCodes() : adOnglet === "cartes" ? adCartes() : adJoueurs(); }
     } catch { corps = `<p class="ad-msg err">Impossible de joindre le serveur.</p>`; }
     $("adBody").innerHTML = tabs + corps;
   }
@@ -3800,7 +3800,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "171";
+  const VERSION = "172";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
