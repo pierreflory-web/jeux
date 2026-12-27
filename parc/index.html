@@ -1204,15 +1204,42 @@ function dPanne(x, y) {
   ctx.globalAlpha = 1; circ(x, y + 10, 18, "#E8503A", "#fff", 3);
   ctx.save(); ctx.translate(x, y + 10); ctx.rotate(-0.7); ctx.fillStyle = "#fff"; rrect(-2.5, -8, 5, 14, 2); ctx.fill(); circ(0, -9, 5, "#fff"); circ(0, -11, 2.5, "#E8503A"); ctx.restore();
 }
+// ---- l'aspect change avec la qualité du manège (dessiné autour du manège, dans son repère)
+function solLuxe(pl) { // dalle claire bien entretenue, tapis rouge jusqu'à l'entrée
+  ell(0, 112, 104, 24, "#EDE7DA", "#B9AE98", 2); ell(0, 110, 92, 19, null, "rgba(255,255,255,.7)", 1.5);
+  const fx = pl.front[0] - pl.x, fy = pl.front[1] - pl.y;
+  if (Math.abs(fy - 152) < 40 && Math.abs(fx) < 30) { ctx.fillStyle = "#C2362A"; rrect(fx - 13, 118, 26, fy - 120, 2); ctx.fill(); ctx.fillStyle = "#E0B04A"; ctx.fillRect(fx - 13, 118, 2, fy - 120); ctx.fillRect(fx + 11, 118, 2, fy - 120); }
+}
+function solEco(pl) { // terre battue fissurée, herbes folles
+  ell(0, 114, 98, 20, "#B49A72"); ctx.strokeStyle = "rgba(90,60,30,.45)"; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(-60, 108); ctx.lineTo(-44, 116); ctx.lineTo(-30, 112); ctx.moveTo(30, 104); ctx.lineTo(46, 114); ctx.lineTo(62, 110); ctx.moveTo(-8, 122); ctx.lineTo(6, 128); ctx.stroke();
+  ctx.strokeStyle = "#6E9A3E"; ctx.lineWidth = 1.4; [[-78, 112], [70, 118], [-20, 126], [40, 124]].forEach(([x, y]) => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 3, y - 8); ctx.moveTo(x, y); ctx.lineTo(x + 2, y - 9); ctx.moveTo(x, y); ctx.lineTo(x + 5, y - 6); ctx.stroke(); });
+}
+function devantEco(pl, rs) { // taches de rouille, planche clouée, seau, petite fumée quand ça tourne
+  [[-52, 92, 7], [44, 86, 6], [-12, 100, 5], [66, 100, 4]].forEach(([x, y, r]) => { ell(x, y, r, r * 0.7, "rgba(150,80,30,.55)"); ell(x + 1, y + 1, r * 0.5, r * 0.35, "rgba(110,55,20,.5)"); });
+  ctx.save(); ctx.translate(-70, 104); ctx.rotate(-0.18); ctx.fillStyle = "#A9814F"; rrect(-16, -4, 32, 8, 1.5); ctx.fill(); ctx.strokeStyle = "#6B4A26"; ctx.lineWidth = 1; ctx.stroke(); circ(-11, 0, 1.2, "#555"); circ(11, 0, 1.2, "#555"); ctx.restore();
+  ctx.fillStyle = "#8C8C8C"; ctx.beginPath(); ctx.moveTo(78, 108); ctx.lineTo(92, 108); ctx.lineTo(90, 122); ctx.lineTo(80, 122); ctx.closePath(); ctx.fill(); ctx.strokeStyle = "#555"; ctx.stroke();
+  if (rs.running) { const k = (S.t * 0.8) % 1; ctx.globalAlpha = 0.45 * (1 - k); circ(-40 + k * 10, 70 - k * 40, 6 + k * 10, "#9A9A9A"); ctx.globalAlpha = 1; }
+}
+function devantLuxe(pl) { // petite balustrade blanche et fanions bleus
+  const pts = []; for (let a = 0.2; a <= Math.PI - 0.2; a += 0.21) pts.push([Math.cos(a) * 106, 112 + Math.sin(a) * 22]);
+  const fx = pl.front[0] - pl.x, gap = x => Math.abs(x - fx) < 20;
+  ctx.strokeStyle = "#FFFFFF"; ctx.lineWidth = 2.4; ctx.beginPath(); pts.forEach((q2, i) => { if (i && !gap(q2[0]) && !gap(pts[i - 1][0])) { ctx.moveTo(pts[i - 1][0], pts[i - 1][1] - 9); ctx.lineTo(q2[0], q2[1] - 9); } }); ctx.stroke();
+  pts.forEach(q2 => { if (gap(q2[0])) return; ctx.fillStyle = "#FFFFFF"; rrect(q2[0] - 2, q2[1] - 12, 4, 13, 1.5); ctx.fill(); ctx.strokeStyle = "#B9AE98"; ctx.lineWidth = 0.8; ctx.stroke(); });
+  [[-96, 96], [96, 96]].forEach(([x, y]) => { ctx.strokeStyle = "#8C8C9C"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y - 46); ctx.stroke(); const w = Math.sin(S.t * 3 + x) * 2; ctx.fillStyle = "#3B6FD9"; ctx.beginPath(); ctx.moveTo(x, y - 46); ctx.lineTo(x + 16 * Math.sign(-x) * -1, y - 41 + w); ctx.lineTo(x, y - 36); ctx.fill(); });
+}
 function dessinerManege(pl) {
   const d = rideDef(pl), rs = rideState(pl.id), st = PK().plots[pl.id], t = S.t;
   ctx.save(); ctx.translate(pl.x, pl.y);
+  const q = (st && st.q) || "normal";
+  if (q === "luxe") solLuxe(pl); else if (q === "eco") solEco(pl);
   ell(0, 118, 100, 16, "rgba(0,0,0,.12)");
   const dedans = rs.riders.slice(); if (S.tour && S.tour.pl === pl) dedans.unshift({ look: Object.assign({ skin: "#FFD9B8" }, lookDe(P.perso)) });
   S.siegeCtx = { riders: dedans, i: 0, joie: rs.running > 0 };
-  try { drawRide(d, rs, t); } finally { S.siegeCtx = null; }
+  try { if (q === "eco") { ctx.save(); ctx.translate(0, 118); ctx.rotate(-0.025); ctx.translate(0, -118); drawRide(d, rs, t); ctx.restore(); } else drawRide(d, rs, t); } finally { S.siegeCtx = null; }
+  if (q === "eco") devantEco(pl, rs); else if (q === "luxe") devantLuxe(pl);
   ctx.restore();
-  etiquette(pl.x, pl.y + 132, d.nom, "★".repeat(st.lvl));
+  etiquette(pl.x, pl.y + 132, d.nom, "★".repeat(st.lvl) + (q === "eco" ? " · 🔩" : q === "luxe" ? " · 💎" : ""));
   const [ox, oy] = posOperateur(pl);
   if (aOperateur(PK(), pl.id)) { ctx.fillStyle = "#5E5470"; rrect(ox + 8, oy - 22, 14, 18, 3); ctx.fill(); circ(ox + 12, oy - 18, 2, rs.running ? "#3E9C4B" : "#E8503A"); circ(ox + 18, oy - 18, 2, "#F5B731"); personne(ox, oy, 8, UNIFORME, -1, 0); }
   else { rondEmbauche(ox, oy, "Opérateur", PRIX_OPERATEUR, "🎟"); pancarteFerme(ox + 44, oy); }
