@@ -3800,7 +3800,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "175";
+  const VERSION = "176";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4446,9 +4446,12 @@
     { v: 160, l: "🤫 <b>Le Grand Quiz</b> : les réponses restent secrètes tant que tout le monde n'a pas répondu, puis chacun voit les réponses des tribus, la bonne réponse et les scores" },
     { v: 162, l: "📱 <b>Le Grand Quiz</b> : plus d'ancien écran A B C D à montrer, le téléphone attend simplement l'animatrice" },
     { v: 163, l: "🦌 <b>Le Grand Quiz</b> est terminé : bravo aux Rennes ! Le quiz quitte le lanceur" },
-    { v: 171, l: "🗂️ <b>Jeux par catégorie</b> : boutons en haut de l'accueil (Aventure, Construire, Arcade, Réflexion, Créer, Noël) ; un jeu peut être dans plusieurs catégories" }
+    { v: 171, l: "🗂️ <b>Jeux par catégorie</b> : boutons en haut de l'accueil (Aventure, Construire, Arcade, Réflexion, Créer, Noël) ; un jeu peut être dans plusieurs catégories" },
+    // si : l'annonce attend que ce soit vraiment jouable (script deux.sql lancé dans Supabase)
+    { v: 176, si: () => deuxAnnonce, l: "🎲 <b>Jouer à deux</b> : invite un joueur, maintenant ou à une heure précise ! <b>27 jeux</b> : Dames, Painting Further Away, Quiz, petits chevaux, Dessine et devine… Et vote pour les plus beaux gâteaux dans l'📜 Historique" }
   ];
-  const NOUV_V = Math.max(...NOUVEAUTES.map(n => n.v));
+  const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
+  const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
   let nouvEssais = 0;
   async function afficherNouveautes() {
     if (!me || !$("scr-main") || $("scr-main").hidden || !$("newsModal").hidden) return;
@@ -4459,10 +4462,10 @@
     let vu = st.vu_v;
     if (vu == null) {
       // joueur tout neuf : rien à raconter, on note simplement la version
-      if ((me.days || 0) < 2) { vu = NOUV_V; try { const row = await fetchPlayer(me.id), s2 = { ...(row.stats || {}), vu_v: NOUV_V }; await patchV(me.id, { stats: s2 }); me = { ...me, stats: s2 }; } catch {} return; }
+      if ((me.days || 0) < 2) { vu = nouvV(); try { const row = await fetchPlayer(me.id), s2 = { ...(row.stats || {}), vu_v: nouvV() }; await patchV(me.id, { stats: s2 }); me = { ...me, stats: s2 }; } catch {} return; }
       vu = 62;
     }
-    const l = NOUVEAUTES.filter(n => n.v > vu).slice(-4);
+    const l = nouvPretes().filter(n => n.v > vu).slice(-4);
     if (!l.length) return;
     $("newsBox").innerHTML = `<h2 style="text-align:center;color:var(--gold);margin:0 0 4px;">📰 Quoi de neuf, partenaire ?</h2>
       <p style="text-align:center;font-size:12.5px;color:var(--muted);margin:0 0 10px;">Ce qui vient d'arriver au saloon</p>
@@ -4472,7 +4475,7 @@
   }
   async function fermerNouveautes() {
     $("newsModal").hidden = true;
-    try { const row = await fetchPlayer(me.id), st = { ...(row.stats || {}), vu_v: NOUV_V }; await patchV(me.id, { stats: st }); me = { ...me, stats: st }; } catch {}
+    try { const row = await fetchPlayer(me.id), st = { ...(row.stats || {}), vu_v: nouvV() }; await patchV(me.id, { stats: st }); me = { ...me, stats: st }; } catch {}
   }
 
   // ——— Jeux favoris : l'étoile d'une tuile la fait monter en tête de la liste ———
@@ -4642,6 +4645,7 @@
 
   // ——— Jouer à deux : les invitations reçues, et le bouton pour inviter quelqu'un ———
   var deuxPret = false; // vrai dès que la table deux_parties répond : avant, aucun bouton ne s'affiche
+  var deuxAnnonce = false; // vrai quand l'Historique répond aussi : on peut annoncer les jeux à deux
   var deuxVu = ""; // var : showMain() peut appeler la carte avant cette ligne
   const deuxDate = iso => { const d = new Date(iso), j = new Date(), n = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date(j).setHours(0, 0, 0, 0)) / 86400000); return (n === 0 ? "aujourd'hui" : n === 1 ? "demain" : d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" })) + " à " + d.getHours() + " h " + String(d.getMinutes()).padStart(2, "0"); };
   const DEUX_JEUX = { p4: "Puissance 4", morpion: "Morpion", memory: "Memory", chat: "Quel chat est-ce ?", carres: "Petits carrés", reversi: "Reversi", dames: "Dames", dominos: "Dominos", serpents: "Serpents et échelles", pierre: "Pierre feuille ciseaux", code: "Le code secret", mot: "Mot mystère", meles: "Mots mêlés", preferes: "Tu préfères ?", quiz: "Quiz à deux", emoji: "Devine l'emoji", mensonge: "Vrai ou mensonge", connais: "Tu me connais ?", tresor: "La chasse au trésor", labyrinthe: "Le labyrinthe", differences: "Les différences", cache: "Cache-chats", chevaux: "Les petits chevaux", dessine: "Dessine et devine", histoire: "L'histoire à deux", gateau: "Bataille de pâtissiers", peinture: "Painting Further Away" };
@@ -4652,6 +4656,7 @@
     catch { z.innerHTML = ""; deuxVu = ""; return; } // table pas encore créée ou pas de réseau : rien ne s'affiche
     if (!me || !Array.isArray(l)) return;
     deuxPret = true;
+    if (!deuxAnnonce) sb("/deux_souvenirs?select=id&limit=1").then(x => { if (Array.isArray(x) && !deuxAnnonce) { deuxAnnonce = true; afficherNouveautes(); } }).catch(() => {});
     const t = Date.now(), attente = 5 * 60000;
     const vives = l.filter(p => p.statut === "jeu" ? t - Math.max(new Date(p.vu_a || 0), new Date(p.vu_b || 0)) < 600000 : t < new Date(p.quand).getTime() + attente).map(p => {
       const moi = p.a === me.id ? "a" : "b", lui = moi === "a" ? "b" : "a", heure = t >= new Date(p.quand);
