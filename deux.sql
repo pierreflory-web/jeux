@@ -1,5 +1,5 @@
 -- Jouer à deux : les invitations et les parties à deux joueurs
--- À exécuter une seule fois dans Supabase : SQL Editor → New query → coller → Run
+-- À exécuter dans Supabase (une fois suffit ; le relancer ne casse rien) : SQL Editor → New query → coller → Run
 
 create table if not exists public.deux_parties (
   id uuid primary key default gen_random_uuid(),
@@ -36,6 +36,9 @@ create trigger deux_parties_heure before update on public.deux_parties
 -- Accès : lecture, création et mise à jour ouvertes à la clé publique, comme pour les autres tables
 -- (cadre familial ; la suppression reste fermée)
 alter table public.deux_parties enable row level security;
+drop policy if exists "lecture publique"     on public.deux_parties;
+drop policy if exists "creation publique"    on public.deux_parties;
+drop policy if exists "mise a jour publique" on public.deux_parties;
 create policy "lecture publique"     on public.deux_parties for select using (true);
 create policy "creation publique"    on public.deux_parties for insert with check (true);
 create policy "mise a jour publique" on public.deux_parties for update using (true) with check (true);

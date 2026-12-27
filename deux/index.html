@@ -85,6 +85,13 @@
   .voile { position: fixed; inset: 0; z-index: 20; background: #12081fd9; display: flex; align-items: center; justify-content: center; padding: 20px; }
   .voile > div { position: relative; width: 100%; max-width: 400px; max-height: 92vh; overflow-y: auto; border: 2px solid var(--or); border-radius: 22px; background: var(--bg); color: var(--creme); padding: 20px; display: flex; flex-direction: column; gap: 12px; text-align: center; }
   #feu { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 19; pointer-events: none; background: #0a0418; }
+  /* les autres jeux : leurs couleurs viennent de « teinte » dans jeux2.js */
+  body.t2 { background: var(--tf); color: var(--te); } .t2 .sc { background: var(--tc); color: var(--te); } .t2 .sc.tour { border-color: var(--ta); }
+  .t2 #app .b { background: var(--ta); color: var(--tb); } .t2 #app .b[disabled] { opacity: .5; } .t2 #app .b2 { background: none; border-color: currentColor; color: inherit; }
+  .t2 #app .champ { background: #fff; color: #1d1930; border: 2px solid var(--te); } .t2 .titre p { min-height: 0; }
+  .note { border-radius: 16px; background: var(--tc); color: var(--te); padding: 10px 12px; font-size: 16px; line-height: 1.4; text-align: center; } .petit { text-align: center; font-size: 15px; line-height: 1.4; }
+  .carreplat { position: relative; width: 100%; aspect-ratio: 1; } i { font-style: normal; }
+  .listejeux { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
   @media (prefers-reduced-motion: reduce) { .plateau4 i.der, .bulle { animation: none; } }
 </style>
 </head>
@@ -92,13 +99,16 @@
 <div id="app"><p class="doux" style="margin:auto;">Un instant, étranger…</p></div>
 <div id="dessus"></div>
 <script src="regles.js"></script>
+<script src="contenu.js"></script>
+<script src="jeux2.js"></script>
+<script src="vues2.js"></script>
 <script>window.MESJEUX_SANS_RETOUR = true;</script>
 <script src="../points.js"></script>
 <script>
 (function () {
 'use strict';
 const SB_URL = 'https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1', SB_KEY = 'sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz';
-const D = window.Deux, JEUX = D.JEUX, autre = D.autre;
+const D = window.Deux, JEUX = D.JEUX, autre = D.autre, VUES = window.DeuxVues(D);
 const TOUR = 30000, ATTENTE = 5 * 60000, ABSENT = 60000, PAYEES = 20;       // 30 s par tour, 5 min de retard, 1 min sans nouvelles, 20 parties payées par jour
 const GAINS = { gagne: [10, 10], nul: [7, 7], perdu: [5, 5] };                // [points, pièces]
 const EMOTES = ['😂', '👏', '😱', '😭', '😎', '🤔'], PHRASES = ['Bien joué !', 'À toi !', 'Oh non !', 'Revanche ?'];
@@ -181,6 +191,7 @@ async function envoyer(j, plus) {
   const avant = P, l = await modifier(P, patch); occupe = false;
   if (P !== avant && P.id !== avant.id) return;
   if (l) recevoir(l); else { try { recevoir(await relire(avant.id)); } catch (e) { erreur = 'Pas de réseau, on réessaie…'; } dessiner(); }
+  return !!l;
 }
 
 /* les deux joueurs peuvent toucher en même temps (couleur, chat secret, revanche) : on relit et on recommence */
@@ -189,7 +200,7 @@ async function agir(calcul) {
     const avant = P && P.rev, j = P && calcul(P.jeu); if (!j) return dessiner();
     while (occupe) await new Promise(f => setTimeout(f, 60));
     if (!P || P.rev !== avant) continue;
-    await envoyer(j); if (!P || !P.jeu || JSON.stringify(P.jeu) === JSON.stringify(j)) return;
+    if (await envoyer(j) || !P || !P.jeu) return;
   }
 }
 
@@ -220,8 +231,9 @@ async function veiller() {
   const passe = t - j.t0;
   if (t - Math.max(Date.parse(P['vu_' + o] || 0), Date.parse(P.created_at)) > ABSENT && t - Date.parse(P['vu_' + o] || 0) > ABSENT) return envoyer(D.abandon(j, o));
   if (j.phase === 'options') { if (passe > TOUR + (r === 'a' ? 0 : 3000)) envoyer(D.lancer(j)); return; }
-  if (j.e.pause) { if (passe > 0 && Date.now() - pauseVue > (j.tour === r ? 1500 : 5000)) envoyer(D.apres(j)); return; }
-  if (passe > TOUR + ((j.e.choix ? r === 'a' : j.tour === r) ? 300 : 3500)) envoyer(D.passer(j));
+  const pm = JEUX[j.k].pauseMs || 1500, enTete = j.e.choix || D.libre(j) ? r === 'a' : j.tour === r;
+  if (j.e.pause) { if (passe > 0 && Date.now() - pauseVue > (enTete ? pm : pm + 3500)) envoyer(D.apres(j)); return; }
+  if (passe > D.duree(j) + (enTete ? 300 : 3500)) envoyer(D.passer(j));
 }
 let pauseVue = 0;
 function suivre() {
@@ -314,9 +326,10 @@ function chatSVG(x) {
 const tete = (t, act) => `<div class="tete"><button class="rond" data-a="${act || 'accueil'}" aria-label="Retour">←</button><h1>${t}</h1></div>`;
 function dessiner() {
   const f = { accueil: vAccueil, inviter: vInviter, choisir: vChoisir, invit: vInvit, salle: vSalle }[ecran], actif = document.activeElement && document.activeElement.id;
-  document.body.className = ecran === 'salle' && P && P.jeu ? 'jeu ' + (P.jeu.phase === 'options' ? '' : P.jeu.k) : '';
+  document.body.className = ecran === 'salle' && P && P.jeu ? 'jeu ' + (P.jeu.phase === 'options' ? '' : P.jeu.k + (JEUX[P.jeu.k].teinte ? ' t2' : '')) : '';
+  if (document.body.classList.contains('t2')) { const T = JEUX[P.jeu.k].teinte, c = rvb(T[3]), b = document.body.style; b.setProperty('--tf', T[0]); b.setProperty('--te', T[1]); b.setProperty('--tc', T[2]); b.setProperty('--ta', T[3]); b.setProperty('--tb', c[0] * .3 + c[1] * .59 + c[2] * .11 > 150 ? '#1d1930' : '#fff'); }
   $('app').innerHTML = f(); $('dessus').innerHTML = dessus();
-  if (actif && $(actif) && actif !== 'app') $(actif).focus();
+  if (actif && $(actif) && actif !== 'app') { const z = $(actif); z.focus(); if (z.dataset.u) z.setSelectionRange(z.value.length, z.value.length); }
   chrono();
 }
 function carteInvit(p) {
@@ -342,7 +355,7 @@ function vInviter() {
     <div class="joueurs">${l.map(j => `<button class="choix" data-a="qui" data-v="${j.id}" aria-pressed="${F.qui === j.id}"><span class="em">${esc(j.avatar || '🙂')}</span>${esc(j.pseudo)}</button>`).join('') || '<p class="doux">Personne à ce nom.</p>'}</div>
     ${face && face.id === F.qui && face.moi + face.lui ? `<p class="doux" style="text-align:center">Entre vous : toi <b>${face.moi}</b> · ${esc((joueurs.find(j => j.id === F.qui) || {}).pseudo)} <b>${face.lui}</b></p>` : ''}
     <h2>À quels jeux ?</h2>
-    <div class="deuxcol">${F.jeux.map(k => `<button class="choix" data-a="oter" data-v="${k}" aria-label="Enlever ${JEUX[k].nom}">${JEUX[k].ic} ${JEUX[k].nom} <b style="color:var(--or)">×</b></button>`).join('')}</div>
+    <div class="deuxcol">${F.jeux.map(k => `<button class="choix" data-a="oter" data-v="${k}" aria-label="Enlever ${JEUX[k].nom}">${dessinJeu(k)} ${JEUX[k].nom} <b style="color:var(--or)">×</b></button>`).join('')}</div>
     <button class="b2 plus" data-a="choisir">+ Choisir les jeux</button>
     <h2>Quand ?</h2>
     <button class="choix" data-a="tout" aria-pressed="${F.now}">⚡ Maintenant</button>
@@ -351,9 +364,11 @@ function vInviter() {
     <p class="msg">${esc(erreur)}</p>
     <div class="bas"><button class="b" data-a="envoi" ${F.qui && F.jeux.length ? '' : 'disabled'}>${!F.qui ? 'Choisis un joueur' : !F.jeux.length ? 'Choisis au moins un jeu' : F.now ? 'Inviter maintenant' : 'Envoyer l\'invitation'}</button></div>`;
 }
+/* le caractère domino n'existe pas sur tous les téléphones : on le dessine */
+const dessinJeu = k => k === 'dominos' ? '<i style="display:inline-block;width:1.4em;height:.72em;border-radius:.16em;vertical-align:middle;background:radial-gradient(circle at 25% 50%,#1b1b1b 10%,transparent 11%),radial-gradient(circle at 66% 28%,#1b1b1b 8%,transparent 9%),radial-gradient(circle at 86% 72%,#1b1b1b 8%,transparent 9%),linear-gradient(90deg,transparent 48%,#1b1b1b 48% 52%,transparent 52%),#fffaf0"></i>' : JEUX[k].ic;
 function vChoisir() {
-  return tete(F.pour === 'plus' ? 'Propose d\'autres jeux' : 'Choisis plusieurs jeux', 'fermerChoix') + `<div class="deuxcol">${Object.keys(JEUX).filter(k => F.pour !== 'plus' || !P.jeux.some(g => g.k === k)).map(k => `<button class="choix" style="min-height:126px" data-a="cocher" data-v="${k}" aria-pressed="${F.sel.includes(k)}"><span class="em" style="font-size:40px">${JEUX[k].ic}</span><b style="font-size:17px;color:var(--or)">${JEUX[k].nom}</b><span class="so">${JEUX[k].sorte}</span></button>`).join('')}</div>
-    <p class="doux" style="text-align:center">D'autres jeux arrivent bientôt.</p><div class="bas"><button class="b" data-a="valider">${F.sel.length ? 'Valider ' + F.sel.length + (F.sel.length > 1 ? ' jeux' : ' jeu') : 'Retour'}</button></div>`;
+  return tete(F.pour === 'plus' ? 'Propose d\'autres jeux' : 'Choisis plusieurs jeux', 'fermerChoix') + `<div class="listejeux">${Object.keys(JEUX).filter(k => F.pour !== 'plus' || !P.jeux.some(g => g.k === k)).map((k, i) => `<button class="choix" style="min-height:112px;grid-column:span ${i % 5 < 3 ? 2 : 3}" data-a="cocher" data-v="${k}" aria-pressed="${F.sel.includes(k)}"><span class="em" style="font-size:32px">${dessinJeu(k)}</span><b style="font-size:15px;color:var(--or)">${JEUX[k].nom}</b><span class="so">${JEUX[k].sorte}</span></button>`).join('')}</div>
+    <p class="doux" style="text-align:center">D'autres jeux arrivent bientôt.</p><div class="bas" style="position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,#3b2170 30%)"><button class="b" data-a="valider">${F.sel.length ? 'Valider ' + F.sel.length + (F.sel.length > 1 ? ' jeux' : ' jeu') : 'Retour'}</button></div>`;
 }
 function vInvit() {
   const p = P, r = role(p), o = autre(r), t = heure(), L = nom(p, o), h = ouvert(p), mien = g => R.rep[g.k] !== undefined ? R.rep[g.k] : g[r];
@@ -365,14 +380,14 @@ function vInvit() {
   const lignes = p.jeux.concat(R.plus.map(k => ({ k, par: r, [r]: true, [o]: null, neuf: 1 }))).map(g => {
     const m = mien(g), s = g.neuf ? 'ton idée' : g.par === r ? 'ton idée' : 'proposé par ' + esc(L), lui = g[o] === true ? '✓ ' + esc(L) + ' est d\'accord' : g[o] === false ? '✕ ' + esc(L) + ' ne veut pas' : g.neuf ? '' : '⏳ pas encore de réponse';
     const boutons = g.par === r || g.neuf ? '' : `<button class="on ${m === true ? 'oui' : ''}" data-a="rep" data-v="${g.k}:1" aria-pressed="${m === true}" aria-label="Oui à ${JEUX[g.k].nom}">Oui</button><button class="on ${m === false ? 'non' : ''}" data-a="rep" data-v="${g.k}:0" aria-pressed="${m === false}" aria-label="Non à ${JEUX[g.k].nom}">Non</button>`;
-    return `<div class="ligne" style="border-color:${m === false || g[o] === false ? '#ff8fa3' : m && g[o] ? 'var(--vert)' : 'var(--bord)'}"><span class="em">${JEUX[g.k].ic}</span><span class="nm">${JEUX[g.k].nom}<small>${s}${g.par === r && lui ? ' · ' + lui : ''}</small></span>${boutons}</div>`;
+    return `<div class="ligne" style="border-color:${m === false || g[o] === false ? '#ff8fa3' : m && g[o] ? 'var(--vert)' : 'var(--bord)'}"><span class="em">${dessinJeu(g.k)}</span><span class="nm">${JEUX[g.k].nom}<small>${s}${g.par === r && lui ? ' · ' + lui : ''}</small></span>${boutons}</div>`;
   }).join('');
   const manque = p.jeux.filter(g => mien(g) == null).length, change = R.plus.length || p.jeux.some(g => R.rep[g.k] !== undefined && R.rep[g.k] !== g[r]), ac = accord(p), tous = p.jeux.every(g => g.a != null && g.b != null);
   const autreHeure = p.quand2 ? (p.quand2_par === r ? `<p class="doux" style="text-align:center">Tu as proposé <b>${esc(dateDite(p.quand2))}</b>. On attend ${esc(L)}.</p>` : `<div class="carte or" style="text-align:center"><p>${esc(L)} préfère <b style="color:var(--or)">${esc(dateDite(p.quand2))}</b></p><div class="deuxcol"><button class="b" data-a="heureOui">D'accord</button><button class="b2 gris" data-a="heureNon">Garder l'heure</button></div></div>`) : '';
   const duo = `<div class="duo">${[r, o].map(q => `<div class="${p['ok_' + q] ? 'ok' : ''}"><div class="em">${esc(ava(p, q))}</div><b>${esc(nom(p, q))}</b><div class="doux">${p['ok_' + q] ? '✓ a accepté' : q === r ? 'à toi de répondre' : 'pas encore'}</div></div>`).join('')}</div>`;
   const envoyerRep = change || manque ? `<button class="b" data-a="repondre" ${manque ? 'disabled' : ''}>${manque ? 'Encore ' + manque + (manque > 1 ? ' jeux' : ' jeu') + ' : oui ou non ?' : 'Envoyer ma réponse'}</button>` : '';
   let suite;
-  if (h && !change && !manque && ac.length) suite = `<h1 style="text-align:center;font-size:30px">C'est l'heure !</h1><p style="text-align:center;font-size:18px">${ac.map(k => JEUX[k].ic + ' ' + JEUX[k].nom).join(', puis ')}</p>${duo}
+  if (h && !change && !manque && ac.length) suite = `<h1 style="text-align:center;font-size:30px">C'est l'heure !</h1><p style="text-align:center;font-size:18px">${ac.map(k => dessinJeu(k) + ' ' + JEUX[k].nom).join(', puis ')}</p>${duo}
       ${p['ok_' + r] ? `<p style="text-align:center;font-size:18px;line-height:1.4">On attend ${esc(L)}…<br><span class="doux">Garde cette page ouverte.</span></p>` : `<div class="bas"><button class="b" style="min-height:64px;font-size:22px" data-a="accepter">J'accepte</button><button class="b2 gris" data-a="refuser">Refuser</button></div>`}`;
   else suite = `<h2>${manque ? 'À quoi veux-tu jouer ?' : 'Les jeux'}</h2>${lignes}
       ${p.jeux.length + R.plus.length < Object.keys(JEUX).length ? '<button class="b2 plus" data-a="autres">+ Proposer d\'autres jeux</button>' : ''}
@@ -390,14 +405,19 @@ const coul = (j, q) => { const c = j.c.coul; return c ? JEUX.p4.options[0].l.fin
 function vSalle() {
   const p = P, j = p.jeu, r = role(p), o = autre(r), L = nom(p, o), J = JEUX[j.k], fini = j.phase === 'fin', choixChat = j.e && j.e.choix;
   const bulle = q => { const e = p['emote_' + q]; return e && heure() - e.t < 5000 ? `<span class="bulle">${esc(e.e)}</span>` : ''; };
-  const n = q => j.k === 'morpion' && j.e ? j.e.m[q] + '/' + j.e.but : j.k === 'memory' && j.e ? D.points(j.e)[q] : p.scores[q] || 0;
+  const n = q => j.phase !== 'options' && JEUX[j.k].teinte ? (D.score(j, q) == null ? p.scores[q] || 0 : D.score(j, q)) : j.k === 'morpion' && j.e ? j.e.m[q] + '/' + j.e.but : j.k === 'memory' && j.e ? D.points(j.e)[q] : p.scores[q] || 0;
   const pion = q => j.phase === 'options' ? '' : j.k === 'p4' ? `<span class="pion" style="background:${coul(j, q)}"></span>` : j.k === 'morpion' ? `<span style="font-size:20px">${j.c.signe[q]}</span>` : '';
-  const sc = q => `<div class="sc ${j.phase === 'joue' && !choixChat && j.tour === q ? 'tour' : ''}"><span class="em">${esc(ava(p, q))}</span><span class="qui"><b>${q === r ? 'Toi' : esc(nom(p, q))}</b><span class="n">${pion(q)}${n(q)}</span></span>${bulle(q)}</div>`;
+  const sc = q => `<div class="sc ${j.phase === 'joue' && !choixChat && !(j.e && j.e.pause) && !D.libre(j) && j.tour === q ? 'tour' : ''}"><span class="em">${esc(ava(p, q))}</span><span class="qui"><b>${q === r ? 'Toi' : esc(nom(p, q))}</b><span class="n">${pion(q)}${n(q)}</span></span>${bulle(q)}</div>`;
   const barre = `<div class="scores">${sc(r)}<div class="chrono" id="chrono" aria-label="Temps restant"></div>${sc(o)}</div>`;
   let titre = j.tour === r ? 'À toi de jouer' : 'Au tour de ' + esc(L), sous = J.regle, corps = '';
   if (j.phase === 'options') {
     const fait = J.options.every(x => j.opt[r][x.id] != null);
-    return barre + `<div class="titre"><h1>${J.ic} ${J.nom}</h1><p>${fait ? 'On attend ' + esc(L) + '…' : 'Avant de commencer, choisis :'}</p></div>` + J.options.map(x => `<h2>${x.titre}</h2><div class="troiscol">${x.l.map(v => { const pris = x.unique && j.opt[o][x.id] === v[0]; return `<button class="choix ${pris ? 'pris' : ''}" style="min-height:${x.id === 'coul' ? 66 : x.unique ? 74 : 54}px;padding:4px" data-a="opt" data-v="${x.id}:${v[0]}" ${pris ? 'disabled' : ''} aria-pressed="${j.opt[r][x.id] === v[0]}">${v[2] ? `<span class="rondcoul" style="display:block;width:28px;height:28px;margin:0 auto 3px;border-radius:50%;background:${v[2]}"></span>` : ''}${v[0] === v[1] ? `<span class="em">${v[1]}</span>` : v[1]}${pris ? `<span class="so">pris par ${esc(L)}</span>` : ''}</button>`; }).join('')}</div>${x.unique ? '' : '<p class="doux" style="text-align:center">Si vous n\'êtes pas d\'accord, le jeu tire au sort.</p>'}`).join('') + outils();
+    return barre + `<div class="titre"><h1>${dessinJeu(j.k)} ${J.nom}</h1><p>${fait ? 'On attend ' + esc(L) + '…' : 'Avant de commencer, choisis :'}</p></div>` + J.options.map(x => `<h2>${x.titre}</h2><div class="troiscol">${x.l.map(v => { const pris = x.unique && j.opt[o][x.id] === v[0]; return `<button class="choix ${pris ? 'pris' : ''}" style="min-height:${x.id === 'coul' ? 66 : x.unique ? 74 : 54}px;padding:4px" data-a="opt" data-v="${x.id}:${v[0]}" ${pris ? 'disabled' : ''} aria-pressed="${j.opt[r][x.id] === v[0]}">${v[2] ? `<span class="rondcoul" style="display:block;width:28px;height:28px;margin:0 auto 3px;border-radius:50%;background:${v[2]}"></span>` : ''}${v[0] === v[1] ? `<span class="em">${v[1]}</span>` : v[1]}${pris ? `<span class="so">pris par ${esc(L)}</span>` : ''}</button>`; }).join('')}</div>${x.unique ? '' : '<p class="doux" style="text-align:center">Si vous n\'êtes pas d\'accord, le jeu tire au sort.</p>'}`).join('') + outils();
+  }
+  if (J.teinte) {
+    if (U.cle !== p.id + j.num + VUES.cle(j, r)) U = { cle: p.id + j.num + VUES.cle(j, r) };
+    const v = VUES.V[j.k](contexte(p, j)), rate = j.passe && !D.libre(j) && !fini && j.passe !== passeVu;
+    return barre + `<div class="titre" aria-live="polite"><h1>${fini ? 'Partie terminée' : v.t || titre}</h1><p>${rate ? (j.tour === r ? 'Temps écoulé pour ' + esc(L) + ' : à toi !' : 'Temps écoulé !') : v.s === undefined ? sous : v.s}</p></div>` + v.c + (fini ? '' : `<p class="msg" id="mauvais" style="color:inherit;font-weight:bold">${esc(U.dit || '')}</p>` + outils());
   }
   if (j.passe && j.phase === 'joue' && !choixChat && P.jeu.passe !== passeVu) sous = j.tour === r ? 'Temps écoulé pour ' + esc(L) + ' : c\'est à toi.' : 'Temps écoulé ! C\'est à ' + esc(L) + '.';
   if (j.k === 'p4') {
@@ -433,6 +453,9 @@ function vSalle() {
   }
   return barre + `<div class="titre" aria-live="polite"><h1>${fini ? 'Partie terminée' : titre}</h1><p>${sous}</p></div>` + corps + (fini ? '' : outils(j.k === 'chat' && !choixChat && !viser && j.tour === r && !j.e.att));
 }
+let U = {};
+const attr = (a, v) => `data-a="${a}" data-v="${esc(JSON.stringify(v))}"`;
+const contexte = (p, j) => { const r = role(p), o = autre(r); return { j, e: j.e, r, o, L: nom(p, o), fini: j.phase === 'fin', U, avaMoi: esc(ava(p, r)), avaLui: esc(ava(p, o)), esc, act: v => attr('g', v), loc: v => attr('loc', v) }; };
 let vuDer = -1, passeVu = 0;
 const outils = devine => `${bulles ? `<div class="emotes">${EMOTES.map(e => `<button data-a="emote" data-v="${e}">${e}</button>`).join('')}${PHRASES.map(e => `<button class="ph" data-a="emote" data-v="${e}">${e}</button>`).join('')}</div>` : ''}<p class="msg" id="absent" style="color:inherit">${esc(erreur)}</p><div class="outils" style="margin-top:auto">${devine ? '<button data-a="viser" style="flex:1.7;background:#2c2050;color:#fff;font-weight:bold">Je sais qui c\'est !</button>' : ''}<button data-a="bulles">💬 ${bulles ? 'Fermer' : devine ? 'Mot' : 'Envoyer un petit mot'}</button><button data-a="quitter">🏳️ Abandonner</button></div>`;
 
@@ -441,23 +464,23 @@ function dessus() {
   if (F && F.heure) return `<div class="voile" role="dialog" aria-modal="true"><div><h1>Une autre heure</h1><div class="troiscol">${[0, 1, 2].map(n => `<button class="choix" data-a="jour" data-v="${n}" aria-pressed="${F.jour === n}">${['Aujourd\'hui', 'Demain', 'Après-demain'][n]}</button>`).join('')}</div><input class="champ" type="time" id="hh" aria-label="Heure" value="${F.hh}" style="text-align:center;font-size:24px;font-weight:bold"><p class="msg">${esc(erreur)}</p><button class="b" data-a="heureEnvoi">Proposer cette heure</button><button class="b2 gris" data-a="fermer">Fermer</button></div></div>`;
   if (ecran !== 'salle' || !P || !P.jeu) return '';
   const j = P.jeu, r = role(P), o = autre(r), L = nom(P, o);
-  if (quitter && P.statut === 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><h1>Es-tu sûr de vouloir abandonner ?</h1><p style="font-size:17px;line-height:1.4">Si tu abandonnes, ${esc(L)} va gagner.</p><button class="b" data-a="rester">Non, je continue</button><button class="b2 gris" data-a="partir">Oui, j'abandonne</button></div></div>`;
+  if (quitter && P.statut === 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><h1>Es-tu sûr de vouloir abandonner ?</h1><p style="font-size:17px;line-height:1.4">${JEUX[j.k].finDit ? 'Si tu abandonnes, la partie s\'arrête là.' : 'Si tu abandonnes, ' + esc(L) + ' va gagner.'}</p><button class="b" data-a="rester">Non, je continue</button><button class="b2 gris" data-a="partir">Oui, j'abandonne</button></div></div>`;
   if (P.statut !== 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><span style="font-size:50px">👋</span><h1>La partie est finie</h1><p style="font-size:20px">Toi <b>${P.scores[r] || 0}</b> · ${esc(L)} <b>${P.scores[o] || 0}</b></p><button class="b" data-a="sortir">Retour</button></div></div>`;
   if (j.phase !== 'fin' || voirPlateau) return j.phase === 'fin' ? '<div style="position:fixed;left:16px;right:16px;bottom:20px;z-index:25"><button class="b" data-a="plateau">Voir le résultat</button></div>' : '';
-  const g = gains[P.id + ':' + j.num] || {}, s = j.suite || {}, moi = s[r], lui = s[o], ac = accord(P), titre = j.gagnant === 'nul' ? '🤝 Égalité !' : j.gagnant === r ? '🎆 Tu as gagné !' : esc(L) + ' gagne';
-  const extra = j.raison === 'abandon' ? (j.gagnant === r ? esc(L) + ' a abandonné.' : 'Tu as abandonné.') : j.k === 'chat' && j.e ? 'Son chat secret était ' + D.CHATS[j.e.s[o]].nom + '.' : j.k === 'memory' && j.e ? D.points(j.e)[r] + ' paires contre ' + D.points(j.e)[o] : '';
+  const g = gains[P.id + ':' + j.num] || {}, s = j.suite || {}, moi = s[r], lui = s[o], ac = accord(P), dit = JEUX[j.k].finDit && j.raison !== 'abandon' ? JEUX[j.k].finDit(j.e) : null, titre = dit ? dit[0] : j.raison === 'abandon' && j.gagnant === 'nul' ? '👋 Partie arrêtée' : j.gagnant === 'nul' ? '🤝 Égalité !' : j.gagnant === r ? '🎆 Tu as gagné !' : esc(L) + ' gagne';
+  const extra = j.raison === 'abandon' && j.gagnant === 'nul' ? 'La partie s\'est arrêtée avant la fin.' : j.raison === 'abandon' ? (j.gagnant === r ? esc(L) + ' a abandonné.' : 'Tu as abandonné.') : dit ? dit[1] : VUES.X[j.k] && j.e ? VUES.X[j.k](contexte(P, j)) : j.k === 'chat' && j.e ? 'Son chat secret était ' + D.CHATS[j.e.s[o]].nom + '.' : j.k === 'memory' && j.e ? D.points(j.e)[r] + ' paires contre ' + D.points(j.e)[o] : '';
   return `<div class="voile" role="dialog" aria-modal="true"><div><span style="font-size:52px;line-height:1.1">${esc(j.gagnant === 'nul' ? ava(P, 'a') + ava(P, 'b') : ava(P, j.gagnant))}</span><h1 style="font-size:27px">${titre}</h1>${extra ? `<p style="font-size:16px">${extra}</p>` : ''}
     <p style="font-size:19px">Toi <b>${P.scores[r] || 0}</b> · ${esc(L)} <b>${P.scores[o] || 0}</b></p>
     <p style="color:var(--or);font-size:17px;line-height:1.4">${g.attente ? '…' : g.pts != null ? (g.paye ? `⭐ +${g.pts} points · 🪙 +${g.pieces} pièces` : 'Tu as déjà joué ' + PAYEES + ' parties aujourd\'hui : pas de pièces en plus.') : ''}${(g.neufs || []).map(b => `<br>🎖️ Badge ${MesJeux.BADGES[b][0]} ${MesJeux.BADGES[b][1]} (+10 🪙)`).join('')}</p>
     <p class="doux">${lui && lui !== moi ? esc(L) + ' voudrait jouer à ' + JEUX[lui].nom + '.' : moi ? 'On attend ' + esc(L) + '…' : 'On rejoue ? Choisis un jeu :'}</p>
-    <div class="deuxcol">${ac.map(k => `<button class="choix" data-a="suite" data-v="${k}" aria-pressed="${moi === k}" ${lui === k ? 'style="border-color:var(--rose)"' : ''}><span class="em">${JEUX[k].ic}</span>${k === j.k ? 'Revanche' : JEUX[k].nom}</button>`).join('')}</div>
+    <div class="deuxcol">${ac.map(k => `<button class="choix" data-a="suite" data-v="${k}" aria-pressed="${moi === k}" ${lui === k ? 'style="border-color:var(--rose)"' : ''}><span class="em">${dessinJeu(k)}</span>${k === j.k ? 'Revanche' : JEUX[k].nom}</button>`).join('')}</div>
     <button class="b2" data-a="plateau">Revoir le plateau</button><button class="b2 gris" data-a="terminer">Arrêter de jouer</button></div></div>`;
 }
 let voirPlateau = false, mauvaise = false;
 function chrono() {
   const c = $('chrono'), a = $('absent'), h = $('rebours');
   if (P && c && P.jeu) {
-    const j = P.jeu, s = j.phase === 'fin' || (j.e && j.e.pause) ? null : Math.max(0, Math.min(30, Math.ceil((TOUR - (heure() - j.t0)) / 1000)));
+    const j = P.jeu, s = j.phase === 'fin' || (j.e && j.e.pause) ? null : Math.max(0, Math.min(D.duree(j) / 1000, Math.ceil((D.duree(j) - (heure() - j.t0)) / 1000)));
     c.textContent = s == null ? '–' : s; c.classList.toggle('vite', s != null && s <= 5);
     if (a && !erreur) { const m = heure() - Date.parse(P['vu_' + autre(role(P))] || P.created_at); a.textContent = m > 15000 ? nom(P, autre(role(P))) + ' est déconnecté… ' + Math.max(0, Math.ceil((ABSENT - m) / 1000)) + ' s' : ''; }
   }
@@ -533,6 +556,11 @@ const A = {
   heureOui() { faire(p => p.quand2 ? { quand: p.quand2, quand2: null, quand2_par: null, ok_a: false, ok_b: false } : {}); }, heureNon() { faire({ quand2: null, quand2_par: null }); },
   opt(v) { const i = v.indexOf(':'), id = v.slice(0, i), x = v.slice(i + 1), o = JEUX[P.jeu.k].options.find(q => q.id === id).l.find(q => String(q[0]) === x); agir(j => { const n = D.choisir(j, role(P), id, o[0]); if (n && n.phase === 'options') n.t0 = j.t0; return n; }); },
   coup(v) { passeVu = P.jeu.passe || 0; const n = D.jouer(P.jeu, role(P), +v); if (n) envoyer(n); },
+  /* les autres jeux : g = jouer un coup, loc = préparer sur ce téléphone, envoie = envoyer ce qu'on a écrit */
+  g(v) { passeVu = P.jeu.passe || 0; const c = JSON.parse(v), num = P.jeu.num; U.dit = ''; agir(j => { if (j.num !== num) return null; const n = D.jouer(j, role(P), c); if (n && n.t0 === undefined) n.t0 = j.t0; return n; }); },
+  loc(v) { Object.assign(U, JSON.parse(v)); U.dit = ''; dessiner(); },
+  envoie(v) { const r = role(P), c = VUES.COUP[P.jeu.k](U, v); if (!D.jouer(P.jeu, r, c)) { U.dit = P.jeu.k === 'mensonge' ? (U.f == null ? 'Touche aussi ton mensonge !' : 'Écris les 3 phrases !') : 'Écris quelque chose d\'abord !'; return dessiner(); } if (v === 'rep') U.rep = ''; A.g(JSON.stringify(c)); },
+  diff(v, ev, b) { if (P.jeu.phase === 'fin' || Date.now() < (U.stop || 0)) return; const q = b.getBoundingClientRect(), k = VUES.toucherDiff(P.jeu.e, (ev.clientX - q.left) * 360 / q.width, (ev.clientY - q.top) * 222 / q.height); if (k >= 0) { U.rate = false; return A.g(JSON.stringify(k)); } U.rate = true; U.stop = Date.now() + 700; dessiner(); },
   secret(v) { agir(j => { const n = D.secret(j, role(P), +v); if (n && n.e.choix) n.t0 = j.t0; return n; }); },
   plier(v) { if (P.jeu.phase === 'fin') return; const c = 'deux_non_' + P.id + '_' + P.jeu.num, l = lire(c) || []; ecrire(c, l.includes(+v) ? l.filter(x => x !== +v) : l.concat(+v)); dessiner(); },
   reponse(v) { const n = D.jouer(P.jeu, role(P), { rep: +v }); mauvaise = !n; if (n) envoyer(n); else dessiner(); },
@@ -540,7 +568,7 @@ const A = {
   question(v) { const n = D.jouer(P.jeu, role(P), { q: v }); if (n) envoyer(n); }, nommer(v) { viser = false; const n = D.jouer(P.jeu, role(P), { nom: +v }); if (n) envoyer(n); },
   bulles() { bulles = !bulles; dessiner(); }, emote(v) { bulles = false; signaler({ ['emote_' + role(P)]: { e: v, t: Math.round(heure()) } }); setTimeout(() => { if (ecran === 'salle') dessiner(); }, 5200); dessiner(); },
   quitter() { quitter = true; dessiner(); }, rester() { quitter = false; dessiner(); },
-  async partir() { quitter = false; await envoyer(D.abandon(P.jeu, role(P))); },
+  async partir() { quitter = false; const num = P.jeu.num; await agir(j => j.phase === 'fin' || j.num !== num ? null : D.abandon(j, role(P))); },
   plateau() { voirPlateau = !voirPlateau; if (voirPlateau) feu(false); dessiner(); },
   suite(v) {
     const r = role(P), o = autre(r), num = P.jeu.num; voirPlateau = false;
@@ -550,8 +578,9 @@ const A = {
 };
 function entrer(p) { P = p; R = { rep: {}, plus: [] }; F = null; vuRev = -1; dernierVu = 0; voirPlateau = false; erreur = ''; if (p.statut === 'jeu') suivre(); else aller('invit'); battre(); }
 
-document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) f(b.dataset.v); });
-document.addEventListener('input', ev => { if (ev.target.id === 'hh' && F) F.hh = ev.target.value; if (ev.target.id === 'rech' && F) { F.q = ev.target.value; const c = ev.target.selectionStart; dessiner(); const i = $('rech'); if (i) { i.focus(); i.setSelectionRange(c, c); } } });
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return; const f = A[b.dataset.a]; if (f) f(b.dataset.v, ev, b); });
+document.addEventListener('input', ev => { if (ev.target.dataset.u) U[ev.target.dataset.u] = ev.target.value; if (ev.target.id === 'hh' && F) F.hh = ev.target.value; if (ev.target.id === 'rech' && F) { F.q = ev.target.value; const c = ev.target.selectionStart; dessiner(); const i = $('rech'); if (i) { i.focus(); i.setSelectionRange(c, c); } } });
+document.addEventListener('keydown', ev => { const k = ev.target.dataset && ev.target.dataset.u; if (ev.key === 'Enter' && (k === 'rep' || k === 'sien')) A.envoie(k); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { dernierVu = 0; battre(); if (ecran === 'accueil') A.accueil(); } });
 
 (async function () {

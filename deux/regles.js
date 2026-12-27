@@ -144,7 +144,7 @@
   /* t0 = null veut dire « le chronomètre repart » : l'affichage y met l'heure du serveur au moment d'envoyer */
   function creer(k, num, premier) {
     var J = JEUX[k], j = { num: num, k: k, premier: premier, tour: premier, t0: null, opt: { a: {}, b: {} }, c: {}, gagnant: null, raison: '', suite: {} };
-    if (J.options) { j.phase = 'options'; j.e = null; } else { j.phase = 'joue'; j.e = J.debut({}); }
+    if (J.options) { j.phase = 'options'; j.e = null; } else { j.phase = 'joue'; j.e = J.debut({}, j); }
     return j;
   }
   /* les réglages : un choix « unique » (couleur, signe) va au premier qui le prend ;
@@ -167,9 +167,14 @@
         n.c[o.id] = { a: a, b: b };
       } else n.c[o.id] = a == null ? (b == null ? noms[0] : b) : b == null ? a : pif([a, b]);
     });
-    n.phase = 'joue'; n.e = J.debut(n.c); n.t0 = null; return n;
+    n.phase = 'joue'; n.e = J.debut(n.c, n); n.t0 = null; return n;
   }
-  function jouer(j, r, coup) { if (j.phase !== 'joue' || j.tour !== r) return null; var n = copie(j); return JEUX[j.k].jouer(n, r, coup) ? n : null; }
+  /* libre : les deux joueurs peuvent jouer en même temps (réponses secrètes, mots mêlés…) */
+  function libre(j) { var J = JEUX[j.k]; return j.phase === 'joue' && !!J.libre && !!J.libre(j); }
+  /* le temps pour jouer, en millisecondes : 30 secondes, sauf quand il faut écrire ou chercher longtemps */
+  function duree(j) { var J = JEUX[j.k]; return 1000 * (j.phase === 'joue' && J.duree ? J.duree(j) : 30); }
+  function score(j, r) { var J = JEUX[j.k]; return j.e && J.score ? J.score(j, r) : null; }
+  function jouer(j, r, coup) { if (j.phase !== 'joue' || (j.tour !== r && !libre(j))) return null; var n = copie(j); return JEUX[j.k].jouer(n, r, coup) ? n : null; }
   function secret(j, r, id) { var n = copie(j); return j.phase === 'joue' && JEUX[j.k].secret && JEUX[j.k].secret(n, r, id) ? n : null; }
   function apres(j) { var J = JEUX[j.k], n = copie(j); if (!J.apres || !J.apres(n)) return null; n.t0 = null; return n; }
   function passer(j) {
@@ -177,9 +182,10 @@
     if (n.e.choix) return J.auSort(n) ? n : null;
     if (J.passer && J.passer(n)) return n; n.e.mot = n.k === 'morpion' ? '' : null; suivant(n); n.passe = (n.passe || 0) + 1; return n;
   }
-  function abandon(j, r) { var n = copie(j); fin(n, autre(r), 'abandon'); return n; }
+  function abandon(j, r) { var n = copie(j); fin(n, JEUX[j.k].finDit ? 'nul' : autre(r), 'abandon'); return n; }
 
   racine.Deux = { JEUX: JEUX, CHATS: CHATS, QUESTIONS: QUESTIONS, question: question, grilleChats: grilleChats, ligneP4: ligneP4, ligneMorpion: ligneMorpion, points: points, autre: autre,
+    libre: libre, duree: duree, score: score, outils: { fin: fin, suivant: suivant, hasard: hasard, graine: graine, copie: copie },
     creer: creer, choisir: choisir, lancer: lancer, jouer: jouer, secret: secret, apres: apres, passer: passer, abandon: abandon };
   if (typeof module !== 'undefined') module.exports = racine.Deux;
 })(typeof window !== 'undefined' ? window : globalThis);
