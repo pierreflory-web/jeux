@@ -206,5 +206,5 @@ window.DeuxVues = function (D) {
   /* où le doigt a touché → le numéro de la différence, ou -1 */
   const toucherDiff = (e, x, y) => { let k = -1, m = 30; e.l.forEach(i => { const d = SC[e.n].d[i], h = Math.hypot(d[0] - x, d[1] - y); if (!e.d[i] && h < m) { m = h; k = i; } }); return k; };
 
-  return { V, X, COUP, cle: (j, r) => j.k + '|' + (j.e ? CLE[j.k] ? CLE[j.k](j.e, r) : '' : 'o'), toucherDiff };
+  return { V, X, COUP, CLE, cle: (j, r) => j.k + '|' + (j.e ? CLE[j.k] ? CLE[j.k](j.e, r) : '' : 'o'), toucherDiff };
 };

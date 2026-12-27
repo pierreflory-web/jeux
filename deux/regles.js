@@ -165,14 +165,15 @@
         if (a == null) a = pif(noms.filter(function (x) { return x !== b; }));
         if (b == null) b = pif(noms.filter(function (x) { return x !== a; }));
         n.c[o.id] = { a: a, b: b };
-      } else n.c[o.id] = a == null ? (b == null ? noms[0] : b) : b == null ? a : pif([a, b]);
+      } else if (o.perso) n.c[o.id] = { a: a == null ? pif(noms) : a, b: b == null ? pif(noms) : b };   // chacun le sien
+      else n.c[o.id] = a == null ? (b == null ? noms[0] : b) : b == null ? a : pif([a, b]);
     });
     n.phase = 'joue'; n.e = J.debut(n.c, n); n.t0 = null; return n;
   }
   /* libre : les deux joueurs peuvent jouer en même temps (réponses secrètes, mots mêlés…) */
   function libre(j) { var J = JEUX[j.k]; return j.phase === 'joue' && !!J.libre && !!J.libre(j); }
   /* le temps pour jouer, en millisecondes : 30 secondes, sauf quand il faut écrire ou chercher longtemps */
-  function duree(j) { var J = JEUX[j.k]; return 1000 * (j.phase === 'joue' && J.duree ? J.duree(j) : 30); }
+  function duree(j) { var J = JEUX[j.k]; return 1000 * (j.phase === 'joue' && J.duree ? J.duree(j) : j.phase === 'options' && J.tempsChoix ? J.tempsChoix : 30); }
   function score(j, r) { var J = JEUX[j.k]; return j.e && J.score ? J.score(j, r) : null; }
   function jouer(j, r, coup) { if (j.phase !== 'joue' || (j.tour !== r && !libre(j))) return null; var n = copie(j); return JEUX[j.k].jouer(n, r, coup) ? n : null; }
   function secret(j, r, id) { var n = copie(j); return j.phase === 'joue' && JEUX[j.k].secret && JEUX[j.k].secret(n, r, id) ? n : null; }

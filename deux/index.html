@@ -14,7 +14,7 @@
   html, body { margin: 0; min-height: 100%; }
   body { background: linear-gradient(135deg, #2a1445 0%, #4b2a8c 62%, #6d3aa0 100%) fixed; color: var(--creme); font-family: Georgia, 'Times New Roman', serif; -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
   #app { max-width: 460px; margin: 0 auto; min-height: 100vh; min-height: 100dvh; padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
-  button, input { font-family: inherit; }
+  button, input, textarea { font-family: inherit; }
   button { cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   button:active { transform: scale(.98); }
   button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -101,14 +101,19 @@
 <script src="regles.js"></script>
 <script src="contenu.js"></script>
 <script src="jeux2.js"></script>
+<script src="gateau.js"></script>
+<script src="jeux3.js"></script>
+<script src="avatars.js"></script>
+<script src="peinture.js"></script>
 <script src="vues2.js"></script>
+<script src="vues3.js"></script>
 <script>window.MESJEUX_SANS_RETOUR = true;</script>
 <script src="../points.js"></script>
 <script>
 (function () {
 'use strict';
 const SB_URL = 'https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1', SB_KEY = 'sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz';
-const D = window.Deux, JEUX = D.JEUX, autre = D.autre, VUES = window.DeuxVues(D);
+const D = window.Deux, JEUX = D.JEUX, autre = D.autre, VUES = window.DeuxVues(D); window.DeuxVues3(D, VUES);
 const TOUR = 30000, ATTENTE = 5 * 60000, ABSENT = 60000, PAYEES = 20;       // 30 s par tour, 5 min de retard, 1 min sans nouvelles, 20 parties payées par jour
 const GAINS = { gagne: [10, 10], nul: [7, 7], perdu: [5, 5] };                // [points, pièces]
 const EMOTES = ['😂', '👏', '😱', '😭', '😎', '🤔'], PHRASES = ['Bien joué !', 'À toi !', 'Oh non !', 'Revanche ?'];
@@ -118,7 +123,7 @@ async function sb(path, opt) {
   if (window.DEUX_SB) return window.DEUX_SB(path, opt);                       // version d'essai : base de données fictive
   const res = await fetch(SB_URL + path, Object.assign({}, opt, { headers: Object.assign({ apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY, 'Content-Type': 'application/json' }, opt.headers || {}) }));
   if (!res.ok) throw new Error('supabase ' + res.status);
-  return res.status === 204 || res.status === 201 && !(opt.headers || {}).Prefer ? null : res.json();
+  const t = await res.text(); return t ? JSON.parse(t) : null;
 }
 const RENVOIE = { Prefer: 'return=representation' };
 const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -180,7 +185,7 @@ async function signaler(patch) {
   if (!P) return; const r = role(P), t0 = Date.now(); dernierVu = Date.now();
   try { const l = await sb('/deux_parties?id=eq.' + P.id, { method: 'PATCH', headers: RENVOIE, body: JSON.stringify(Object.assign({ ['vu_' + r]: new Date(heure()).toISOString() }, patch || {})) }); if (l && l[0]) { caler(l[0], t0); recevoir(l[0]); } } catch (e) {}
 }
-function recevoir(l) { if (!P || !l || l.id !== P.id || l.rev < P.rev) return; const change = l.rev !== P.rev || JSON.stringify([l.emote_a, l.emote_b, l.ok_a, l.ok_b]) !== JSON.stringify([P.emote_a, P.emote_b, P.ok_a, P.ok_b]); P = l; if (change) suivre(); }
+function recevoir(l) { if (!P || !l || l.id !== P.id || l.rev < P.rev) return; const net = x => JSON.stringify([x.emote_a, x.emote_b].map(e => e && [e.e, e.t]).concat(x.ok_a, x.ok_b)), change = l.rev !== P.rev || net(l) !== net(P); P = l; if (change) suivre(); const vie = P['emote_' + autre(role(P))]; if (vie && vie.p) Peinture.recevoir(vie.p); }
 
 /* envoie un nouvel état de jeu ; t0 vide = le chronomètre repart maintenant */
 async function envoyer(j, plus) {
@@ -230,7 +235,7 @@ async function veiller() {
   const j = P.jeu; if (P.statut !== 'jeu' || !j || j.phase === 'fin') return;
   const passe = t - j.t0;
   if (t - Math.max(Date.parse(P['vu_' + o] || 0), Date.parse(P.created_at)) > ABSENT && t - Date.parse(P['vu_' + o] || 0) > ABSENT) return envoyer(D.abandon(j, o));
-  if (j.phase === 'options') { if (passe > TOUR + (r === 'a' ? 0 : 3000)) envoyer(D.lancer(j)); return; }
+  if (j.phase === 'options') { if (passe > D.duree(j) + (r === 'a' ? 0 : 3000)) envoyer(D.lancer(j)); return; }
   const pm = JEUX[j.k].pauseMs || 1500, enTete = j.e.choix || D.libre(j) ? r === 'a' : j.tour === r;
   if (j.e.pause) { if (passe > 0 && Date.now() - pauseVue > (enTete ? pm : pm + 3500)) envoyer(D.apres(j)); return; }
   if (passe > D.duree(j) + (enTete ? 300 : 3500)) envoyer(D.passer(j));
@@ -242,7 +247,7 @@ function suivre() {
   if (j && j.e && j.e.pause && vuRev !== P.rev) pauseVue = Date.now();
   if (j && (vuRev === -1 || vuRev !== P.rev)) { if (j.tour !== role(P)) viser = false; }
   vuRev = P.rev;
-  if (j && j.phase === 'fin') recompenser(); else feu(false);
+  if (j && j.phase === 'fin') { recompenser(); ranger(); } else feu(false);
   dessiner();
 }
 
@@ -325,12 +330,13 @@ function chatSVG(x) {
 // ——— Écrans ———
 const tete = (t, act) => `<div class="tete"><button class="rond" data-a="${act || 'accueil'}" aria-label="Retour">←</button><h1>${t}</h1></div>`;
 function dessiner() {
+  if (DES.actif) { DES.retard = true; return; }   // on ne redessine pas l'écran pendant qu'un trait est en cours
   const f = { accueil: vAccueil, inviter: vInviter, choisir: vChoisir, invit: vInvit, salle: vSalle }[ecran], actif = document.activeElement && document.activeElement.id;
   document.body.className = ecran === 'salle' && P && P.jeu ? 'jeu ' + (P.jeu.phase === 'options' ? '' : P.jeu.k + (JEUX[P.jeu.k].teinte ? ' t2' : '')) : '';
   if (document.body.classList.contains('t2')) { const T = JEUX[P.jeu.k].teinte, c = rvb(T[3]), b = document.body.style; b.setProperty('--tf', T[0]); b.setProperty('--te', T[1]); b.setProperty('--tc', T[2]); b.setProperty('--ta', T[3]); b.setProperty('--tb', c[0] * .3 + c[1] * .59 + c[2] * .11 > 150 ? '#1d1930' : '#fff'); }
   $('app').innerHTML = f(); $('dessus').innerHTML = dessus();
   if (actif && $(actif) && actif !== 'app') { const z = $(actif); z.focus(); if (z.dataset.u) z.setSelectionRange(z.value.length, z.value.length); }
-  chrono();
+  apresDessin(); chrono();
 }
 function carteInvit(p) {
   const r = role(p), o = autre(r), t = heure(), h = ouvert(p);
@@ -343,6 +349,7 @@ function vAccueil() {
   const l = parties.slice().sort((x, y) => (y.statut === 'jeu') - (x.statut === 'jeu') || debut(x) - debut(y));
   return `<div class="tete"><a class="rond" href="../" aria-label="Retour à Mes Jeux">←</a><h1>Jouer à deux</h1></div>
     <button class="b" data-a="inviter">Inviter quelqu'un</button>
+    <a class="b2" href="historique.html" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📜 Historique : votes et histoires</a>
     ${l.length ? `<h2>Mes invitations</h2>${l.map(carteInvit).join('')}` : `<div class="carte" style="text-align:center;padding:26px 16px"><span style="font-size:46px">🤠🦊</span><p class="doux" style="font-size:17px">Aucune invitation pour l'instant.<br>Choisis un joueur, des jeux et une heure !</p></div>`}
     <p class="msg">${pasDeTable ? 'Les jeux à deux ne sont pas encore installés : il reste un script à lancer dans Supabase.' : esc(erreur)}</p>`;
 }
@@ -412,7 +419,7 @@ function vSalle() {
   let titre = j.tour === r ? 'À toi de jouer' : 'Au tour de ' + esc(L), sous = J.regle, corps = '';
   if (j.phase === 'options') {
     const fait = J.options.every(x => j.opt[r][x.id] != null);
-    return barre + `<div class="titre"><h1>${dessinJeu(j.k)} ${J.nom}</h1><p>${fait ? 'On attend ' + esc(L) + '…' : 'Avant de commencer, choisis :'}</p></div>` + J.options.map(x => `<h2>${x.titre}</h2><div class="troiscol">${x.l.map(v => { const pris = x.unique && j.opt[o][x.id] === v[0]; return `<button class="choix ${pris ? 'pris' : ''}" style="min-height:${x.id === 'coul' ? 66 : x.unique ? 74 : 54}px;padding:4px" data-a="opt" data-v="${x.id}:${v[0]}" ${pris ? 'disabled' : ''} aria-pressed="${j.opt[r][x.id] === v[0]}">${v[2] ? `<span class="rondcoul" style="display:block;width:28px;height:28px;margin:0 auto 3px;border-radius:50%;background:${v[2]}"></span>` : ''}${v[0] === v[1] ? `<span class="em">${v[1]}</span>` : v[1]}${pris ? `<span class="so">pris par ${esc(L)}</span>` : ''}</button>`; }).join('')}</div>${x.unique ? '' : '<p class="doux" style="text-align:center">Si vous n\'êtes pas d\'accord, le jeu tire au sort.</p>'}`).join('') + outils();
+    return barre + `<div class="titre"><h1>${dessinJeu(j.k)} ${J.nom}</h1><p>${fait ? 'On attend ' + esc(L) + '…' : 'Avant de commencer, choisis :'}</p></div>` + J.options.map(x => `<h2>${x.titre}</h2><div class="troiscol" ${x.l.length === 10 ? 'style="grid-template-columns:repeat(5,minmax(0,1fr));gap:6px"' : ''}>${x.l.map(v => { const pris = x.unique && j.opt[o][x.id] === v[0]; return `<button class="choix ${pris ? 'pris' : ''}" style="min-height:${x.id === 'coul' ? 66 : x.unique ? 74 : 54}px;padding:4px" data-a="opt" data-v="${x.id}:${v[0]}" ${pris ? 'disabled' : ''} aria-pressed="${j.opt[r][x.id] === v[0]}">${v[2] ? `<span class="rondcoul" style="display:block;width:28px;height:28px;margin:0 auto 3px;border-radius:50%;background:${v[2]}"></span>` : ''}${v[0] === v[1] ? `<span class="em">${v[1]}</span>` : v[1]}${pris ? `<span class="so">pris par ${esc(L)}</span>` : ''}</button>`; }).join('')}</div>${x.unique || x.perso ? '' : '<p class="doux" style="text-align:center">Si vous n\'êtes pas d\'accord, le jeu tire au sort.</p>'}`).join('') + outils();
   }
   if (J.teinte) {
     if (U.cle !== p.id + j.num + VUES.cle(j, r)) U = { cle: p.id + j.num + VUES.cle(j, r) };
@@ -454,8 +461,52 @@ function vSalle() {
   return barre + `<div class="titre" aria-live="polite"><h1>${fini ? 'Partie terminée' : titre}</h1><p>${sous}</p></div>` + corps + (fini ? '' : outils(j.k === 'chat' && !choixChat && !viser && j.tour === r && !j.e.att));
 }
 let U = {};
+// ——— Dessine et devine : le doigt sur la feuille ———
+const DES = { actif: null, retard: false, envoi: false, encore: false, vu: 0 };
+const surFeuille = ev => { const f = $('feuille'), q = f.getBoundingClientRect(); return [Math.round(Math.max(0, Math.min(360, (ev.clientX - q.left) * 360 / q.width))), Math.round(Math.max(0, Math.min(300, (ev.clientY - q.top) * 300 / q.height)))]; };
+/* un seul envoi à la fois, et toujours le dernier état du dessin */
+async function envoyerDessin() {
+  if (DES.envoi) { DES.encore = true; return; } DES.envoi = true;
+  do { DES.encore = false; const num = P && P.jeu && P.jeu.num, i = P && P.jeu && P.jeu.e && P.jeu.e.i, cle = U.cle, l = (U.t || []).concat(DES.actif ? [DES.actif] : []).slice(-400).map(t => ({ c: t.c, w: t.w, p: t.p.slice() })); await agir(j => j.num !== num || j.k !== 'dessine' || !j.e || j.e.i !== i || U.cle !== cle ? null : D.jouer(j, role(P), { t: l })); } while (DES.encore);
+  DES.envoi = false;
+}
+document.addEventListener('pointerdown', ev => { const f = ev.target.closest && ev.target.closest('[data-dessin]'); if (!f || DES.actif || !P || !P.jeu.e) return; ev.preventDefault(); if (!U.t) U.t = P.jeu.e.t.slice(); DES.actif = { c: U.c, w: U.c === 7 ? 26 : U.w, p: surFeuille(ev) }; DES.id = ev.pointerId; DES.vu = Date.now(); DES.el = document.createElementNS('http://www.w3.org/2000/svg', 'g'); f.appendChild(DES.el); traitEnCours(); });
+const traitEnCours = () => { DES.el.innerHTML = VUES.trait(DES.actif); };
+document.addEventListener('pointermove', ev => { const t = DES.actif; if (!t || ev.pointerId !== DES.id || !$('feuille')) return; const [x, y] = surFeuille(ev), n = t.p.length; if (Math.hypot(x - t.p[n - 2], y - t.p[n - 1]) < 4 || n > 600) return; t.p.push(x, y); traitEnCours(); if (Date.now() - DES.vu > 1000) { DES.vu = Date.now(); envoyerDessin(); } });
+const leverDoigt = ev => { if (!DES.actif || ev.pointerId !== DES.id) return; (U.t = U.t || []).push(DES.actif); DES.actif = null; envoyerDessin(); if (DES.retard) { DES.retard = false; dessiner(); } };
+document.addEventListener('pointerup', leverDoigt); document.addEventListener('pointercancel', leverDoigt);
+
+// ——— Painting Further Away : on montre sa peinture à l'autre plusieurs fois par seconde ———
+let monMot = { e: '', t: 0 }, enVie = false, ouvertsVus = false;
+const enPeinture = () => ecran === 'salle' && P && P.statut === 'jeu' && P.jeu && P.jeu.k === 'peinture' && P.jeu.phase === 'joue' && P.jeu.e.etape === 'jeu';
+async function avatarsOuverts() { if (ouvertsVus) return; ouvertsVus = true; try { const l = await sb('/players?select=painting&id=eq.' + ME.id), d = l && l[0] && l[0].painting; if (d) { Peinture.ouverts = Avatars.liste(d.stats || {}); Peinture.prefere = d.avatar; dessiner(); } } catch (e) {} }
+async function vivre() {
+  if (!enPeinture() || enVie) return; enVie = true;
+  const r = role(P), num = P.jeu.num, v = Peinture.vie(); if (v) await signaler({ ['emote_' + r]: Object.assign({ p: v }, monMot) });
+  if (v && enPeinture() && Peinture.reste() < (r === 'a' ? -1500 : -4500)) { const f = Peinture.resultat(); await agir(j => j.num !== num ? null : D.jouer(j, r, { fin: f })); }
+  enVie = false;
+}
+/* après chaque affichage : les avatars, le terrain de peinture, le fil de l'histoire */
+function apresDessin() {
+  const j = ecran === 'salle' && P && P.jeu, fil = $('fil'); if (fil && j && j.e && j.e.etape === 'ecrire') fil.scrollTop = fil.scrollHeight;
+  if (!j || j.k !== 'peinture' || !j.e) return Peinture.arreter();
+  avatarsOuverts();
+  document.querySelectorAll('canvas[data-avatar]').forEach(c => { const w = c.width, h = c.height, d = Math.min(2, devicePixelRatio || 1), x = c.getContext('2d'); c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0); Avatars.dessiner(x, Avatars.parId(c.dataset.avatar), w / 2, h * .56, w * .33, {}); });
+  if (j.e.etape !== 'jeu') return Peinture.arreter();
+  const r = role(P), o = autre(r), vie = q => P['emote_' + q] && P['emote_' + q].p;
+  if (j.phase === 'joue') Peinture.lancer({ cle: P.id + ':' + j.num, r, t0: j.t0, duree: JEUX.peinture.DUREE, avMoi: j.e.av[r], avLui: j.e.av[o], heure, vieMoi: vie(r), vieLui: vie(o) });
+  Peinture.brancher($('terrain'));
+}
+
+// ——— L'Historique : les gâteaux et les histoires publiées ———
+const ranges = {};
+async function ranger() {
+  const p = P, j = p.jeu, J = JEUX[j.k], cle = p.id + ':' + j.num, s = J.souvenir && j.raison !== 'abandon' && j.e ? J.souvenir(j.e) : null; if (!s || ranges[cle]) return; ranges[cle] = true;
+  try { await sb('/deux_souvenirs?on_conflict=cle', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ cle, sorte: j.k, a: p.a, b: p.b, na: p.na, nb: p.nb, ava: p.ava, avb: p.avb, contenu: s }) }); }
+  catch (e) { setTimeout(() => { ranges[cle] = false; if (P && P.id === p.id && P.jeu && P.jeu.num === j.num) ranger(); }, 4000); }
+}
 const attr = (a, v) => `data-a="${a}" data-v="${esc(JSON.stringify(v))}"`;
-const contexte = (p, j) => { const r = role(p), o = autre(r); return { j, e: j.e, r, o, L: nom(p, o), fini: j.phase === 'fin', U, avaMoi: esc(ava(p, r)), avaLui: esc(ava(p, o)), esc, act: v => attr('g', v), loc: v => attr('loc', v) }; };
+const contexte = (p, j) => { const r = role(p), o = autre(r); return { j, e: j.e, r, o, L: nom(p, o), moi: nom(p, r), fini: j.phase === 'fin', U, avaMoi: esc(ava(p, r)), avaLui: esc(ava(p, o)), esc, act: v => attr('g', v), loc: v => attr('loc', v) }; };
 let vuDer = -1, passeVu = 0;
 const outils = devine => `${bulles ? `<div class="emotes">${EMOTES.map(e => `<button data-a="emote" data-v="${e}">${e}</button>`).join('')}${PHRASES.map(e => `<button class="ph" data-a="emote" data-v="${e}">${e}</button>`).join('')}</div>` : ''}<p class="msg" id="absent" style="color:inherit">${esc(erreur)}</p><div class="outils" style="margin-top:auto">${devine ? '<button data-a="viser" style="flex:1.7;background:#2c2050;color:#fff;font-weight:bold">Je sais qui c\'est !</button>' : ''}<button data-a="bulles">💬 ${bulles ? 'Fermer' : devine ? 'Mot' : 'Envoyer un petit mot'}</button><button data-a="quitter">🏳️ Abandonner</button></div>`;
 
@@ -474,13 +525,14 @@ function dessus() {
     <p style="color:var(--or);font-size:17px;line-height:1.4">${g.attente ? '…' : g.pts != null ? (g.paye ? `⭐ +${g.pts} points · 🪙 +${g.pieces} pièces` : 'Tu as déjà joué ' + PAYEES + ' parties aujourd\'hui : pas de pièces en plus.') : ''}${(g.neufs || []).map(b => `<br>🎖️ Badge ${MesJeux.BADGES[b][0]} ${MesJeux.BADGES[b][1]} (+10 🪙)`).join('')}</p>
     <p class="doux">${lui && lui !== moi ? esc(L) + ' voudrait jouer à ' + JEUX[lui].nom + '.' : moi ? 'On attend ' + esc(L) + '…' : 'On rejoue ? Choisis un jeu :'}</p>
     <div class="deuxcol">${ac.map(k => `<button class="choix" data-a="suite" data-v="${k}" aria-pressed="${moi === k}" ${lui === k ? 'style="border-color:var(--rose)"' : ''}><span class="em">${dessinJeu(k)}</span>${k === j.k ? 'Revanche' : JEUX[k].nom}</button>`).join('')}</div>
-    <button class="b2" data-a="plateau">Revoir le plateau</button><button class="b2 gris" data-a="terminer">Arrêter de jouer</button></div></div>`;
+    ${JEUX[j.k].souvenir && JEUX[j.k].souvenir(j.e || {}) && j.raison !== 'abandon' ? '<a class="b2" href="historique.html' + (j.k === 'histoire' ? '#histoires' : '') + '" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📜 Ouvrir l\'Historique</a>' : ''}<button class="b2" data-a="plateau">Revoir le plateau</button><button class="b2 gris" data-a="terminer">Arrêter de jouer</button></div></div>`;
 }
 let voirPlateau = false, mauvaise = false;
 function chrono() {
   const c = $('chrono'), a = $('absent'), h = $('rebours');
   if (P && c && P.jeu) {
-    const j = P.jeu, s = j.phase === 'fin' || (j.e && j.e.pause) ? null : Math.max(0, Math.min(D.duree(j) / 1000, Math.ceil((D.duree(j) - (heure() - j.t0)) / 1000)));
+    const j = P.jeu, s = j.phase === 'fin' || (j.e && j.e.pause) ? null : Math.max(0, Math.min(D.duree(j) / 1000, Math.ceil((D.duree(j) - (heure() - j.t0)) / 1000) - (j.phase === 'joue' && j.e.etape === 'jeu' && JEUX[j.k].marge || 0)));
+    if (j.phase === 'joue' && VUES.auto[j.k] && !quitter && D.duree(j) - (heure() - j.t0) < 1800) { const x = VUES.auto[j.k](j.e, role(P), U); if (x && U.auto !== j.num) { U.auto = j.num; A.g(JSON.stringify(x)); } }
     c.textContent = s == null ? '–' : s; c.classList.toggle('vite', s != null && s <= 5);
     if (a && !erreur) { const m = heure() - Date.parse(P['vu_' + autre(role(P))] || P.created_at); a.textContent = m > 15000 ? nom(P, autre(role(P))) + ' est déconnecté… ' + Math.max(0, Math.ceil((ABSENT - m) / 1000)) + ' s' : ''; }
   }
@@ -560,13 +612,14 @@ const A = {
   g(v) { passeVu = P.jeu.passe || 0; const c = JSON.parse(v), num = P.jeu.num; U.dit = ''; agir(j => { if (j.num !== num) return null; const n = D.jouer(j, role(P), c); if (n && n.t0 === undefined) n.t0 = j.t0; return n; }); },
   loc(v) { Object.assign(U, JSON.parse(v)); U.dit = ''; dessiner(); },
   envoie(v) { const r = role(P), c = VUES.COUP[P.jeu.k](U, v); if (!D.jouer(P.jeu, r, c)) { U.dit = P.jeu.k === 'mensonge' ? (U.f == null ? 'Touche aussi ton mensonge !' : 'Écris les 3 phrases !') : 'Écris quelque chose d\'abord !'; return dessiner(); } if (v === 'rep') U.rep = ''; A.g(JSON.stringify(c)); },
+  gommer(v) { const l = U.t || P.jeu.e.t; U.t = v === '1' ? l.slice(0, -1) : []; dessiner(); envoyerDessin(); },
   diff(v, ev, b) { if (P.jeu.phase === 'fin' || Date.now() < (U.stop || 0)) return; const q = b.getBoundingClientRect(), k = VUES.toucherDiff(P.jeu.e, (ev.clientX - q.left) * 360 / q.width, (ev.clientY - q.top) * 222 / q.height); if (k >= 0) { U.rate = false; return A.g(JSON.stringify(k)); } U.rate = true; U.stop = Date.now() + 700; dessiner(); },
   secret(v) { agir(j => { const n = D.secret(j, role(P), +v); if (n && n.e.choix) n.t0 = j.t0; return n; }); },
   plier(v) { if (P.jeu.phase === 'fin') return; const c = 'deux_non_' + P.id + '_' + P.jeu.num, l = lire(c) || []; ecrire(c, l.includes(+v) ? l.filter(x => x !== +v) : l.concat(+v)); dessiner(); },
   reponse(v) { const n = D.jouer(P.jeu, role(P), { rep: +v }); mauvaise = !n; if (n) envoyer(n); else dessiner(); },
   onglet(v) { onglet = +v; dessiner(); }, viser() { viser = !viser; dessiner(); },
   question(v) { const n = D.jouer(P.jeu, role(P), { q: v }); if (n) envoyer(n); }, nommer(v) { viser = false; const n = D.jouer(P.jeu, role(P), { nom: +v }); if (n) envoyer(n); },
-  bulles() { bulles = !bulles; dessiner(); }, emote(v) { bulles = false; signaler({ ['emote_' + role(P)]: { e: v, t: Math.round(heure()) } }); setTimeout(() => { if (ecran === 'salle') dessiner(); }, 5200); dessiner(); },
+  bulles() { bulles = !bulles; dessiner(); }, emote(v) { bulles = false; monMot = { e: v, t: Math.round(heure()) }; signaler({ ['emote_' + role(P)]: Object.assign({ p: Peinture.vie() }, monMot) }); setTimeout(() => { if (ecran === 'salle') dessiner(); }, 5200); dessiner(); },
   quitter() { quitter = true; dessiner(); }, rester() { quitter = false; dessiner(); },
   async partir() { quitter = false; const num = P.jeu.num; await agir(j => j.phase === 'fin' || j.num !== num ? null : D.abandon(j, role(P))); },
   plateau() { voirPlateau = !voirPlateau; if (voirPlateau) feu(false); dessiner(); },
@@ -588,7 +641,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { de
   if (!ME) { $('app').innerHTML = '<div class="carte" style="margin:auto 0;text-align:center"><span style="font-size:46px">🤠</span><p style="font-size:18px;line-height:1.4">Connecte-toi d\'abord sur « Mes Jeux » pour jouer à deux.</p><a class="b" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../">Aller sur Mes Jeux</a></div>'; return; }
   const u = new URLSearchParams(location.search);
   if (u.get('avec')) await A.inviter(u.get('avec')); else { await A.accueil(); if (u.get('p')) A.ouvrir(u.get('p')); }
-  setInterval(battre, 1100); setInterval(chrono, 250);
+  setInterval(battre, 1100); setInterval(vivre, 380); setInterval(chrono, 250);
   setInterval(async () => { if (ecran !== 'accueil' || document.hidden) return; const avant = JSON.stringify(parties); try { await charger(); } catch (e) { return; } if (ecran === 'accueil' && JSON.stringify(parties) !== avant) dessiner(); }, 5000);
   setInterval(() => { if ((ecran === 'accueil' || ecran === 'invit') && !(F && F.heure) && !agenda) { const o = parties.concat(P || []).map(p => ouvert(p) + '|' + p.statut).join(); if (o !== etatHeure) { etatHeure = o; dessiner(); } } }, 1000);
 })();

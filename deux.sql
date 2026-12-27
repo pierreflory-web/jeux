@@ -42,3 +42,40 @@ drop policy if exists "mise a jour publique" on public.deux_parties;
 create policy "lecture publique"     on public.deux_parties for select using (true);
 create policy "creation publique"    on public.deux_parties for insert with check (true);
 create policy "mise a jour publique" on public.deux_parties for update using (true) with check (true);
+
+
+-- L'Historique : les gâteaux (vote de 24 heures) et les histoires publiées
+create table if not exists public.deux_souvenirs (
+  id uuid primary key default gen_random_uuid(),
+  cle text not null unique,                             -- la partie d'où il vient : jamais rangé deux fois
+  sorte text not null check (sorte in ('gateau', 'histoire')),
+  a uuid not null references public.players(id),
+  b uuid not null references public.players(id),
+  na text not null, nb text not null,
+  ava text not null default '🙂', avb text not null default '🙂',
+  contenu jsonb not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists deux_souvenirs_idx on public.deux_souvenirs (sorte, created_at desc);
+
+-- Un vote par joueur : 'a' ou 'b' pour un gâteau, 'oui' ou 'non' pour aimer une histoire
+create table if not exists public.deux_votes (
+  souvenir uuid not null references public.deux_souvenirs(id),
+  joueur uuid not null references public.players(id),
+  choix text not null check (choix in ('a', 'b', 'oui', 'non')),
+  created_at timestamptz not null default now(),
+  primary key (souvenir, joueur)
+);
+
+alter table public.deux_souvenirs enable row level security;
+alter table public.deux_votes     enable row level security;
+drop policy if exists "lecture publique"     on public.deux_souvenirs;
+drop policy if exists "creation publique"    on public.deux_souvenirs;
+drop policy if exists "lecture publique"     on public.deux_votes;
+drop policy if exists "creation publique"    on public.deux_votes;
+drop policy if exists "mise a jour publique" on public.deux_votes;
+create policy "lecture publique"     on public.deux_souvenirs for select using (true);
+create policy "creation publique"    on public.deux_souvenirs for insert with check (true);
+create policy "lecture publique"     on public.deux_votes for select using (true);
+create policy "creation publique"    on public.deux_votes for insert with check (true);
+create policy "mise a jour publique" on public.deux_votes for update using (true) with check (true);
