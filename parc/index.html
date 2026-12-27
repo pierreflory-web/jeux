@@ -99,13 +99,13 @@ nav svg{width:24px;height:24px}
     <div class="card" id="carte">
       <div class="l1"><span>Clients aujourd'hui : <span id="cj">0</span> / 120</span><span id="meteo" aria-label="Météo" style="margin-left:auto;margin-right:8px;font-size:18px"></span><span class="stars" id="etoiles" aria-label="Attractivité">★☆☆☆☆</span></div>
       <div class="bar"><i id="barj" style="width:0%"></i></div>
-      <div class="l1" style="font-size:12px;color:#5E5470"><span>Niveau <span id="niv">1</span></span><span id="nivtxt"></span></div>
+      <div class="l1" style="font-size:12px;color:#5E5470"><span>Niveau <span id="niv">1</span> · <span id="bonheur" aria-label="Bonheur des visiteurs" style="font-weight:800"></span></span><span id="nivtxt"></span></div>
       <div class="bar" style="height:6px"><i id="barn" style="width:0%;background:#7A4FD0"></i></div>
     </div>
   </div>
   <div class="info" id="info" hidden></div>
   <div class="tuto" id="tuto" hidden></div>
-  <div class="outils"><button type="button" class="rondBtn" id="btnMusique" aria-label="Musique" aria-pressed="false">🔇</button><button type="button" class="rondBtn" id="btnMissions" aria-label="Missions du jour">🎯</button><button type="button" class="rondBtn" id="btnCarte" aria-label="Carte du parc">🗺️</button><button type="button" class="rondBtn" id="btnAide" aria-label="Comment jouer">?</button></div>
+  <div class="outils"><button type="button" class="rondBtn" id="btnMusique" aria-label="Son : musique et bruitages">🔊</button><button type="button" class="rondBtn" id="btnMissions" aria-label="Missions du jour">🎯</button><button type="button" class="rondBtn" id="btnCarte" aria-label="Carte du parc">🗺️</button><button type="button" class="rondBtn" id="btnAide" aria-label="Comment jouer">?</button></div>
   <div class="joy" id="joy" role="application" aria-label="Joystick : fais glisser pour te déplacer"><i id="knob"></i></div>
   <button class="act" id="act" type="button" hidden><span class="prog" id="prog"></span><span id="actTxt"></span></button>
   <div class="aide" id="aide">Approche-toi d'un manège ou d'un terrain</div>
@@ -265,6 +265,8 @@ const DECOS = {
   fleurs: { nom: "Massif de fleurs", prix: 60, pts: 0.5, desc: "Les visiteurs sont de bonne humeur (+1 pièce de temps en temps), jettent moins de déchets et patientent plus longtemps dans la file." },
   banc: { nom: "Banc", prix: 90, pts: 0.5, desc: "Un visiteur fatigué s'y repose puis refait un manège. Ceux qui ont acheté au stand s'y assoient pour manger : +1 pièce." },
   lampadaire: { nom: "Lampadaire", prix: 120, pts: 0.7, desc: "Les visiteurs qui passent font un manège de plus. La nuit, il s'allume : +1 pièce par visiteur qui passe." },
+  toilettes: { nom: "Toilettes", prix: 400, pts: 0.3, desc: "Après quelques manèges, les visiteurs ont besoin d'y aller. Sans toilettes dans le parc, certains rentrent chez eux." },
+  resto: { nom: "Restaurant", prix: 900, pts: 0.5, desc: "Les visiteurs qui ont faim viennent manger un burger : +4 pièces. Sans restaurant, certains partent le ventre vide." },
   statue: { nom: "Statue du thème", prix: 350, pts: 1.5, desc: "Les visiteurs s'arrêtent pour une photo souvenir 📸 : +2 pièces. Elle attire plus de monde dans sa zone." }
 };
 const STAFF = {
@@ -463,32 +465,34 @@ function attractivite() {
 
 /* ================= Dessin ================= */
 const cv = $("#monde"); let ctx = cv.getContext("2d");
-document.addEventListener("click", e => { if (e.target && e.target.id === "btnCarte") feuilleCarte(); if (e.target && e.target.id === "btnAide") feuilleAide(); if (e.target && e.target.id === "btnMissions") feuilleMissions(); if (e.target && e.target.id === "btnMusique") basculerMusique(); });
-/* ================= Musique de fête foraine (jouée par le navigateur, aucun fichier) ================= */
-const MUSIQUE = { ac: null, on: false, timer: null, pas: 0, t0: 0 };
-// une petite valse originale : mélodie (notes MIDI, 0 = silence) et basses, 3 temps par mesure
-const MELODIE = [72, 76, 79, 77, 76, 74, 72, 0, 74, 76, 77, 79, 81, 79, 77, 76, 74, 72, 71, 72, 74, 76, 74, 0, 72, 76, 79, 84, 83, 81, 79, 77, 76, 74, 76, 74, 72, 71, 72, 0, 0, 0, 79, 81, 79, 77, 76, 0];
-const BASSES = [48, 55, 52, 43, 50, 53, 45, 52, 48, 55, 52, 41, 43, 50, 48, 48];
-function note(f, debut, duree, type, vol) { const ac = MUSIQUE.ac, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f;
-  g.gain.setValueAtTime(0, debut); g.gain.linearRampToValueAtTime(vol, debut + 0.02); g.gain.exponentialRampToValueAtTime(0.0008, debut + duree); o.connect(g); g.connect(MUSIQUE.sortie); o.start(debut); o.stop(debut + duree + 0.05); }
-const hz = m => 440 * Math.pow(2, (m - 69) / 12);
-function programmerMusique() { // on prépare les notes un peu à l'avance
-  const ac = MUSIQUE.ac, temps = 0.19; while (MUSIQUE.t0 < ac.currentTime + 0.6) { const i = MUSIQUE.pas, m = MELODIE[i % MELODIE.length];
-    if (m) { note(hz(m), MUSIQUE.t0, temps * 1.6, "triangle", 0.11); note(hz(m + 12), MUSIQUE.t0, temps * 0.8, "sine", 0.025); }
-    if (i % 3 === 0) note(hz(BASSES[Math.floor(i / 3) % BASSES.length]), MUSIQUE.t0, temps * 2.4, "sine", 0.16);
-    else { const b = BASSES[Math.floor(i / 3) % BASSES.length]; note(hz(b + 12), MUSIQUE.t0, temps * 0.7, "square", 0.018); note(hz(b + 16), MUSIQUE.t0, temps * 0.7, "square", 0.014); }
-    MUSIQUE.pas++; MUSIQUE.t0 += temps; } }
-function basculerMusique(force) {
-  const on = force != null ? force : !MUSIQUE.on; MUSIQUE.on = on;
-  try { localStorage.setItem("parc-musique", on ? "1" : "0"); } catch (e) {}
-  const b = $("#btnMusique"); if (b) { b.textContent = on ? "🎵" : "🔇"; b.setAttribute("aria-pressed", on ? "true" : "false"); b.setAttribute("aria-label", on ? "Couper la musique" : "Mettre la musique"); }
-  if (on) { try { if (!MUSIQUE.ac) { MUSIQUE.ac = new (window.AudioContext || window.webkitAudioContext)(); MUSIQUE.sortie = MUSIQUE.ac.createGain(); MUSIQUE.sortie.gain.value = 0.8; MUSIQUE.sortie.connect(MUSIQUE.ac.destination); }
-      MUSIQUE.ac.resume(); MUSIQUE.t0 = MUSIQUE.ac.currentTime + 0.05; clearInterval(MUSIQUE.timer); MUSIQUE.timer = setInterval(programmerMusique, 150); programmerMusique(); toast("🎵 Musique activée"); } catch (e) { toast("La musique ne marche pas sur cet appareil."); } }
-  else { clearInterval(MUSIQUE.timer); if (MUSIQUE.ac) MUSIQUE.ac.suspend(); }
+document.addEventListener("click", e => { if (e.target && e.target.id === "btnCarte") feuilleCarte(); if (e.target && e.target.id === "btnAide") feuilleAide(); if (e.target && e.target.id === "btnMissions") feuilleMissions(); if (e.target && e.target.id === "btnMusique") feuilleSon(); });
+/* ================= Son : musique du thème et bruitages ================= */
+// la musique du thème existe déjà (P.music) ; les bruitages sont fabriqués par le navigateur (aucun fichier)
+const SONS = { ac: null, sortie: null, der: {} };
+function son(k, x, y) {
+  if (!P || P.sons === false || VISITE && k !== "clic") return;
+  if (x != null && Math.hypot(x - S.hero.x, y - S.hero.y) > 520) return; // seulement ce qui se passe près de toi
+  const now = S.t, att = { caisse: 0.35, piece: 0.25, cri: 2.5, panne: 1, fanfare: 0, tada: 0.5, clic: 0 }[k] || 0; if (SONS.der[k] && now - SONS.der[k] < att) return; SONS.der[k] = now;
+  try { if (!SONS.ac) { SONS.ac = new (window.AudioContext || window.webkitAudioContext)(); SONS.sortie = SONS.ac.createGain(); SONS.sortie.gain.value = 0.5; SONS.sortie.connect(SONS.ac.destination); } if (SONS.ac.state === "suspended") SONS.ac.resume(); } catch (e) { return; }
+  const ac = SONS.ac, t0 = ac.currentTime;
+  const ton = (f, d, type, vol, f2, dec) => { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t0 + (dec || 0)); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t0 + (dec || 0) + d); g.gain.setValueAtTime(0, t0 + (dec || 0)); g.gain.linearRampToValueAtTime(vol, t0 + (dec || 0) + 0.01); g.gain.exponentialRampToValueAtTime(0.0008, t0 + (dec || 0) + d); o.connect(g); g.connect(SONS.sortie); o.start(t0 + (dec || 0)); o.stop(t0 + (dec || 0) + d + 0.05); };
+  const bruit = (d, vol, filtre) => { const n = Math.round(ac.sampleRate * d), buf = ac.createBuffer(1, n, ac.sampleRate), c = buf.getChannelData(0); for (let i = 0; i < n; i++) c[i] = (Math.random() * 2 - 1) * (1 - i / n); const src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); src.buffer = buf; f.type = "bandpass"; f.frequency.value = filtre; g.gain.value = vol; src.connect(f); f.connect(g); g.connect(SONS.sortie); src.start(t0); };
+  if (k === "caisse") { ton(1320, 0.18, "sine", 0.12); ton(1760, 0.25, "sine", 0.1, null, 0.07); }
+  else if (k === "piece") ton(988, 0.12, "square", 0.04, 1480);
+  else if (k === "cri") { [0, 0.08, 0.15].forEach((d, i) => ton(520 + i * 90, 0.7, "sawtooth", 0.025, 900 + i * 120, d)); bruit(0.6, 0.08, 1800); } // « youhouuu » dans le grand huit
+  else if (k === "panne") { bruit(0.25, 0.3, 400); ton(140, 0.35, "square", 0.06, 70); }
+  else if (k === "tada") { ton(784, 0.15, "triangle", 0.1); ton(1047, 0.35, "triangle", 0.1, null, 0.12); }
+  else if (k === "fanfare") { [523, 659, 784, 1047].forEach((f, i) => ton(f, i === 3 ? 0.6 : 0.16, "triangle", 0.11, null, i * 0.13)); }
+  else if (k === "clic") ton(660, 0.06, "sine", 0.05);
 }
-// on se souvient du choix ; le navigateur n'autorise le son qu'après un premier toucher de l'écran
-try { if (localStorage.getItem("parc-musique") === "1") document.addEventListener("pointerdown", function premier(e) { document.removeEventListener("pointerdown", premier); if (!(e.target && e.target.id === "btnMusique")) basculerMusique(true); }, { once: false }); } catch (e) {}
-document.addEventListener("visibilitychange", () => { if (!MUSIQUE.ac || !MUSIQUE.on) return; if (document.hidden) MUSIQUE.ac.suspend(); else MUSIQUE.ac.resume(); });
+function feuilleSon() {
+  const l = (id, ic, nom, desc, on) => '<div class="item"><span style="font-size:24px" aria-hidden="true">' + ic + '</span><div class="txt"><b>' + nom + "</b><small>" + desc + '</small></div><button type="button" class="btn' + (on ? "" : " ghost") + '" id="' + id + '" aria-pressed="' + on + '">' + (on ? "Activée" : "Coupée") + "</button></div>";
+  feuille("Son", l("sMus", "🎵", "Musique", "La musique de ton thème.", !!P.music) + l("sSons", "🔊", "Bruitages", "La caisse, les cris de joie dans les manèges, les pannes, les missions réussies…", P.sons !== false), c => {
+    $("#sMus").addEventListener("click", () => { P.music = !P.music; dirty = true; if (P.music) musique.demarrer(true); else musique.stop(); majBtnSon(); feuilleSon(); });
+    $("#sSons").addEventListener("click", () => { P.sons = P.sons === false; dirty = true; if (P.sons) son("tada"); majBtnSon(); feuilleSon(); });
+  });
+}
+function majBtnSon() { const b = $("#btnMusique"); if (!b || !P) return; const on = !!P.music || P.sons !== false; b.textContent = on ? "🔊" : "🔇"; b.setAttribute("aria-label", "Son : musique et bruitages"); }
 cv.addEventListener("pointerdown", e => { // toucher un gâteau d'anniversaire
   const r = cv.getBoundingClientRect(), z = S.zoom || 1, wx = S.camX + (e.clientX - r.left) / z, wy = S.camY + (e.clientY - r.top) / z;
   const v = S.visiteurs.find(x => x.anniv && x.etat !== "ride" && Math.hypot(x.x - wx, x.y - 44 - wy) < 26);
@@ -1257,6 +1261,11 @@ function dessinerDeco(d, i, th) {
   if (d.t === "fleurs") { ell(x, y, 22, 12, th.tree); for (let k = 0; k < 6; k++) circ(x - 14 + k * 6, y - 3 + (k % 2) * 6, 3.5, th.fleurs[k % 2]); }
   else if (d.t === "banc") { ctx.fillStyle = "#8A5A2B"; rrect(x - 20, y - 6, 40, 8, 3); ctx.fill(); rrect(x - 20, y - 14, 40, 5, 2); ctx.fill(); ctx.fillStyle = "#3E2410"; ctx.fillRect(x - 16, y + 2, 4, 8); ctx.fillRect(x + 12, y + 2, 4, 8); }
   else if (d.t === "lampadaire") { ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x, y + 10); ctx.lineTo(x, y - 34); ctx.stroke(); circ(x, y - 38, 8, "#FFF3B0", "#2B2340", 2); ctx.globalAlpha = 0.25; circ(x, y - 38, 18, "#FFF3B0"); ctx.globalAlpha = 1; }
+  else if (d.t === "toilettes") { ell(x, y + 8, 22, 6, "rgba(0,0,0,.18)"); ctx.fillStyle = "#5FB3F0"; rrect(x - 20, y - 34, 40, 42, 4); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.6; ctx.stroke(); ctx.fillStyle = "#3B5BA9"; rrect(x - 23, y - 40, 46, 8, 3); ctx.fill();
+    ctx.fillStyle = "#FFFFFF"; rrect(x - 15, y - 26, 12, 32, 2); ctx.fill(); rrect(x + 3, y - 26, 12, 32, 2); ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.font = "800 9px Nunito, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("WC", x, y - 36); circ(x - 6, y - 8, 1.3, "#2B2340"); circ(x + 6, y - 8, 1.3, "#2B2340"); }
+  else if (d.t === "resto") { ell(x, y + 8, 26, 7, "rgba(0,0,0,.18)"); ctx.fillStyle = "#F5E6C8"; rrect(x - 24, y - 26, 48, 34, 3); ctx.fill(); ctx.strokeStyle = "#2B2340"; ctx.lineWidth = 1.6; ctx.stroke();
+    for (let k = 0; k < 6; k++) { ctx.fillStyle = k % 2 ? "#FFFFFF" : "#E8503A"; ctx.beginPath(); ctx.moveTo(x - 28 + k * 9.3, y - 26); ctx.lineTo(x - 28 + (k + 1) * 9.3, y - 26); ctx.lineTo(x - 28 + (k + 1) * 9.3, y - 34); ctx.lineTo(x - 28 + k * 9.3, y - 34); ctx.fill(); }
+    ctx.fillStyle = "#8A5A2B"; rrect(x - 26, y - 6, 52, 6, 2); ctx.fill(); ctx.font = "16px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("🍔", x, y - 44); }
   else if (d.t === "statue") { ctx.fillStyle = "#B8AFA6"; rrect(x - 16, y - 6, 32, 16, 3); ctx.fill(); ell(x, y - 22, 12, 16, "#D6CFC7", "#8E867D", 2); circ(x, y - 42, 9, "#D6CFC7", "#8E867D", 2); }
   ctx.globalAlpha = 1;
 }
@@ -1374,7 +1383,7 @@ function dessinerEvenement() {
     ctx.font = "800 11px Nunito, sans-serif"; const tx = "⭐ Stella Paillettes", w = ctx.measureText(tx).width + 12; rrect(e.x - w / 2, e.y - 52, w, 16, 8); ctx.fillStyle = "#F5B731"; ctx.fill(); ctx.fillStyle = "#2B2340"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(tx, e.x, e.y - 43.5); }
 }
 function feterAnniv(v) {
-  v.anniv = false; mission("anniv"); gagner(2, v.x, v.y, "+2 🎂"); v.bulle = "🥳"; v.bulleT = 3; v.parole = "Merci ! C'est mon anniversaire !"; v.paroleT = 3;
+  v.anniv = false; mission("anniv"); son("tada", v.x, v.y); gagner(2, v.x, v.y, "+2 🎂"); v.bulle = "🥳"; v.bulleT = 3; v.parole = "Merci ! C'est mon anniversaire !"; v.paroleT = 3;
   for (let k = 0; k < 14; k++) S.confettis.push({ x: v.x, y: v.y - 40, vx: rnd(-60, 60), vy: rnd(-110, -40), t: 0, c: pick(["#F078B0", "#F5B731", "#5FB3F0", "#6FCB7A", "#B48BE0"]) });
 }
 function bulle(x, y, emoji) { circ(x, y, 11, "#fff", "#2B2340", 1.5); ctx.font = "13px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(emoji, x, y + 1); }
@@ -1426,6 +1435,7 @@ function dessiner() {
 
 /* ================= Visiteurs ================= */
 function accessoires(v, t, pluie) {
+  if (v.pass) { ctx.font = "11px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⚡", v.x + t * 0.9, v.y - t * 2.9); }
   const hx = v.x + (v.face || 1) * t * 0.75, hy = v.y - t * 1.1;
   if (v.look.ballon) { const bx = hx + Math.sin(S.t * 1.7 + v.off) * 3, by = v.y - t * 5.2; ctx.strokeStyle = "rgba(43,35,64,.6)"; ctx.lineWidth = 0.8; ctx.beginPath(); ctx.moveTo(hx, hy); ctx.quadraticCurveTo(hx + 3, (hy + by) / 2, bx, by + 7); ctx.stroke(); ell(bx, by, 5.5, 7, v.look.ballon, "#2B2340", 0.8); ell(bx - 1.8, by - 2.5, 1.4, 2, "rgba(255,255,255,.6)"); }
   if (v.etat === "achat" || v.cornet > 0) { circ(hx, hy - 4, 2.6, pick2(v, ["#F7B6D3", "#FFF1C1", "#9FE3E3"])); ctx.fillStyle = "#D9A05B"; ctx.beginPath(); ctx.moveTo(hx - 2.4, hy - 3.5); ctx.lineTo(hx + 2.4, hy - 3.5); ctx.lineTo(hx, hy + 2.5); ctx.fill(); }
@@ -1490,7 +1500,7 @@ function nouveauVisiteur(vip) {
   // les visiteurs arrivent du bas, mais aussi par la gauche et la droite en longeant le bas du parc
   const cote = Math.random(), depuis = cote < 0.34 ? [450 + off * 0.3, 1062, null] : cote < 0.67 ? [-20, 1050 + rnd(-6, 6), [380, 1056]] : [1180, 1050 + rnd(-6, 6), [520, 1056]];
   const v = { x: depuis[0], y: depuis[1], off: off, pts: depuis[2] ? [depuis[2]] : [], arrive: !!depuis[2], etat: "caisse", rang: S.rangEntree, voie: deux && n1 < n0 ? 1 : 0, cible: null, fait: 0, veut: 3 + Math.floor(Math.random() * 2), // chaque client veut faire au moins 3 manèges
-    vit: rnd(42, 58), look: vip ? Object.assign({ hair: pick(CHEVEUX), skin: "#FFD9B8" }, th.vip) : lookVisiteur(), face: 1, walk: 0, bulle: null, bulleT: 0, paye: false, anniv: !vip && !VISITE && Math.random() < 0.06 };
+    vit: rnd(42, 58), look: vip ? Object.assign({ hair: pick(CHEVEUX), skin: "#FFD9B8" }, th.vip) : lookVisiteur(), face: 1, walk: 0, bulle: null, bulleT: 0, paye: false, anniv: !vip && !VISITE && Math.random() < 0.06, pass: !vip && !VISITE && !!PK().passCF && Math.random() < 0.10 };
   if (vip) { v.vip = th.vip.nom; const r = PLOTS.filter(pl => PK().plots[pl.id] && plotDispo(pl)); v.cibleVip = r.length ? pick(r) : null; v.veut = 1; }
   S.visiteurs.push(v);
 }
@@ -1504,10 +1514,22 @@ function gagner(n, x, y, txt) {
   if (VISITE) return;
   P.coins += n; dirty = true; S.popups.push({ x: x, y: y - 40, t: 0, txt: txt || "+" + n });
 }
+// nouvelle semaine : on garde le score de la semaine qui se termine pour le défi de la famille
+function tournerSemaine() { const w = semaine(); if (!P.semaine || P.semaine.id !== w) { if (P.semaine && P.semaine.n) P.semainePrec = { id: P.semaine.id, n: P.semaine.n }; P.semaine = { id: w, n: 0 }; dirty = true; } }
+function scoreSemaine(parc, id) { if (!parc) return 0; if (parc.semaine && parc.semaine.id === id) return parc.semaine.n || 0; if (parc.semainePrec && parc.semainePrec.id === id) return parc.semainePrec.n || 0; return 0; }
+// le défi de la semaine : celui de la famille qui a accueilli le plus de visiteurs la semaine dernière gagne un cadeau
+function verifierDefi(l) {
+  if (VISITE || TEST && !l.length) return; tournerSemaine(); const prec = P.semainePrec; if (!prec || P.defiVu === prec.id) return;
+  const moi = scoreSemaine(P, prec.id), max = Math.max(0, ...l.filter(j => j.id !== ME.id).map(j => scoreSemaine(j.parc, prec.id)));
+  P.defiVu = prec.id; dirty = true;
+  if (moi > 0 && moi >= max) { P.bonsAmelio = (P.bonsAmelio || 0) + 1; P.defis = (P.defis || 0) + 1; son("fanfare");
+    feuille("🏆 Défi gagné !", '<p style="text-align:center;font-size:44px;margin:4px 0">🏆</p><p style="text-align:center;font-size:18px"><b>Tu as accueilli le plus de visiteurs de la famille la semaine dernière !</b></p><p class="muted" style="text-align:center">' + fmt(moi) + " visiteurs. Ton cadeau : une amélioration de manège offerte 🎁. Va voir un de tes manèges et touche « Améliorer » : c'est gratuit !" + '</p><button type="button" class="btn" data-fermer style="display:block;width:100%;margin-top:10px">Merci !</button>'); }
+  sauver();
+}
 function client() {
   if (VISITE) return; mission("clients");
   const j = jour(); if (!P.jour || P.jour.d !== j) P.jour = { d: j, n: 0, award: false };
-  const w = semaine(); if (!P.semaine || P.semaine.id !== w) P.semaine = { id: w, n: 0 };
+  tournerSemaine();
   P.jour.n++; P.semaine.n++; P.total++;
   const n = niveauDe(P.total);
   if (n > P.niv) { P.niv = n; toast("Niveau " + n + " ! " + debloqueTxt(n), 3600); recompense(true); }
@@ -1580,6 +1602,7 @@ function spotOuvertXY(x, y) { return zoneOuverte(PK(), zoneXY(x, y || 0)); }
 function zoneDe(x, y) { return zoneXY(x, y || 0); }
 function statuesZone(x, y) { return (S.decoPos || []).filter(d => d.t === "statue" && (x < 0 || zoneDe(d.x, d.y) === zoneDe(x, y))).length; }
 function bancLibre(x, y, rmax) { let best = null, bd = rmax; (S.decoPos || []).forEach(d => { if (d.t !== "banc") return; const n = S.visiteurs.filter(v => v.banc === d.i && (v.etat === "banc" || v.etat === "versBanc")).length, dd = Math.hypot(d.x - x, d.y - y); if (n < 2 && dd < bd) { bd = dd; best = d; } }); return best; }
+function serviceProche(t, x, y) { let best = null, bd = 1400; (S.decoPos || []).forEach(d => { if (d.t !== t) return; const dd = Math.hypot(d.x - x, d.y - y); if (dd < bd) { bd = dd; best = d; } }); return best; }
 function jeterDechet(x, y, d) { // près des fleurs, on fait attention : beaucoup moins de déchets
   if ((S.decoPos || []).some(q => q.t === "fleurs" && Math.hypot(q.x - x, q.y - y) < 110) && Math.random() < 0.65) return;
   S.dechets.push(posDechet(x, y, d));
@@ -1634,7 +1657,7 @@ function missionsDuJour() {
 function mission(k, n) {
   if (VISITE || !P) return;
   missionsDuJour().forEach(m => { if (m.k !== k || m.ok) return; m.f = Math.min(m.n, m.f + (n || 1)); dirty = true;
-    if (m.f >= m.n) { m.ok = true; P.coins += m.gain; toast("🎯 Mission réussie : " + TYPES_MISSIONS[k].txt(m.n) + " ! +" + fmt(m.gain) + " pièces", 3600); S.popups.push({ x: S.hero.x, y: S.hero.y - 50, t: 0, txt: "🎯 +" + fmt(m.gain) }); sauver(); } });
+    if (m.f >= m.n) { m.ok = true; P.coins += m.gain; son("fanfare"); toast("🎯 Mission réussie : " + TYPES_MISSIONS[k].txt(m.n) + " ! +" + fmt(m.gain) + " pièces", 3600); S.popups.push({ x: S.hero.x, y: S.hero.y - 50, t: 0, txt: "🎯 +" + fmt(m.gain) }); sauver(); } });
 }
 function feuilleMissions() {
   const l = missionsDuJour();
@@ -1652,6 +1675,23 @@ function majMeteo(dt) {
   const el = $("#meteo"); const ic = { soleil: "☀️", nuages: "⛅", pluie: "🌧️" }[S.meteo.k]; if (el && el.textContent !== ic) el.textContent = ic;
   if (S.meteo.k === "pluie") S.visiteurs.forEach(v => { if ((v.etat === "va" || v.etat === "apres") && !v.parapluie && Math.random() < dt * 0.01) { v.bulle = "☔"; v.bulleT = 2.5; v.veut = 0; } });
 }
+/* ================= Bonheur des visiteurs ================= */
+// une jauge de 0 à 100 % : décorations, propreté, files courtes, soleil, toilettes et restaurants la font monter ; pannes, déchets, pluie la font baisser
+function cibleBonheur() {
+  const p = PK(), d = S.decoPos || [], nb = t => d.filter(q => q.t === t).length;
+  let b = 55 + Math.min(18, d.length * 1.2) + (nb("toilettes") ? 5 : 0) + (nb("resto") ? 5 : 0);
+  b -= Math.min(30, S.dechets.length * 2);
+  let pannes = 0, longues = 0; PLOTS.forEach(pl => { const rs = S.rides[pl.id]; if (!rs || !p.plots[pl.id]) return; if (rs.broken) pannes++; if (rs.queue.length >= 8) longues++; });
+  b -= pannes * 7 + longues * 3 + Math.min(20, S.malheur || 0);
+  const m = S.meteo ? S.meteo.k : "soleil"; b += m === "soleil" ? 6 : m === "pluie" ? -10 : 0;
+  return Math.max(0, Math.min(100, b));
+}
+function majBonheur(dt) {
+  if (S.bonheur == null) S.bonheur = 70;
+  S.bonheur += (cibleBonheur() - S.bonheur) * Math.min(1, dt * 0.08); S.malheur = Math.max(0, (S.malheur || 0) - dt * 0.05);
+  const el = $("#bonheur"); if (el) { const b = Math.round(S.bonheur), ic = b >= 75 ? "😄" : b >= 50 ? "🙂" : b >= 30 ? "😐" : "😟", t = ic + " " + b + " %"; if (el.textContent !== t) { el.textContent = t; el.title = "Bonheur des visiteurs : " + b + " %"; } }
+}
+function facteurBonheur() { return 0.7 + (S.bonheur == null ? 70 : S.bonheur) / 166; } // de 0,7 à 1,3
 function facteurMeteo() { const k = S.meteo ? S.meteo.k : "soleil"; return k === "pluie" ? 1.8 : k === "soleil" ? 0.8 : 1; }
 function dessinerMeteo(vw, vh) {
   const k = S.meteo ? S.meteo.k : "soleil";
@@ -1685,19 +1725,24 @@ function majVisiteurs(dt) {
     if (v.cornet > 0) v.cornet -= dt;
     if (v.pauseT > 0) { v.pauseT -= dt; return; } // arrêt photo devant une statue
     if (v.etat === "caisse") { avancer(v, dt); return; }
+    if (v.etat === "versService") { if (avancer(v, dt)) { v.etat = "service"; v.assisT = v.besoin === "resto" ? 4 : 2.5; } return; }
+    if (v.etat === "service") { v.assisT -= dt; if (v.assisT <= 0) { if (v.besoin === "resto") { gagner(4, v.x, v.y, "+4 🍔"); v.bulle = "😋"; v.bulleT = 2; } else { v.bulle = "😌"; v.bulleT = 2; } v.besoin = null; v.servi = true; S.malheur = Math.max(0, (S.malheur || 0) - 1); v.etat = "apres"; v.pts = cheminPersonnel([v.x, v.y], v.cible ? v.cible.front : [450, 960]); } return; }
     if (v.etat === "versBanc") { if (avancer(v, dt)) { v.etat = "banc"; v.assisT = 4; v.bulle = v.bancGlace ? "🍦" : "😌"; v.bulleT = 4; } return; }
     if (v.etat === "banc") { v.assisT -= dt; if (v.assisT <= 0) { if (v.bancGlace) gagner(1, v.x, v.y, "+1 🍦"); else v.veut = (v.veut || 1) + 1; v.etat = "apres"; v.pts = cheminPersonnel([v.x, v.y], v.cible ? v.cible.front : [450, 960]); } return; }
-    if (v.etat === "entre") { if (avancer(v, dt)) { if (!v.paye) { v.paye = true; gagner(PRIX_ENTREE, v.x, v.y); client(); dire(v, "entre", 0.25); } v.cible = choisirCible(v); if (!v.cible) { v.etat = "sort"; v.pts = trajet(null, null, v.off); } else { v.etat = "va"; v.pts = trajet(null, v.cible, v.off); } } }
+    if (v.etat === "entre") { if (avancer(v, dt)) { if (!v.paye) { v.paye = true; gagner(PRIX_ENTREE + (v.pass ? 5 : 0), v.x, v.y, v.pass ? "+" + (PRIX_ENTREE + 5) + " ⚡" : null); client(); son("caisse", v.x, v.y); dire(v, "entre", 0.25); } v.cible = choisirCible(v); if (!v.cible) { v.etat = "sort"; v.pts = trajet(null, null, v.off); } else { v.etat = "va"; v.pts = trajet(null, v.cible, v.off); } } }
     else if (v.etat === "va") {
       if (avancer(v, dt)) {
         const pl = v.cible; if (!pl) { v.etat = "sort"; v.pts = trajet(null, null, v.off); return; } const rs = rideState(pl.id);
         // manège en panne : on fait quand même la queue en espérant la réparation
         if (rs.queue.length >= 10) { v.bulle = "😡"; v.bulleT = 3; v.fache = true; v.veut = 0; dire(v, "plein", 0.6); return repartir(v); }
         if (rs.broken) dire(v, "panne", 0.5);
-        rs.queue.push(v); v.etat = "file"; v.attente = 0; const q = placeFile(pl, rs.queue.length - 1); v.pts = [q];
+        if (v.pass) { // pass coupe-file : il passe devant tous ceux qui n'en ont pas
+          let k = 0; while (k < rs.queue.length && rs.queue[k].pass) k++; rs.queue.splice(k, 0, v); v.etat = "file"; v.attente = 0;
+          rs.queue.forEach((x, i) => { if (x !== v && i > k) { if (!x.bulle && Math.random() < 0.3) { x.bulle = "😤"; x.bulleT = 2.5; } x.pts = [placeFile(pl, i)]; } }); v.pts = [placeFile(pl, k)];
+        } else { rs.queue.push(v); v.etat = "file"; v.attente = 0; const q = placeFile(pl, rs.queue.length - 1); v.pts = [q]; }
       }
     }
-    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 14 && !v.ditFile) { v.ditFile = true; dire(v, "file", 0.35); } if (v.attente > (v.fleurs ? 70 : 55)) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
+    else if (v.etat === "file") { avancer(v, dt); v.attente += dt; if (v.attente > 14 && !v.ditFile) { v.ditFile = true; dire(v, "file", 0.35); } if (v.attente > (v.fleurs ? 70 : 55) + ((S.bonheur || 70) - 60) / 4) { v.bulle = "😴"; v.bulleT = 3; const rs = rideState(v.cible.id), k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); v.veut = 0; repartir(v); } }
     else if (v.etat === "apres") { if (avancer(v, dt)) repartir(v); }
     else if (v.etat === "sort") { if (!v.ditSort && v.y > 900 && !v.fache) { v.ditSort = true; dire(v, "sort", 0.2); } if (avancer(v, dt)) v.parti = true; }
     if (sale && v.etat === "va" && !v.bulle && Math.random() < dt * 0.05) { v.bulle = "🤢"; v.bulleT = 2.5; dire(v, "sale", 0.5); }
@@ -1707,6 +1752,12 @@ function majVisiteurs(dt) {
 }
 function repartir(v) {
   const sale = S.dechets.length >= 5;
+  if (v.besoin && !VISITE) { // envie d'aller aux toilettes ou faim : on cherche le plus proche
+    const b = serviceProche(v.besoin, v.x, v.y);
+    if (b) { v.etat = "versService"; v.service = b; v.bulle = v.besoin === "resto" ? "🍔" : "🚻"; v.bulleT = 2.5; v.pts = cheminPersonnel([v.x, v.y], [b.x + rnd(-8, 8), b.y + 12]); return; }
+    const k = v.besoin; v.besoin = null; v.servi = true;
+    if (Math.random() < 0.45) { v.bulle = k === "resto" ? "😫" : "😣"; v.bulleT = 3; v.veut = 0; S.malheur = (S.malheur || 0) + 3; if (!S.ditService || S.t - S.ditService > 40) { S.ditService = S.t; toast(k === "resto" ? "🍔 Des visiteurs ont faim : construis un restaurant (Boutique → Décorations) !" : "🚻 Des visiteurs cherchent des toilettes : construis-en (Boutique → Décorations) !", 3600); } }
+  }
   if (v.banc == null && !VISITE) { // un banc pas loin : on s'y assoit pour manger ce qu'on a acheté, ou pour se reposer
     const glace = !!(v.cible && v.cible.estStand), fatigue = v.fait >= 1 && Math.random() < 0.4;
     if (glace || fatigue) { const b = bancLibre(v.x, v.y, 360); if (b) { v.banc = b.i; v.bancGlace = glace; v.etat = "versBanc"; const o = S.visiteurs.some(x => x !== v && x.banc === b.i && (x.etat === "banc" || x.etat === "versBanc")) ? 9 : -9; v.pts = cheminPersonnel([v.x, v.y], [b.x + o, b.y + 6]); return; } }
@@ -1723,7 +1774,7 @@ function majManeges(dt) {
     const rs = rideState(pl.id), d = isStand ? { cap: 1, duree: 2 } : rideDef(pl);
     if (!isStand) { rs.ang += dt * (rs.running ? 1.2 : 0.15); }
     rs.t += dt;
-    if (!isStand && !rs.broken && !VISITE) { rs.nextPanne -= dt / qualiteDe(p.plots[pl.id]).panne; if (rs.nextPanne <= 0 && rs.running) { rs.broken = true; rs.running = 0; toast(rideDef(pl).nom + " est en panne ! Va la réparer."); rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } }
+    if (!isStand && !rs.broken && !VISITE) { rs.nextPanne -= dt / qualiteDe(p.plots[pl.id]).panne; if (rs.nextPanne <= 0 && rs.running) { rs.broken = true; rs.running = 0; son("panne", pl.x, pl.y); toast(rideDef(pl).nom + " est en panne ! Va la réparer."); rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; } }
     if (rs.broken) { rs.queue.slice().forEach(v => { if (v.attente > 3 && !v.bulleT && Math.random() < dt * 0.025) { v.bulle = "😴"; v.bulleT = 2; } if (v.attente > 8 && Math.random() < dt * 0.06) { v.bulle = "😢"; v.bulleT = 3; const k = rs.queue.indexOf(v); if (k >= 0) rs.queue.splice(k, 1); repartir(v); } }); if (!VISITE && S.staffBots.some(b => b.vise === pl && !b.pts.length && Math.hypot(b.x - pl.front[0] - 20, b.y - pl.front[1]) < 12)) { rs.fix += dt * (1 + 0.35 * (nivMetier(p, "meca") - 1)) * (aDirecteur(p) ? 2 : 1); if (rs.fix > 5) reparer(pl); } return; }
     if (rs.running) { rs.running -= dt; if (rs.running <= 0) { rs.running = 0; rs.riders.forEach(v => finTour(pl, v)); rs.riders = []; rs.pause = isStand ? 0 : 4; } return; }
     if (rs.pause > 0) { rs.pause -= dt; return; } // on fait descendre et monter les passagers : la file attend
@@ -1732,12 +1783,13 @@ function majManeges(dt) {
     if (rs.queue.length && (rs.queue.length >= besoin || rs.queue[0].attente > 30) && (prets.length >= Math.min(d.cap, rs.queue.length) || rs.queue[0].attente > 8)) {
       const n = Math.min(d.cap, rs.queue.length), go = rs.queue.splice(0, n);
       go.forEach(v => { v.etat = isStand ? "achat" : "ride"; if (isStand) { dire(v, "achat", 0.5); if (!VISITE) { const sd = p[pl.cle]; sd.stock = Math.max(0, stockDe(sd) - 1); dirty = true; } } if (!isStand) { v.fait++; mission("tours"); } else mission("achats"); const prix = isStand ? THEMES[cleTheme(pl)].stand.prix + (p[pl.cle].lvl - 1) : ticketDe(pl); gagner(prix, pl.front[0], pl.front[1]); if (v.vip && v.cibleVip === pl) { const bon = S.dechets.length < 3; if (bon) { gagner(100, pl.front[0], pl.front[1] - 20, "VIP +100"); v.bulle = "😍"; v.bulleT = 4; } else { v.bulle = "😒"; v.bulleT = 4; } } if (isStand && Math.random() < 0.45) v.dechetT = rnd(4, 12); });
-      rs.riders = go; rs.running = rs.dureeTour = d.duree * 1.8; rs.t = 0; // tours plus longs : plus de monde dans les files
+      rs.riders = go; rs.running = rs.dureeTour = d.duree * 1.8; rs.t = 0; if (!isStand && (d.prix >= 600 || /coaster|drop|volcano|kraken/.test(d.kind))) son("cri", pl.x, pl.y); // tours plus longs : plus de monde dans les files
       rs.queue.forEach((v, k) => { v.pts = [placeFile(pl, k)]; });
     }
   });
 }
-function finTour(pl, v) { if (pl.estStand) v.cornet = 12; v.etat = "apres"; v.x = pl.front[0] + v.off; v.y = pl.front[1]; v.pts = [[pl.front[0] + v.off, pl.front[1] + 4]]; if (!v.bulle && Math.random() < 0.5) { v.bulle = pick(["😀", "🤩", "😄"]); v.bulleT = 2.5; } dire(v, "apres", 0.45); }
+function finTour(pl, v) { if (pl.estStand) v.cornet = 12; if (!VISITE && (S.bonheur || 0) >= 80 && Math.random() < 0.18) gagner(1, pl.front[0], pl.front[1], "+1 😊"); // pourboire quand le parc rend heureux
+  if (!pl.estStand && !v.besoin && !v.servi && v.fait >= 1 && Math.random() < 0.45) v.besoin = Math.random() < 0.5 ? "toilettes" : "resto"; v.etat = "apres"; v.x = pl.front[0] + v.off; v.y = pl.front[1]; v.pts = [[pl.front[0] + v.off, pl.front[1] + 4]]; if (!v.bulle && Math.random() < 0.5) { v.bulle = pick(["😀", "🤩", "😄"]); v.bulleT = 2.5; } dire(v, "apres", 0.45); }
 function reparer(pl) { const rs = rideState(pl.id); if (rs.broken) mission("reparer"); rs.broken = false; rs.fix = 0; rs.nextPanne = rnd(80, 180); S.popups.push({ x: pl.front[0], y: pl.front[1] - 30, t: 0, txt: "Réparé !", c: "#9FE3E3" }); }
 // ---- Mascottes : une par zone (thème de la zone), elles se promènent sur les chemins
 const MASCOTTES_PARC = {
@@ -1843,7 +1895,7 @@ function dessinerGlacier(g) {
 }
 function majStaff(dt) {
   majMascottes(dt); if (!VISITE) { majLivreurs(dt); majGlaciers(dt); majAnimateurs(dt); }
-  majDecos(dt); majMeteo(dt); majPub(dt);
+  majDecos(dt); majMeteo(dt); majPub(dt); majBonheur(dt);
   const p = PK(); if (VISITE) { S.staffBots = []; return; }
   for (let n = 0; n < Math.min(MAX_AGENTS, nbAgents(p)); n++) {
     const cle = n ? "agent" + n : "agent";
@@ -2172,12 +2224,12 @@ function feuilleManege(pl) {
   const d = rideDef(pl), st = P.plots[pl.id], cout = Math.round(d.prix * (st.lvl < 3 ? 0.6 : 1.5) * st.lvl);
   const html = (PHOTO_RIDE[d.id] ? '<img class="photoStand" src="img/' + PHOTO_RIDE[d.id] + '" alt="' + esc(d.nom) + '" style="aspect-ratio:5/3">' : "") + '<div class="item"><div class="vis" id="vm"></div><div class="txt"><b>' + esc(d.nom) + "</b><small>Niveau " + st.lvl + " / " + NIV_MAX_MANEGE + " · " + ticketDe(pl) + " pièces par tour · Qualité : " + qualiteDe(st).ic + " " + qualiteDe(st).nom + "</small></div></div>" +
     (st.q !== "luxe" ? '<div class="item"><div class="txt"><b>Renforcer : ' + (st.q === "eco" ? "qualité normale" : "haute qualité") + '</b><small>' + (st.q === "eco" ? "Moins de pannes." : "Presque plus jamais de panne.") + '</small></div><button type="button" class="btn" id="qual">' + fmt(coutQualite(d, st)) + "</button></div>" : "") +
-    (st.lvl < NIV_MAX_MANEGE ? '<div class="item"><div class="txt"><b>Améliorer au niveau ' + (st.lvl + 1) + "</b><small>+2 pièces par tour, et le parc attire plus de monde." + "</small></div><button type=\"button\" class=\"btn\" id=\"up\">" + fmt(cout) + "</button></div>" : '<p class="muted">Ce manège est au niveau maximum. Bravo !</p>') +
+    (st.lvl < NIV_MAX_MANEGE ? '<div class="item"><div class="txt"><b>Améliorer au niveau ' + (st.lvl + 1) + "</b><small>+2 pièces par tour, et le parc attire plus de monde." + "</small></div><button type=\"button\" class=\"btn\" id=\"up\">" + (P.bonsAmelio > 0 ? "Offert 🎁" : fmt(cout)) + "</button></div>" : '<p class="muted">Ce manège est au niveau maximum. Bravo !</p>') +
     '<div class="item"><div class="txt"><b>Remplacer ce manège</b><small>Tu récupères la moitié de son prix.</small></div><button type="button" class="btn ghost" id="rempl">Remplacer</button></div>';
   feuille(d.nom, html, c => {
     $("#vm").appendChild(vignette(d));
     const qb = $("#qual"); if (qb) qb.addEventListener("click", () => { const c2 = coutQualite(d, st); if (P.coins < c2) return toast("Il te manque " + fmt(c2 - P.coins) + " pièces."); P.coins -= c2; st.q = st.q === "eco" ? "normal" : "luxe"; dirty = true; fermer(); toast(d.nom + " : qualité " + qualiteDe(st).nom.toLowerCase() + " !"); sauver(); });
-    const up = $("#up"); if (up) up.addEventListener("click", () => { if (P.coins < cout) return toast("Il te manque " + fmt(cout - P.coins) + " pièces."); P.coins -= cout; st.lvl++; dirty = true; fermer(); toast(d.nom + " passe au niveau " + st.lvl + " !"); sauver(); });
+    const up = $("#up"); if (up) up.addEventListener("click", () => { if (P.bonsAmelio > 0) P.bonsAmelio--; else { if (P.coins < cout) return toast("Il te manque " + fmt(cout - P.coins) + " pièces."); P.coins -= cout; } st.lvl++; dirty = true; fermer(); toast(d.nom + " passe au niveau " + st.lvl + " !"); sauver(); });
     $("#rempl").addEventListener("click", () => { P.coins += Math.round(d.prix * qualiteDe(st).prix / 2); delete P.plots[pl.id]; delete S.rides[pl.id]; S.visiteurs.forEach(v => { if (v.cible === pl) { v.etat = "sort"; v.pts = trajet(pl, null, v.off); } }); dirty = true; feuilleConstruire(pl); });
   });
 }
@@ -2239,6 +2291,7 @@ function feuilleBoutique(onglet) {
     const enCours = pubActive();
     html += '<p class="muted">Une campagne de publicité fait venir plus de visiteurs pendant quelques minutes. Une seule à la fois.</p>' +
       (enCours ? '<p style="text-align:center;font-weight:800">' + PUBS[enCours.k].ic + " " + esc(PUBS[enCours.k].nom) + " en cours : encore " + Math.ceil(enCours.t / 60) + " min</p>" : "") +
+      '<div class="item"><span style="font-size:24px" aria-hidden="true">⚡</span><div class="txt"><b>Pass coupe-file</b><small>' + (P.passCF ? "En vente · " : "") + "1 visiteur sur 10 paie 5 pièces de plus à l'entrée pour passer devant tout le monde dans les files. Les autres râlent un peu 😤.</small></div>" + (P.passCF ? "" : '<button type="button" class="btn" id="passCF"' + (P.niv >= 5 ? "" : " disabled") + ">" + (P.niv >= 5 ? fmt(1500) : "Niveau 5") + "</button>") + "</div>" +
       Object.keys(PUBS).map(k => { const pb = PUBS[k], ok = P.niv >= pb.niv; return '<div class="item' + (ok ? "" : " off") + '"><span style="font-size:24px" aria-hidden="true">' + pb.ic + '</span><div class="txt"><b>' + esc(pb.nom) + "</b><small>" + (ok ? esc(pb.desc) : "Se débloque au niveau " + pb.niv) + '</small></div><button type="button" class="btn" data-pub="' + k + '"' + (ok && !enCours ? "" : " disabled") + ">" + fmt(pb.prix) + "</button></div>"; }).join("");
   } else {
     const ligne = (icone, nom, desc, etat, bouton) => '<div class="item"><span style="font-size:24px" aria-hidden="true">' + icone + '</span><div class="txt"><b>' + esc(nom) + "</b><small>" + etat + esc(desc) + "</small></div>" + bouton + "</div>";
@@ -2262,6 +2315,7 @@ function feuilleBoutique(onglet) {
   }
   feuille("Boutique", html, c => {
     c.querySelectorAll("[data-o]").forEach(b => b.addEventListener("click", () => feuilleBoutique(b.dataset.o)));
+    const pcf = c.querySelector("#passCF"); if (pcf) pcf.addEventListener("click", () => { if (P.coins < 1500) return toast("Il te manque " + fmt(1500 - P.coins) + " pièces."); P.coins -= 1500; P.passCF = true; dirty = true; toast("⚡ Les pass coupe-file sont en vente à l'entrée !"); sauver(); feuilleBoutique("pub"); });
     c.querySelectorAll("[data-pub]").forEach(b => b.addEventListener("click", () => { const k = b.dataset.pub, pb = PUBS[k]; if (pubActive()) return; if (P.coins < pb.prix) return toast("Il te manque " + fmt(pb.prix - P.coins) + " pièces.");
       P.coins -= pb.prix; S.pub = { k: k, t: pb.duree, avion: 0 }; dirty = true; fermer(); toast(pb.ic + " " + pb.nom + " : les visiteurs arrivent en nombre !", 3200); sauver(); }));
     c.querySelectorAll("[data-d]").forEach(b => b.addEventListener("click", () => {
@@ -2309,14 +2363,20 @@ async function feuilleFamille() {
   marquerNav("famille");
   let l = [];
   try { l = await API.famille(); } catch (e) { $(".corps").innerHTML = '<p class="muted">Impossible de charger les parcs de la famille pour l\'instant.</p>'; return; }
-  const w = semaine();
-  l.forEach(j => { if (j.id === ME.id) j.parc = P; j.sem = j.parc && j.parc.semaine && j.parc.semaine.id === w ? j.parc.semaine.n : 0; });
+  const w = semaine(); tournerSemaine();
+  l.forEach(j => { if (j.id === ME.id) j.parc = P; j.sem = scoreSemaine(j.parc, w); });
   l.sort((a, b) => b.sem - a.sem);
+  // gagnant de la semaine dernière
+  const prec = P.semainePrec ? P.semainePrec.id : null; let gagnant = null, best = 0;
+  if (prec) l.forEach(j => { const n = scoreSemaine(j.parc, prec); if (n > best) { best = n; gagnant = j; } });
+  const fin = new Date(); fin.setDate(fin.getDate() + (7 - (fin.getDay() + 6) % 7)); const jours = Math.max(1, Math.round((fin - new Date()) / 86400000));
   const cols = ["#E8503A", "#128C8C", "#7A4FD0", "#C98A12", "#3B5BA9", "#3E9C4B"];
-  const html = '<p class="muted">Classement de la semaine : les clients accueillis depuis lundi.</p>' + l.map((j, i) => '<div class="rang' + (j.id === ME.id ? " moi" : "") + '"><span class="n">' + (i + 1) + '</span><span class="av" style="background:' + cols[i % cols.length] + '">' + esc((j.pseudo || "?").charAt(0).toUpperCase()) + '</span><div style="flex:1;min-width:0"><b>' + (j.id === ME.id ? "Toi" : esc(j.pseudo)) + '</b><small style="display:block;font-size:13px;font-weight:700;color:#5E5470">' + fmt(j.sem) + " clients · niv. " + ((j.parc && j.parc.niv) || 1) + " · " + esc(THEMES[(j.parc && j.parc.theme) || "classique"].nom) + "</small></div>" + (j.id === ME.id ? "" : '<button type="button" class="btn teal" data-v="' + i + '">Visiter</button>') + "</div>").join("") +
+  const html = '<div class="item" style="background:#FFF1C1"><span style="font-size:28px" aria-hidden="true">🏆</span><div class="txt"><b>Défi de la semaine</b><small>Celui qui accueille le plus de visiteurs d\'ici dimanche soir gagne une amélioration de manège offerte 🎁. Encore ' + jours + " jour" + (jours > 1 ? "s" : "") + "." + (gagnant ? " Gagnant de la semaine dernière : " + (gagnant.id === ME.id ? "toi" : esc(gagnant.pseudo)) + " (" + fmt(best) + " visiteurs)." : "") + '</small></div></div>' +
+    '<p class="muted">Classement de la semaine : les clients accueillis depuis lundi.</p>' + l.map((j, i) => '<div class="rang' + (j.id === ME.id ? " moi" : "") + '"><span class="n">' + (i + 1) + '</span><span class="av" style="background:' + cols[i % cols.length] + '">' + esc((j.pseudo || "?").charAt(0).toUpperCase()) + '</span><div style="flex:1;min-width:0"><b>' + (j.id === ME.id ? "Toi" : esc(j.pseudo)) + (i === 0 && j.sem > 0 ? " 👑" : "") + (j.parc && j.parc.defis ? " · 🏆×" + j.parc.defis : "") + '</b><small style="display:block;font-size:13px;font-weight:700;color:#5E5470">' + fmt(j.sem) + " clients · niv. " + ((j.parc && j.parc.niv) || 1) + " · " + esc(THEMES[(j.parc && j.parc.theme) || "classique"].nom) + "</small></div>" + (j.id === ME.id ? "" : '<button type="button" class="btn teal" data-v="' + i + '">Visiter</button>') + "</div>").join("") +
     '<p class="muted">Chez quelqu\'un, tu peux faire un tour de manège (ça lui rapporte des pièces) ou lui laisser un cadeau.</p>';
   $(".corps").innerHTML = html;
   $(".corps").querySelectorAll("[data-v]").forEach(b => b.addEventListener("click", () => visiter(l[+b.dataset.v])));
+  setTimeout(() => verifierDefi(l), 600);
 }
 function marquerNav(k) { document.querySelectorAll("nav button").forEach(b => b.classList.toggle("on", b.dataset.nav === k)); }
 document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => {
@@ -2440,7 +2500,7 @@ async function demarrer() {
   ME = TEST ? { id: "test-moi", pseudo: "Pierre" } : (window.MesJeux && MesJeux.session && MesJeux.session());
   if (!ME) { try { ME = JSON.parse(localStorage.getItem("mesjeux_session")); } catch (e) {} }
   if (!ME || !ME.id) return ecranConnexion();
-  majTitre();
+  majTitre(); majBtnSon();
   try { P = await API.charger(); }
   catch (e) { const el = document.createElement("div"); el.className = "ecran"; el.innerHTML = '<h1>Hyper Bunger Park</h1><p>Impossible de joindre ton parc pour l\'instant.</p><p class="muted">Vérifie ta connexion. Si le jeu vient d\'arriver, le script parc.sql n\'a peut-être pas encore été lancé.</p>'; $("#app").appendChild(el); return; }
   if (!P) ecranTheme(false);
@@ -2449,7 +2509,8 @@ async function demarrer() {
     // Parc créé avant l'arrivée des employés : on embauche d'office le caissier et les opérateurs des manèges déjà construits
     if (P.plots && P.plots.z5) { P.terrains = P.terrains || {}; if (!P.terrains.z5) { P.terrains.z5 = true; dirty = true; } } // ancien bug : z5 était libre sans achat
     if (!P.staff || !P.staff.v2) { P.staff = Object.assign({}, P.staff || {}, { v2: true, caisse: true, ops: {} }); Object.keys(P.plots || {}).forEach(id => { if (P.plots[id]) P.staff.ops[id] = true; }); dirty = true; }
-    lireCadeaux();
+    lireCadeaux(); majBtnSon();
+    setTimeout(async () => { try { verifierDefi(await API.famille()); } catch (e) {} }, 4000); // le défi de la semaine dernière est-il gagné ?
   }
   requestAnimationFrame(t => { last = t; boucle(t); });
   setInterval(lireCadeaux, 60000);
