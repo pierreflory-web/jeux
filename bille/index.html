@@ -293,7 +293,7 @@ function pas(b){
  while(b.e<b.c.ev.length&&b.c.ev[b.e].i<=b.i){const e=b.c.ev[b.e++];
   if(e.k==='turbo'){/* un accélérateur = de quoi remonter de 2 hauteurs, même en partant lentement */b.v=Math.sqrt(b.v*b.v+2*G*PAS*2+5.5);b.bruit.push('turbo')}
   if(e.k==='ici')b.ici=e.id;
-  if(e.k==='virage'){if(b.v>e.m)return tombe(b,'Trop d\'élan : la bille sort du virage ! Ralentis-la avec une spirale, ou fais un virage moins serré.')}
+  if(e.k==='virage'){/* sur la page d'accueil, la bille se promène : elle ne sort jamais */if(niv>=0&&b.v>e.m)return tombe(b,'Trop d\'élan : la bille sort du virage ! Ralentis-la avec une spirale, ou fais un virage moins serré.')}
   if(e.k==='doux')b.doux=e.j;
   if(e.k==='entonnoir')b.v=Math.min(b.v,3);
   if(e.k==='drapeau'){b.drap=e.id;b.bruit.push('drapeau')}
