@@ -4184,11 +4184,13 @@
         <button class="${boutiqueTab === "avatars" ? "on" : ""}" onclick="boutiqueOnglet('avatars')">Avatars</button>
         <button class="${boutiqueTab === "titres" ? "on" : ""}" onclick="boutiqueOnglet('titres')">Titres</button>
         <button class="${boutiqueTab === "cadres" ? "on" : ""}" onclick="boutiqueOnglet('cadres')">Cadres</button>
+        <button class="${boutiqueTab === "packs" ? "on" : ""}" onclick="boutiqueOnglet('packs')">🎁 Packs</button>
         <button class="${boutiqueTab === "fonds" ? "on" : ""}" onclick="boutiqueOnglet('fonds')">Fonds</button>
       </div>`;
-    html += codeBoutiqueHTML() + packHTML() + aideHTML();
+    html += codeBoutiqueHTML();
     if (boutiqueTab === "avatars") html += boutiqueAvatars();
     else if (boutiqueTab === "titres") html += boutiqueTitres();
+    else if (boutiqueTab === "packs") html += (packHTML() + aideHTML()) || `<p class="vt-sub" style="text-align:center;margin-top:20px;">🎁 Tu as déjà tous les packs disponibles. Reviens bientôt !</p>`;
     else if (boutiqueTab === "fonds") html += boutiqueFonds();
     else html += boutiqueCadres();
 
@@ -4692,7 +4694,8 @@
     { v: 196, l: "🔮 <b>Bille en tête</b> : 10 nouveaux niveaux avec des rivières à sauter et des loopings, une galerie pour montrer ton circuit et voter, et des packs à la boutique" },
     { v: 198, l: "🎁 <b>Packs</b> dans la boutique : démarrage, ménagerie, styliste, champion et mythique — du contenu que tu n'as pas encore, jusqu'à 42 % moins cher" },
     { v: 199, l: "🪵 <b>Fonds</b> à la boutique : planches du saloon, marbre, herbe fleurie… chacun choisit sa matière et sa couleur" },
-    { v: 199, l: "🔮 <b>Bille en tête</b> : ascenseur, canon, xylophone et tunnel, un décor Far West, des fonds, un pack des habitués, un vrai bruit de bille, et les niveaux s'ouvrent un par un (ou se passent pour 40 pièces d'or)" }
+    { v: 199, l: "🔮 <b>Bille en tête</b> : ascenseur, canon, xylophone et tunnel, un décor Far West, des fonds, un pack des habitués, un vrai bruit de bille, et les niveaux s'ouvrent un par un (ou se passent pour 40 pièces d'or)" },
+    { v: 202, l: "🎁 <b>Boutique</b> : un nouvel onglet « Packs » regroupe les packs d'avatars, cadres et titres" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
