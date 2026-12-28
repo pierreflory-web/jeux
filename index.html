@@ -1410,12 +1410,16 @@
   };
   // cadres possédés : achetés + ceux que donne un badge
   const cadresDe = row => [...new Set([...(((row || {}).stats || {}).cadres || []), ...Object.keys(CADRES).filter(id => CADRES[id].badge && ((row || {}).badges || []).includes(CADRES[id].badge))])];
-  function avatarHTML(avatar, cadreId, taille, fontPx) {
-    const c = CADRES[cadreId];
+  // fond sous l'avatar : une couleur et une forme au choix (stats.avfond = "couleur:forme", jaune rond par défaut)
+  const AVF_COULEURS = { jaune: ["Jaune", "#ffd54a"], orange: ["Orange", "#ff9f43"], rose: ["Rose", "#ff9dd6"], rouge: ["Rouge", "#ff6b6b"], violet: ["Violet", "#b48cff"], bleu: ["Bleu", "#6fb1ff"], turquoise: ["Turquoise", "#4fd1c5"], vert: ["Vert", "#7bd88f"], blanc: ["Blanc", "#ffffff"], noir: ["Noir", "#2b2b36"] };
+  const AVF_FORMES = { rond: ["Rond", ""], carre: ["Carré", "border-radius:24%;"], etoile: ["Étoile", "clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);border-radius:0;"], hexa: ["Hexagone", "clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);border-radius:0;"], losange: ["Losange", "clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0;"] };
+  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; const [c, f] = v.split(":"); return AVF_COULEURS[c] && AVF_FORMES[f] ? { c: AVF_COULEURS[c][1], f: AVF_FORMES[f][1], k: c, forme: f } : { c: AVF_COULEURS.jaune[1], f: "", k: "jaune", forme: "rond" }; };
+  function avatarHTML(avatar, cadreId, taille, fontPx, st) {
+    const c = CADRES[cadreId], fd = avFondDe(st);
     const ring = c ? c.ring : "transparent";
     const orne = c && c.orne ? ` data-orne="${c.orne}"` : "";
     return `<span class="avwrap ${c && c.anim ? c.anim : ""}" style="width:${taille}px;height:${taille}px;background:${ring};"${orne}>
-      <span class="avin" style="font-size:${fontPx}px;">${avatar}</span></span>`;
+      <span class="avin" style="font-size:${fontPx}px;${fd ? `background:${fd.c};${fd.f}` : ""}">${avatar}</span></span>`;
   }
 
   // ——— Fêtes de l'année ———
@@ -1593,7 +1597,7 @@
     }
     const cards = players.map(p => `
       <button class="player-card" onclick="pickPlayer('${p.id}')">
-        <span class="pa" style="display:flex;justify-content:center;">${avatarHTML(p.avatar, (p.stats || {}).cadre, 62, 34)}</span>
+        <span class="pa" style="display:flex;justify-content:center;">${avatarHTML(p.avatar, (p.stats || {}).cadre, 62, 34, p.stats)}</span>
         <span class="pn">${esc(p.pseudo)}</span>
       </button>`).join("");
     $("playersGrid").innerHTML = cards + `
@@ -1769,7 +1773,8 @@
     const cadre = (me.stats || {}).cadre;
     const c = CADRES[cadre];
     const btn = $("meAvatar");
-    btn.innerHTML = `<span class="avin" style="width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--bg-card);">${me.avatar}</span>`;
+    const fdh = avFondDe(me.stats);
+    btn.innerHTML = `<span class="avin" style="width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}">${me.avatar}</span>`;
     btn.style.background = c ? c.ring : "";
     try { const ic = $("navMoi").querySelector(".ic"); if (ic) ic.textContent = me.avatar || "🙂"; } catch {}
     btn.style.border = c ? "none" : "";
@@ -3334,7 +3339,7 @@
       <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showReglages()">⚙️ Réglages (taille du texte, transitions)</button>`;
     $("profilBody").innerHTML = `
       <div class="ad-card" style="text-align:center;">
-        <div style="font-size:52px;line-height:1.1;">${moi.avatar || "🙂"}</div>
+        <div style="display:flex;justify-content:center;">${avatarHTML(moi.avatar || "🙂", (moi.stats || {}).cadre, 84, 52, moi.stats)}</div>
         <h3 style="margin:4px 0 0;font-size:20px;">${esc(moi.pseudo)}</h3>
         ${aJoue(moi) ? `<div style="color:#3ddc84;font-size:12.5px;">🟢 est passé aujourd'hui</div>` : ""}
         ${st.titre ? `<div style="color:#ff9dd6;font-style:italic;font-size:13px;">« ${esc(titreAff(st.titre, MesJeux.genreDe(moi)))} »</div>` : ""}
@@ -4566,8 +4571,22 @@
           <small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br><span style="color:var(--gold);">${CADRES[id].prix} 🪙</span></small>
         </div>`).join("") + `</div>`;
     }
-    return html;
+    return html + avFondChoixHTML();
   }
+  function avFondChoixHTML() {
+    const cur = avFondDe(me.stats), st = { ...(me.stats || {}) };
+    const mini = (k, f) => avatarHTML(me.avatar, (me.stats || {}).cadre, 46, 24, { avfond: k + ":" + f });
+    return `<p class="sect">Le fond sous ton avatar</p>
+      <div class="fd-c" style="margin-top:4px;"><button onclick="choisirAvFond('aucun')" style="width:auto;border-radius:99px;padding:0 12px;height:36px;background:var(--bg-card);color:var(--cream);${!cur ? "border-color:var(--gold);" : ""}">Aucun</button>` +
+      Object.entries(AVF_COULEURS).map(([k, o]) => `<button style="background:${o[1]};${cur && cur.k === k ? "border-color:var(--gold);" : ""}" aria-label="${o[0]}" title="${o[0]}" onclick="choisirAvFond('${k}:${cur ? cur.forme : "rond"}')"></button>`).join("") +
+      `</div><div class="shop-grid" style="grid-template-columns:repeat(5,1fr);margin-top:10px;">` +
+      Object.entries(AVF_FORMES).map(([f, o]) => `<div onclick="choisirAvFond('${cur ? cur.k : "jaune"}:${f}')" style="cursor:pointer;text-align:center;"><div style="display:flex;justify-content:center;">${mini(cur ? cur.k : "jaune", f)}</div><small style="display:block;margin-top:4px;font-size:11px;color:${cur && cur.forme === f ? "var(--gold)" : "var(--dim)"};">${o[0]}${cur && cur.forme === f ? " ✓" : ""}</small></div>`).join("") + `</div>`;
+  }
+  async function choisirAvFond(v) {
+    const stats = { ...(me.stats || {}), avfond: v };
+    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; showMainAvatar(); boutiqueRafraichir(); } catch {}
+  }
+  function showMainAvatar() { try { const fdh = avFondDe(me.stats), b = $("meAvatar"); if (b && b.firstElementChild) { b.firstElementChild.style.cssText = `width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}`; } } catch {} }
 
   // ——— Fonds du lanceur : une matière achetée est à soi dans toutes les couleurs ———
   const fondPrix = m => FONDS.matieres[m].p + 20;
@@ -4797,7 +4816,7 @@
     $("boardList").innerHTML = list.map((p, i) => `
       <div class="brow ${me && p.id === me.id ? "me" : ""}">
         <span class="rk">${i + 1}</span>
-        <span class="av" style="cursor:pointer;display:flex;position:relative;" onclick="showProfil('${p.id}')">${avatarHTML(p.avatar, (p.stats || {}).cadre, 40, 22)}${pvert(p)}</span>
+        <span class="av" style="cursor:pointer;display:flex;position:relative;" onclick="showProfil('${p.id}')">${avatarHTML(p.avatar, (p.stats || {}).cadre, 40, 22, p.stats)}${pvert(p)}</span>
         <span class="nm" style="cursor:pointer;" onclick="showProfil('${p.id}')">${esc(p.pseudo)}${me && p.id === me.id ? " (toi)" : ""}${marqueChamp(p) ? " 🏆" : ""}${nbChamp(p) ? `<span class="chip-champ">🏆 ×${nbChamp(p)}</span>` : ""}${(p.stats || {}).titre ? `<span style="display:block;font-size:11.5px;color:#ff9dd6;font-style:italic;">« ${esc(p.stats.titre)} »</span>` : ""}${marqueChamp(p) ? `<span style="display:block;font-size:12px;color:#2ee6a8;font-style:italic;">avance de champion</span>` : ""}</span>
         <span class="pt">${score(p)} pts</span>
         ${me && p.id !== me.id ? `<button class="gift" onclick="ouvrirCadeau('${p.id}')" title="Offrir des pièces">🎁</button>` : ""}
