@@ -118,4 +118,7 @@
     jouer(j, r, c) { const f = c && c.perdu; if (!f || ![f.a, f.b].every(x => Number.isInteger(x) && x >= 0)) return false; j.e.n = { a: f.a, b: f.b }; fin(j, autre(r)); return true; },
     passer(j) { fin(j, 'nul'); return true; }
   };
+
+  // ——— La fusée : même principe que La tour de l'oiseau, avec les mêmes étoiles filantes pour les deux (voir fusee.js) ———
+  JEUX.fusee = Object.assign({}, JEUX.oiseau, { nom: 'La fusée', ic: '🚀', regle: 'Évite les étoiles filantes !', teinte: ['#1a1240', '#fff7e8', '#3a2a86', '#ffd27a'] });
 })(typeof window !== 'undefined' ? window : globalThis);
