@@ -4079,7 +4079,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "235";
+  const VERSION = "236";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5194,7 +5194,8 @@
     { v: 230, l: "🟡 <b>Un fond sous ton avatar</b> : couleur et forme au choix (Boutique → Cadres) · 🖼️ 6 nouvelles images (montagne, nuages, panda, plage, sapin de Noël, Halloween)" },
     { v: 232, l: "⭕ <b>Fond d'avatar</b> : rempli ou cadre seul (juste un trait), au choix" },
     { v: 234, l: "🎆 <b>Le Nouvel An du Saloon</b> (31 déc → 15 janv) : 5 avatars limités, <b>pack Nouvel An</b>, compte à rebours, feux d'artifice et confettis à minuit, cadeau de connexion" },
-    { v: 235, l: "🟡 <b>Fond d'avatar</b> : nouvelle option « Comme le cadre » ; l'avatar passe toujours par-dessus" }
+    { v: 235, l: "🟡 <b>Fond d'avatar</b> : nouvelle option « Comme le cadre » ; l'avatar passe toujours par-dessus" },
+    { v: 236, l: "⛷️ <b>Jeux d'Hiver</b> (16 → 31 janv.) : pack de la fête, compte à rebours, spectacle d'ouverture et cadeau de connexion — pour toutes les fêtes à venir" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
