@@ -3901,7 +3901,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "210";
+  const VERSION = "211";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4947,7 +4947,7 @@
     { v: 202, l: "🎁 <b>Boutique</b> : un nouvel onglet « Packs » regroupe les packs d'avatars, cadres et titres" },
     { v: 203, l: "🎁 <b>4 nouveaux packs</b> dans l'onglet Packs : Chance (coffres + tickets), Décor, Collectionneur et Cadeau (offre un avatar rare à un ami)" },
     { v: 204, l: "🎁 <b>15 nouveaux packs</b> (Western, Cosmos, Nuit étoilée, Gourmand, Magique, Cosy, Nature, Surprise, Duo, Fêtes…) · 🖼️ <b>10 images</b> à collectionner : fonds pour tes cartes postales et pour le lanceur · 🔥 <b>série de jours d'affilée</b> avec ❄️ gels automatiques · 🎒 <b>Mes objets</b> dans Moi · 🎫 <b>billets</b> pour rembourser un avatar" },
-    { v: 210, l: "🎒 <b>Packs d'aide</b> utilisables dans le Coffre-fort, l'Étoile du Shérif et la Chasse au Trésor · 🎨 fonds <b>blanc</b> et <b>noir</b>" }
+    { v: 211, l: "🎒 <b>Packs d'aide</b> utilisables dans le Coffre-fort, l'Étoile du Shérif et la Chasse au Trésor · 🎨 fonds <b>blanc</b> et <b>noir</b>" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
