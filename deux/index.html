@@ -102,6 +102,7 @@
 <script src="contenu.js"></script>
 <script src="jeux2.js"></script>
 <script src="gateau.js"></script>
+<script src="dessins.js"></script>
 <script src="jeux3.js"></script>
 <script src="avatars.js"></script>
 <script src="peinture.js"></script>
@@ -362,7 +363,7 @@ function vInviter() {
     <div class="joueurs">${l.map(j => `<button class="choix" data-a="qui" data-v="${j.id}" aria-pressed="${F.qui === j.id}"><span class="em">${esc(j.avatar || '🙂')}</span>${esc(j.pseudo)}</button>`).join('') || '<p class="doux">Personne à ce nom.</p>'}</div>
     ${face && face.id === F.qui && face.moi + face.lui ? `<p class="doux" style="text-align:center">Entre vous : toi <b>${face.moi}</b> · ${esc((joueurs.find(j => j.id === F.qui) || {}).pseudo)} <b>${face.lui}</b></p>` : ''}
     <h2>À quels jeux ?</h2>
-    <div class="deuxcol">${F.jeux.map(k => `<button class="choix" data-a="oter" data-v="${k}" aria-label="Enlever ${JEUX[k].nom}">${dessinJeu(k)} ${JEUX[k].nom} <b style="color:var(--or)">×</b></button>`).join('')}</div>
+    <div class="deuxcol">${F.jeux.map(k => `<button class="choix" data-a="oter" data-v="${k}" aria-label="Enlever ${JEUX[k].nom}" style="padding:5px 5px 7px;display:block">${imageJeu(k)}<span style="display:block;padding-top:4px">${JEUX[k].nom} <b style="color:var(--or)">×</b></span></button>`).join('')}</div>
     <button class="b2 plus" data-a="choisir">+ Choisir les jeux</button>
     <h2>Quand ?</h2>
     <button class="choix" data-a="tout" aria-pressed="${F.now}">⚡ Maintenant</button>
@@ -373,9 +374,11 @@ function vInviter() {
 }
 /* le caractère domino n'existe pas sur tous les téléphones : on le dessine */
 const dessinJeu = k => k === 'dominos' ? '<i style="display:inline-block;width:1.4em;height:.72em;border-radius:.16em;vertical-align:middle;background:radial-gradient(circle at 25% 50%,#1b1b1b 10%,transparent 11%),radial-gradient(circle at 66% 28%,#1b1b1b 8%,transparent 9%),radial-gradient(circle at 86% 72%,#1b1b1b 8%,transparent 9%),linear-gradient(90deg,transparent 48%,#1b1b1b 48% 52%,transparent 52%),#fffaf0"></i>' : JEUX[k].ic;
+/* la petite image du jeu ; un jeu qui n'en a pas garde son emoji */
+const imageJeu = (k, style) => Dessins.image(k, style) || `<span class="em" style="font-size:32px">${JEUX[k].ic}</span>`;
 function vChoisir() {
-  return tete(F.pour === 'plus' ? 'Propose d\'autres jeux' : 'Choisis plusieurs jeux', 'fermerChoix') + `<div class="listejeux">${Object.keys(JEUX).filter(k => F.pour !== 'plus' || !P.jeux.some(g => g.k === k)).map((k, i) => `<button class="choix" style="min-height:112px;grid-column:span ${i % 5 < 3 ? 2 : 3}" data-a="cocher" data-v="${k}" aria-pressed="${F.sel.includes(k)}"><span class="em" style="font-size:32px">${dessinJeu(k)}</span><b style="font-size:15px;color:var(--or)">${JEUX[k].nom}</b><span class="so">${JEUX[k].sorte}</span></button>`).join('')}</div>
-    <p class="doux" style="text-align:center">D'autres jeux arrivent bientôt.</p><div class="bas" style="position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,#3b2170 30%)"><button class="b" data-a="valider">${F.sel.length ? 'Valider ' + F.sel.length + (F.sel.length > 1 ? ' jeux' : ' jeu') : 'Retour'}</button></div>`;
+  return tete(F.pour === 'plus' ? 'Propose d\'autres jeux' : 'Choisis plusieurs jeux', 'fermerChoix') + `<div class="listejeux">${Object.keys(JEUX).filter(k => F.pour !== 'plus' || !P.jeux.some(g => g.k === k)).map((k, i) => `<button class="choix" style="padding:5px 5px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;grid-column:span ${i % 5 < 3 ? 2 : 3}" data-a="cocher" data-v="${k}" aria-pressed="${F.sel.includes(k)}">${imageJeu(k)}<b style="font-size:15px;color:var(--or)">${JEUX[k].nom.replace(' ?', '\u00a0?')}</b><span class="so">${JEUX[k].sorte}</span></button>`).join('')}</div>
+    <div class="bas" style="position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,#3b2170 30%)"><button class="b" data-a="valider">${F.sel.length ? 'Valider ' + F.sel.length + (F.sel.length > 1 ? ' jeux' : ' jeu') : 'Retour'}</button></div>`;
 }
 function vInvit() {
   const p = P, r = role(p), o = autre(r), t = heure(), L = nom(p, o), h = ouvert(p), mien = g => R.rep[g.k] !== undefined ? R.rep[g.k] : g[r];
@@ -387,7 +390,7 @@ function vInvit() {
   const lignes = p.jeux.concat(R.plus.map(k => ({ k, par: r, [r]: true, [o]: null, neuf: 1 }))).map(g => {
     const m = mien(g), s = g.neuf ? 'ton idée' : g.par === r ? 'ton idée' : 'proposé par ' + esc(L), lui = g[o] === true ? '✓ ' + esc(L) + ' est d\'accord' : g[o] === false ? '✕ ' + esc(L) + ' ne veut pas' : g.neuf ? '' : '⏳ pas encore de réponse';
     const boutons = g.par === r || g.neuf ? '' : `<button class="on ${m === true ? 'oui' : ''}" data-a="rep" data-v="${g.k}:1" aria-pressed="${m === true}" aria-label="Oui à ${JEUX[g.k].nom}">Oui</button><button class="on ${m === false ? 'non' : ''}" data-a="rep" data-v="${g.k}:0" aria-pressed="${m === false}" aria-label="Non à ${JEUX[g.k].nom}">Non</button>`;
-    return `<div class="ligne" style="border-color:${m === false || g[o] === false ? '#ff8fa3' : m && g[o] ? 'var(--vert)' : 'var(--bord)'}"><span class="em">${dessinJeu(g.k)}</span><span class="nm">${JEUX[g.k].nom}<small>${s}${g.par === r && lui ? ' · ' + lui : ''}</small></span>${boutons}</div>`;
+    return `<div class="ligne" style="border-color:${m === false || g[o] === false ? '#ff8fa3' : m && g[o] ? 'var(--vert)' : 'var(--bord)'}">${imageJeu(g.k, 'display:block;width:78px;flex:none')}<span class="nm">${JEUX[g.k].nom.replace(' ?', '\u00a0?')}<small>${s}${g.par === r && lui ? ' · ' + lui : ''}</small></span>${boutons}</div>`;
   }).join('');
   const manque = p.jeux.filter(g => mien(g) == null).length, change = R.plus.length || p.jeux.some(g => R.rep[g.k] !== undefined && R.rep[g.k] !== g[r]), ac = accord(p), tous = p.jeux.every(g => g.a != null && g.b != null);
   const autreHeure = p.quand2 ? (p.quand2_par === r ? `<p class="doux" style="text-align:center">Tu as proposé <b>${esc(dateDite(p.quand2))}</b>. On attend ${esc(L)}.</p>` : `<div class="carte or" style="text-align:center"><p>${esc(L)} préfère <b style="color:var(--or)">${esc(dateDite(p.quand2))}</b></p><div class="deuxcol"><button class="b" data-a="heureOui">D'accord</button><button class="b2 gris" data-a="heureNon">Garder l'heure</button></div></div>`) : '';
@@ -524,7 +527,7 @@ function dessus() {
     <p style="font-size:19px">Toi <b>${P.scores[r] || 0}</b> · ${esc(L)} <b>${P.scores[o] || 0}</b></p>
     <p style="color:var(--or);font-size:17px;line-height:1.4">${g.attente ? '…' : g.pts != null ? (g.paye ? `⭐ +${g.pts} points · 🪙 +${g.pieces} pièces` : 'Tu as déjà joué ' + PAYEES + ' parties aujourd\'hui : pas de pièces en plus.') : ''}${(g.neufs || []).map(b => `<br>🎖️ Badge ${MesJeux.BADGES[b][0]} ${MesJeux.BADGES[b][1]} (+10 🪙)`).join('')}</p>
     <p class="doux">${lui && lui !== moi ? esc(L) + ' voudrait jouer à ' + JEUX[lui].nom + '.' : moi ? 'On attend ' + esc(L) + '…' : 'On rejoue ? Choisis un jeu :'}</p>
-    <div class="deuxcol">${ac.map(k => `<button class="choix" data-a="suite" data-v="${k}" aria-pressed="${moi === k}" ${lui === k ? 'style="border-color:var(--rose)"' : ''}><span class="em">${dessinJeu(k)}</span>${k === j.k ? 'Revanche' : JEUX[k].nom}</button>`).join('')}</div>
+    <div class="deuxcol">${ac.map(k => `<button class="choix" data-a="suite" data-v="${k}" aria-pressed="${moi === k}" ${lui === k ? 'style="border-color:var(--rose)"' : ''}>${imageJeu(k)}${k === j.k ? 'Revanche' : JEUX[k].nom}</button>`).join('')}</div>
     ${JEUX[j.k].souvenir && JEUX[j.k].souvenir(j.e || {}) && j.raison !== 'abandon' ? '<a class="b2" href="historique.html' + (j.k === 'histoire' ? '#histoires' : '') + '" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📜 Ouvrir l\'Historique</a>' : ''}<button class="b2" data-a="plateau">Revoir le plateau</button><button class="b2 gris" data-a="terminer">Arrêter de jouer</button></div></div>`;
 }
 let voirPlateau = false, mauvaise = false;
