@@ -3876,7 +3876,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "202";
+  const VERSION = "203";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4088,6 +4088,10 @@
     { id: "menagerie", e: "🐾", nom: "Pack Ménagerie", c: "#7bd88f", menag: 5, valeur: 100, prix: 59 },
     { id: "styliste", e: "🎨", nom: "Pack Styliste", c: "#ff9dd6", cadres: 2, cadreMin: 0, titres: 2, valeur: 180, prix: 104 },
     { id: "champion", e: "🏆", nom: "Pack Champion", c: "#f4a04e", leg: 1, rare: 1, cadres: 1, cadreMin: 100, titres: 1, valeur: 290, prix: 168 },
+    { id: "chance", e: "🍀", nom: "Pack Chance", c: "#7bd88f", coffres: 2, tickets: 5, valeur: 105, prix: 59 },
+    { id: "decor", e: "🌄", nom: "Pack Décor", c: "#6ee0e0", fonds: 2, cadres: 1, cadreMin: 0, titres: 1, valeur: 180, prix: 104 },
+    { id: "collection", e: "🎖️", nom: "Pack Collectionneur", c: "#e7a6ff", myth: 1, leg: 1, rare: 3, valeur: 450, prix: 260 },
+    { id: "cadeau", e: "🎀", nom: "Pack Cadeau", c: "#ff9dd6", cadeau: 1, titres: 1, valeur: 90, prix: 52 },
     { id: "mythique", e: "💎", nom: "Pack Mythique", c: "#8fb8ff", myth: 1, leg: 1, cadres: 1, cadreMin: 200, valeur: 500, prix: 290 }
   ];
   function packHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -4112,15 +4116,21 @@
       .sort((x, y) => x[1].prix - y[1].prix).slice(0, d.cadres || 0).map(([k, c]) => ({ id: k, prix: c.prix }));
     const g = monGenre(), poss = titresPossedes(me);
     const titres = packTirer(TITRES.filter(x => !poss.includes(x) && !(g === "f" && /^Roi /.test(x)) && !(g === "m" && /^Reine /.test(x))), d.titres || 0, id + "t");
-    const valeur = menag.length * BOUTIQUE[0].prix + rare.length * BOUTIQUE[1].prix + leg.length * BOUTIQUE[2].prix + myth.length * BOUTIQUE[3].prix
+    const fondsL = Object.keys(FONDS.matieres).filter(m => !fondsDe(me).includes(m));
+    const fonds = packTirer(fondsL, d.fonds || 0, id + "f");
+    const coffres = d.coffres || 0;
+    const tick = d.tickets ? Math.max(0, Math.min(d.tickets, TOMB_MAX - (((st.tombola || {})[tombPeriode().debut]) || 0))) : 0;
+    const cadeau = d.cadeau || 0;
+    const valeur = fonds.reduce((a, m) => a + fondPrix(m), 0) + coffres * COFFRE_PRIX + tick * TOMB_PRIX + cadeau * BOUTIQUE[1].prix + menag.length * BOUTIQUE[0].prix + rare.length * BOUTIQUE[1].prix + leg.length * BOUTIQUE[2].prix + myth.length * BOUTIQUE[3].prix
       + cadres.reduce((a, c) => a + c.prix, 0) + titres.length * TITRE_PRIX;
     if (!valeur) return null;
-    return { d, menag, rare, leg, myth, cadres, titres, avs: [...menag, ...rare, ...leg, ...myth], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
+    return { d, menag, rare, leg, myth, cadres, titres, fonds, coffres, tickets: tick, cadeau, avs: [...menag, ...rare, ...leg, ...myth], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
   }
   function packCarteHTML(p) {
     const it = (b, l) => `<div style="flex:1 1 56px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:11px;"><div style="font-size:26px;min-height:32px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
     const items = [...p.menag.map(a => it(a, "Ménagerie")), ...p.rare.map(a => it(a, "Rare")), ...p.leg.map(a => it(a, "Légendaire")), ...p.myth.map(a => it(a, "Mythique")),
-      ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre()))))].join("");
+      ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
+      ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : ""].join("");
     return `<div style="--c:${p.d.c};flex:0 0 92%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:20px;padding:16px 12px 12px;background:linear-gradient(160deg,#4a2a6e,#2f1750);box-sizing:border-box;">
       <span style="position:absolute;top:-12px;left:14px;background:#e0443e;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;">PACK</span>
       <h3 style="margin:2px 0 8px;color:var(--c);">${p.d.e} ${p.d.nom}</h3>
@@ -4170,10 +4180,39 @@
     };
     return `<p class="sect" style="margin-top:14px;">🎒 Packs d'aide — se rachètent, mais coûtent plus cher à chaque achat (le prix redescend peu à peu)</p><div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 6px;scrollbar-width:none;">${l.map(carte).join("")}</div>`;
   }
+  // ——— Pack Cadeau : l'avatar rare est offert à un ami (tiré parmi ceux qu'il n'a pas) ———
+  async function offrirPackOuvrir() {
+    if (!((me.stats || {}).cadeau_pack > 0)) return;
+    let liste = []; try { liste = (await fetchTous()).filter(p => p.id !== me.id && !(p.stats || {}).retire); } catch {}
+    $("revealBox").innerHTML = `<div style="font-size:34px;">🎀</div><h2 style="margin:8px 0;">À qui offres-tu ton cadeau ?</h2>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 10px;">Un avatar rare surprise, avec un petit mot.</p>
+      <input id="cpMot" maxlength="80" placeholder="Un petit mot (facultatif)" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--border);background:var(--bg-card);color:inherit;margin-bottom:10px;box-sizing:border-box;">
+      <div style="display:grid;gap:6px;max-height:42vh;overflow:auto;">${liste.map(p => `<button class="player-card new" style="padding:10px;display:flex;gap:10px;align-items:center;" onclick="offrirPack('${p.id}')"><span style="font-size:26px;">${p.avatar || "🙂"}</span><span class="pn">${esc(p.pseudo)}</span></button>`).join("") || "<p>Personne à qui offrir pour l'instant.</p>"}</div>
+      <button class="btn-ghost" style="margin-top:12px;" onclick="closeReveal();boutiqueRafraichir()">Plus tard</button>`;
+    $("revealModal").hidden = false;
+  }
+  async function offrirPack(idCible) {
+    if (!((me.stats || {}).cadeau_pack > 0)) return;
+    try {
+      const mot = ($("cpMot") ? $("cpMot").value.trim() : "").slice(0, 80);
+      const cible = await fetchPlayer(idCible);
+      const dejaC = ownedAvatars(cible), poss = BOUTIQUE[1].avatars.filter(a => !dejaC.includes(a));
+      const av = poss.length ? poss[Math.floor(Math.random() * poss.length)] : BOUTIQUE[0].avatars.filter(a => !dejaC.includes(a))[0];
+      if (!av) { $("revealBox").innerHTML += "<p class='msg'>Il a déjà tous les avatars !</p>"; return; }
+      const stC = { ...(cible.stats || {}) }; stC.cadeaux = [...(stC.cadeaux || []), { de: me.pseudo, av, mot }];
+      await updatePlayer(idCible, { avatars: [...new Set([...(cible.avatars || []), av])], stats: stC });
+      const stM = { ...(me.stats || {}), cadeau_pack: me.stats.cadeau_pack - 1 };
+      await updatePlayer(me.id, { stats: stM }); me = { ...me, stats: stM };
+      MesJeux.evenement("🎀", `${me.pseudo} a offert un avatar rare à ${cible.pseudo} !`);
+      $("revealBox").innerHTML = `<div style="font-size:40px;">🎀</div><h2>Cadeau envoyé à ${esc(cible.pseudo)} !</h2><p style="color:var(--muted);">Il le découvrira à sa prochaine visite. Quel grand cœur 💛</p><button class="btn" onclick="closeReveal();boutiqueRafraichir()">Super !</button>`;
+      accorderBadge("genereux");
+    } catch { $("revealBox").innerHTML += "<p class='msg'>Petit souci, réessaie.</p>"; }
+  }
   function packHTML() {
+    const att = ((me.stats || {}).cadeau_pack || 0) > 0 ? `<button class="btn" style="margin:14px 0 0;" onclick="offrirPackOuvrir()">🎀 Offrir mon cadeau (${me.stats.cadeau_pack})</button>` : "";
     const l = PACKS.map(d => packContenu(d.id)).filter(Boolean);
-    if (!l.length) return "";
-    return `<p class="sect" style="margin-top:16px;">🎁 Packs — jusqu'à −42 %</p><div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 6px;scrollbar-width:none;">${l.map(packCarteHTML).join("")}</div>`;
+    if (!l.length) return att;
+    return `<p class="sect" style="margin-top:16px;">🎁 Packs — jusqu'à −42 %</p><div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 6px;scrollbar-width:none;">${l.map(packCarteHTML).join("")}</div>` + att;
   }
   function renderBoutique() {
     setTimeout(majCachettes, 60);
@@ -4240,8 +4279,8 @@
         <div class="coffre-card">${COFFRE_SVG}
           <div class="t"><b>Coffre mystère</b>
             <span>Un avatar surprise parmi ceux que tu n'as pas encore !</span>
-            <button ${coins < COFFRE_PRIX ? "disabled" : ""} onclick="openChest()">
-              ${coins < COFFRE_PRIX ? "Encore " + (COFFRE_PRIX - coins) + " 🪙…" : "Ouvrir — " + COFFRE_PRIX + " 🪙"}
+            <button ${coins < COFFRE_PRIX && !((me.stats || {}).coffres_offerts > 0) ? "disabled" : ""} onclick="openChest()">
+              ${(me.stats || {}).coffres_offerts > 0 ? "Ouvrir — gratuit (" + me.stats.coffres_offerts + " offert" + (me.stats.coffres_offerts > 1 ? "s" : "") + ")" : coins < COFFRE_PRIX ? "Encore " + (COFFRE_PRIX - coins) + " 🪙…" : "Ouvrir — " + COFFRE_PRIX + " 🪙"}
             </button>
           </div>
         </div>`;
@@ -4372,9 +4411,14 @@
         if (p.id === "demarrage") stP.pack_achete = true;
         stP.cadres = [...new Set([...(stP.cadres || []), ...pk.cadres.map(c => c.id)])];
         stP.titres = [...new Set([...(stP.titres || []), ...pk.titres])];
+        if (pk.fonds.length) stP.fonds = [...new Set([...(stP.fonds || []), ...pk.fonds])];
+        if (pk.coffres) stP.coffres_offerts = (stP.coffres_offerts || 0) + pk.coffres;
+        if (pk.tickets) { const wk = tombPeriode().debut, tb = { ...(stP.tombola || {}) }; tb[wk] = (tb[wk] || 0) + pk.tickets; stP.tombola = tb; }
+        if (pk.cadeau) stP.cadeau_pack = (stP.cadeau_pack || 0) + pk.cadeau;
         await updatePlayer(me.id, { coins: nouveauxCoins, avatars: avs, stats: stP });
         me = { ...me, coins: nouveauxCoins, avatars: avs, stats: stP };
         if (ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
+        if (pk.cadeau) setTimeout(offrirPackOuvrir, 300);
       } else if (p.type === "aide") {
         const d = AIDES.find(x => x.id === p.id); if (!d) { panier = null; renderBoutique(); return; }
         const stA = codeConsommer({ ...(me.stats || {}) });
@@ -4407,7 +4451,8 @@
   // ——— Coffre mystère ———
   const COFFRE_POIDS = [60, 30, 8, 2];
   async function openChest() {
-    if ((me.coins || 0) < COFFRE_PRIX) return;
+    const offert = ((me.stats || {}).coffres_offerts || 0) > 0;
+    if (!offert && (me.coins || 0) < COFFRE_PRIX) return;
     const manq = manquants();
     const tiers = manq.map((l, i) => ({ i, l })).filter(t => t.l.length);
     if (!tiers.length) return;
@@ -4416,11 +4461,12 @@
     let choix = tiers[0];
     for (const t of tiers) { r -= COFFRE_POIDS[t.i]; if (r <= 0) { choix = t; break; } }
     const avatar = choix.l[Math.floor(Math.random() * choix.l.length)];
-    const nouveauxCoins = (me.coins || 0) - COFFRE_PRIX;
+    const nouveauxCoins = (me.coins || 0) - (offert ? 0 : COFFRE_PRIX);
     const nouveauxAvatars = [...new Set([...(me.avatars || []), avatar])];
+    const stC = offert ? { ...(me.stats || {}), coffres_offerts: me.stats.coffres_offerts - 1 } : (me.stats || {});
     try {
-      await updatePlayer(me.id, { coins: nouveauxCoins, avatars: nouveauxAvatars });
-      me = { ...me, coins: nouveauxCoins, avatars: nouveauxAvatars };
+      await updatePlayer(me.id, { coins: nouveauxCoins, avatars: nouveauxAvatars, stats: stC });
+      me = { ...me, coins: nouveauxCoins, avatars: nouveauxAvatars, stats: stC };
     } catch { return; }
 
     // suspense…
@@ -4695,7 +4741,8 @@
     { v: 198, l: "🎁 <b>Packs</b> dans la boutique : démarrage, ménagerie, styliste, champion et mythique — du contenu que tu n'as pas encore, jusqu'à 42 % moins cher" },
     { v: 199, l: "🪵 <b>Fonds</b> à la boutique : planches du saloon, marbre, herbe fleurie… chacun choisit sa matière et sa couleur" },
     { v: 199, l: "🔮 <b>Bille en tête</b> : ascenseur, canon, xylophone et tunnel, un décor Far West, des fonds, un pack des habitués, un vrai bruit de bille, et les niveaux s'ouvrent un par un (ou se passent pour 40 pièces d'or)" },
-    { v: 202, l: "🎁 <b>Boutique</b> : un nouvel onglet « Packs » regroupe les packs d'avatars, cadres et titres" }
+    { v: 202, l: "🎁 <b>Boutique</b> : un nouvel onglet « Packs » regroupe les packs d'avatars, cadres et titres" },
+    { v: 203, l: "🎁 <b>4 nouveaux packs</b> dans l'onglet Packs : Chance (coffres + tickets), Décor, Collectionneur et Cadeau (offre un avatar rare à un ami)" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
