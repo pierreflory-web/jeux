@@ -437,8 +437,26 @@
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", retourAuto); else retourAuto();
 
+  // ——— Accord au féminin / masculin (ajout) : le genre d'un joueur est dans row.stats.genre ("f" ou "m") ———
+  const BADGES_F = {
+    chasseur: "Chasseuse de prime", veteran: "Vétérane", habitue: "Habituée du saloon", cube_survivant: "Survivante",
+    postier: "Postière", messager: "Messagère Légendaire", fermier: "Fermière", eleveur: "Grande éleveuse", forain: "Foraine",
+    grand_forain: "Grande foraine", roi_maneges: "Reine des manèges", lutin_postier: "Lutine postière", pere_noel: "Mère Noël",
+    collectionneur: "Collectionneuse", genereux: "Généreuse", champion: "Championne", chercheur_or: "Chercheuse d'or",
+    grand_terrassier: "Grande Terrassière", fouineur: "Fouineuse", maitre_objectifs: "Maîtresse des objectifs",
+    chasseur_noel: "Chasseuse de Noël", citoyen: "Citoyenne du saloon", inventeur: "Inventrice", reactif: "Réactive",
+    facteur_or: "Factrice en or", eleveur_legende: "Éleveuse de légende", duo_rival: "Grande rivale", duo_limier: "Fine limière"
+  };
+  const BADGES_M = { voltigeuse: "Voltigeur" };
+  function nomBadge(id, genre) {
+    const b = BADGES[id]; if (!b) return "";
+    if (genre === "f" && BADGES_F[id]) return BADGES_F[id];
+    if (genre === "m" && BADGES_M[id]) return BADGES_M[id];
+    return b[1];
+  }
+  function genreDe(row) { const g = row && row.stats && row.stats.genre; return g === "f" || g === "m" ? g : null; }
   window.MesJeux = {
     award: award, session: session, villeEnvoi: villeEnvoi, defiDuJour: defiDuJour, evenement: evenement,
-    BADGES: BADGES, weekId: weekId, daySeed: daySeed, today: today, retour: retourAjouter
+    BADGES: BADGES, nomBadge: nomBadge, genreDe: genreDe, weekId: weekId, daySeed: daySeed, today: today, retour: retourAjouter
   };
 })();

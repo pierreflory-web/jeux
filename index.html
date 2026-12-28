@@ -1095,6 +1095,13 @@
 </div>
 
 <!-- Modal coffre / fanfare -->
+<div class="modal" id="genreModal" hidden>
+  <div class="box reveal"><div style="font-size:44px;">🤠</div><h2 style="margin:6px 0;">Tu es…</h2>
+    <button class="btn" onclick="choisirGenre('f')">👧 Une fille</button>
+    <button class="btn" style="margin-top:10px;background:#4a2a6e;" onclick="choisirGenre('m')">👦 Un garçon</button>
+    <button class="btn" style="margin-top:10px;background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.35);" onclick="choisirGenre('n')">🙂 Je préfère ne pas préciser</button>
+    <p style="font-size:13px;opacity:.75;margin:14px 0 0;">Pour bien accorder les phrases, les badges et les titres (en neutre, rien ne change). Tu pourras le changer dans « Moi » (réglages).</p></div>
+</div>
 <div class="modal" id="revealModal" hidden>
   <div class="box reveal" id="revealBox"></div>
 </div>
@@ -1292,6 +1299,16 @@
     "Tireur d'Élite", "Maître du Lasso", "Champion du Rodéo", "Éclaireur Rusé", "Le Plus Rapide du Comté", "Cow-boy Légendaire"
   ];
   const TITRE_PRIX = 40;
+  const TITRES_F = { "Maître des Énigmes": "Maîtresse des Énigmes", "Grand Manitou": "Grande Manitou", "Cavalier Solitaire": "Cavalière Solitaire",
+    "Chercheur d'Or": "Chercheuse d'Or", "Chasseur de Primes": "Chasseuse de Primes", "Pistolero Rapide": "Pistolera Rapide",
+    "Gardien du Saloon": "Gardienne du Saloon", "Poète du Far West": "Poétesse du Far West", "Trappeur Malin": "Trappeuse Maline",
+    "Mineur Courageux": "Mineure Courageuse", "Petit Génie": "Petite Génie", "Dompteur de Chevaux": "Dompteuse de Chevaux",
+    "Tireur d'Élite": "Tireuse d'Élite", "Maître du Lasso": "Maîtresse du Lasso", "Champion du Rodéo": "Championne du Rodéo",
+    "Éclaireur Rusé": "Éclaireuse Rusée", "Le Plus Rapide du Comté": "La Plus Rapide du Comté", "Cow-boy Légendaire": "Cow-girl Légendaire",
+    "L'Éclair": "L'Éclair", "Le Champion": "La Championne" };
+  function titreAff(t, g) { return g === "f" && TITRES_F[t] ? TITRES_F[t] : t; }
+  function monGenre() { return MesJeux.genreDe(me); }
+  function acc(m, f) { return monGenre() === "f" ? f : m; }
   const BADGE_TITRES = { eclair: "L'Éclair", habitue: "Pilier du Saloon", champion: "Le Champion" };
   function titresPossedes(row) {
     const s = row.stats || {};
@@ -1694,6 +1711,7 @@
     showWho();
   }
   function showMain() {
+    setTimeout(demanderGenre, 900);
     const cadre = (me.stats || {}).cadre;
     const c = CADRES[cadre];
     const btn = $("meAvatar");
@@ -1705,7 +1723,7 @@
     $("meName").textContent = `Salut ${me.pseudo} !`;
     const titre = (me.stats || {}).titre;
     $("meTitre").hidden = !titre;
-    $("meTitre").textContent = titre ? `« ${titre} »` : "";
+    $("meTitre").textContent = titre ? `« ${titreAff(titre, monGenre())} »` : "";
     $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
 
     // bannière de fête
@@ -2230,11 +2248,33 @@
   function showReglages() {
     show("scr-profil"); $("scr-profil").classList.remove("moi"); $("profilBack").onclick = () => showProfil(); $("profilTitre").textContent = "⚙️ Réglages"; renderReglages();
   }
+  async function choisirGenre(g) {
+    $("genreModal").hidden = true;
+    try {
+      const row = await fetchPlayer(me.id), st = { ...(row.stats || {}), genre: g };
+      await updatePlayer(me.id, { stats: st });
+      me = { ...me, stats: st };
+    } catch { me = { ...me, stats: { ...(me.stats || {}), genre: g } }; }
+    try { localStorage.setItem("mesjeux_genre_" + me.id, g); } catch {}
+    if (!$("scr-main").hidden) showMain();
+    if (!$("scr-profil").hidden && $("profilTitre").textContent.includes("Réglages")) renderReglages();
+  }
+  function demanderGenre() {
+    if (!me || ((me.stats || {}).genre)) return;
+    try { const g = localStorage.getItem("mesjeux_genre_" + me.id); if (g) { me = { ...me, stats: { ...(me.stats || {}), genre: g } }; return; } } catch {}
+    if (!$("revealModal").hidden) return;
+    $("genreModal").hidden = false;
+  }
   function renderReglages() {
+    const gg = monGenre();
+    const gc = ((me.stats || {}).genre) || "", bg = (k, nom) => `<button class="${gc === k ? "ad-b" : "ad-b g"}" style="flex:1;padding:10px 4px;" onclick="choisirGenre('${k}')">${nom}</button>`;
     let t = "n", a = "1"; try { t = localStorage.getItem("mesjeux_taille") || "n"; a = localStorage.getItem("mesjeux_anim") === "0" ? "0" : "1"; } catch {}
     const bt = (k, nom, px) => `<button class="${t === k ? "ad-b" : "ad-b g"}" style="flex:1;padding:10px 4px;font-size:${px}px;" onclick="reglerTaille('${k}')">${nom}<br><b>Aa</b></button>`;
     const ba = (k, nom) => `<button class="${a === k ? "ad-b" : "ad-b g"}" style="flex:1;padding:10px 4px;" onclick="reglerAnim('${k}')">${nom}</button>`;
-    $("profilBody").innerHTML = `<div class="ad-card"><h3>🔠 Taille du texte</h3>
+    $("profilBody").innerHTML = `<div class="ad-card"><h3>🙂 Tu es…</h3>
+      <div style="display:flex;gap:8px;">${bg("f", "👧 Fille")}${bg("m", "👦 Garçon")}${bg("n", "🙂 Neutre")}</div>
+      <p class="vt-sub">Sert à accorder les phrases, les badges et les titres.</p></div>
+      <div class="ad-card"><h3>🔠 Taille du texte</h3>
       <div style="display:flex;gap:8px;">${bt("p", "Petit", 13)}${bt("n", "Normal", 15)}${bt("g", "Grand", 18)}</div>
       <p class="vt-sub">S'applique à tout « Mes Jeux » (pas à l'intérieur des jeux). Gardé sur ce téléphone.</p></div>
       <div class="ad-card"><h3>🎞️ Transitions</h3>
@@ -2676,7 +2716,7 @@
       // badges de la vie du saloon, tous d'un coup (+10 🪙 chacun)
       const nvB = badgesVie({ ...row, stats }, MesJeux.BADGES);
       if (!nvB.length && !pieces && !avatarsPlus.length && JSON.stringify(stats) === JSON.stringify(st)) return;
-      nvB.forEach(id => { const [em, nom] = MesJeux.BADGES[id]; pieces += 10; gains.push(`🎖️ Nouveau badge : <b>${em} ${nom}</b> <b style="color:var(--gold);">+10 🪙</b>`); });
+      nvB.forEach(id => { const [em] = MesJeux.BADGES[id], nom = MesJeux.nomBadge(id, monGenre()); pieces += 10; gains.push(`🎖️ Nouveau badge : <b>${em} ${nom}</b> <b style="color:var(--gold);">+10 🪙</b>`); });
       const badges = (row.badges || []).concat(nvB);
       const coins = (row.coins || 0) + pieces;
       const avatars = [...new Set([...(row.avatars || []), ...avatarsPlus])];
@@ -2684,7 +2724,7 @@
       const r = await sb(`/players?id=eq.${me.id}`, { method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify(corpsMaj) });
       if (!r || !r.length) return;
       me = { ...me, coins, stats, badges, avatars };
-      nvB.forEach(id => MesJeux.evenement("🎖️", `${me.pseudo} a gagné le badge ${MesJeux.BADGES[id][0]} ${MesJeux.BADGES[id][1]} !`));
+      nvB.forEach(id => MesJeux.evenement("🎖️", `${me.pseudo} a gagné le badge ${MesJeux.BADGES[id][0]} ${MesJeux.nomBadge(id, monGenre())} !`));
       $("mePoints").textContent = `⭐ ${me.points} · 🪙 ${me.coins || 0} · 📅 ${me.days || 0} j`;
       majObjCard();
       if (annonce) MesJeux.evenement("🤝", annonce);
@@ -3198,7 +3238,7 @@
         <div style="font-size:52px;line-height:1.1;">${moi.avatar || "🙂"}</div>
         <h3 style="margin:4px 0 0;font-size:20px;">${esc(moi.pseudo)}</h3>
         ${aJoue(moi) ? `<div style="color:#3ddc84;font-size:12.5px;">🟢 est passé aujourd'hui</div>` : ""}
-        ${st.titre ? `<div style="color:#ff9dd6;font-style:italic;font-size:13px;">« ${esc(st.titre)} »</div>` : ""}
+        ${st.titre ? `<div style="color:#ff9dd6;font-style:italic;font-size:13px;">« ${esc(titreAff(st.titre, MesJeux.genreDe(moi)))} »</div>` : ""}
         ${nb ? `<div style="color:var(--gold);margin-top:4px;">🏆 Champion ×${nb}</div>` : ""}
         ${titreMoisHTML(st)}
       </div>
@@ -3799,7 +3839,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "184";
+  const VERSION = "185";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -3853,7 +3893,7 @@
     try { await updatePlayer(me.id, { badges, coins: coinsApres }); } catch { return; }
     me = { ...me, badges, coins: coinsApres };
     if (!$("scr-main").hidden) showMain();
-    const [em, nom] = MesJeux.BADGES[id];
+    const [em] = MesJeux.BADGES[id], nom = MesJeux.nomBadge(id, monGenre());
     if (!$("revealModal").hidden) { // une annonce est déjà à l'écran : on y ajoute le badge
       const bt = $("revealBox").querySelector(".btn");
       if (bt) { bt.insertAdjacentHTML("beforebegin", `<p style="color:var(--cream);font-size:16px;margin:10px 0;">🎖️ Nouveau badge : <b>${em} ${nom}</b> <b style="color:var(--gold);">+10 🪙</b></p>`); return; }
@@ -3891,8 +3931,8 @@
       .map(([id, v, cible, u]) => ({ id, ratio: v / cible, txt: `il te manque ${(cible - v).toLocaleString("fr-FR")} ${u}` }))
       .sort((a, b) => b.ratio - a.ratio).slice(0, 3);
   }
-  function renderBadges(pseudo, acquis, estMoi) {
-    badgesCtx = { pseudo, acquis, estMoi }; badgesCat = "tous"; dessinerBadges(); show("scr-badges");
+  function renderBadges(pseudo, acquis, estMoi, genre) {
+    badgesCtx = { pseudo, acquis, estMoi, genre: estMoi ? monGenre() : genre }; badgesCat = "tous"; dessinerBadges(); show("scr-badges");
   }
   function badgesOnglet(c) { badgesCat = c; dessinerBadges(); }
   const BADGES_RETIRES = ["inventeur"];
@@ -3908,17 +3948,17 @@
     const nbA = l => l.filter(([id]) => acquis.includes(id)).length;
     $("badgesTabs").innerHTML = [["tous", `Tous ${acquis.length}/${tous.length}`], ...CATS.map(([k, l]) => [k, `${l} ${nbA(de(k))}/${de(k).length}`])]
       .map(([k, l]) => `<button class="${badgesCat === k ? "on" : ""}" onclick="badgesOnglet('${k}')" style="font-size:12px;padding:9px 2px;">${l}</button>`).join("");
-    const carte = ([id, [em, nom, desc]]) => `
+    const carte = ([id, [em, nom0, desc]]) => { const nom = MesJeux.nomBadge(id, badgesCtx.genre); return `
       <div class="badge ${acquis.includes(id) ? "" : "verrou"}">
         <span class="be">${em}</span><span class="bn">${nom}</span><span class="bd">${desc}</span>
-      </div>`;
+      </div>`; };
     const barre = l => `<div style="height:8px;border-radius:5px;background:#1d0e33;overflow:hidden;margin:4px 0 8px;"><i style="display:block;height:100%;width:${Math.round(100 * nbA(l) / Math.max(1, l.length))}%;background:linear-gradient(90deg,#ff9f43,#ffd27a);"></i></div>`;
     const section = ([k, l]) => { const lst = de(k); return `<div style="grid-column:1/-1;margin-top:6px;"><b style="color:var(--gold);">${l}</b> <span style="color:var(--muted);font-size:13px;">${nbA(lst)} / ${lst.length}</span>${barre(lst)}</div>` + lst.map(carte).join(""); };
     let html = "";
     if (estMoi && badgesCat === "tous") {
       const pr = badgesProches(acquis);
       if (pr.length) html += `<div class="ad-card" style="grid-column:1/-1;border-color:var(--gold);"><b style="color:var(--gold);">⏭️ Les plus proches</b>` +
-        pr.map(x => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;"><span style="font-size:26px;">${MesJeux.BADGES[x.id][0]}</span><span><b>${MesJeux.BADGES[x.id][1]}</b><br><span style="color:var(--muted);font-size:13px;">${MesJeux.BADGES[x.id][2]} · ${x.txt}</span></span></div>`).join("") + `</div>`;
+        pr.map(x => `<div style="display:flex;gap:10px;align-items:center;padding:6px 0;"><span style="font-size:26px;">${MesJeux.BADGES[x.id][0]}</span><span><b>${MesJeux.nomBadge(x.id, monGenre())}</b><br><span style="color:var(--muted);font-size:13px;">${MesJeux.BADGES[x.id][2]} · ${x.txt}</span></span></div>`).join("") + `</div>`;
     }
     html += badgesCat === "tous" ? CATS.map(section).join("") : section(CATS.find(c => c[0] === badgesCat));
     $("badgesGrid").innerHTML = html;
@@ -3934,7 +3974,7 @@
     const p = boardRows.find(r => r.id === id);
     if (!p) return;
     badgesFrom = "board";
-    renderBadges(p.pseudo, p.badges || [], me && p.id === me.id);
+    renderBadges(p.pseudo, p.badges || [], me && p.id === me.id, MesJeux.genreDe(p));
   }
 
   // ——— Jours de jeu et fidélité ———
@@ -4087,14 +4127,14 @@
     const actif = (me.stats || {}).titre || "";
     let html = `<p class="sect">Ton titre — affiché sous ton pseudo</p><div style="display:grid;gap:8px;margin-top:8px;">` +
       [`<button class="player-card ${!actif ? "new" : ""}" style="padding:12px;text-align:center;" onclick="choisirTitre('')"><span class="pn" style="font-weight:normal;font-style:italic;">aucun titre</span></button>`,
-        ...possedes.map(t => `<button class="player-card ${t === actif ? "" : "new"}" style="padding:12px;text-align:center;${t === actif ? "border-color:var(--gold);" : ""}" onclick="choisirTitre('${t.replace(/'/g, "\\'")}')"><span class="pn">« ${t} »${t === actif ? " ✓" : ""}</span></button>`)
+        ...possedes.map(t => `<button class="player-card ${t === actif ? "" : "new"}" style="padding:12px;text-align:center;${t === actif ? "border-color:var(--gold);" : ""}" onclick="choisirTitre('${t.replace(/'/g, "\\'")}')"><span class="pn">« ${titreAff(t, monGenre())} »${t === actif ? " ✓" : ""}</span></button>`)
       ].join("") + `</div>`;
 
-    const aVendre = TITRES.filter(t => !possedes.includes(t));
+    const aVendre = TITRES.filter(t => !possedes.includes(t) && !(monGenre() === "f" && /^Roi /.test(t)) && !(monGenre() === "m" && /^Reine /.test(t)));
     if (aVendre.length) {
       html += `<p class="sect">À acheter — ${TITRE_PRIX} pièces 🪙</p><div style="display:grid;gap:8px;margin-top:8px;">` +
-        aVendre.map(t => `<button class="player-card new" style="padding:12px;display:flex;justify-content:space-between;align-items:center;" onclick="preparerAchat('titre','${t.replace(/'/g, "\\'")}',${TITRE_PRIX},'« ${t.replace(/'/g, "\\'")} »')">
-          <span class="pn" style="font-weight:normal;">« ${t} »</span><small style="color:var(--gold);">${TITRE_PRIX} 🪙</small></button>`).join("") + `</div>`;
+        aVendre.map(t => `<button class="player-card new" style="padding:12px;display:flex;justify-content:space-between;align-items:center;" onclick="preparerAchat('titre','${t.replace(/'/g, "\\'")}',${TITRE_PRIX},'« ${titreAff(t, monGenre()).replace(/'/g, "\\'")} »')">
+          <span class="pn" style="font-weight:normal;">« ${titreAff(t, monGenre())} »</span><small style="color:var(--gold);">${TITRE_PRIX} 🪙</small></button>`).join("") + `</div>`;
     }
     html += `<p style="margin:14px 0 0;color:var(--dim);font-size:12.5px;font-style:italic;text-align:center;">Certains badges offrent leur titre : ⚡ → « L'Éclair », 🃏 → « Pilier du Saloon », 🏆 → « Le Champion »</p>`;
     return html;
@@ -4115,7 +4155,7 @@
     const aVendre = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].prix).sort((a, b) => CADRES[a].prix - CADRES[b].prix);
     const verrous = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].badge);
     if (verrous.length) html += `<p class="sect">À débloquer avec un badge</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
-      verrous.map(id => `<div style="text-align:center;opacity:.6;"><div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div><small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br>🔒 ${MesJeux.BADGES[CADRES[id].badge] ? MesJeux.BADGES[CADRES[id].badge][1] : "badge"}</small></div>`).join("") + `</div>`;
+      verrous.map(id => `<div style="text-align:center;opacity:.6;"><div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div><small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br>🔒 ${MesJeux.BADGES[CADRES[id].badge] ? MesJeux.nomBadge(CADRES[id].badge, monGenre()) : "badge"}</small></div>`).join("") + `</div>`;
     if (aVendre.length) {
       html += `<p class="sect">À acheter</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
         aVendre.map(id => `<div onclick="preparerAchat('cadre','${id}',${CADRES[id].prix},'le cadre ${CADRES[id].nom}')" style="cursor:pointer;text-align:center;">
@@ -4451,7 +4491,8 @@
     { v: 177, l: "🧹 <b>Barre du haut</b> plus simple : seul « changer de joueur » est cliquable ; badges, boutique et profil sont dans la barre du bas" },
     { v: 180, si: () => deuxAnnonce, l: "🐦 Nouveau jeu à deux : <b>La tour de l'oiseau</b>. Envole-toi, pose-toi sur les cubes… Le premier qui perd ses 3 cœurs a perdu !" },
     { v: 183, si: () => deuxAnnonce, l: "🚀 Nouveau jeu à deux : <b>La fusée</b>. Évite les étoiles filantes et attrape les bulles qui protègent. Le premier qui perd ses 3 cœurs a perdu !" },
-    { v: 184, si: () => deuxAnnonce, l: "🎲 <b>Jouer à deux</b> : choisis dans quel ordre vous faites les jeux. Chaque jeu gagné rapporte 5 points !" }
+    { v: 184, si: () => deuxAnnonce, l: "🎲 <b>Jouer à deux</b> : choisis dans quel ordre vous faites les jeux. Chaque jeu gagné rapporte 5 points !" },
+    { v: 185, l: "👧👦 <b>Féminin / masculin</b> : choisis « fille », « garçon » ou « neutre » (réglages dans Moi) ; badges et titres s'accordent" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
