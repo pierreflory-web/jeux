@@ -682,6 +682,17 @@
   #cadeauToast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 99; max-width: 420px; width: calc(100% - 28px); background: #153c30; border: 1px solid #2ee6a8; color: #bff7e3; border-radius: 14px; padding: 12px 16px; font-size: 15px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
 
 
+  /* ——— Fonds achetés ——— */
+  body.avecfond { background-image: linear-gradient(rgba(20, 8, 36, .18), rgba(20, 8, 36, .18)), var(--fond); background-size: auto, 300px; background-attachment: fixed; }
+  body.avecfond::before { display: none; }
+  .fd-c { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
+  .fd-c button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+  .fd-c .on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
+  .fd-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+  .fd-g button { background: var(--bg-card); color: var(--cream); border: 2px solid var(--border); border-radius: 14px; padding: 7px 6px 9px; font: inherit; font-size: 14px; line-height: 1.2; display: grid; gap: 4px; align-content: start; justify-items: center; cursor: pointer; }
+  .fd-g .on { border-color: var(--gold); }
+  .fd-g small { color: var(--dim); font-size: 12.5px; } .fd-g small b { color: var(--gold); }
+  .fd-v { width: 100%; aspect-ratio: 1.25; border-radius: 9px; background-size: 110px; }
   /* ——— Boutique en page ——— */
   #boutiqueBox { width: 100%; max-width: 460px; }
   #boutiqueBox .solde { margin: 4px 0 4px; }
@@ -1107,6 +1118,7 @@
 </div>
 
 <script src="points.js"></script>
+<script src="fonds.js"></script>
 <script src="minijeux.js"></script>
 <script>
   // ——— Configuration ———
@@ -1505,7 +1517,7 @@
 
   const $ = id => document.getElementById(id);
   const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil","scr-news","scr-boutique"];
-  function show(id) {
+  function show(id) { try { appliquerFond(); } catch {}
     SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0);
     const el = $(id); if (el) { el.classList.remove("entre"); void el.offsetWidth; el.classList.add("entre"); }
     majNav(id); try { majCachettes(); } catch {}
@@ -4079,10 +4091,12 @@
         <button class="${boutiqueTab === "avatars" ? "on" : ""}" onclick="boutiqueOnglet('avatars')">Avatars</button>
         <button class="${boutiqueTab === "titres" ? "on" : ""}" onclick="boutiqueOnglet('titres')">Titres</button>
         <button class="${boutiqueTab === "cadres" ? "on" : ""}" onclick="boutiqueOnglet('cadres')">Cadres</button>
+        <button class="${boutiqueTab === "fonds" ? "on" : ""}" onclick="boutiqueOnglet('fonds')">Fonds</button>
       </div>`;
     html += codeBoutiqueHTML();
     if (boutiqueTab === "avatars") html += boutiqueAvatars();
     else if (boutiqueTab === "titres") html += boutiqueTitres();
+    else if (boutiqueTab === "fonds") html += boutiqueFonds();
     else html += boutiqueCadres();
 
     if (panier) {
@@ -4192,6 +4206,34 @@
     return html;
   }
 
+  // ——— Fonds du lanceur : une matière achetée est à soi dans toutes les couleurs ———
+  const fondPrix = m => FONDS.matieres[m].p + 20;
+  const fondsDe = row => (((row || {}).stats || {}).fonds || []).filter(m => Object.hasOwn(FONDS.matieres, m));
+  const fondActif = row => { const q = FONDS.lis(((row || {}).stats || {}).fond); return q && fondsDe(row).includes(q[0]) ? q : null; };
+  let fondCouleur = "", fondMis = "";
+  function appliquerFond() {
+    const q = fondActif(me), k = q ? q.join(":") : "";
+    if (k === fondMis) return;
+    fondMis = k;
+    document.body.classList.toggle("avecfond", !!q);
+    document.body.style.setProperty("--fond", q ? `url(${FONDS.url(q[0], q[1], true, 512)})` : "none");
+  }
+  function boutiqueFonds() {
+    const actif = fondActif(me), miens = fondsDe(me), c = fondCouleur || (actif && actif[1]) || "miel";
+    return `<p class="sect">1. Ta couleur</p><div class="fd-c">` +
+      Object.entries(FONDS.couleurs).map(([k, o]) => `<button style="background:${o.c}" class="${k === c ? "on" : ""}" aria-label="${o.n}" title="${o.n}" aria-pressed="${k === c}" onclick="fondCoul('${k}')"></button>`).join("") +
+      `</div><p class="sect">2. Ta matière</p><div class="fd-g">
+        <button class="${actif ? "" : "on"}" onclick="choisirFond('')"><span class="fd-v" style="background:linear-gradient(135deg,#2a1445,#6d3aa0)"></span>Ciel étoilé<small>${actif ? "Choisir" : "Choisi ✓"}</small></button>` +
+      Object.entries(FONDS.matieres).map(([m, o]) => { const a = actif && actif[0] === m, d = miens.includes(m);
+        return `<button class="${a ? "on" : ""}" onclick="${d ? `choisirFond('${m}:${c}')` : `preparerAchat('fond','${m}:${c}',${fondPrix(m)},'le fond ${o.n}')`}"><span class="fd-v" style="background-image:url(${FONDS.url(m, c, true)})"></span>${o.n}<small>${a ? "Choisi ✓" : d ? "Choisir" : `<b>${fondPrix(m)} 🪙</b>`}</small></button>`; }).join("") +
+      `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Une matière achetée est à toi dans les 12 couleurs. Toi seul vois ton fond.</p>`;
+  }
+  function fondCoul(k) { fondCouleur = k; const q = fondActif(me); if (panier && panier.type === "fond") panier = null; if (q) return choisirFond(q[0] + ":" + k); renderBoutique(); }
+  async function choisirFond(id) {
+    const stats = { ...(me.stats || {}), fond: id };
+    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; boutiqueRafraichir(); } catch {}
+  }
+
   function preparerAchat(type, id, prix, label) {
     panier = { type, id, prix: codeRemise(prix), label, base: prix, code: codesActifsDe(me).map(c => c.code).join(" + ") };
     renderBoutique();
@@ -4229,6 +4271,10 @@
         if (ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
       } else if (p.type === "titre") {
         const stats = codeConsommer({ ...(me.stats || {}), titres: [...new Set([...((me.stats || {}).titres || []), p.id])], titre: p.id });
+        await updatePlayer(me.id, { coins: nouveauxCoins, stats });
+        me = { ...me, coins: nouveauxCoins, stats };
+      } else if (p.type === "fond") {
+        const stats = codeConsommer({ ...(me.stats || {}), fonds: [...new Set([...fondsDe(me), p.id.split(":")[0]])], fond: p.id });
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
         me = { ...me, coins: nouveauxCoins, stats };
       } else {
