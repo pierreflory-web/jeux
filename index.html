@@ -3864,7 +3864,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "197";
+  const VERSION = "198";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4070,6 +4070,59 @@
     return BOUTIQUE.map(t => t.avatars.filter(a => !owned.includes(a)));
   }
 
+  // ——— Packs : le contenu est tiré (de façon stable) parmi ce que le joueur n'a pas encore ———
+  const PACKS = [
+    { id: "demarrage", e: "🎁", nom: "Pack de démarrage", c: "#f4c04e", menag: 2, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 170, prix: 99 },
+    { id: "menagerie", e: "🐾", nom: "Pack Ménagerie", c: "#7bd88f", menag: 5, valeur: 100, prix: 59 },
+    { id: "styliste", e: "🎨", nom: "Pack Styliste", c: "#ff9dd6", cadres: 2, cadreMin: 0, titres: 2, valeur: 180, prix: 104 },
+    { id: "champion", e: "🏆", nom: "Pack Champion", c: "#f4a04e", leg: 1, rare: 1, cadres: 1, cadreMin: 100, titres: 1, valeur: 290, prix: 168 },
+    { id: "mythique", e: "💎", nom: "Pack Mythique", c: "#8fb8ff", myth: 1, leg: 1, cadres: 1, cadreMin: 200, valeur: 500, prix: 290 }
+  ];
+  function packHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function packTirer(liste, n, tag) {
+    const l = liste.slice(), out = [];
+    while (out.length < n && l.length) out.push(l.splice(packHash(me.id + "|" + tag + "|" + out.length + "|" + liste.length) % l.length, 1)[0]);
+    return out;
+  }
+  function packDejaPris(id) { const s = me.stats || {}; return (s.packs_achetes || []).includes(id) || (id === "demarrage" && s.pack_achete); }
+  function packContenu(id) {
+    const d = PACKS.find(x => x.id === id);
+    if (!me || !d || packDejaPris(id)) return null;
+    const owned = ownedAvatars(me), st = me.stats || {};
+    const libre = l => l.filter(a => !owned.includes(a));
+    const coeurs = ["❤️", "🧡", "💛", "💚", "💙", "🩵", "💜", "🩷", "🌻"];
+    const menag = packTirer(libre(BOUTIQUE[0].avatars.filter(a => !coeurs.includes(a))), d.menag || 0, id + "m");
+    const rare = packTirer(libre(BOUTIQUE[1].avatars), d.rare || 0, id + "r");
+    const leg = packTirer(libre(BOUTIQUE[2].avatars), d.leg || 0, id + "l");
+    const myth = packTirer(libre(BOUTIQUE[3].avatars), d.myth || 0, id + "y");
+    const cadresP = st.cadres || [];
+    const cadres = Object.entries(CADRES).filter(([k, c]) => typeof c.prix === "number" && c.prix >= (d.cadreMin || 0) && !cadresP.includes(k))
+      .sort((x, y) => x[1].prix - y[1].prix).slice(0, d.cadres || 0).map(([k, c]) => ({ id: k, prix: c.prix }));
+    const g = monGenre(), poss = titresPossedes(me);
+    const titres = packTirer(TITRES.filter(x => !poss.includes(x) && !(g === "f" && /^Roi /.test(x)) && !(g === "m" && /^Reine /.test(x))), d.titres || 0, id + "t");
+    const valeur = menag.length * BOUTIQUE[0].prix + rare.length * BOUTIQUE[1].prix + leg.length * BOUTIQUE[2].prix + myth.length * BOUTIQUE[3].prix
+      + cadres.reduce((a, c) => a + c.prix, 0) + titres.length * TITRE_PRIX;
+    if (!valeur) return null;
+    return { d, menag, rare, leg, myth, cadres, titres, avs: [...menag, ...rare, ...leg, ...myth], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
+  }
+  function packCarteHTML(p) {
+    const it = (b, l) => `<div style="flex:1 1 56px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:11px;"><div style="font-size:26px;min-height:32px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
+    const items = [...p.menag.map(a => it(a, "Ménagerie")), ...p.rare.map(a => it(a, "Rare")), ...p.leg.map(a => it(a, "Légendaire")), ...p.myth.map(a => it(a, "Mythique")),
+      ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre()))))].join("");
+    return `<div style="--c:${p.d.c};flex:0 0 92%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:20px;padding:16px 12px 12px;background:linear-gradient(160deg,#4a2a6e,#2f1750);box-sizing:border-box;">
+      <span style="position:absolute;top:-12px;left:14px;background:#e0443e;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;">PACK</span>
+      <h3 style="margin:2px 0 8px;color:var(--c);">${p.d.e} ${p.d.nom}</h3>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${items}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div><span style="text-decoration:line-through;opacity:.55;">${p.valeur} 🪙</span><br><b style="font-size:24px;color:var(--c);">${p.prix} 🪙</b></div>
+        <button class="btn" style="width:auto;padding:11px 16px;" onclick="preparerAchat('pack','${p.d.id}',${p.prix},'${p.d.nom.toLowerCase()}')">Acheter</button></div>
+      <small style="opacity:.75;">Tu économises ${p.valeur - p.prix} 🪙</small></div>`;
+  }
+  function packHTML() {
+    const l = PACKS.map(d => packContenu(d.id)).filter(Boolean);
+    if (!l.length) return "";
+    return `<p class="sect" style="margin-top:16px;">🎁 Packs — jusqu'à −42 %</p><div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 6px;scrollbar-width:none;">${l.map(packCarteHTML).join("")}</div>`;
+  }
   function renderBoutique() {
     setTimeout(majCachettes, 60);
     const coins = me.coins || 0;
@@ -4080,7 +4133,7 @@
         <button class="${boutiqueTab === "titres" ? "on" : ""}" onclick="boutiqueOnglet('titres')">Titres</button>
         <button class="${boutiqueTab === "cadres" ? "on" : ""}" onclick="boutiqueOnglet('cadres')">Cadres</button>
       </div>`;
-    html += codeBoutiqueHTML();
+    html += codeBoutiqueHTML() + packHTML();
     if (boutiqueTab === "avatars") html += boutiqueAvatars();
     else if (boutiqueTab === "titres") html += boutiqueTitres();
     else html += boutiqueCadres();
@@ -4226,6 +4279,17 @@
         await updatePlayer(me.id, { coins: nouveauxCoins, avatars: nouveauxAvatars, avatar: p.id, stats: stA });
         me = { ...me, coins: nouveauxCoins, avatars: nouveauxAvatars, avatar: p.id, stats: stA };
         setSession({ id: me.id, pseudo: me.pseudo, avatar: p.id, points: me.points });
+        if (ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
+      } else if (p.type === "pack") {
+        const pk = packContenu(p.id); if (!pk) { panier = null; renderBoutique(); return; }
+        const avs = [...new Set([...(me.avatars || []), ...pk.avs])];
+        const stP = codeConsommer({ ...(me.stats || {}) });
+        stP.packs_achetes = [...new Set([...(stP.packs_achetes || []), p.id])];
+        if (p.id === "demarrage") stP.pack_achete = true;
+        stP.cadres = [...new Set([...(stP.cadres || []), ...pk.cadres.map(c => c.id)])];
+        stP.titres = [...new Set([...(stP.titres || []), ...pk.titres])];
+        await updatePlayer(me.id, { coins: nouveauxCoins, avatars: avs, stats: stP });
+        me = { ...me, coins: nouveauxCoins, avatars: avs, stats: stP };
         if (ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
       } else if (p.type === "titre") {
         const stats = codeConsommer({ ...(me.stats || {}), titres: [...new Set([...((me.stats || {}).titres || []), p.id])], titre: p.id });
@@ -4528,7 +4592,8 @@
     { v: 192, si: () => deuxAnnonce, l: "🔮 Nouveau jeu à deux : <b>La course de billes</b>. Le même terrain pour les deux, et la première bille arrivée gagne !" },
     { v: 193, l: "🔮 <b>Bille en tête</b> : attention, une bille trop rapide sort du rail dans les virages serrés ! Le jeu te prévient au début, puis de moins en moins" },
     { v: 193, si: () => deuxAnnonce, l: "🏁 <b>La course de billes</b> : on gagne des points pour les pièces et pour la rapidité" },
-    { v: 196, l: "🔮 <b>Bille en tête</b> : 10 nouveaux niveaux avec des rivières à sauter et des loopings, une galerie pour montrer ton circuit et voter, et des packs à la boutique" }
+    { v: 196, l: "🔮 <b>Bille en tête</b> : 10 nouveaux niveaux avec des rivières à sauter et des loopings, une galerie pour montrer ton circuit et voter, et des packs à la boutique" },
+    { v: 198, l: "🎁 <b>Packs</b> dans la boutique : démarrage, ménagerie, styliste, champion et mythique — du contenu que tu n'as pas encore, jusqu'à 42 % moins cher" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
