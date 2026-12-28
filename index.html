@@ -3864,7 +3864,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "190";
+  const VERSION = "191";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4522,7 +4522,8 @@
     { v: 186, l: "🔴 <b>Nouveaux badges</b> : un petit 1 rouge sur l'onglet Moi, sur « Voir mes badges » et sur chaque nouveau badge, jusqu'à ce que tu le voies" },
     { v: 187, l: "🔮 Nouveau jeu : <b>Bille en tête</b> ! Construis ton circuit de billes en 3D, lance la bille et achète des billes rigolotes à la boutique. 3 niveaux pour commencer, la suite arrive bientôt" },
     { v: 189, l: "🔮 <b>Bille en tête</b> : 30 niveaux à réussir, des rails plus faciles à relier, et ta progression te suit sur tous tes appareils" },
-    { v: 190, l: "🎡 <b>Bille en tête</b> : quatre nouveaux décors à débloquer, la cuisine géante, la plage de Thaïlande, la bibliothèque mystérieuse et la fête foraine" }
+    { v: 190, l: "🎡 <b>Bille en tête</b> : quatre nouveaux décors à débloquer, la cuisine géante, la plage de Thaïlande, la bibliothèque mystérieuse et la fête foraine" },
+    { v: 191, l: "🔮 <b>Bille en tête</b> : 10 points et 1 pièce par niveau réussi, un mode libre, des décors qui bougent, de nouvelles billes, des traînées et des feux d'artifice" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));

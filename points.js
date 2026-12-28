@@ -138,6 +138,7 @@
       let detail, total;
       if (repeat) {
         detail = [[10, "Déjà vainqueur aujourd'hui"]];
+        if (gameId === "bille") detail = lines.slice(); // Bille en tête : 10 points et 1 pièce pour chaque niveau réussi
         total = 10;
       } else {
         detail = lines.slice();
