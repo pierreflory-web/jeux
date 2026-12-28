@@ -1413,13 +1413,14 @@
   // fond sous l'avatar : une couleur et une forme au choix (stats.avfond = "couleur:forme", jaune rond par défaut)
   const AVF_COULEURS = { jaune: ["Jaune", "#ffd54a"], orange: ["Orange", "#ff9f43"], rose: ["Rose", "#ff9dd6"], rouge: ["Rouge", "#ff6b6b"], violet: ["Violet", "#b48cff"], bleu: ["Bleu", "#6fb1ff"], turquoise: ["Turquoise", "#4fd1c5"], vert: ["Vert", "#7bd88f"], blanc: ["Blanc", "#ffffff"], noir: ["Noir", "#2b2b36"] };
   const AVF_FORMES = { rond: ["Rond", ""], carre: ["Carré", "border-radius:24%;"], etoile: ["Étoile", "clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);border-radius:0;"], hexa: ["Hexagone", "clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);border-radius:0;"], losange: ["Losange", "clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0;"] };
-  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; const [c, f] = v.split(":"); return AVF_COULEURS[c] && AVF_FORMES[f] ? { c: AVF_COULEURS[c][1], f: AVF_FORMES[f][1], k: c, forme: f } : { c: AVF_COULEURS.jaune[1], f: "", k: "jaune", forme: "rond" }; };
+  const AVF_SVG = { rond: '<circle cx="50" cy="50" r="46"/>', carre: '<rect x="5" y="5" width="90" height="90" rx="22"/>', etoile: '<polygon points="50,2 61,36 97,36 68,57 79,90 50,70 21,90 32,57 3,36 39,36"/>', hexa: '<polygon points="26,6 74,6 98,50 74,94 26,94 2,50"/>', losange: '<polygon points="50,2 98,50 50,98 2,50"/>' };
+  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; const [c, f, m] = v.split(":"), ok = AVF_COULEURS[c] && AVF_FORMES[f], k = ok ? c : "jaune", forme = ok ? f : "rond", contour = m === "contour"; return { c: contour ? "var(--bg-card)" : AVF_COULEURS[k][1], f: contour ? "" : AVF_FORMES[forme][1], k, forme, mode: contour ? "contour" : "plein", svg: contour ? `<svg viewBox="-3 -3 106 106" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;" fill="none" stroke="${AVF_COULEURS[k][1]}" stroke-width="5" stroke-linejoin="round">${AVF_SVG[forme]}</svg>` : "" }; };
   function avatarHTML(avatar, cadreId, taille, fontPx, st) {
     const c = CADRES[cadreId], fd = avFondDe(st);
     const ring = c ? c.ring : "transparent";
     const orne = c && c.orne ? ` data-orne="${c.orne}"` : "";
     return `<span class="avwrap ${c && c.anim ? c.anim : ""}" style="width:${taille}px;height:${taille}px;background:${ring};"${orne}>
-      <span class="avin" style="font-size:${fontPx}px;${fd ? `background:${fd.c};${fd.f}` : ""}">${avatar}</span></span>`;
+      <span class="avin" style="font-size:${fontPx}px;position:relative;${fd ? `background:${fd.c};${fd.f}` : ""}">${avatar}${fd ? fd.svg : ""}</span></span>`;
   }
 
   // ——— Fêtes de l'année ———
@@ -1774,7 +1775,7 @@
     const c = CADRES[cadre];
     const btn = $("meAvatar");
     const fdh = avFondDe(me.stats);
-    btn.innerHTML = `<span class="avin" style="width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}">${me.avatar}</span>`;
+    btn.innerHTML = `<span class="avin" style="width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}">${me.avatar}${fdh ? fdh.svg : ""}</span>`;
     btn.style.background = c ? c.ring : "";
     try { const ic = $("navMoi").querySelector(".ic"); if (ic) ic.textContent = me.avatar || "🙂"; } catch {}
     btn.style.border = c ? "none" : "";
@@ -4582,18 +4583,18 @@
   }
   function avFondChoixHTML() {
     const cur = avFondDe(me.stats), st = { ...(me.stats || {}) };
-    const mini = (k, f) => avatarHTML(me.avatar, (me.stats || {}).cadre, 46, 24, { avfond: k + ":" + f });
+    const mode = cur ? cur.mode : "plein", mini = (k, f) => avatarHTML(me.avatar, (me.stats || {}).cadre, 46, 24, { avfond: k + ":" + f + ":" + mode });
     return `<p class="sect">Le fond sous ton avatar</p>
       <div class="fd-c" style="margin-top:4px;"><button onclick="choisirAvFond('aucun')" style="width:auto;border-radius:99px;padding:0 12px;height:36px;background:var(--bg-card);color:var(--cream);${!cur ? "border-color:var(--gold);" : ""}">Aucun</button>` +
-      Object.entries(AVF_COULEURS).map(([k, o]) => `<button style="background:${o[1]};${cur && cur.k === k ? "border-color:var(--gold);" : ""}" aria-label="${o[0]}" title="${o[0]}" onclick="choisirAvFond('${k}:${cur ? cur.forme : "rond"}')"></button>`).join("") +
-      `</div><div class="shop-grid" style="grid-template-columns:repeat(5,1fr);margin-top:10px;">` +
-      Object.entries(AVF_FORMES).map(([f, o]) => `<div onclick="choisirAvFond('${cur ? cur.k : "jaune"}:${f}')" style="cursor:pointer;text-align:center;"><div style="display:flex;justify-content:center;">${mini(cur ? cur.k : "jaune", f)}</div><small style="display:block;margin-top:4px;font-size:11px;color:${cur && cur.forme === f ? "var(--gold)" : "var(--dim)"};">${o[0]}${cur && cur.forme === f ? " ✓" : ""}</small></div>`).join("") + `</div>`;
+      Object.entries(AVF_COULEURS).map(([k, o]) => `<button style="background:${o[1]};${cur && cur.k === k ? "border-color:var(--gold);" : ""}" aria-label="${o[0]}" title="${o[0]}" onclick="choisirAvFond('${k}:${cur ? cur.forme : "rond"}:${mode}')"></button>`).join("") +
+      `</div><div style="display:flex;gap:8px;justify-content:center;margin:12px 0 0;">` + [["plein", "● Rempli"], ["contour", "○ Cadre seul"]].map(([m, n]) => `<button onclick="choisirAvFond('${cur ? cur.k : "jaune"}:${cur ? cur.forme : "rond"}:${m}')" style="padding:8px 14px;border-radius:99px;border:2px solid ${cur && cur.mode === m ? "var(--gold)" : "var(--border)"};background:var(--bg-card);color:var(--cream);font:inherit;font-size:13px;cursor:pointer;">${n}</button>`).join("") + `</div><div class="shop-grid" style="grid-template-columns:repeat(5,1fr);margin-top:10px;">` +
+      Object.entries(AVF_FORMES).map(([f, o]) => `<div onclick="choisirAvFond('${cur ? cur.k : "jaune"}:${f}:${mode}')" style="cursor:pointer;text-align:center;"><div style="display:flex;justify-content:center;">${mini(cur ? cur.k : "jaune", f)}</div><small style="display:block;margin-top:4px;font-size:11px;color:${cur && cur.forme === f ? "var(--gold)" : "var(--dim)"};">${o[0]}${cur && cur.forme === f ? " ✓" : ""}</small></div>`).join("") + `</div>`;
   }
   async function choisirAvFond(v) {
     const stats = { ...(me.stats || {}), avfond: v };
     try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; showMainAvatar(); boutiqueRafraichir(); } catch {}
   }
-  function showMainAvatar() { try { const fdh = avFondDe(me.stats), b = $("meAvatar"); if (b && b.firstElementChild) { b.firstElementChild.style.cssText = `width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}`; } } catch {} }
+  function showMainAvatar() { try { const fdh = avFondDe(me.stats), b = $("meAvatar"); if (b && b.firstElementChild) { b.firstElementChild.style.cssText = `width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}`; b.firstElementChild.innerHTML = me.avatar + (fdh ? fdh.svg : ""); } } catch {} }
 
   // ——— Fonds du lanceur : une matière achetée est à soi dans toutes les couleurs ———
   const fondPrix = m => FONDS.matieres[m].p + 20;
