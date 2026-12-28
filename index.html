@@ -698,6 +698,10 @@
   /* ——— Fonds achetés ——— */
   body.avecfond { background-image: linear-gradient(rgba(20, 8, 36, .15), rgba(20, 8, 36, .15)), var(--fond); background-size: auto, 300px; background-attachment: fixed; }
   body.avecfond::before { display: none; }
+  body.fondblanc .cat-titre, body.fondblanc .cat-titre em, body.fondblanc .subtitle { color: #3a2060; text-shadow: none; }
+  body.fondblanc .cat { color: #3a2060; background: rgba(58,32,96,.1); border-color: rgba(58,32,96,.35); }
+  body.fondblanc .cat.on { color: #fff; background: #5b3a99; }
+  body.avecfond.fondblanc { background-image: var(--fond); background-size: 300px; }
   /* image en fond : une couche fixe plein écran (le « background-attachment: fixed » déforme les images sur iPhone) */
   body.avecfond.fondimg { background-image: none; background-attachment: scroll; }
   body.avecfond.fondimg::before { display: block; background-image: linear-gradient(rgba(20, 8, 36, .55), rgba(20, 8, 36, .55)), var(--fond); background-size: 100% 100%, cover; background-position: center, center; background-repeat: no-repeat; animation: none; }
@@ -4252,7 +4256,7 @@
   function aideVisible(d) { return JEUX_AIDE_PRETS.includes(d.jeu) || estFeatherMoi(); }
   function estFeatherMoi() { return !!me && String(me.pseudo || "").trim().toLowerCase() === "feather"; }
   function aideHTML() {
-    const l = AIDES.filter(aideVisible); if (!l.length) return "";
+    const l = AIDES.filter(aideVisible).sort((x, y) => JEUX_AIDE_PRETS.includes(y.jeu) - JEUX_AIDE_PRETS.includes(x.jeu)); if (!l.length) return ""; // les aperçus tout au fond
     const carte = d => {
       const stock = (((me.stats || {}).bonus || {})[d.jeu]) || {}, pr = aidePrix(d), cher = !d.fixe && aidePaliers(d.id) > 0;
       const mine = Object.keys(d.objets).filter(k => stock[k] > 0).map(k => `${stock[k]} ${k}`).join(" · ");
@@ -4556,6 +4560,7 @@
     fondMis = k;
     document.body.classList.toggle("avecfond", !!q || !!im);
     document.body.classList.toggle("fondimg", !!im);
+    document.body.classList.toggle("fondblanc", !!q && q[1] === "blanc" && !im);
     document.body.style.setProperty("--fond", im ? `url(postales/${im}.jpg)` : q ? `url(${FONDS.url(q[0], q[1], false, 512)})` : "none");
   }
   function imagesGalerieHTML() {

@@ -22,7 +22,7 @@ window.FONDS = (() => {
   function dessine(m, c, sombre) {
     const k = document.createElement("canvas"); k.width = k.height = N;
     const x = k.getContext("2d"), r = hasard(4242 + m.length * 77), base = rgb(couleurs[c][sombre ? "f" : "c"]), fonce = sombre || c === "nuit" || c === "noir";
-    const cl = mel(base, [255, 255, 255], fonce ? .16 : .55), so = mel(base, fonce ? [8, 4, 20] : [120, 60, 90], fonce ? .3 : .2);
+    const cl = mel(base, [255, 255, 255], fonce ? .16 : .55), so = c === "blanc" ? mel(base, [205, 205, 220], .3) : mel(base, fonce ? [8, 4, 20] : [120, 60, 90], fonce ? .3 : .2);
     x.fillStyle = css(base); x.fillRect(0, 0, N, N);
     const partout = (X, Y, m, f) => { for (const a of [-N, 0, N]) for (const b of [-N, 0, N]) if (X + a > -m && X + a < N + m && Y + b > -m && Y + b < N + m) { x.save(); x.translate(X + a, Y + b); f(); x.restore(); } };
     const rond = R => { x.beginPath(); x.arc(0, 0, R, 0, 7); x.fill(); };
