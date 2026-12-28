@@ -4144,10 +4144,10 @@
     { id: "collection", e: "🎖️", nom: "Pack Collectionneur", c: "#e7a6ff", myth: 1, leg: 1, rare: 3, valeur: 450, prix: 260 },
     { id: "cadeau", repete: true, e: "🎀", nom: "Pack Cadeau", c: "#ff9dd6", cadeau: 1, titres: 1, valeur: 90, prix: 52 },
     { id: "mythique", e: "💎", nom: "Pack Mythique", c: "#8fb8ff", myth: 1, leg: 1, cadres: 1, cadreMin: 200, valeur: 500, prix: 290 },
-    { id: "gourmand", e: "🍜", nom: "Pack Gourmand", c: "#ffb36b", imgs: ["panda"], avPref: ["🍕", "🍩", "🍦"], avN: 1, titreSp: "Chef Étoilé", valeur: 120, prix: 70 },
+    { id: "gourmand", e: "🍜", nom: "Pack Gourmand", c: "#ffb36b", imgs: ["panda"], avPref: ["🍕", "🍩", "🍦"], avN: 1, titreSp: "Chef Étoilé", billets: 1, valeur: 150, prix: 70 },
     { id: "magique", e: "🦄", nom: "Pack Magique", c: "#e7a6ff", imgs: ["licorne"], avPref: ["🔮", "🧚"], avN: 1, cadreId: "amethyste", titreSp: "Enchanteur", valeur: 230, prix: 133 },
     { id: "tombola", repete: true, e: "🎟️", nom: "Tombola XXL", c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
-    { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", valeur: 190, prix: 110 },
+    { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", billets: 2, valeur: 250, prix: 110 },
     { id: "cosmos", e: "🚀", nom: "Pack Cosmos", c: "#8fb8ff", imgs: ["cosmos"], avPref: ["🚀", "🛸"], avN: 2, titreSp: "Astronaute Intrépide", valeur: 220, prix: 128 },
     { id: "western", e: "🤠", nom: "Pack Western", c: "#d9a066", imgs: ["saloon"], avPref: ["🤠", "🐴"], avN: 1, cadreId: "cowboy", titreSp: "Shérif Honoraire", valeur: 220, prix: 128 },
     { id: "nuit", e: "🌌", nom: "Pack Nuit étoilée", c: "#7ec8e3", imgs: ["nuit_neige"], cadreId: "glace", titreSp: "Veilleur de Nuit", valeur: 220, prix: 128 },
@@ -4214,17 +4214,18 @@
     }
     // ce que ce pack prend n'est plus disponible pour les suivants
     [...menag, ...rare, ...leg, ...myth, ...avSp].forEach(a => used.av.add(a)); cadres.forEach(c => used.cad.add(c.id)); [...titres, ...titresSp].forEach(t => used.tit.add(t)); fonds.forEach(m => used.fon.add(m)); imgs.forEach(i => used.img.add(i));
+    const bil = d.billets ? Math.max(0, Math.min(d.billets, BILLET_MAX - billetsDe(me))) : 0;
     const valeur = fonds.reduce((a, m) => a + fondPrix(m), 0) + coffres * COFFRE_PRIX + (tick + tickS) * TOMB_PRIX + cadeau * BOUTIQUE[1].prix + menag.length * BOUTIQUE[0].prix + rare.length * BOUTIQUE[1].prix + leg.length * BOUTIQUE[2].prix + myth.length * BOUTIQUE[3].prix
-      + cadres.reduce((a, c) => a + c.prix, 0) + (titres.length + titresSp.length) * TITRE_PRIX + imgs.length * IMG_PRIX
+      + cadres.reduce((a, c) => a + c.prix, 0) + (titres.length + titresSp.length) * TITRE_PRIX + imgs.length * IMG_PRIX + bil * BILLET_PRIX
       + avSp.reduce((a, x) => a + (d.fete && fe && fe.avatars.includes(x) ? FETE_PRIX : prixAvatarShop(x)), 0);
     if (!valeur) return null;
-    return { d, menag, rare, leg, myth, cadres, titres: [...titresSp, ...titres], fonds, coffres, tickets: tick, ticketsSuiv: tickS, cadeau, imgs, avSp, avs: [...menag, ...rare, ...leg, ...myth, ...avSp], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
+    return { d, menag, rare, leg, myth, cadres, titres: [...titresSp, ...titres], fonds, coffres, tickets: tick, ticketsSuiv: tickS, cadeau, imgs, billets: bil, avSp, avs: [...menag, ...rare, ...leg, ...myth, ...avSp], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
   }
   function packCarteHTML(p) {
     const it = (b, l) => `<div style="flex:1 1 56px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:11px;"><div style="font-size:26px;min-height:32px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
     let items = [...p.menag.map(a => it(a, "Ménagerie")), ...p.rare.map(a => it(a, "Rare")), ...p.leg.map(a => it(a, "Légendaire")), ...p.myth.map(a => it(a, "Mythique")),
       ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
-      ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "",
+      ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "", p.billets ? it("💸", p.billets + " billet" + (p.billets > 1 ? "s" : "") + " de remboursement") : "",
       ...p.avSp.map(a => it(a, "Avatar")), ...p.imgs.map(i => it(`<img src="postales/t_${i}.jpg" alt="" width="40" height="40" style="border-radius:8px;object-fit:cover;">`, esc((IMAGES.find(x => x.id === i) || {}).nom || "Image")))].join("");
     if (p.d.surprise) items = ["Avatar rare", "Cadre", "Titre"].map(l => it("❓", l)).join("");
     return `<div style="--c:${p.d.c};flex:0 0 92%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:20px;padding:16px 12px 12px;background:linear-gradient(160deg,#4a2a6e,#2f1750);box-sizing:border-box;">
@@ -4644,6 +4645,7 @@
         if (pk.tickets || pk.ticketsSuiv) { const tb = { ...(stP.tombola || {}) }; if (pk.tickets) { const wk = tombPeriode().debut; tb[wk] = (tb[wk] || 0) + pk.tickets; } if (pk.ticketsSuiv) { const w2 = tombPeriode(1).debut; tb[w2] = (tb[w2] || 0) + pk.ticketsSuiv; } stP.tombola = tb; }
         if (pk.imgs.length) stP.images = [...new Set([...(stP.images || []), ...pk.imgs])];
         if (pk.cadeau) stP.cadeau_pack = (stP.cadeau_pack || 0) + pk.cadeau;
+        if (pk.billets) stP.billets = Math.min(BILLET_MAX, billetsDe(me) + pk.billets);
         await updatePlayer(me.id, { coins: nouveauxCoins, avatars: avs, stats: stP });
         me = { ...me, coins: nouveauxCoins, avatars: avs, stats: stP };
         if (ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
