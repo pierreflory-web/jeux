@@ -393,7 +393,7 @@ function vSalle() {
   const p = P, j = p.jeu, r = role(p), o = autre(r), L = nom(p, o), J = JEUX[j.k], fini = j.phase === 'fin', choixChat = j.e && j.e.choix;
   const bulle = q => { const e = p['emote_' + q]; return e && heure() - e.t < 5000 ? `<span class="bulle">${esc(e.e)}</span>` : ''; };
   const n = q => j.phase !== 'options' && JEUX[j.k].teinte ? (D.score(j, q) == null ? p.scores[q] || 0 : D.score(j, q)) : j.k === 'morpion' && j.e ? j.e.m[q] + '/' + j.e.but : j.k === 'memory' && j.e ? D.points(j.e)[q] : p.scores[q] || 0;
-  const pion = q => j.phase === 'options' ? '' : j.k === 'p4' ? `<span class="pion" style="background:${coul(j, q)}"></span>` : j.k === 'morpion' ? `<span style="font-size:20px">${j.c.signe[q]}</span>` : '';
+  const pion = q => j.phase === 'options' ? '' : j.k === 'p4' ? `<span class="pion" style="background:${coul(j, q)}"></span>` : j.k === 'morpion' ? `<span style="font-size:20px">${j.c.signe[q]}</span>` : j.k === 'reversi' ? `<span class="pion" style="background:${JEUX.reversi.teint(j, q)}"></span>` : '';
   const sc = q => `<div class="sc ${j.phase === 'joue' && !choixChat && !(j.e && j.e.pause) && !D.libre(j) && j.tour === q ? 'tour' : ''}"><span class="em">${esc(ava(p, q))}</span><span class="qui"><b>${q === r ? 'Toi' : esc(nom(p, q))}</b><span class="n">${pion(q)}${n(q)}</span></span>${bulle(q)}</div>`;
   const barre = `<div class="scores">${sc(r)}<div class="chrono" id="chrono" aria-label="Temps restant"></div>${sc(o)}</div>`;
   let titre = j.tour === r ? 'À toi de jouer' : 'Au tour de ' + esc(L), sous = J.regle, corps = '';

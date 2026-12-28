@@ -32,6 +32,9 @@
   const peutR = (g, r) => g.some((_, i) => retourne(g, i, r).length);
   JEUX.reversi = {
     nom: 'Reversi', ic: '🌗', sorte: 'réflexion', regle: 'Coince les pions de l\'autre entre deux des tiens : ils prennent ta couleur. À la fin, le plus de pions gagne.', teinte: ['#0d3b66', '#ffffff', '#12508a', '#ffd166'],
+    options: [{ id: 'pion', titre: 'La couleur de tes pions', unique: true, l: [['rose', 'Rose', '#ff9ccb'], ['jaune', 'Jaune', '#ffd84a'], ['rouge', 'Rouge', '#e3202f'], ['bleu', 'Bleu', '#2f6bff'], ['vert', 'Vert', '#7ee04a']] }],
+    /* une partie commencée avant ce choix n'a pas de couleurs : jaune et rose */
+    mot: (j, r) => ((j.c || {}).pion || { a: 'jaune', b: 'rose' })[r], teint(j, r) { const m = this.mot(j, r); return this.options[0].l.find(x => x[0] === m)[2]; },
     retourne, debut() { const g = Array(64).fill(0); g[27] = g[36] = 'b'; g[28] = g[35] = 'a'; return { g, pris: [], der: -1 }; }, score: (j, r) => j.e.g.filter(x => x === r).length,
     jouer(j, r, i) {
       const e = j.e, l = retourne(e.g, i, r); if (!(i >= 0 && i < 64) || !l.length) return false;
