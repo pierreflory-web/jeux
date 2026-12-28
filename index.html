@@ -602,7 +602,7 @@
     margin-top: 20px;
   }
   .badge {
-    border-radius: 16px; padding: 14px 6px; text-align: center;
+    position: relative; border-radius: 16px; padding: 14px 6px; text-align: center;
     background: var(--bg-card-hover); border: 2px solid var(--gold);
   }
   .badge .be { font-size: 36px; display: block; }
@@ -2186,7 +2186,7 @@
   function majCartesRecues(list) {
     const z = $("carteCard"); if (!z) return;
     const row = (list || []).find(p => p.id === me.id), nl = cartesDe(row).filter(c => !c.lu);
-    cartesNonLues = nl.length; pastille("navMoi", nl.length);
+    cartesNonLues = nl.length; majPastilleMoi();
     if (!nl.length) { z.innerHTML = ""; z.className = ""; majAuj(); return; }
     const c = nl[nl.length - 1];
     z.className = "carte-x"; z.style.cssText = "padding:0;border:0;background:none;";
@@ -2426,9 +2426,26 @@
   function majPastilles() {
     const f = feteActive();
     pastille("calBtn", f && memoLire("mesjeux_vu_fete") !== f.id + "-" + new Date().getFullYear() ? 1 : 0);
-    const nb = (me.badges || []).length, vus = memoLire("mesjeux_badges_vus");
-    if (vus === null) { memoEcrire("mesjeux_badges_vus", String(nb)); pastille("badgeBtn", 0); }
-    else pastille("badgeBtn", Math.max(0, nb - (parseInt(vus) || 0)));
+    majPastilleMoi();
+  }
+  // badges gagnés pas encore vus (suivi par badge, sur ce téléphone)
+  function badgesNouveaux() {
+    if (!me) return [];
+    const mes = (me.badges || []).filter(id => !BADGES_RETIRES.includes(id) && MesJeux.BADGES[id]);
+    const cle = "mesjeux_badges_vus_" + me.id;
+    let vus = null; try { vus = JSON.parse(memoLire(cle)); } catch {}
+    if (!Array.isArray(vus)) {
+      const ancien = parseInt(memoLire("mesjeux_badges_vus")); // ancien compteur : les derniers badges non vus
+      vus = Number.isFinite(ancien) ? mes.slice(0, ancien) : mes.slice();
+      memoEcrire(cle, JSON.stringify(vus));
+    }
+    return mes.filter(id => !vus.includes(id));
+  }
+  function badgesMarquerVus() { if (me) memoEcrire("mesjeux_badges_vus_" + me.id, JSON.stringify((me.badges || []).slice())); majPastilleMoi(); }
+  function majPastilleMoi() {
+    const n = badgesNouveaux().length;
+    pastille("navMoi", (cartesNonLues || 0) + n);
+    pastilleBrut("btnVoirBadges", n);
   }
   function basculerAvent() { avOuvert = !avOuvert; majAvent(); }
   const aujOuvert = () => memoLire("mesjeux_auj") === "ouvert";
@@ -3229,7 +3246,7 @@
       ${deuxPret ? `<button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="location.href='deux/?avec=${moi.id}'">🎲 Jouer à deux</button>` : ""}
       <button class="ad-b" style="width:100%;padding:11px;margin-bottom:8px;" onclick="showCarte('${moi.id}')">💌 Carte postale</button>
       <button class="ad-b g" style="width:100%;padding:11px;" onclick="badgesFrom='board';renderBadges(${JSON.stringify(moi.pseudo).replace(/"/g, "&quot;")}, ${JSON.stringify(moi.badges || []).replace(/"/g, "&quot;")}, false)">🎖️ Voir ses badges</button>`
-      : `<button class="ad-b g" style="width:100%;padding:11px;" onclick="showBadges()">🎖️ Voir mes badges</button>
+      : `<button class="ad-b g" id="btnVoirBadges" style="width:100%;padding:11px;position:relative;" onclick="showBadges()">🎖️ Voir mes badges${badgesNouveaux().length ? `<span class="pastille" style="right:12px;top:8px;">${badgesNouveaux().length}</span>` : ""}</button>
       <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAlbum()">📚 Mes cartes postales</button>
       <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showAide()">❓ Comment ça marche ?</button>
       <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showReglages()">⚙️ Réglages (taille du texte, transitions)</button>`;
@@ -3839,7 +3856,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "185";
+  const VERSION = "186";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -3950,7 +3967,7 @@
       .map(([k, l]) => `<button class="${badgesCat === k ? "on" : ""}" onclick="badgesOnglet('${k}')" style="font-size:12px;padding:9px 2px;">${l}</button>`).join("");
     const carte = ([id, [em, nom0, desc]]) => { const nom = MesJeux.nomBadge(id, badgesCtx.genre); return `
       <div class="badge ${acquis.includes(id) ? "" : "verrou"}">
-        <span class="be">${em}</span><span class="bn">${nom}</span><span class="bd">${desc}</span>
+        ${estMoi && badgesNeufs.includes(id) ? '<span class="pastille" style="right:6px;top:6px;">1</span>' : ""}<span class="be">${em}</span><span class="bn">${nom}</span><span class="bd">${desc}</span>
       </div>`; };
     const barre = l => `<div style="height:8px;border-radius:5px;background:#1d0e33;overflow:hidden;margin:4px 0 8px;"><i style="display:block;height:100%;width:${Math.round(100 * nbA(l) / Math.max(1, l.length))}%;background:linear-gradient(90deg,#ff9f43,#ffd27a);"></i></div>`;
     const section = ([k, l]) => { const lst = de(k); return `<div style="grid-column:1/-1;margin-top:6px;"><b style="color:var(--gold);">${l}</b> <span style="color:var(--muted);font-size:13px;">${nbA(lst)} / ${lst.length}</span>${barre(lst)}</div>` + lst.map(carte).join(""); };
@@ -3963,9 +3980,10 @@
     html += badgesCat === "tous" ? CATS.map(section).join("") : section(CATS.find(c => c[0] === badgesCat));
     $("badgesGrid").innerHTML = html;
   }
+  let badgesNeufs = [];
   function showBadges() {
     badgesFrom = "main";
-    memoEcrire("mesjeux_badges_vus", String((me.badges || []).length)); pastille("badgeBtn", 0);
+    badgesNeufs = badgesNouveaux(); badgesMarquerVus();
     renderBadges(me.pseudo, me.badges || [], true);
   }
   // nombre de fois champion (ceux qui ont déjà le badge comptent au moins 1)
@@ -4492,7 +4510,8 @@
     { v: 180, si: () => deuxAnnonce, l: "🐦 Nouveau jeu à deux : <b>La tour de l'oiseau</b>. Envole-toi, pose-toi sur les cubes… Le premier qui perd ses 3 cœurs a perdu !" },
     { v: 183, si: () => deuxAnnonce, l: "🚀 Nouveau jeu à deux : <b>La fusée</b>. Évite les étoiles filantes et attrape les bulles qui protègent. Le premier qui perd ses 3 cœurs a perdu !" },
     { v: 184, si: () => deuxAnnonce, l: "🎲 <b>Jouer à deux</b> : choisis dans quel ordre vous faites les jeux. Chaque jeu gagné rapporte 5 points !" },
-    { v: 185, l: "👧👦 <b>Féminin / masculin</b> : choisis « fille », « garçon » ou « neutre » (réglages dans Moi) ; badges et titres s'accordent" }
+    { v: 185, l: "👧👦 <b>Féminin / masculin</b> : choisis « fille », « garçon » ou « neutre » (réglages dans Moi) ; badges et titres s'accordent" },
+    { v: 186, l: "🔴 <b>Nouveaux badges</b> : un petit 1 rouge sur l'onglet Moi, sur « Voir mes badges » et sur chaque nouveau badge, jusqu'à ce que tu le voies" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
