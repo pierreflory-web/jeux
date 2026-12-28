@@ -1332,7 +1332,11 @@
                 "🐅","🐆","🦬","🐊","🦂","🏹","🛡️","🔮","🎖️","🧨","🗡️","🌪️","🌊","🏔️","🌞"] },
     { nom: "Mythiques", prix: 200,
       avatars: ["🪐","🧞","🔱","🦕","🧿","🌌","🐲","🏰","🌋","🌠","🎠","🪄",
-                "🌇","🏝️","🎇","🪸","🌄","🧬","🪩","🏯","🗽","🌅"] }
+                "🌇","🏝️","🎇","🪸","🌄","🧬","🪩","🏯","🗽","🌅"] },
+    { nom: "Précieux", prix: 500,
+      avatars: ["🗻","🪷","⛩️","🏵️","🧝","🧜‍♂️"] },
+    { nom: "Divins", prix: 1000,
+      avatars: ["👸","🛕","💠","🏺"] }
   ];
   // ——— Titres ———
   const TITRES = [
@@ -4151,6 +4155,7 @@
     { id: "mythique", e: "💎", nom: "Pack Mythique", c: "#8fb8ff", myth: 1, leg: 1, cadres: 1, cadreMin: 200, valeur: 500, prix: 290 },
     { id: "gourmand", e: "🍜", nom: "Pack Gourmand", c: "#ffb36b", imgs: ["panda"], avPref: ["🍕", "🍩", "🍦"], avN: 1, titreSp: "Chef Étoilé", billets: 1, valeur: 150, prix: 70 },
     { id: "magique", e: "🦄", nom: "Pack Magique", c: "#e7a6ff", imgs: ["licorne"], avPref: ["🔮", "🧚"], avN: 1, cadreId: "amethyste", titreSp: "Enchanteur", valeur: 230, prix: 133 },
+    { id: "remb", repete: true, e: "🎫", nom: "Pack Remboursement", c: "#8fe3b0", billets: 5, valeur: 150, prix: 110 },
     { id: "tombola", repete: true, e: "🎟️", nom: "Tombola XXL", c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
     { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", billets: 2, valeur: 250, prix: 110 },
     { id: "cosmos", e: "🚀", nom: "Pack Cosmos", c: "#8fb8ff", imgs: ["cosmos"], avPref: ["🚀", "🛸"], avN: 2, titreSp: "Astronaute Intrépide", valeur: 220, prix: 128 },
@@ -4391,31 +4396,43 @@
   }
   function acheterBillet() { if (billetsDe(me) >= BILLET_MAX) return; boutiqueTab = "packs"; showBoutique(); preparerAchat("billet", "billet", BILLET_PRIX, "un billet de remboursement"); }
   // ——— Billets : rembourser un avatar qu'on n'aime plus ———
+  // ——— Billets de remboursement : ils remboursent tout (avatar, titre, cadre ou fond) ———
   function remboursables(row) {
-    const ac = ((row.stats || {}).achats_av) || {};
-    return (row.avatars || []).filter(a => a !== row.avatar && prixAvatarShop(a) > 0).map(a => ({ a, rend: ac[a] != null ? ac[a] : Math.floor(prixAvatarShop(a) / 2), plein: ac[a] != null }));
+    const st = row.stats || {}, ao = st.achats_obj || {}, ac = st.achats_av || {}, l = [];
+    (row.avatars || []).filter(a => a !== row.avatar && prixAvatarShop(a) > 0).forEach(a => l.push({ k: "av", id: a, nom: a, ic: a, rend: ac[a] != null ? ac[a] : Math.floor(prixAvatarShop(a) / 2) }));
+    const titresShop = new Set([...TITRES, ...Object.values(TITRES_F || {}), ...PACKS.map(p => p.titreSp).filter(Boolean)]);
+    (st.titres || []).filter(x => x !== st.titre && titresShop.has(x)).forEach(x => l.push({ k: "tit", id: x, nom: x, ic: "🏷️", rend: ao["t:" + x] != null ? ao["t:" + x] : Math.floor(TITRE_PRIX / 2) }));
+    (st.cadres || []).filter(c => c !== st.cadre && CADRES[c] && CADRES[c].prix > 0).forEach(c => l.push({ k: "cad", id: c, nom: "Cadre " + CADRES[c].nom, ic: "🖼️", rend: ao["c:" + c] != null ? ao["c:" + c] : Math.floor(CADRES[c].prix / 2) }));
+    const fa = fondActif(row); fondsDe(row).filter(m => !(fa && fa[0] === m)).forEach(m => l.push({ k: "fon", id: m, nom: "Fond " + FONDS.matieres[m].n, ic: "🌄", rend: ao["f:" + m] != null ? ao["f:" + m] : Math.floor(fondPrix(m) / 2) }));
+    return l;
   }
+  let rembListe = [];
   function rembourserOuvrir() {
-    const l = remboursables(me), n = billetsDe(me);
-    $("revealBox").innerHTML = `<div style="font-size:34px;">🎫</div><h2 style="margin:8px 0;">Rembourser un avatar</h2>
-      <p style="color:var(--muted);font-size:14px;margin:0 0 10px;">Tu as <b>${n}</b> billet${n > 1 ? "s" : ""}. Un billet = un avatar rendu, tu récupères tes pièces. (Les avatars de départ et ton avatar actuel ne sont pas remboursables ; pour les anciens achats, on rend la moitié.)</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;max-height:44vh;overflow:auto;justify-content:center;">${n < 1 ? "<p>Plus de billet : tu peux en acheter dans « Mes objets ».</p>" : l.map(x => `<button class="player-card new" style="padding:8px 10px;text-align:center;" onclick="rembourserConfirmer('${x.a}')"><span style="font-size:28px;">${x.a}</span><br><small style="color:var(--gold);">+${x.rend} 🪙${x.plein ? "" : " (½)"}</small></button>`).join("") || "<p>Aucun avatar à rembourser.</p>"}</div>
+    rembListe = remboursables(me); const n = billetsDe(me);
+    $("revealBox").innerHTML = `<div style="font-size:34px;">🎫</div><h2 style="margin:8px 0;">Rembourser un objet</h2>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 10px;">Tu as <b>${n}</b> billet${n > 1 ? "s" : ""}. Un billet = un objet rendu (avatar, titre, cadre ou fond), tu récupères tes pièces. (Ce que tu portes en ce moment et les cadeaux de départ ne sont pas remboursables ; pour les anciens achats ou ceux d'un pack, on rend la moitié.)</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;max-height:44vh;overflow:auto;justify-content:center;">${n < 1 ? "<p>Plus de billet : tu peux en acheter dans « Mes objets » ou dans les packs.</p>" : rembListe.map((x, i) => `<button class="player-card new" style="padding:8px 10px;text-align:center;max-width:46%;" onclick="rembourserConfirmer(${i})"><span style="font-size:${x.k === "av" ? 28 : 20}px;display:block;">${x.k === "av" ? x.nom : x.ic}</span>${x.k === "av" ? "" : `<span style="display:block;font-size:12px;">${esc(x.nom)}</span>`}<small style="color:var(--gold);">+${x.rend} 🪙</small></button>`).join("") || "<p>Rien à rembourser pour le moment.</p>"}</div>
       <button class="btn-ghost" style="margin-top:12px;" onclick="closeReveal()">Fermer</button>`;
     $("revealModal").hidden = false;
   }
-  function rembourserConfirmer(a) {
-    const x = remboursables(me).find(r => r.a === a); if (!x) return;
-    $("revealBox").innerHTML = `<div style="font-size:50px;">${a}</div><h2 style="margin:8px 0;">Rendre cet avatar ?</h2><p style="color:var(--muted);">Tu perds ${a} et tu reçois <b style="color:var(--gold);">${x.rend} 🪙</b>. Un billet est utilisé.</p>
-      <button class="btn" onclick="rembourserAvatar('${a}')">Oui, rembourser</button><button class="btn-ghost" style="margin-top:8px;" onclick="rembourserOuvrir()">Non</button>`;
+  function rembourserConfirmer(i) {
+    const x = rembListe[i]; if (!x) return;
+    $("revealBox").innerHTML = `<div style="font-size:50px;">${x.k === "av" ? x.nom : x.ic}</div><h2 style="margin:8px 0;">Rendre ${x.k === "av" ? "cet avatar" : esc(x.nom)} ?</h2><p style="color:var(--muted);">Tu le perds et tu reçois <b style="color:var(--gold);">${x.rend} 🪙</b>. Un billet est utilisé.</p>
+      <button class="btn" onclick="rembourserObjet(${i})">Oui, rembourser</button><button class="btn-ghost" style="margin-top:8px;" onclick="rembourserOuvrir()">Non</button>`;
   }
-  async function rembourserAvatar(a) {
+  async function rembourserObjet(i) {
+    const y = rembListe[i]; if (!y) return;
     try {
       let row = me; try { row = await fetchPlayer(me.id); } catch {}
-      const x = remboursables({ ...row, avatar: me.avatar }).find(r => r.a === a); if (!x || billetsDe(row) < 1) return;
-      const stats = { ...(row.stats || {}), billets: billetsDe(row) - 1 };
-      if (stats.achats_av) { const m = { ...stats.achats_av }; delete m[a]; stats.achats_av = m; }
-      const avatars = (row.avatars || []).filter(v => v !== a), coins = (row.coins || 0) + x.rend;
-      await updatePlayer(me.id, { coins, avatars, stats }); me = { ...me, coins, avatars, stats };
+      const x = remboursables({ ...row, avatar: me.avatar }).find(r => r.k === y.k && r.id === y.id); if (!x || billetsDe(row) < 1) return;
+      const stats = { ...(row.stats || {}), billets: billetsDe(row) - 1 }, patch = {};
+      const sans = (o, k) => { const m = { ...(o || {}) }; delete m[k]; return m; };
+      if (x.k === "av") { if (stats.achats_av) stats.achats_av = sans(stats.achats_av, x.id); patch.avatars = (row.avatars || []).filter(v => v !== x.id); }
+      else if (x.k === "tit") { stats.titres = (stats.titres || []).filter(v => v !== x.id); stats.achats_obj = sans(stats.achats_obj, "t:" + x.id); }
+      else if (x.k === "cad") { stats.cadres = (stats.cadres || []).filter(v => v !== x.id); stats.achats_obj = sans(stats.achats_obj, "c:" + x.id); }
+      else { stats.fonds = (stats.fonds || []).filter(v => v !== x.id); stats.achats_obj = sans(stats.achats_obj, "f:" + x.id); }
+      const coins = (row.coins || 0) + x.rend;
+      await updatePlayer(me.id, { coins, ...patch, stats }); me = { ...me, coins, ...patch, stats };
       $("revealBox").innerHTML = `<div style="font-size:40px;">💰</div><h2>Remboursé !</h2><p style="color:var(--muted);">+${x.rend} 🪙. Il te reste ${billetsDe(me)} billet${billetsDe(me) > 1 ? "s" : ""}.</p><button class="btn" onclick="closeReveal();try{showProfil(me.id)}catch(e){}">OK</button>`;
     } catch { $("revealBox").innerHTML += "<p class='msg'>Petit souci, réessaie.</p>"; }
   }
@@ -4678,15 +4695,15 @@
         await updatePlayer(me.id, { coins: nouveauxCoins, stats: stB });
         me = { ...me, coins: nouveauxCoins, stats: stB };
       } else if (p.type === "titre") {
-        const stats = codeConsommer({ ...(me.stats || {}), titres: [...new Set([...((me.stats || {}).titres || []), p.id])], titre: p.id });
+        const stats = codeConsommer({ ...(me.stats || {}), titres: [...new Set([...((me.stats || {}).titres || []), p.id])], titre: p.id }); stats.achats_obj = { ...(stats.achats_obj || {}), ["t:" + p.id]: p.prix };
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
         me = { ...me, coins: nouveauxCoins, stats };
       } else if (p.type === "fond") {
-        const stats = codeConsommer({ ...(me.stats || {}), fonds: [...new Set([...fondsDe(me), p.id.split(":")[0]])], fond: p.id });
+        const stats = codeConsommer({ ...(me.stats || {}), fonds: [...new Set([...fondsDe(me), p.id.split(":")[0]])], fond: p.id }); stats.achats_obj = { ...(stats.achats_obj || {}), ["f:" + p.id.split(":")[0]]: p.prix };
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
         me = { ...me, coins: nouveauxCoins, stats };
       } else {
-        const stats = codeConsommer({ ...(me.stats || {}), cadres: [...new Set([...((me.stats || {}).cadres || []), p.id])], cadre: p.id });
+        const stats = codeConsommer({ ...(me.stats || {}), cadres: [...new Set([...((me.stats || {}).cadres || []), p.id])], cadre: p.id }); stats.achats_obj = { ...(stats.achats_obj || {}), ["c:" + p.id]: p.prix };
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
         me = { ...me, coins: nouveauxCoins, stats };
       }
