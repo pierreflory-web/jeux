@@ -1843,8 +1843,8 @@
       const cible = new Date(now.getFullYear() + 1, 0, 1), ms = cible - now;
       clearTimeout(nyMinuit); if (ms > 0 && ms < 86400000) nyMinuit = setTimeout(() => { feuxNouvelAn(cible.getFullYear()); nyBandeau(); }, ms + 50);
     }
-    // 1er ou 2 janvier : le spectacle est montré une fois à ceux qui n'étaient pas là à minuit
-    if (now.getMonth() === 0 && now.getDate() <= 2) { let vu = ""; try { vu = localStorage.getItem("mesjeux_ny_vu") || ""; } catch {} if (vu !== String(now.getFullYear())) setTimeout(() => feuxNouvelAn(now.getFullYear()), 1200); }
+    // dès minuit passé : à la première ouverture du lanceur, le spectacle « Bonne année » est montré une fois (jusqu'au 7 janvier)
+    if (now.getMonth() === 0 && now.getDate() <= 7) { let vu = ""; try { vu = localStorage.getItem("mesjeux_ny_vu") || ""; } catch {} if (vu !== String(now.getFullYear())) setTimeout(() => feuxNouvelAn(now.getFullYear()), 1200); }
     setTimeout(nyCadeau, 2500);
   }
 
