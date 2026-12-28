@@ -709,9 +709,10 @@
   body.avecfond.fondblanc { background-image: var(--fond); background-size: 300px; }
   /* image en fond : une couche fixe plein écran (le « background-attachment: fixed » déforme les images sur iPhone) */
   body.avecfond.fondimg { background-image: none; background-attachment: scroll; }
-  body.avecfond.fondimg::before { display: block; z-index: -2; background-image: var(--fond); background-size: cover; background-position: center; background-repeat: no-repeat; animation: none; filter: blur(18px) brightness(.45); transform: scale(1.15); }
-  /* l'image entière, sans zoom, par-dessus un fond flou de la même image */
-  body.avecfond.fondimg::after { content: ""; display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20, 8, 36, .38), rgba(20, 8, 36, .38)), var(--fond); background-size: 100% 100%, contain; background-position: center; background-repeat: no-repeat; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent), linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent), linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); mask-composite: intersect; }
+  body.avecfond.fondimg::before { display: block; background-image: linear-gradient(rgba(20, 8, 36, .18), rgba(20, 8, 36, .18)), var(--fond); background-size: 100% 100%, cover; background-position: center, center; background-repeat: no-repeat; animation: none; }
+  /* affichage « entière » (choix du joueur) : l'image sans zoom, sur un fond flou de la même image */
+  body.avecfond.fondimg.fondentiere::before { z-index: -2; background-image: var(--fond); background-size: cover; filter: blur(18px) brightness(.55); transform: scale(1.15); }
+  body.avecfond.fondimg.fondentiere::after { content: ""; display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20, 8, 36, .45), rgba(20, 8, 36, .45)), var(--fond); background-size: 100% 100%, contain; background-position: center; background-repeat: no-repeat; }
   .fd-c { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
   .fd-c button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
   .fd-c .on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
@@ -2326,6 +2327,8 @@
     { id: "sapin_noel", nom: "Le sapin de Noël", e: "🎄", src: "fete", fete: "noel" },
     { id: "halloween", nom: "Halloween", e: "🎃", src: "fete", fete: "halloween" },
     { id: "nouvelan", nom: "Feux d’artifice du Nouvel An", e: "🎆", src: "fete", fete: "nouvelan" },
+    { id: "cerisier_chemin", nom: "Le chemin des cerisiers", e: "🌸", src: "achat", prix: 40 },
+    { id: "cerisier_etang", nom: "Le pont rouge", e: "⛩️", src: "achat", prix: 40 },
     { id: "animaux", nom: "Les amis de la forêt", e: "🦊", src: "gagner" }
   ];
   const IMG_PRIX = 30;
@@ -3477,7 +3480,7 @@
       <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showReglages()">⚙️ Réglages (taille du texte, transitions)</button>`;
     $("profilBody").innerHTML = `
       <div class="ad-card" style="text-align:center;">
-        <div style="display:flex;justify-content:center;">${avatarHTML(moi.avatar || "🙂", (moi.stats || {}).cadre, 84, 52, moi.stats)}</div>
+        <div style="display:flex;justify-content:center;">${avatarHTML(moi.avatar || "🙂", (moi.stats || {}).cadre, 84, 42, moi.stats)}</div>
         <h3 style="margin:4px 0 0;font-size:20px;">${esc(moi.pseudo)}</h3>
         ${aJoue(moi) ? `<div style="color:#3ddc84;font-size:12.5px;">🟢 est passé aujourd'hui</div>` : ""}
         ${st.titre ? `<div style="color:#ff9dd6;font-style:italic;font-size:13px;">« ${esc(titreAff(st.titre, MesJeux.genreDe(moi)))} »</div>` : ""}
@@ -4081,7 +4084,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "238";
+  const VERSION = "242";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4756,11 +4759,12 @@
   }
   function appliquerFond() {
     appliquerTuile();
-    const q = fondActif(me), im = fondImage(me), k = im ? "img:" + im : q ? q.join(":") : "";
+    const q = fondActif(me), im = fondImage(me), ent = !!im && ((me.stats || {}).fond_aff === "entiere"), k = (im ? "img:" + im : q ? q.join(":") : "") + (ent ? "!" : "");
     if (k === fondMis) return;
     fondMis = k;
     document.body.classList.toggle("avecfond", !!q || !!im);
     document.body.classList.toggle("fondimg", !!im);
+    document.body.classList.toggle("fondentiere", ent);
     document.body.classList.toggle("fondblanc", !!q && q[1] === "blanc" && !im);
     document.body.style.setProperty("--fond", im ? `url(postales/${im}.jpg)` : q ? `url(${FONDS.url(q[0], q[1], false, 512)})` : "none");
   }
@@ -4769,8 +4773,10 @@
     return `<p class="sect">3. Tes images</p><div class="fd-g">` + IMAGES.filter(i => i.src !== "ancien" || mine.includes(i.id)).map(i => {
       const d = mine.includes(i.id), a = im === i.id, pk = PACKS.find(x => x.id === i.pack);
       const lock = i.src === "pack" ? "🔒 " + (pk ? esc(pk.nom) : "pack d’images") : i.src === "noel" ? "🔒 à Noël" : i.src === "fete" ? "🔒 pendant la fête" : "🔒 à gagner au coffre";
+      if (i.src === "achat" && !d) return `<button onclick="preparerAchat('image','${i.id}',${i.prix},'l’image ${esc(i.nom).replace(/'/g, "’")}')"><span class="fd-v" style="background-image:url(postales/t_${i.id}.jpg);"></span>${esc(i.nom)}<small><b>${i.prix} 🪙</b></small></button>`;
       return `<button class="${a ? "on" : ""}" ${d ? `onclick="choisirFond('img:${i.id}')"` : "disabled style=\"opacity:.65;\""}><span class="fd-v" style="background-image:url(postales/t_${i.id}.jpg);${d ? "" : "filter:grayscale(1) brightness(.55);"}"></span>${esc(i.nom)}<small>${a ? "Choisi ✓" : d ? "Choisir" : lock}</small></button>`;
-    }).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Tes images servent aussi de fond pour tes cartes postales 💌</p>`;
+    }).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Tes images servent aussi de fond pour tes cartes postales 💌</p>` +
+      `<p class="sect">Affichage de ton image en fond</p><div style="display:flex;gap:8px;justify-content:center;">` + [["cover", "🔍 Plein écran"], ["entiere", "🖼️ Image entière"]].map(([v, n]) => `<button onclick="choisirAffFond('${v}')" style="padding:9px 14px;border-radius:99px;border:2px solid ${((me.stats || {}).fond_aff || "cover") === v ? "var(--gold)" : "var(--border)"};background:var(--bg-card);color:var(--cream);font:inherit;font-size:13px;cursor:pointer;">${n}</button>`).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:8px 0 0;">« Plein écran » remplit tout l'écran (l'image est un peu zoomée) ; « Image entière » la montre en entier sur un fond flou.</p>`;
   }
   function boutiqueFonds() {
     const actif = fondActif(me), miens = fondsDe(me), c = fondCouleur || (actif && actif[1]) || "miel";
@@ -4783,6 +4789,10 @@
       `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Une matière achetée est à toi dans les 12 couleurs. Toi seul vois ton fond.</p>` + imagesGalerieHTML() + tuilesHTML();
   }
   function fondCoul(k) { fondCouleur = k; const q = fondActif(me); if (panier && panier.type === "fond") panier = null; if (q) return choisirFond(q[0] + ":" + k); renderBoutique(); }
+  async function choisirAffFond(v) {
+    const stats = { ...(me.stats || {}), fond_aff: v };
+    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; appliquerFond(); boutiqueRafraichir(); } catch {}
+  }
   async function choisirFond(id) {
     const stats = { ...(me.stats || {}), fond: id };
     try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; boutiqueRafraichir(); } catch {}
@@ -4866,6 +4876,10 @@
         me = { ...me, coins: nouveauxCoins, stats: stB };
       } else if (p.type === "titre") {
         const stats = codeConsommer({ ...(me.stats || {}), titres: [...new Set([...((me.stats || {}).titres || []), p.id])], titre: p.id }); stats.achats_obj = { ...(stats.achats_obj || {}), ["t:" + p.id]: p.prix };
+        await updatePlayer(me.id, { coins: nouveauxCoins, stats });
+        me = { ...me, coins: nouveauxCoins, stats };
+      } else if (p.type === "image") {
+        const stats = codeConsommer({ ...(me.stats || {}), images: [...new Set([...((me.stats || {}).images || []), p.id])], fond: "img:" + p.id }); stats.achats_obj = { ...(stats.achats_obj || {}), ["i:" + p.id]: p.prix };
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
         me = { ...me, coins: nouveauxCoins, stats };
       } else if (p.type === "fond") {
@@ -5199,7 +5213,11 @@
     { v: 235, l: "🟡 <b>Fond d'avatar</b> : nouvelle option « Comme le cadre » ; l'avatar passe toujours par-dessus" },
     { v: 236, l: "⛷️ <b>Jeux d'Hiver</b> (16 → 31 janv.) : pack de la fête, compte à rebours, spectacle d'ouverture et cadeau de connexion — pour toutes les fêtes à venir" },
     { v: 237, l: "🛠️ Image en fond d'écran : elle s'affiche entière, sur un fond flou, sans raccords" },
-    { v: 238, l: "🔮 <b>Bille en tête</b> : un <b>défi du jour</b> avec des pièces d'or, 10 nouveaux niveaux, 4 nouvelles pièces (aiguillage, trampoline, ventilateur, balançoire), jusqu'à 5 billes à la suite la photo de ton circuit et un décor <b>Nature</b>, et plein de détails autour de tous les décors" }
+    { v: 239, l: "🛠️ Image en fond d'écran : les bords se fondent, plus de raccord visible" },
+    { v: 240, l: "🖼️ Image en fond : choisis « Plein écran » ou « Image entière » (Boutique → Fonds)" },
+    { v: 241, l: "🖼️ Image en fond : plus vive, voile plus léger" },
+    { v: 242, l: "🌸 Deux nouvelles images à 40 🪙 : le chemin des cerisiers et le pont rouge (Boutique → Fonds)" },
+    { v: 243, l: "🔮 <b>Bille en tête</b> : un <b>défi du jour</b> avec des pièces d'or, 10 nouveaux niveaux, 4 nouvelles pièces (aiguillage, trampoline, ventilateur, balançoire), jusqu'à 5 billes à la suite la photo de ton circuit et un décor <b>Nature</b>, et plein de détails autour de tous les décors" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
