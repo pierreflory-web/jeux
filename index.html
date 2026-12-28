@@ -3915,7 +3915,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "219";
+  const VERSION = "220";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4978,7 +4978,8 @@
     { v: 211, l: "🎒 <b>Packs d'aide</b> utilisables dans le Coffre-fort, l'Étoile du Shérif et la Chasse au Trésor · 🎨 fonds <b>blanc</b> et <b>noir</b>" },
     { v: 214, l: "🎒 <b>Packs d'aide</b> aussi pour Les Petites Perles, Ronron Café et Hyper Bunger Park" },
     { v: 215, l: "🎨 <b>Fond autour des jeux</b> au choix : verre, sombre, clair ou transparent (Boutique → Fonds)" },
-    { v: 219, l: "🔮 <b>Bille en tête</b> : 4 nouveaux décors (cerisiers, neige, fonds marins, espace), un terrain immense en mode libre, des feux d'artifice de nuit, des rubans et des billes en verre de toutes les couleurs" }
+    { v: 219, l: "🔮 <b>Bille en tête</b> : 4 nouveaux décors (cerisiers, neige, fonds marins, espace), un terrain immense en mode libre, des feux d'artifice de nuit, des rubans et des billes en verre de toutes les couleurs" },
+    { v: 220, l: "🪙 <b>Pack d'or</b> pour Bille en tête, <b>pack Lutin</b> pour l'Atelier, fonds aux couleurs des pastilles" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
