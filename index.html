@@ -709,10 +709,10 @@
   body.avecfond.fondblanc { background-image: var(--fond); background-size: 300px; }
   /* image en fond : une couche fixe plein écran (le « background-attachment: fixed » déforme les images sur iPhone) */
   body.avecfond.fondimg { background-image: none; background-attachment: scroll; }
-  body.avecfond.fondimg::before { display: block; z-index: -2; background-image: var(--fond); background-size: cover; background-position: center; background-repeat: no-repeat; animation: none; filter: blur(18px) brightness(.55); transform: scale(1.15); }
-  /* l'image entière, sans zoom, par-dessus un fond flou de la même image */
-  body.avecfond.fondimg::after { content: ""; display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20, 8, 36, .45), rgba(20, 8, 36, .45)), var(--fond); background-size: 100% 100%, contain; background-position: center; background-repeat: no-repeat; }
-  @media (orientation: portrait) { body.avecfond.fondimg::after { -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 26%, #000 40%, #000 60%, transparent 74%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, transparent 26%, #000 40%, #000 60%, transparent 74%, transparent 100%); } }
+  body.avecfond.fondimg::before { display: block; background-image: linear-gradient(rgba(20, 8, 36, .55), rgba(20, 8, 36, .55)), var(--fond); background-size: 100% 100%, cover; background-position: center, center; background-repeat: no-repeat; animation: none; }
+  /* affichage « entière » (choix du joueur) : l'image sans zoom, sur un fond flou de la même image */
+  body.avecfond.fondimg.fondentiere::before { z-index: -2; background-image: var(--fond); background-size: cover; filter: blur(18px) brightness(.55); transform: scale(1.15); }
+  body.avecfond.fondimg.fondentiere::after { content: ""; display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20, 8, 36, .45), rgba(20, 8, 36, .45)), var(--fond); background-size: 100% 100%, contain; background-position: center; background-repeat: no-repeat; }
   .fd-c { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
   .fd-c button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
   .fd-c .on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
@@ -4757,11 +4757,12 @@
   }
   function appliquerFond() {
     appliquerTuile();
-    const q = fondActif(me), im = fondImage(me), k = im ? "img:" + im : q ? q.join(":") : "";
+    const q = fondActif(me), im = fondImage(me), ent = !!im && ((me.stats || {}).fond_aff === "entiere"), k = (im ? "img:" + im : q ? q.join(":") : "") + (ent ? "!" : "");
     if (k === fondMis) return;
     fondMis = k;
     document.body.classList.toggle("avecfond", !!q || !!im);
     document.body.classList.toggle("fondimg", !!im);
+    document.body.classList.toggle("fondentiere", ent);
     document.body.classList.toggle("fondblanc", !!q && q[1] === "blanc" && !im);
     document.body.style.setProperty("--fond", im ? `url(postales/${im}.jpg)` : q ? `url(${FONDS.url(q[0], q[1], false, 512)})` : "none");
   }
@@ -4771,7 +4772,8 @@
       const d = mine.includes(i.id), a = im === i.id, pk = PACKS.find(x => x.id === i.pack);
       const lock = i.src === "pack" ? "🔒 " + (pk ? esc(pk.nom) : "pack d’images") : i.src === "noel" ? "🔒 à Noël" : i.src === "fete" ? "🔒 pendant la fête" : "🔒 à gagner au coffre";
       return `<button class="${a ? "on" : ""}" ${d ? `onclick="choisirFond('img:${i.id}')"` : "disabled style=\"opacity:.65;\""}><span class="fd-v" style="background-image:url(postales/t_${i.id}.jpg);${d ? "" : "filter:grayscale(1) brightness(.55);"}"></span>${esc(i.nom)}<small>${a ? "Choisi ✓" : d ? "Choisir" : lock}</small></button>`;
-    }).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Tes images servent aussi de fond pour tes cartes postales 💌</p>`;
+    }).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Tes images servent aussi de fond pour tes cartes postales 💌</p>` +
+      `<p class="sect">Affichage de ton image en fond</p><div style="display:flex;gap:8px;justify-content:center;">` + [["cover", "🔍 Plein écran"], ["entiere", "🖼️ Image entière"]].map(([v, n]) => `<button onclick="choisirAffFond('${v}')" style="padding:9px 14px;border-radius:99px;border:2px solid ${((me.stats || {}).fond_aff || "cover") === v ? "var(--gold)" : "var(--border)"};background:var(--bg-card);color:var(--cream);font:inherit;font-size:13px;cursor:pointer;">${n}</button>`).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:8px 0 0;">« Plein écran » remplit tout l'écran (l'image est un peu zoomée) ; « Image entière » la montre en entier sur un fond flou.</p>`;
   }
   function boutiqueFonds() {
     const actif = fondActif(me), miens = fondsDe(me), c = fondCouleur || (actif && actif[1]) || "miel";
@@ -4784,6 +4786,10 @@
       `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Une matière achetée est à toi dans les 12 couleurs. Toi seul vois ton fond.</p>` + imagesGalerieHTML() + tuilesHTML();
   }
   function fondCoul(k) { fondCouleur = k; const q = fondActif(me); if (panier && panier.type === "fond") panier = null; if (q) return choisirFond(q[0] + ":" + k); renderBoutique(); }
+  async function choisirAffFond(v) {
+    const stats = { ...(me.stats || {}), fond_aff: v };
+    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; appliquerFond(); boutiqueRafraichir(); } catch {}
+  }
   async function choisirFond(id) {
     const stats = { ...(me.stats || {}), fond: id };
     try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; boutiqueRafraichir(); } catch {}
