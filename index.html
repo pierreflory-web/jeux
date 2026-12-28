@@ -4088,7 +4088,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "246";
+  const VERSION = "247";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5222,7 +5222,8 @@
     { v: 241, l: "🖼️ Image en fond : plus vive, voile plus léger" },
     { v: 242, l: "🌸 Deux nouvelles images à 40 🪙 : le chemin des cerisiers et le pont rouge (Boutique → Fonds)" },
     { v: 244, l: "🛠️ Avatars : le cadre suit la forme choisie (carré, étoile, hexagone…), plus rien ne dépasse" },
-    { v: 245, l: "🔮 <b>Bille en tête</b> : un <b>défi du jour</b> avec des pièces d'or, 10 nouveaux niveaux, 4 nouvelles pièces (aiguillage, trampoline, ventilateur, balançoire), jusqu'à 5 billes à la suite la photo de ton circuit et un décor <b>Nature</b>, et plein de détails et de petites bêtes qui bougent dans tous les décors (papillons, dauphins, lanternes…), des <b>sons de bille</b> et un <b>sol lunaire</b> à la boutique" }
+    { v: 245, l: "🔮 <b>Bille en tête</b> : un <b>défi du jour</b> avec des pièces d'or, 10 nouveaux niveaux, 4 nouvelles pièces (aiguillage, trampoline, ventilateur, balançoire), jusqu'à 5 billes à la suite la photo de ton circuit et un décor <b>Nature</b>, et plein de détails et de petites bêtes qui bougent dans tous les décors (papillons, dauphins, lanternes…), des <b>sons de bille</b> et un <b>sol lunaire</b> à la boutique" },
+    { v: 247, l: "🛠️ Classement : le 1er et ta ligne suivent ton style de tuile (transparent…)" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
