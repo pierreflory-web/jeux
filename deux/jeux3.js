@@ -123,11 +123,19 @@
   JEUX.fusee = Object.assign({}, JEUX.oiseau, { nom: 'La fusée', ic: '🚀', regle: 'Évite les étoiles filantes !', teinte: ['#1a1240', '#fff7e8', '#3a2a86', '#ffd27a'] });
 
   // ——— La course de billes : le même terrain pour les deux, la première bille arrivée gagne (voir bille.js) ———
+  /* points : 10 pour l'arrivée, ceux des pièces traversées (30 au plus), et la rapidité : 30 au départ, 1 de moins toutes les 3 secondes */
   JEUX.bille = {
-    nom: 'La course de billes', ic: '🔮', sorte: 'en même temps', regle: 'Construis ton circuit : la première bille arrivée gagne !', teinte: ['#ffd3de', '#232c63', '#ffffff', '#ffc83d'],
-    sansChrono: true, debut: () => ({ s: graine() }), libre: () => true, duree: () => 900, score: () => '',
-    /* c.perdu : la course est finie pour celui qui l'envoie, sa bille est arrivée ; il donne son temps en secondes */
-    jouer(j, r, c) { const f = c && c.perdu; if (!f || ![f.a, f.b].every(x => Number.isInteger(x) && x >= 0) || !f[r]) return false; j.e.n = { a: f.a, b: f.b }; fin(j, r); return true; },
-    passer(j) { fin(j, 'nul'); return true; }
+    nom: 'La course de billes', ic: '🔮', sorte: 'en même temps', regle: 'Un beau circuit, et vite ! Le plus de points gagne.', teinte: ['#ffd3de', '#232c63', '#ffffff', '#ffc83d'],
+    SURSIS: 60, MAXI: 30, vite: s => Math.max(0, 30 - Math.floor(s / 3)),
+    sansChrono: true, debut: () => ({ s: graine(), f: { a: null, b: null } }), libre: () => true, duree: () => 900, score: (j, r) => { const f = j.e && j.e.f && j.e.f[r]; return f ? f.t + ' pts' : ''; },
+    /* c.perdu : { s: secondes, p: points des pièces } quand ma bille arrive ; { trop: 'a' ou 'b' } quand le temps de l'autre, ou le mien, est écoulé */
+    jouer(j, r, c) {
+      const e = j.e, m = c && c.perdu; if (!m) return false; if (!e.f) e.f = { a: null, b: null };
+      if (m.trop) { const q = m.trop; if ((q !== 'a' && q !== 'b') || e.f[q] || !e.f[autre(q)]) return false; e.f[q] = { s: 0, p: 0, v: 0, t: 0 }; }
+      else { if (e.f[r] || !Number.isInteger(m.s) || m.s < 1 || m.s > 3600 || !Number.isInteger(m.p) || m.p < 0) return false; const p = Math.min(this.MAXI, m.p), v = this.vite(m.s); e.f[r] = { s: m.s, p, v, t: 10 + p + v }; }
+      if (les2(e.f)) this.compter(j); return true;
+    },
+    compter(j) { const f = j.e.f, a = f.a ? f.a.t : 0, b = f.b ? f.b.t : 0; fin(j, a === b ? 'nul' : a > b ? 'a' : 'b'); },
+    passer(j) { if (!j.e.f) j.e.f = { a: null, b: null }; this.compter(j); return true; }
   };
 })(typeof window !== 'undefined' ? window : globalThis);

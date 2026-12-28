@@ -98,6 +98,6 @@ window.DeuxVues3 = function (D, VUES) {
 
   // ——— La course de billes ———
   CLE.bille = () => '';
-  V.bille = c => ({ t: 'La course de billes', s: 'Toi : <b id="oMoi"></b><br>' + c.esc(c.L) + ' : <b id="oLui"></b>', c: '<div id="billes" style="width:100%;height:max(480px,min(68vh,700px));border-radius:18px;background:#ffd3de"></div><p class="petit">Vous avez le même terrain. La première bille arrivée gagne !</p>' });
-  X.bille = c => { const n = c.e.n; if (!n) return ''; const t = n.a || n.b, m = Math.floor(t / 60); return 'Bille arrivée en ' + (m ? m + ' min ' : '') + (t % 60) + ' s.'; };
+  V.bille = c => ({ t: c.fini ? 'Course terminée' : 'La course de billes', s: 'Toi : <b id="oMoi"></b><br>' + c.esc(c.L) + ' : <b id="oLui"></b>', c: '<div id="billes" style="width:100%;height:max(480px,min(66vh,700px));border-radius:18px;background:#ffd3de"></div><p class="petit"><b>Arrivée 10</b> · Looping et tremplin 6 · Entonnoir 4 · Spirale 3 · Virage 2 · Accélérateur 1 (30 points de pièces au plus). <b>Rapidité</b> : 30 points au départ, 1 de moins toutes les 3 secondes.</p>' });
+  X.bille = c => { const f = c.e.f; if (!f) return ''; const d = (q, n) => { const x = f[q]; return n + ' : ' + (x && x.t ? x.t + ' points (arrivée 10, pièces ' + x.p + ', rapidité ' + x.v + ')' : 'pas arrivé à temps, 0 point') + '.'; }; return d(c.r, 'Toi') + '<br>' + d(c.o, c.esc(c.L)); };
 };

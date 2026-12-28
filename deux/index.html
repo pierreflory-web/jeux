@@ -493,7 +493,7 @@ function apresDessin() {
   if (j && j.e && COEURS[j.k]) {
     const [M, zone] = COEURS[j.k];
     const r = role(P), vie = q => P['emote_' + q] && P['emote_' + q].p;
-    if (j.phase === 'joue') M.lancer({ cle: P.id + ':' + j.num, r, graine: j.e.s, t0: j.t0, heure, avaMoi: ava(P, r), avaLui: ava(P, autre(r)), vieMoi: vie(r), vieLui: vie(autre(r)) }); else M.stop();
+    if (j.phase === 'joue') M.lancer({ cle: P.id + ':' + j.num, r, graine: j.e.s, e: j.e, t0: j.t0, heure, avaMoi: ava(P, r), avaLui: ava(P, autre(r)), vieMoi: vie(r), vieLui: vie(autre(r)) }); else M.stop();
     M.brancher($(zone));
   }
   if (!j || j.k !== 'peinture' || !j.e) return Peinture.arreter();
