@@ -222,8 +222,8 @@
     border: 2.5px solid var(--gold);
     background: var(--bg-card);
     font-size: 30px;
-    cursor: pointer;
     flex: none;
+    display: flex; align-items: center; justify-content: center;
   }
   .topbar .who { flex: 1; min-width: 0; }
   .topbar .who b { font-size: 19px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -922,13 +922,12 @@
 <!-- Page principale -->
 <div id="scr-main" class="screen" hidden>
   <div class="topbar">
-    <button class="avatar-btn" id="meAvatar" onclick="showBoutique()">🙂</button>
-    <div class="who" onclick="showProfil()" style="cursor:pointer;">
+    <div class="avatar-btn" id="meAvatar">🙂</div>
+    <div class="who">
       <b id="meName">Salut !</b>
       <small id="meTitre" class="titre-line" hidden></small>
       <small id="mePoints">⭐ 0 point</small>
     </div>
-    <button class="tbadges" id="badgeBtn" onclick="showBadges()" title="Tes badges">🎖️</button>
     <button class="switch" onclick="logout()">changer<br>de joueur</button>
   </div>
   <div id="majBar" hidden></div>
@@ -3800,7 +3799,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "176";
+  const VERSION = "177";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4448,7 +4447,8 @@
     { v: 163, l: "🦌 <b>Le Grand Quiz</b> est terminé : bravo aux Rennes ! Le quiz quitte le lanceur" },
     { v: 171, l: "🗂️ <b>Jeux par catégorie</b> : boutons en haut de l'accueil (Aventure, Construire, Arcade, Réflexion, Créer, Noël) ; un jeu peut être dans plusieurs catégories" },
     // si : l'annonce attend que ce soit vraiment jouable (script deux.sql lancé dans Supabase)
-    { v: 176, si: () => deuxAnnonce, l: "🎲 <b>Jouer à deux</b> : invite un joueur, maintenant ou à une heure précise ! <b>27 jeux</b> : Dames, Painting Further Away, Quiz, petits chevaux, Dessine et devine… Et vote pour les plus beaux gâteaux dans l'📜 Historique" }
+    { v: 176, si: () => deuxAnnonce, l: "🎲 <b>Jouer à deux</b> : invite un joueur, maintenant ou à une heure précise ! <b>27 jeux</b> : Dames, Painting Further Away, Quiz, petits chevaux, Dessine et devine… Et vote pour les plus beaux gâteaux dans l'📜 Historique" },
+    { v: 177, l: "🧹 <b>Barre du haut</b> plus simple : seul « changer de joueur » est cliquable ; badges, boutique et profil sont dans la barre du bas" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
