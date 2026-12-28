@@ -683,13 +683,18 @@
 
 
   /* ——— Cartes des jeux : le fond autour de chaque jeu se choisit (Fonds → 4) ——— */
-  body.tuile-verre .game { background: rgba(255,255,255,.13); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: rgba(255,255,255,.28); }
-  body.tuile-sombre .game { background: rgba(10,6,20,.72); border-color: rgba(255,255,255,.12); }
-  body.tuile-clair .game { background: rgba(255,255,255,.88); border-color: #fff; }
+  /* le choix s'applique à tout : jeux, Moi, boutique, jouer à 2, historique, raccourcis… (les fenêtres gardent leur fond) */
+  body.tuile-verre { --bg-card: rgba(255,255,255,.13); --bg-card-hover: rgba(255,255,255,.2); --border: rgba(255,255,255,.3); }
+  body.tuile-sombre { --bg-card: rgba(10,6,20,.72); --bg-card-hover: rgba(10,6,20,.82); --border: rgba(255,255,255,.14); }
+  body.tuile-clair { --bg-card: rgba(255,255,255,.88); --bg-card-hover: rgba(255,255,255,.96); --border: #fff; }
+  body.tuile-sans { --bg-card: transparent; --bg-card-hover: rgba(255,255,255,.08); --border: var(--gold); }
+  body.tuile-verre .modal, body.tuile-sombre .modal, body.tuile-clair .modal, body.tuile-sans .modal { --bg-card: #331d5c; --bg-card-hover: #3c2469; --border: #5a3d94; }
+  body.tuile-verre :is(.game, .carte-x, .auj-h, .eq-card, .ad-card, .newsliens button, .shop-grid .it button, .fd-g button, .player-card) { -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
   body.tuile-clair .game h2 { color: #4a2a00; }
   body.tuile-clair .game .tag, body.tuile-clair .game .desc, body.tuile-clair .game .aussi { color: #4a3a66; }
-  body.tuile-sans .game { background: transparent; border: 1px solid var(--gold); -webkit-backdrop-filter: none; backdrop-filter: none; }
-  body.tuile-sans .game h2, body.tuile-sans .game .tag { text-shadow: 0 1px 4px #000c, 0 0 8px #000a; }
+  body.tuile-clair :is(.carte-x, .auj-h, .eq-card, .ad-card, .newsliens button) { color: #3a2060; --cream: #3a2060; --muted: #4a3a66; --dim: #5d4d80; }
+  body.tuile-sans :is(.game, .carte-x, .auj-h, .eq-card, .ad-card, .newsliens button, .shop-grid .it button) { text-shadow: 0 1px 4px #000c, 0 0 8px #000a; }
+  body.tuile-sans .game { border-width: 1px; }
   .tu-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
   .tu-g button { cursor: pointer; border: 3px solid transparent; border-radius: 12px; padding: 6px; background: var(--bg-card); color: var(--text, #fff); font: 600 12px -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .tu-g button.on { border-color: var(--gold); }
@@ -1327,7 +1332,11 @@
                 "🐅","🐆","🦬","🐊","🦂","🏹","🛡️","🔮","🎖️","🧨","🗡️","🌪️","🌊","🏔️","🌞"] },
     { nom: "Mythiques", prix: 200,
       avatars: ["🪐","🧞","🔱","🦕","🧿","🌌","🐲","🏰","🌋","🌠","🎠","🪄",
-                "🌇","🏝️","🎇","🪸","🌄","🧬","🪩","🏯","🗽","🌅"] }
+                "🌇","🏝️","🎇","🪸","🌄","🧬","🪩","🏯","🗽","🌅"] },
+    { nom: "Précieux", prix: 500,
+      avatars: ["🗻","🪷","⛩️","🏵️","🧝","🧜‍♂️","🧚‍♀️","🧙‍♀️","🧞‍♀️","🦸‍♀️","🛳️","🗼"] },
+    { nom: "Divins", prix: 1000,
+      avatars: ["👸","🛕","💠","🏺","💍","🪞","🎎","🪔"] }
   ];
   // ——— Titres ———
   const TITRES = [
@@ -2164,6 +2173,14 @@
     { id: "chat", nom: "Chat à la fenêtre", e: "🐱", src: "pack", pack: "cosy" },
     { id: "jungle", nom: "Jungle", e: "🌿", src: "pack", pack: "nature" },
     { id: "chocolaterie", nom: "La chocolaterie", e: "🍫", src: "pack" }, // image « libre » : pour les packs Collection d'images et Carte postale
+    { id: "fete", nom: "La fête foraine", e: "🎡", src: "pack" },
+    { id: "dino", nom: "Les dinosaures", e: "🦖", src: "pack" },
+    { id: "pirate", nom: "La pirate", e: "🏴‍☠️", src: "pack" },
+    { id: "volcan", nom: "Le volcan", e: "🌋", src: "pack" },
+    { id: "oeufs", nom: "Les œufs de dino", e: "🥚", src: "pack" },
+    { id: "toboggan", nom: "Toboggan arc-en-ciel", e: "🌈", src: "pack" },
+    { id: "saturne", nom: "Saturne", e: "🪐", src: "pack" },
+    { id: "barbapapa", nom: "Barbe à papa", e: "🍭", src: "pack" },
     { id: "animaux", nom: "Les amis de la forêt", e: "🦊", src: "gagner" }
   ];
   const IMG_PRIX = 30;
@@ -3919,7 +3936,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "222";
+  const VERSION = "223";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4136,10 +4153,11 @@
     { id: "collection", e: "🎖️", nom: "Pack Collectionneur", c: "#e7a6ff", myth: 1, leg: 1, rare: 3, valeur: 450, prix: 260 },
     { id: "cadeau", repete: true, e: "🎀", nom: "Pack Cadeau", c: "#ff9dd6", cadeau: 1, titres: 1, valeur: 90, prix: 52 },
     { id: "mythique", e: "💎", nom: "Pack Mythique", c: "#8fb8ff", myth: 1, leg: 1, cadres: 1, cadreMin: 200, valeur: 500, prix: 290 },
-    { id: "gourmand", e: "🍜", nom: "Pack Gourmand", c: "#ffb36b", imgs: ["panda"], avPref: ["🍕", "🍩", "🍦"], avN: 1, titreSp: "Chef Étoilé", valeur: 120, prix: 70 },
+    { id: "gourmand", e: "🍜", nom: "Pack Gourmand", c: "#ffb36b", imgs: ["panda"], avPref: ["🍕", "🍩", "🍦"], avN: 1, titreSp: "Chef Étoilé", billets: 1, valeur: 150, prix: 70 },
     { id: "magique", e: "🦄", nom: "Pack Magique", c: "#e7a6ff", imgs: ["licorne"], avPref: ["🔮", "🧚"], avN: 1, cadreId: "amethyste", titreSp: "Enchanteur", valeur: 230, prix: 133 },
+    { id: "remb", repete: true, e: "🎫", nom: "Pack Remboursement", c: "#8fe3b0", billets: 5, valeur: 150, prix: 110 },
     { id: "tombola", repete: true, e: "🎟️", nom: "Tombola XXL", c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
-    { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", valeur: 190, prix: 110 },
+    { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", billets: 2, valeur: 250, prix: 110 },
     { id: "cosmos", e: "🚀", nom: "Pack Cosmos", c: "#8fb8ff", imgs: ["cosmos"], avPref: ["🚀", "🛸"], avN: 2, titreSp: "Astronaute Intrépide", valeur: 220, prix: 128 },
     { id: "western", e: "🤠", nom: "Pack Western", c: "#d9a066", imgs: ["saloon"], avPref: ["🤠", "🐴"], avN: 1, cadreId: "cowboy", titreSp: "Shérif Honoraire", valeur: 220, prix: 128 },
     { id: "nuit", e: "🌌", nom: "Pack Nuit étoilée", c: "#7ec8e3", imgs: ["nuit_neige"], cadreId: "glace", titreSp: "Veilleur de Nuit", valeur: 220, prix: 128 },
@@ -4206,17 +4224,18 @@
     }
     // ce que ce pack prend n'est plus disponible pour les suivants
     [...menag, ...rare, ...leg, ...myth, ...avSp].forEach(a => used.av.add(a)); cadres.forEach(c => used.cad.add(c.id)); [...titres, ...titresSp].forEach(t => used.tit.add(t)); fonds.forEach(m => used.fon.add(m)); imgs.forEach(i => used.img.add(i));
+    const bil = d.billets ? Math.max(0, Math.min(d.billets, BILLET_MAX - billetsDe(me))) : 0;
     const valeur = fonds.reduce((a, m) => a + fondPrix(m), 0) + coffres * COFFRE_PRIX + (tick + tickS) * TOMB_PRIX + cadeau * BOUTIQUE[1].prix + menag.length * BOUTIQUE[0].prix + rare.length * BOUTIQUE[1].prix + leg.length * BOUTIQUE[2].prix + myth.length * BOUTIQUE[3].prix
-      + cadres.reduce((a, c) => a + c.prix, 0) + (titres.length + titresSp.length) * TITRE_PRIX + imgs.length * IMG_PRIX
+      + cadres.reduce((a, c) => a + c.prix, 0) + (titres.length + titresSp.length) * TITRE_PRIX + imgs.length * IMG_PRIX + bil * BILLET_PRIX
       + avSp.reduce((a, x) => a + (d.fete && fe && fe.avatars.includes(x) ? FETE_PRIX : prixAvatarShop(x)), 0);
     if (!valeur) return null;
-    return { d, menag, rare, leg, myth, cadres, titres: [...titresSp, ...titres], fonds, coffres, tickets: tick, ticketsSuiv: tickS, cadeau, imgs, avSp, avs: [...menag, ...rare, ...leg, ...myth, ...avSp], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
+    return { d, menag, rare, leg, myth, cadres, titres: [...titresSp, ...titres], fonds, coffres, tickets: tick, ticketsSuiv: tickS, cadeau, imgs, billets: bil, avSp, avs: [...menag, ...rare, ...leg, ...myth, ...avSp], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
   }
   function packCarteHTML(p) {
     const it = (b, l) => `<div style="flex:1 1 56px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:11px;"><div style="font-size:26px;min-height:32px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
     let items = [...p.menag.map(a => it(a, "Ménagerie")), ...p.rare.map(a => it(a, "Rare")), ...p.leg.map(a => it(a, "Légendaire")), ...p.myth.map(a => it(a, "Mythique")),
       ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
-      ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "",
+      ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "", p.billets ? it("💸", p.billets + " billet" + (p.billets > 1 ? "s" : "") + " de remboursement") : "",
       ...p.avSp.map(a => it(a, "Avatar")), ...p.imgs.map(i => it(`<img src="postales/t_${i}.jpg" alt="" width="40" height="40" style="border-radius:8px;object-fit:cover;">`, esc((IMAGES.find(x => x.id === i) || {}).nom || "Image")))].join("");
     if (p.d.surprise) items = ["Avatar rare", "Cadre", "Titre"].map(l => it("❓", l)).join("");
     return `<div style="--c:${p.d.c};flex:0 0 92%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:20px;padding:16px 12px 12px;background:linear-gradient(160deg,#4a2a6e,#2f1750);box-sizing:border-box;">
@@ -4377,31 +4396,43 @@
   }
   function acheterBillet() { if (billetsDe(me) >= BILLET_MAX) return; boutiqueTab = "packs"; showBoutique(); preparerAchat("billet", "billet", BILLET_PRIX, "un billet de remboursement"); }
   // ——— Billets : rembourser un avatar qu'on n'aime plus ———
+  // ——— Billets de remboursement : ils remboursent tout (avatar, titre, cadre ou fond) ———
   function remboursables(row) {
-    const ac = ((row.stats || {}).achats_av) || {};
-    return (row.avatars || []).filter(a => a !== row.avatar && prixAvatarShop(a) > 0).map(a => ({ a, rend: ac[a] != null ? ac[a] : Math.floor(prixAvatarShop(a) / 2), plein: ac[a] != null }));
+    const st = row.stats || {}, ao = st.achats_obj || {}, ac = st.achats_av || {}, l = [];
+    (row.avatars || []).filter(a => a !== row.avatar && prixAvatarShop(a) > 0).forEach(a => l.push({ k: "av", id: a, nom: a, ic: a, rend: ac[a] != null ? ac[a] : Math.floor(prixAvatarShop(a) / 2) }));
+    const titresShop = new Set([...TITRES, ...Object.values(TITRES_F || {}), ...PACKS.map(p => p.titreSp).filter(Boolean)]);
+    (st.titres || []).filter(x => x !== st.titre && titresShop.has(x)).forEach(x => l.push({ k: "tit", id: x, nom: x, ic: "🏷️", rend: ao["t:" + x] != null ? ao["t:" + x] : Math.floor(TITRE_PRIX / 2) }));
+    (st.cadres || []).filter(c => c !== st.cadre && CADRES[c] && CADRES[c].prix > 0).forEach(c => l.push({ k: "cad", id: c, nom: "Cadre " + CADRES[c].nom, ic: "🖼️", rend: ao["c:" + c] != null ? ao["c:" + c] : Math.floor(CADRES[c].prix / 2) }));
+    const fa = fondActif(row); fondsDe(row).filter(m => !(fa && fa[0] === m)).forEach(m => l.push({ k: "fon", id: m, nom: "Fond " + FONDS.matieres[m].n, ic: "🌄", rend: ao["f:" + m] != null ? ao["f:" + m] : Math.floor(fondPrix(m) / 2) }));
+    return l;
   }
+  let rembListe = [];
   function rembourserOuvrir() {
-    const l = remboursables(me), n = billetsDe(me);
-    $("revealBox").innerHTML = `<div style="font-size:34px;">🎫</div><h2 style="margin:8px 0;">Rembourser un avatar</h2>
-      <p style="color:var(--muted);font-size:14px;margin:0 0 10px;">Tu as <b>${n}</b> billet${n > 1 ? "s" : ""}. Un billet = un avatar rendu, tu récupères tes pièces. (Les avatars de départ et ton avatar actuel ne sont pas remboursables ; pour les anciens achats, on rend la moitié.)</p>
-      <div style="display:flex;flex-wrap:wrap;gap:8px;max-height:44vh;overflow:auto;justify-content:center;">${n < 1 ? "<p>Plus de billet : tu peux en acheter dans « Mes objets ».</p>" : l.map(x => `<button class="player-card new" style="padding:8px 10px;text-align:center;" onclick="rembourserConfirmer('${x.a}')"><span style="font-size:28px;">${x.a}</span><br><small style="color:var(--gold);">+${x.rend} 🪙${x.plein ? "" : " (½)"}</small></button>`).join("") || "<p>Aucun avatar à rembourser.</p>"}</div>
+    rembListe = remboursables(me); const n = billetsDe(me);
+    $("revealBox").innerHTML = `<div style="font-size:34px;">🎫</div><h2 style="margin:8px 0;">Rembourser un objet</h2>
+      <p style="color:var(--muted);font-size:14px;margin:0 0 10px;">Tu as <b>${n}</b> billet${n > 1 ? "s" : ""}. Un billet = un objet rendu (avatar, titre, cadre ou fond), tu récupères tes pièces. (Ce que tu portes en ce moment et les cadeaux de départ ne sont pas remboursables ; pour les anciens achats ou ceux d'un pack, on rend la moitié.)</p>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;max-height:44vh;overflow:auto;justify-content:center;">${n < 1 ? "<p>Plus de billet : tu peux en acheter dans « Mes objets » ou dans les packs.</p>" : rembListe.map((x, i) => `<button class="player-card new" style="padding:8px 10px;text-align:center;max-width:46%;" onclick="rembourserConfirmer(${i})"><span style="font-size:${x.k === "av" ? 28 : 20}px;display:block;">${x.k === "av" ? x.nom : x.ic}</span>${x.k === "av" ? "" : `<span style="display:block;font-size:12px;">${esc(x.nom)}</span>`}<small style="color:var(--gold);">+${x.rend} 🪙</small></button>`).join("") || "<p>Rien à rembourser pour le moment.</p>"}</div>
       <button class="btn-ghost" style="margin-top:12px;" onclick="closeReveal()">Fermer</button>`;
     $("revealModal").hidden = false;
   }
-  function rembourserConfirmer(a) {
-    const x = remboursables(me).find(r => r.a === a); if (!x) return;
-    $("revealBox").innerHTML = `<div style="font-size:50px;">${a}</div><h2 style="margin:8px 0;">Rendre cet avatar ?</h2><p style="color:var(--muted);">Tu perds ${a} et tu reçois <b style="color:var(--gold);">${x.rend} 🪙</b>. Un billet est utilisé.</p>
-      <button class="btn" onclick="rembourserAvatar('${a}')">Oui, rembourser</button><button class="btn-ghost" style="margin-top:8px;" onclick="rembourserOuvrir()">Non</button>`;
+  function rembourserConfirmer(i) {
+    const x = rembListe[i]; if (!x) return;
+    $("revealBox").innerHTML = `<div style="font-size:50px;">${x.k === "av" ? x.nom : x.ic}</div><h2 style="margin:8px 0;">Rendre ${x.k === "av" ? "cet avatar" : esc(x.nom)} ?</h2><p style="color:var(--muted);">Tu le perds et tu reçois <b style="color:var(--gold);">${x.rend} 🪙</b>. Un billet est utilisé.</p>
+      <button class="btn" onclick="rembourserObjet(${i})">Oui, rembourser</button><button class="btn-ghost" style="margin-top:8px;" onclick="rembourserOuvrir()">Non</button>`;
   }
-  async function rembourserAvatar(a) {
+  async function rembourserObjet(i) {
+    const y = rembListe[i]; if (!y) return;
     try {
       let row = me; try { row = await fetchPlayer(me.id); } catch {}
-      const x = remboursables({ ...row, avatar: me.avatar }).find(r => r.a === a); if (!x || billetsDe(row) < 1) return;
-      const stats = { ...(row.stats || {}), billets: billetsDe(row) - 1 };
-      if (stats.achats_av) { const m = { ...stats.achats_av }; delete m[a]; stats.achats_av = m; }
-      const avatars = (row.avatars || []).filter(v => v !== a), coins = (row.coins || 0) + x.rend;
-      await updatePlayer(me.id, { coins, avatars, stats }); me = { ...me, coins, avatars, stats };
+      const x = remboursables({ ...row, avatar: me.avatar }).find(r => r.k === y.k && r.id === y.id); if (!x || billetsDe(row) < 1) return;
+      const stats = { ...(row.stats || {}), billets: billetsDe(row) - 1 }, patch = {};
+      const sans = (o, k) => { const m = { ...(o || {}) }; delete m[k]; return m; };
+      if (x.k === "av") { if (stats.achats_av) stats.achats_av = sans(stats.achats_av, x.id); patch.avatars = (row.avatars || []).filter(v => v !== x.id); }
+      else if (x.k === "tit") { stats.titres = (stats.titres || []).filter(v => v !== x.id); stats.achats_obj = sans(stats.achats_obj, "t:" + x.id); }
+      else if (x.k === "cad") { stats.cadres = (stats.cadres || []).filter(v => v !== x.id); stats.achats_obj = sans(stats.achats_obj, "c:" + x.id); }
+      else { stats.fonds = (stats.fonds || []).filter(v => v !== x.id); stats.achats_obj = sans(stats.achats_obj, "f:" + x.id); }
+      const coins = (row.coins || 0) + x.rend;
+      await updatePlayer(me.id, { coins, ...patch, stats }); me = { ...me, coins, ...patch, stats };
       $("revealBox").innerHTML = `<div style="font-size:40px;">💰</div><h2>Remboursé !</h2><p style="color:var(--muted);">+${x.rend} 🪙. Il te reste ${billetsDe(me)} billet${billetsDe(me) > 1 ? "s" : ""}.</p><button class="btn" onclick="closeReveal();try{showProfil(me.id)}catch(e){}">OK</button>`;
     } catch { $("revealBox").innerHTML += "<p class='msg'>Petit souci, réessaie.</p>"; }
   }
@@ -4636,6 +4667,7 @@
         if (pk.tickets || pk.ticketsSuiv) { const tb = { ...(stP.tombola || {}) }; if (pk.tickets) { const wk = tombPeriode().debut; tb[wk] = (tb[wk] || 0) + pk.tickets; } if (pk.ticketsSuiv) { const w2 = tombPeriode(1).debut; tb[w2] = (tb[w2] || 0) + pk.ticketsSuiv; } stP.tombola = tb; }
         if (pk.imgs.length) stP.images = [...new Set([...(stP.images || []), ...pk.imgs])];
         if (pk.cadeau) stP.cadeau_pack = (stP.cadeau_pack || 0) + pk.cadeau;
+        if (pk.billets) stP.billets = Math.min(BILLET_MAX, billetsDe(me) + pk.billets);
         await updatePlayer(me.id, { coins: nouveauxCoins, avatars: avs, stats: stP });
         me = { ...me, coins: nouveauxCoins, avatars: avs, stats: stP };
         if (ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
@@ -4663,15 +4695,15 @@
         await updatePlayer(me.id, { coins: nouveauxCoins, stats: stB });
         me = { ...me, coins: nouveauxCoins, stats: stB };
       } else if (p.type === "titre") {
-        const stats = codeConsommer({ ...(me.stats || {}), titres: [...new Set([...((me.stats || {}).titres || []), p.id])], titre: p.id });
+        const stats = codeConsommer({ ...(me.stats || {}), titres: [...new Set([...((me.stats || {}).titres || []), p.id])], titre: p.id }); stats.achats_obj = { ...(stats.achats_obj || {}), ["t:" + p.id]: p.prix };
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
         me = { ...me, coins: nouveauxCoins, stats };
       } else if (p.type === "fond") {
-        const stats = codeConsommer({ ...(me.stats || {}), fonds: [...new Set([...fondsDe(me), p.id.split(":")[0]])], fond: p.id });
+        const stats = codeConsommer({ ...(me.stats || {}), fonds: [...new Set([...fondsDe(me), p.id.split(":")[0]])], fond: p.id }); stats.achats_obj = { ...(stats.achats_obj || {}), ["f:" + p.id.split(":")[0]]: p.prix };
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
         me = { ...me, coins: nouveauxCoins, stats };
       } else {
-        const stats = codeConsommer({ ...(me.stats || {}), cadres: [...new Set([...((me.stats || {}).cadres || []), p.id])], cadre: p.id });
+        const stats = codeConsommer({ ...(me.stats || {}), cadres: [...new Set([...((me.stats || {}).cadres || []), p.id])], cadre: p.id }); stats.achats_obj = { ...(stats.achats_obj || {}), ["c:" + p.id]: p.prix };
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
         me = { ...me, coins: nouveauxCoins, stats };
       }
@@ -4985,7 +5017,8 @@
     { v: 215, l: "🎨 <b>Fond autour des jeux</b> au choix : verre, sombre, clair ou transparent (Boutique → Fonds)" },
     { v: 219, l: "🔮 <b>Bille en tête</b> : 4 nouveaux décors (cerisiers, neige, fonds marins, espace), un terrain immense en mode libre, des feux d'artifice de nuit, des rubans et des billes en verre de toutes les couleurs" },
     { v: 220, l: "🪙 <b>Pack d'or</b> pour Bille en tête, <b>pack Lutin</b> pour l'Atelier, fonds aux couleurs des pastilles" },
-    { v: 222, l: "⚪ Le <b>blanc</b> est vraiment blanc, et les packs d'aide en aperçu passent au fond de la liste" }
+    { v: 222, l: "⚪ Le <b>blanc</b> est vraiment blanc, et les packs d'aide en aperçu passent au fond de la liste" },
+    { v: 223, l: "🎫 <b>Les billets remboursent tout</b> (avatars, titres, cadres, fonds) · pack Remboursement · avatars <b>Précieux</b> (500) et <b>Divins</b> (1000) · 8 nouvelles images · le fond transparent marche partout" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
