@@ -26,6 +26,7 @@ h1{margin:0;font-family:Rye,Georgia,serif;font-weight:400;font-size:25px;color:#
 .hud{display:flex;justify-content:space-between;align-items:center;font-weight:800}
 .score{font-size:22px;color:#fff}
 .vies{display:flex;gap:4px}
+.aides{display:flex;gap:8px;justify-content:center;margin:6px 0}.aides button{font:700 13px -apple-system,sans-serif;padding:8px 12px;border-radius:99px;border:2px solid #E2B544;background:#2a1a3f;color:#ffe9a8;cursor:pointer}
 .vies svg{width:24px;height:24px}
 /* tapis */
 .tapis{position:relative;height:min(46vh,380px);border-radius:16px;overflow:hidden;touch-action:none;border:3px solid #1A1410;
@@ -91,6 +92,7 @@ h1{margin:0;font-family:Rye,Georgia,serif;font-weight:400;font-size:25px;color:#
     <button class="paquet p-vert" data-c="vert" aria-label="Paquet vert"><svg class="noeud" viewBox="0 0 52 34" aria-hidden="true"><path d="M26 22C18 6 4 4 6 14c1 6 12 8 20 8z" fill="#E2554A" stroke="#7A1F1A" stroke-width="1.2"/><path d="M26 22C34 6 48 4 46 14c-1 6-12 8-20 8z" fill="#E2554A" stroke="#7A1F1A" stroke-width="1.2"/><path d="M12 12c3-2 7 0 10 5M40 12c-3-2-7 0-10 5" stroke="rgba(255,255,255,.6)" stroke-width="1.2" fill="none"/><path d="M24 22l-6 11 4-1 3 2zM28 22l6 11-4-1-3 2z" fill="#E2554A" stroke="#7A1F1A"/><ellipse cx="26" cy="21" rx="4.5" ry="3.8" fill="#E2554A" stroke="#7A1F1A" stroke-width="1.2"/></svg><span>Vert</span></button>
     <button class="paquet p-or" data-c="or" aria-label="Paquet doré"><svg class="noeud" viewBox="0 0 52 34" aria-hidden="true"><path d="M26 22C18 6 4 4 6 14c1 6 12 8 20 8z" fill="#E2554A" stroke="#7A1F1A" stroke-width="1.2"/><path d="M26 22C34 6 48 4 46 14c-1 6-12 8-20 8z" fill="#E2554A" stroke="#7A1F1A" stroke-width="1.2"/><path d="M12 12c3-2 7 0 10 5M40 12c-3-2-7 0-10 5" stroke="rgba(255,255,255,.6)" stroke-width="1.2" fill="none"/><path d="M24 22l-6 11 4-1 3 2zM28 22l6 11-4-1-3 2z" fill="#E2554A" stroke="#7A1F1A"/><ellipse cx="26" cy="21" rx="4.5" ry="3.8" fill="#E2554A" stroke="#7A1F1A" stroke-width="1.2"/></svg><span>Doré</span></button>
   </div>
+  <div class="aides" id="aides"></div>
   <div class="aide" id="aide">Regarde l’étiquette du jouet et touche le paquet de la même couleur.</div>
 </div>
 <script>
@@ -138,6 +140,7 @@ function boucle(t) {
 }
 function flash(k) { const f = $("#flash"); f.className = "flash " + k; setTimeout(() => { f.className = "flash"; }, 220); }
 function erreur() {
+  if (pardon) { pardon = 0; flash("ok"); return; }
   vies--; flash("ko"); $("#tapis").classList.remove("secoue"); void $("#tapis").offsetWidth; $("#tapis").classList.add("secoue");
   if (navigator.vibrate) try { navigator.vibrate(120); } catch (e) {}
   hud(); if (vies <= 0) fin();
@@ -153,11 +156,11 @@ function choisir(c) {
   if (enJeu) setTimeout(() => { if (enJeu) nouveauJouet(); }, 260);
 }
 function demarrer() {
-  score = 0; vies = 3; duree = 3200; enJeu = true; $("#ecran").hidden = true; $("#tapis").classList.add("roule"); hud(); nouveauJouet();
+  score = 0; vies = 3; duree = 3200; pardon = 0; enJeu = true; $("#ecran").hidden = true; $("#tapis").classList.add("roule"); hud(); drawAides(); nouveauJouet();
   cancelAnimationFrame(raf); raf = requestAnimationFrame(boucle);
 }
 function fin() {
-  enJeu = false; cancelAnimationFrame(raf); $("#tapis").classList.remove("roule"); $("#jouet").innerHTML = "";
+  enJeu = false; drawAides(); cancelAnimationFrame(raf); $("#tapis").classList.remove("roule"); $("#jouet").innerHTML = "";
   const nouveau = score > RECORD; if (nouveau) { RECORD = score; try { localStorage.setItem(CLE, RECORD); } catch (e) {} }
   hud();
   $("#ecran").hidden = false;
@@ -181,7 +184,25 @@ document.addEventListener("keydown", e => {
   else if ((e.key === "Enter" || e.key === " ") && !enJeu) demarrer();
 });
 document.addEventListener("visibilitychange", () => { if (document.hidden && enJeu) { fin(); } });
-accueil();
+
+// ——— Packs d'aide achetés (« Pardon » : la prochaine erreur ne compte pas ; « Tapis lent » : le tapis repart doucement) ———
+let BON = {}, pardon = 0;
+async function chargerBonus() { try { if (window.MesJeux && MesJeux.bonus) BON = (await MesJeux.bonus("atelier")) || {}; } catch (e) { BON = {}; } drawAides(); }
+function drawAides() {
+  const el = $("#aides"); if (!el) return;
+  const b = [["pardon", "🛡️ Pardon", "La prochaine erreur ne compte pas"], ["ralenti", "🐌 Tapis lent", "Le tapis repart à vitesse tranquille"]].filter(x => BON[x[0]] > 0 && enJeu);
+  el.innerHTML = b.map(x => '<button data-a="' + x[0] + '" title="' + x[2] + '">' + x[1] + " ×" + BON[x[0]] + "</button>").join("");
+}
+async function aideAtelier(k) {
+  if (!enJeu || !(BON[k] > 0) || !window.MesJeux || !MesJeux.utiliser) return;
+  if (k === "pardon" && pardon) return;
+  const r = await MesJeux.utiliser("atelier", k); if (r < 0) { BON[k] = 0; return drawAides(); }
+  BON[k] = r;
+  if (k === "pardon") pardon = 1; else duree = 3200;
+  flash("ok"); drawAides();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if (b) aideAtelier(b.dataset.a); });
+accueil(); chargerBonus();
 </script>
 </body>
 </html>
