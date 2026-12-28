@@ -9,16 +9,20 @@ const M={};
 const km=n=>Math.floor(n)+'\u00a0km',coeurs=n=>'❤️'.repeat(n)+'🤍'.repeat(3-n);
 
 /* La n-ième vague : une étoile, deux, en biais, une grosse comète, une pluie ou un mur avec un passage. */
-M.vague=(graine,n)=>{const h=window.Deux.outils.hasard((graine+n*7919)%4294967296).h;h();h();
-  const v=Math.min(430,190+n*4.2),vite=()=>v*(.78+h()*.5),large=()=>22+h()*(W-44),l=[],t=n<4?0:h();let dt=Math.max(.42,1-n*.011);
+const des=(graine,n)=>{const h=window.Deux.outils.hasard((graine+n*7919)%4294967296).h;h();h();return h};
+/* la bulle passe à la vague 6, 15, 24… : sa colonne reste libre, pour qu'on puisse toujours l'attraper */
+const vite0=n=>Math.min(290,140+n*2.3),bulleX=(graine,n)=>40+des(graine+5,n)()*(W-80);
+M.vague=(graine,n)=>{const h=des(graine,n);
+  const v=vite0(n),vite=()=>v*(.8+h()*.35),large=()=>22+h()*(W-44),l=[],t=n<4?0:h();let dt=Math.max(.4,1-n*.0125);
   const star=(X,Y,vx,vy)=>l.push({x:X,y:Y,vx,vy,r:13,s:'e'});
   if(n<4||t<.24)star(large(),-24,0,vite());
-  else if(t<.46){const a=large();star(a,-24,0,vite());star((a+90+h()*150-22)%(W-44)+22,-24,0,vite())}
+  else if(t<.46){const a=large();star(a,-24,0,v*.85);star((a+90+h()*150-22)%(W-44)+22,-24,0,v*.85)}
   else if(t<.64){const g=h()<.5,q=vite(),b=.25+h()*.35;star(g?-10-h()*40:W+10+h()*40,-24,(g?1:-1)*q*b,q);star(large(),-60,0,vite())}
   else if(t<.76)l.push({x:44+h()*(W-88),y:-46,vx:0,vy:v*.72,r:30,s:'c'});
   else if(t<.88||n<9){const a=large(),p=h()<.5?-1:1;for(let i=0;i<4;i++)star(((a+p*i*62)%W+W)%W,-24-i*58,0,v)}
   else{const g=62+h()*(W-124);for(let X=20;X<W;X+=40)if(Math.abs(X-g)>58)star(X,-24,0,v*.82);dt+=.45}
-  if(n%9===6)l.push({x:large(),y:-90,vx:0,vy:150,r:17,s:'b'});   // une bulle qui protège une fois
+  if(n%9===6){dt=Math.max(dt,.8);return{l:[{x:bulleX(graine,n),y:-40,vx:0,vy:v*.8,r:18,s:'b'}],dt}}   // une bulle qui protège une fois, toute seule
+  const k=n-(n%9)+6,d=n-k;if(d>=-2&&d<=2){const b=bulleX(graine,k);l.forEach(q=>{const e=q.r+52;q.vx=0;if(q.x<20)q.x=20;if(q.x>W-20)q.x=W-20;if(Math.abs(q.x-b)<e){const s=q.x<b?-1:1;q.x=b+s*e;if(q.x<14||q.x>W-14)q.x=b-s*e}})}
   return{l,dt}};
 
 /* o = { cle, r, graine, t0, heure(), avaMoi, avaLui, vieMoi, vieLui } */
