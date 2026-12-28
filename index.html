@@ -3915,7 +3915,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "216";
+  const VERSION = "217";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4225,7 +4225,7 @@
       <small style="opacity:.75;">Tu économises ${p.valeur - p.prix} 🪙</small></div>`;
   }
   // ——— Packs d'aide : se rachètent, de plus en plus chers ; l'objet est consommé dans le jeu ———
-  const JEUX_AIDE_PRETS = ["coffre", "etoile", "tresor"]; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
+  const JEUX_AIDE_PRETS = ["coffre", "etoile", "tresor", "perles", "ronrons", "parc"]; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
   const AIDES = [
     { id: "tresor", jeu: "tresor", e: "🗺️", nom: "Pack Chercheur de trésor", sur: "La Chasse au Trésor", c: "#f4c04e", prix: 120, objets: { longue: 3, pelle: 2, boussole: 1 }, noms: { longue: "longue-vue", pelle: "pelle en or", boussole: "boussole" }, txt: "3 longues-vues · 2 pelles en or · 1 boussole" },
     { id: "coffre", jeu: "coffre", e: "🔐", nom: "Pack Crocheteur", sur: "Le Coffre-fort", c: "#8fb8ff", prix: 100, objets: { indice: 3, essai: 1 }, txt: "3 indices · 1 essai en plus" },
