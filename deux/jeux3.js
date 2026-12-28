@@ -109,4 +109,13 @@
     },
     passer(j) { const e = j.e; if (e.etape === 'choix') { ['a', 'b'].forEach(r => { if (!e.av[r]) e.av[r] = ['tomate', 'lagon', 'menthe'].find(x => x !== e.av[autre(r)]); }); e.etape = 'jeu'; j.t0 = null; } else fin(j, 'nul'); return true; }
   };
+
+  // ——— La tour de l'oiseau : chacun sur son téléphone, les mêmes cubes ; le premier qui perd ses 3 cœurs a perdu (voir oiseau.js) ———
+  JEUX.oiseau = {
+    nom: 'La tour de l\'oiseau', ic: '🐦', sorte: 'en même temps', regle: 'Envole-toi quand le cube arrive, et pose-toi dessus.', teinte: ['#2b1a66', '#fff7e8', '#4a2f8f', '#ffd27a'],
+    sansChrono: true, debut: () => ({ s: graine() }), libre: () => true, duree: () => 900, score: () => '',
+    /* c.perdu : celui qui n'a plus de cœur le dit, avec les deux tours */
+    jouer(j, r, c) { const f = c && c.perdu; if (!f || ![f.a, f.b].every(x => Number.isInteger(x) && x >= 0)) return false; j.e.n = { a: f.a, b: f.b }; fin(j, autre(r)); return true; },
+    passer(j) { fin(j, 'nul'); return true; }
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

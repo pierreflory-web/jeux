@@ -85,4 +85,9 @@ window.DeuxVues3 = function (D, VUES) {
     return { t: c.fini ? 'Partie terminée' : 'Peins le plus de terrain !', s: 'Toi <b id="pMoi">' + (e.pct ? e.pct[r] : 0) + ' %</b> · ' + L + ' <b id="pLui">' + (e.pct ? e.pct[o] : 0) + ' %</b>', c: '<div id="terrain" style="position:relative;width:100%;aspect-ratio:360/460;border-radius:18px;overflow:hidden;background:#f1eefa;touch-action:none"></div><p class="petit">Glisse ton doigt pour te diriger. Fais une boucle et reviens chez toi. Touche la trace de l\'autre pour la couper !</p>' };
   };
   X.peinture = c => c.e.pct ? (c.e.pct[c.r] + ' % contre ' + c.e.pct[c.o] + ' %').replace(/\./g, ',') : '';
+
+  // ——— La tour de l'oiseau ———
+  CLE.oiseau = () => '';
+  V.oiseau = c => ({ t: 'La tour de l\'oiseau', s: 'Toi <b id="oMoi"></b><br>' + c.esc(c.L) + ' <b id="oLui"></b>', c: '<div id="perchoir" role="button" tabindex="0" aria-label="Faire voler l\'oiseau" style="position:relative;width:100%;aspect-ratio:360/470;border-radius:18px;overflow:hidden;background:#2b1a66;touch-action:none;user-select:none;-webkit-user-select:none"></div><p class="petit">Touche l\'écran : l\'oiseau s\'envole et se pose sur le cube. Le premier qui perd ses 3 cœurs a perdu.</p>' });
+  X.oiseau = c => c.e.n ? 'Ta tour : ' + c.e.n[c.r] + ' cube' + (c.e.n[c.r] > 1 ? 's' : '') + '. Celle de ' + c.esc(c.L) + ' : ' + c.e.n[c.o] + '.' : '';
 };

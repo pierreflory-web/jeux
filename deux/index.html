@@ -107,6 +107,7 @@
 <script src="jeux3.js"></script>
 <script src="avatars.js"></script>
 <script src="peinture.js"></script>
+<script src="oiseau.js"></script>
 <script src="vues2.js"></script>
 <script src="vues3.js"></script>
 <script>window.MESJEUX_SANS_RETOUR = true;</script>
@@ -187,7 +188,7 @@ async function signaler(patch) {
   if (!P) return; const r = role(P), t0 = Date.now(); dernierVu = Date.now();
   try { const l = await sb('/deux_parties?id=eq.' + P.id, { method: 'PATCH', headers: RENVOIE, body: JSON.stringify(Object.assign({ ['vu_' + r]: new Date(heure()).toISOString() }, patch || {})) }); if (l && l[0]) { caler(l[0], t0); recevoir(l[0]); } } catch (e) {}
 }
-function recevoir(l) { if (!P || !l || l.id !== P.id || l.rev < P.rev) return; const net = x => JSON.stringify([x.emote_a, x.emote_b].map(e => e && [e.e, e.t]).concat(x.ok_a, x.ok_b)), change = l.rev !== P.rev || net(l) !== net(P); P = l; if (change) suivre(); const vie = P['emote_' + autre(role(P))]; if (vie && vie.p) Peinture.recevoir(vie.p); }
+function recevoir(l) { if (!P || !l || l.id !== P.id || l.rev < P.rev) return; const net = x => JSON.stringify([x.emote_a, x.emote_b].map(e => e && [e.e, e.t]).concat(x.ok_a, x.ok_b)), change = l.rev !== P.rev || net(l) !== net(P); P = l; if (change) suivre(); const vie = P['emote_' + autre(role(P))]; if (vie && vie.p) { Peinture.recevoir(vie.p); Oiseau.recevoir(vie.p); } }
 
 /* envoie un nouvel état de jeu ; t0 vide = le chronomètre repart maintenant */
 async function envoyer(j, plus) {
@@ -458,8 +459,14 @@ document.addEventListener('pointerup', leverDoigt); document.addEventListener('p
 // ——— Painting Further Away : on montre sa peinture à l'autre plusieurs fois par seconde ———
 let monMot = { e: '', t: 0 }, enVie = false, ouvertsVus = false;
 const enPeinture = () => ecran === 'salle' && P && P.statut === 'jeu' && P.jeu && P.jeu.k === 'peinture' && P.jeu.phase === 'joue' && P.jeu.e.etape === 'jeu';
+const enOiseau = () => ecran === 'salle' && P && P.statut === 'jeu' && P.jeu && P.jeu.k === 'oiseau' && P.jeu.phase === 'joue';
 async function avatarsOuverts() { if (ouvertsVus) return; ouvertsVus = true; try { const l = await sb('/players?select=painting&id=eq.' + ME.id), d = l && l[0] && l[0].painting; if (d) { Peinture.ouverts = Avatars.liste(d.stats || {}); Peinture.prefere = d.avatar; dessiner(); } } catch (e) {} }
 async function vivre() {
+  if (enOiseau() && !enVie) {   // La tour de l'oiseau : je montre ma tour ; sans cœur, je dis que j'ai perdu
+    enVie = true; const r = role(P), num = P.jeu.num, v = Oiseau.vie();
+    if (v && v.k === P.id + ':' + num) { await signaler({ ['emote_' + r]: Object.assign({ p: v }, monMot) }); if (enOiseau() && Oiseau.perdu()) { const f = Oiseau.bilan(); await agir(j => j.num !== num ? null : D.jouer(j, r, { perdu: f })); } }
+    enVie = false; return;
+  }
   if (!enPeinture() || enVie) return; enVie = true;
   const r = role(P), num = P.jeu.num, v = Peinture.vie(); if (v) await signaler({ ['emote_' + r]: Object.assign({ p: v }, monMot) });
   if (v && enPeinture() && Peinture.reste() < (r === 'a' ? -1500 : -4500)) { const f = Peinture.resultat(); await agir(j => j.num !== num ? null : D.jouer(j, r, { fin: f })); }
@@ -468,6 +475,12 @@ async function vivre() {
 /* après chaque affichage : les avatars, le terrain de peinture, le fil de l'histoire */
 function apresDessin() {
   const j = ecran === 'salle' && P && P.jeu, fil = $('fil'); if (fil && j && j.e && j.e.etape === 'ecrire') fil.scrollTop = fil.scrollHeight;
+  if (!j || j.k !== 'oiseau' || !j.e) Oiseau.arreter();
+  else {
+    const r = role(P), vie = q => P['emote_' + q] && P['emote_' + q].p;
+    if (j.phase === 'joue') Oiseau.lancer({ cle: P.id + ':' + j.num, r, graine: j.e.s, t0: j.t0, heure, avaLui: ava(P, autre(r)), vieMoi: vie(r), vieLui: vie(autre(r)) }); else Oiseau.stop();
+    Oiseau.brancher($('perchoir'));
+  }
   if (!j || j.k !== 'peinture' || !j.e) return Peinture.arreter();
   avatarsOuverts();
   document.querySelectorAll('canvas[data-avatar]').forEach(c => { const w = c.width, h = c.height, d = Math.min(2, devicePixelRatio || 1), x = c.getContext('2d'); c.width = w * d; c.height = h * d; x.setTransform(d, 0, 0, d, 0, 0); Avatars.dessiner(x, Avatars.parId(c.dataset.avatar), w / 2, h * .56, w * .33, {}); });
@@ -510,7 +523,7 @@ let voirPlateau = false, mauvaise = false;
 function chrono() {
   const c = $('chrono'), a = $('absent'), h = $('rebours');
   if (P && c && P.jeu) {
-    const j = P.jeu, s = j.phase === 'fin' || (j.e && j.e.pause) ? null : Math.max(0, Math.min(D.duree(j) / 1000, Math.ceil((D.duree(j) - (heure() - j.t0)) / 1000) - (j.phase === 'joue' && j.e.etape === 'jeu' && JEUX[j.k].marge || 0)));
+    const j = P.jeu, s = j.phase === 'fin' || JEUX[j.k].sansChrono || (j.e && j.e.pause) ? null : Math.max(0, Math.min(D.duree(j) / 1000, Math.ceil((D.duree(j) - (heure() - j.t0)) / 1000) - (j.phase === 'joue' && j.e.etape === 'jeu' && JEUX[j.k].marge || 0)));
     if (j.phase === 'joue' && VUES.auto[j.k] && !quitter && D.duree(j) - (heure() - j.t0) < 1800) { const x = VUES.auto[j.k](j.e, role(P), U); if (x && U.auto !== j.num) { U.auto = j.num; A.g(JSON.stringify(x)); } }
     c.textContent = s == null ? '–' : s; c.classList.toggle('vite', s != null && s <= 5);
     if (a && !erreur) { const m = heure() - Date.parse(P['vu_' + autre(role(P))] || P.created_at); a.textContent = m > 15000 ? nom(P, autre(role(P))) + ' est déconnecté… ' + Math.max(0, Math.ceil((ABSENT - m) / 1000)) + ' s' : ''; }
