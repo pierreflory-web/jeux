@@ -693,7 +693,6 @@
   body.tuile-clair .game h2 { color: #4a2a00; }
   body.tuile-clair .game .tag, body.tuile-clair .game .desc, body.tuile-clair .game .aussi { color: #4a3a66; }
   body.tuile-clair :is(.carte-x, .auj-h, .eq-card, .ad-card, .newsliens button) { color: #3a2060; --cream: #3a2060; --muted: #4a3a66; --dim: #5d4d80; }
-  body.tuile-sans :is(.game, .carte-x, .auj-h, .eq-card, .ad-card, .newsliens button, .shop-grid .it button) { text-shadow: 0 1px 4px #000c, 0 0 8px #000a; }
   body.tuile-sans .game { border-width: 1px; }
   .tu-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
   .tu-g button { cursor: pointer; border: 3px solid transparent; border-radius: 12px; padding: 6px; background: var(--bg-card); color: var(--text, #fff); font: 600 12px -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -810,6 +809,8 @@
   .exploit .et { flex: 1; color: var(--cream); font-size: 14px; line-height: 1.4; }
   .exploit .eq { display: block; color: var(--dim); font-size: 11.5px; font-style: italic; margin-top: 2px; }
   .exploit.epingle { background: #3d2a14; border: 2px solid var(--gold); }
+  body:is(.tuile-verre, .tuile-sombre, .tuile-clair, .tuile-sans) .exploit.epingle { background: var(--bg-card); }
+  body.tuile-clair .exploit .et { color: #3a2060; }
   .exploit.epingle .tag { display: block; color: var(--gold); font-size: 11.5px; font-weight: bold; letter-spacing: .5px; margin-bottom: 3px; }
 
   /* Stats */
@@ -2229,9 +2230,9 @@
     const img = `postales/${mini ? "m_" : ""}${f}.jpg`;
     const interieur = `<div style="position:relative;height:${hauteur}px;border-radius:14px;overflow:hidden;background:#2a1445 url(${img}) center/cover;${cd ? "" : "border:2px solid #ffd27a;"}">
       <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(0deg,#12081fdd,#12081f22 65%);"></div>
-      ${haut ? `<div style="position:absolute;left:12px;top:8px;font-size:12px;color:#ffd0ea;text-shadow:0 1px 6px #000;">${haut}</div>` : ""}
-      <div style="position:absolute;right:10px;top:6px;font-size:34px;text-shadow:0 2px 8px #000;">${av}</div>
-      <div style="position:absolute;left:12px;right:12px;bottom:10px;font-size:17px;line-height:1.35;color:#fff;text-shadow:0 2px 8px #000;">« <span id="cpTxt">${esc(msg)}</span> »</div></div>`;
+      ${haut ? `<div style="position:absolute;left:12px;top:8px;font-size:12px;color:#ffd0ea;text-shadow:0 1px 2px #000;">${haut}</div>` : ""}
+      <div style="position:absolute;right:10px;top:6px;font-size:34px;text-shadow:0 1px 2px #000;">${av}</div>
+      <div style="position:absolute;left:12px;right:12px;bottom:10px;font-size:17px;line-height:1.35;color:#fff;text-shadow:0 1px 2px #000;">« <span id="cpTxt">${esc(msg)}</span> »</div></div>`;
     return cd ? `<div style="padding:6px;border-radius:20px;background:${cd.bg};${cd.ombre ? "box-shadow:" + cd.ombre + ";margin:5px;" : ""}">${interieur}</div>` : interieur;
   }
   function renderCarte() {
@@ -2304,9 +2305,9 @@
       <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">${onglet("toutes", "Toutes · " + tout.length)}${onglet("fav", "⭐ Favorites · " + nbF)}${onglet("nl", "Non lues · " + nbN)}</div>
       ${l.length ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${l.map(c => `<button style="padding:0;border:0;background:none;text-align:left;cursor:pointer;color:#fff;" onclick="albOuvrir('${c.id}')"><div style="position:relative;height:120px;border-radius:12px;overflow:hidden;background:#2a1445 url(postales/m_${fondOk(c.fond) ? c.fond : "ouest"}.jpg) center/cover;${!c.lu ? "outline:2px solid #ff9dd6;" : ""}">
         <div style="position:absolute;top:0;right:0;bottom:0;left:0;background:linear-gradient(0deg,#12081fe0,#12081f00 70%);"></div>
-        <span style="position:absolute;top:4px;right:6px;font-size:18px;">${c.fav ? "⭐" : ""}</span><span style="position:absolute;top:4px;left:6px;font-size:22px;text-shadow:0 1px 6px #000;">${c.av}</span>
-        <span style="position:absolute;left:7px;right:6px;bottom:20px;font-size:12px;text-shadow:0 1px 5px #000;">${esc(c.nom)} · ${jolieDate(c.jour)}${!c.lu ? " 🆕" : ""}</span>
-        <span style="position:absolute;left:7px;right:6px;bottom:5px;font-size:11px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 5px #000;">« ${esc(c.msg)} »</span></div></button>`).join("")}</div>
+        <span style="position:absolute;top:4px;right:6px;font-size:18px;">${c.fav ? "⭐" : ""}</span><span style="position:absolute;top:4px;left:6px;font-size:22px;text-shadow:0 1px 2px #000;">${c.av}</span>
+        <span style="position:absolute;left:7px;right:6px;bottom:20px;font-size:12px;text-shadow:0 1px 2px #000;">${esc(c.nom)} · ${jolieDate(c.jour)}${!c.lu ? " 🆕" : ""}</span>
+        <span style="position:absolute;left:7px;right:6px;bottom:5px;font-size:11px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 2px #000;">« ${esc(c.msg)} »</span></div></button>`).join("")}</div>
       <p class="vt-sub" style="text-align:center;margin-top:8px;">Touche une carte pour l'ouvrir · on garde tes ${CARTES_MAX} dernières cartes, les favorites ⭐ ne s'effacent jamais</p>` : `<p class="vt-sub">${albFiltre === "toutes" ? "Tu n'as pas encore reçu de carte." : "Rien ici pour l'instant."}</p>`}</div>
       ${ouv ? `<div class="modal" id="albModal" onclick="if(event.target===this){albOuverte=null;renderAlbum()}"><div class="box" style="max-width:420px;padding:14px;">
         ${carteVisuel(ouv.fond, ouv.av, ouv.msg, "💌 de " + esc(ouv.nom) + " · " + jolieDate(ouv.jour), 300, ouv.cadre)}
