@@ -3899,7 +3899,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "208";
+  const VERSION = "209";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4126,7 +4126,7 @@
     { id: "fetes", e: "🎄", nom: "Pack Fêtes", c: "#7ec8e3", fete: true, titreSp: "Fêtard Légendaire", valeur: 240, prix: 139 },
     { id: "cosy", e: "🛋️", nom: "Pack Cosy", c: "#d9a066", imgs: ["chat"], avPref: ["🐈"], avN: 1, cadreId: "bronze", titreSp: "Pantouflard", valeur: 130, prix: 75 },
     { id: "nature", e: "🌳", nom: "Pack Nature", c: "#7bd88f", imgs: ["jungle"], menag: 3, fonds: 1, valeur: 145, prix: 84 },
-    { id: "galerie", e: "🖼️", nom: "Collection d'images", c: "#e7a6ff", imgN: 4, valeur: 120, prix: 86 },
+    { id: "galerie", e: "🖼️", nom: "Collection d’images", c: "#e7a6ff", imgN: 4, valeur: 120, prix: 86 },
     { id: "cartepostale", e: "💌", nom: "Pack Carte postale", c: "#ff9dd6", imgN: 2, titres: 1, valeur: 100, prix: 58 },
     { id: "surprise", e: "🎲", nom: "Pack Surprise", c: "#8fb8ff", surprise: true, rare: 1, cadres: 1, cadreMin: 0, titres: 1, imgN: 1, valeur: 160, prix: 72 },
     { id: "duo", e: "👥", nom: "Pack Duo", c: "#ff9dd6", rare: 1, cadeau: 1, cadres: 1, cadreMin: 0, valeur: 140, prix: 81 }
