@@ -1422,8 +1422,10 @@
     const c = CADRES[cadreId], fd = avFondDe(st);
     const ring = c ? c.ring : "transparent";
     const orne = c && c.orne ? ` data-orne="${c.orne}"` : "";
-    return `<span class="avwrap ${c && c.anim ? c.anim : ""}" style="width:${taille}px;height:${taille}px;background:${ring};"${orne}>
-      <span class="avin" style="font-size:${fontPx}px;position:relative;${fd ? `background:${fd.c};${fd.f}` : ""}">${fd ? fd.svg : ""}<span style="position:relative;z-index:1;">${avatar}</span></span></span>`;
+    const forme = fd && fd.mode !== "cadre" ? AVF_FORMES[fd.forme][1] : "";
+    // le cadre prend la forme choisie ; le fond est une couche à part (l'avatar n'est jamais coupé)
+    return `<span class="avwrap ${c && c.anim ? c.anim : ""}" style="width:${taille}px;height:${taille}px;background:${ring};${forme}"${orne}>
+      <span class="avin" style="font-size:${fontPx}px;position:relative;">${fd ? `<span style="position:absolute;inset:0;border-radius:50%;background:${fd.c};${forme}"></span>${fd.svg}` : ""}<span style="position:relative;z-index:1;">${avatar}</span></span></span>`;
   }
 
   // ——— Fêtes de l'année ———
