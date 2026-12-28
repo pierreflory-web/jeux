@@ -270,19 +270,21 @@ function interieur(c,di,dz){const y=yh(c.h),o=[],C=V(c.x,y,c.z),E=C.clone().addS
  for(let i=0;i<=12;i++){const k=i/12,q=E.clone().multiplyScalar((1-k)**2).addScaledVector(C,2*k*(1-k)).addScaledVector(X,k*k);o.push(q)}return o}
 /* Chemin complet de la bille depuis une pièce */
 function vmax(an){return an<30?99:Math.max(6.4,13.4-an*.062)}/* vitesse à ne pas dépasser dans un virage : plus il est serré, plus il faut aller doucement */
-function chemin(id){const pts=[],ev=[],vu={};let c=par(id),di=null,fin='bout',msg='';
+function chemin(id){const pts=[],ev=[],vu={},tours=[];let c=par(id),di=null,fin='bout',msg='';
  while(c&&!vu[c.i]){vu[c.i]=1;const b=c.to&&par(c.to);
   if(c.t==='arrivee'){pts.push(V(c.x,yh(c.h),c.z));fin='arrivee';break}
   const ok=b&&!souci(c,b),out=ok?dir(c,b):(di||V(0,0,1)),i0=pts.length;
   if(!di)pts.push(V(c.x,yh(c.h),c.z),V(c.x,yh(c.h),c.z).addScaledVector(out,R));else pts.push(...interieur(c,di,out));
   ev.push({i:i0,k:'ici',id:c.i});if(di&&(c.t==='virage'||c.t==='turbo')){const an=Math.acos(Math.max(-1,Math.min(1,di.dot(out))))*57.3;ev.push({i:i0,k:'virage',an,m:vmax(an)})}
-  if(c.t==='looping'&&di)ev.push({i:i0+21,k:'haut'});
+  if(c.t==='looping'&&di){ev.push({i:i0+21,k:'haut'});tours.push({a:i0+1,b:i0+41,c:V(c.x,yh(c.h)+.75,c.z),w:V(-di.z,0,di.x)})}
   if(c.t==='spirale'&&di)ev.push({i:i0,k:'doux',j:i0+70});
   if(['turbo','drapeau','entonnoir'].includes(c.t))ev.push({i:i0+1,k:c.t,id:c.i});
   if(!ok){if(b)msg='Le rail rouge ne tient pas. '+souci(c,b);break}
   const r=relier(c,b);if(r.req)ev.push({i:pts.length-1,k:'saut',v:r.req,n:r.p.length});
   pts.push(...r.p.slice(1));di=out;c=b}
- return{pts,ev,fin,msg}}
+ return{pts,ev,fin,msg,tours}}
+/* De quel côté du rail est la bille ? Vers le haut, sauf dans un looping : vers le centre, pour rouler à l'intérieur */
+function dessus(b){if(b.etat==='roule')for(const t of b.c.tours)if(b.i>=t.a&&b.i<t.b){const n=t.c.clone().sub(b.pos);n.addScaledVector(t.w,-n.dot(t.w));if(n.lengthSq()>1e-6)return n.normalize()}return V(0,1,0)}
 /* ---------- Physique : la bille suit le chemin ---------- */
 const PH=1/240;
 function nouvelle(id){const c=chemin(id);const kk=L.k||[],ok=kk.every((q,j)=>(niv>=0&&cles.has(j))||c.pts.some(p=>Math.hypot(p.x-q[0],p.z-q[1])<1.1));return{ouvert:ok,loops:0,sauts:0,c,i:0,f:0,v:1.6,e:0,vol:0,pos:c.pts[0].clone(),d:V(0,0,1),etat:'roule',bruit:[],pris:[]}}
@@ -305,7 +307,7 @@ function pas(b){
  b.d.subVectors(B,A).divideScalar(l);b.f+=b.v*PH/l;
  while(b.f>=1&&b.i<p.length-1){b.f-=1;b.i++;if(b.i<p.length-1){const l2=p[b.i].distanceTo(p[b.i+1])||1e-4;b.f*=l/l2;l=l2}if(b.c.ev[b.e]&&b.c.ev[b.e].i<=b.i)break}
  const j=Math.min(b.i,p.length-2);b.pos.lerpVectors(p[j],p[j+1],b.i>j?1:Math.min(1,b.f))}
-function tombe(b,m){b.etat='tombe';b.msg=m;b.vit=b.d.clone().multiplyScalar(b.v);b.t=0;b.bruit.push('oups')}
+function tombe(b,m){b.pos.addScaledVector(dessus(b),.17).add(V(0,-.17,0));b.etat='tombe';b.msg=m;b.vit=b.d.clone().multiplyScalar(b.v);b.t=0;b.bruit.push('oups')}
 function essai(id){const b=nouvelle(id);let n=0;while(b.etat==='roule'&&n++<20000)pas(b);return{etat:b.etat,msg:b.msg,t:+(n*PH).toFixed(1),v:+b.v.toFixed(1),ennuis:P.filter(p=>p.to).map(p=>souci(p,par(p.to))).filter(Boolean)}}
 /* ---------- Scène 3D ---------- */
 const rnd=new T.WebGLRenderer({canvas:$('vue'),antialias:true});rnd.setPixelRatio(Math.min(devicePixelRatio,2));rnd.shadowMap.enabled=true;rnd.shadowMap.type=T.PCFSoftShadowMap;
@@ -409,8 +411,8 @@ function decor0(d){videG(gD);const h=TH[d];if(h){sc.background=new T.Color(h.cie
   me(gD,box(4,.8,5.5),'#4fc3a1',10,.3,-3);me(gD,box(3.7,.8,5),'#ffc83d',10.1,1.1,-3.2).rotation.y=.25;me(gD,box(3.4,.7,4.6),'#ff86ab',10,1.85,-3).rotation.y=-.15;
   const c=me(gD,cyl(.45,.45,9,6),'#ffc83d',-9.5,.35,3);c.rotation.set(Math.PI/2,0,.2);const p=me(gD,new T.ConeGeometry(.45,1.2,6),'#f6dcc4',-10.5,.35,8);p.rotation.set(Math.PI/2,0,.2)}
  for(const o of L.o){const g=obstacle(o[0],b?'bois':'chambre');g.position.set(o[1],0,o[2]);gD.add(g)}}
-function tube(pts,c,larg){/* deux bords et un fond */
- const n=pts.length;if(n<2)return;const pos=[[],[]];for(let i=0;i<n;i++){const t=pts[Math.min(n-1,i+1)].clone().sub(pts[Math.max(0,i-1)]);const w=V(-t.z,0,t.x);if(w.lengthSq()<1e-6)w.set(1,0,0);w.normalize();for(const k of[0,1])pos[k].push(pts[i].clone().addScaledVector(w,(k?1:-1)*larg).add(V(0,-.02,0)))}
+function tube(pts,c,larg,cote){/* deux bords et un fond ; cote : le sens de la largeur, fixe dans un looping pour que les bords ne se croisent pas */
+ const n=pts.length;if(n<2)return;const pos=[[],[]];for(let i=0;i<n;i++){const t=pts[Math.min(n-1,i+1)].clone().sub(pts[Math.max(0,i-1)]);const w=V(-t.z,0,t.x);if(w.lengthSq()<1e-6)w.set(1,0,0);w.normalize();if(cote&&i<n-1)w.copy(cote);for(const k of[0,1])pos[k].push(pts[i].clone().addScaledVector(w,(k?1:-1)*larg).add(V(0,-.02,0)))}
  for(const q of pos)me(gP,new T.TubeGeometry(new T.CatmullRomCurve3(q),Math.min(140,n*2),.055,7),c,0,0,0,.4)}
 /* Une pièce d'or dont le cercle est traversé par le circuit monte sur le rail, et son cercle devient vert */
 function surTrajet(){if(niv<0||!sousM.length)return;const pts=chemin(P[0].i).pts;for(const s of sousM){let d=1.1,y=null;for(const p of pts){const e=Math.hypot(p.x-s.x,p.z-s.z);if(e<d){d=e;y=p.y}}s.y=y==null?(s.cle?.7:.55):y+.62;s.r.material.color.set(y==null?(s.cle?'#7a4fd0':'#e39a00'):'#1fae7a');s.r.scale.setScalar(1)}}
@@ -439,7 +441,7 @@ function dessine(){surTrajet();videG(gP);battants=[];porte=(L.k||[]).length&&cle
   if(p.t==='turbo')for(const k of[-.2,.12]){const m=me(g,new T.ConeGeometry(.2,.28,3),'#ffffff',out.x*k,yh(base)-.15,out.z*k);m.rotation.set(Math.PI/2,0,-Math.atan2(out.x,out.z),'YXZ');m.rotation.set(0,Math.atan2(out.x,out.z),0);m.geometry.rotateX(Math.PI/2);m.scale.y=.25}
   if(p.t==='tremplin'){const m=me(g,box(.7,.5,.12),'#3b4aa0',out.x*.45,y-.02,out.z*.45);m.rotation.y=Math.atan2(out.x,out.z)}
   if(p.t==='depart'&&b){const C=V(p.x,y,p.z);tube([C.clone().addScaledVector(out,-.2),C.clone().addScaledVector(out,R)],rc,.17)}
-  if(p.t!=='arrivee'&&p.t!=='depart'){const pts=interieur(p,di||out,out);if(p.t!=='entonnoir')tube(pts,rc,.17)}
+  if(p.t!=='arrivee'&&p.t!=='depart'){const pts=interieur(p,di||out,out);if(p.t!=='entonnoir'){const D=di||out;tube(pts,rc,.17,p.t==='looping'&&V(-D.z,0,D.x))}}
   if(b){const er=souci(p,b),r=relier(p,b);
    if(r.req)for(let i=2;i<29;i+=2)me(gP,sph(.07,8),er?'#e0263c':'#232c63',r.p[i].x,r.p[i].y,r.p[i].z);
    else{tube([r.p[0],r.p[r.p.length-1]].map(v=>v.clone()),er?'#e0263c':rc,.17);const n=Math.max(2,Math.round(r.p[0].distanceTo(r.p[r.p.length-1])/.55)),A=r.p[0],B=r.p[r.p.length-1];for(let i=0;i<=n;i++){const v=A.clone().lerp(B,i/n),m=me(gP,box(.42,.05,.1),er?'#e0263c':'#ffffff',v.x,v.y-.07,v.z);m.rotation.y=Math.atan2(B.x-A.x,B.z-A.z)}}}}
@@ -518,12 +520,12 @@ const gT=new T.Group();sc.add(gT);const matT={};let gouttes=[],tT=0,nT=0;
 const RUB=34,ruban=(()=>{const g=new T.BufferGeometry(),c=TRAINES.arc.c,n=RUB*2*c.length,k=new Float32Array(n*3),I=[];c.forEach((h,s)=>{const z=new T.Color(h),b=s*RUB*2;for(let i=0;i<RUB*2;i++)k.set([z.r,z.g,z.b],(b+i)*3);for(let i=0;i<RUB-1;i++){const a=b+i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}});g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new T.BufferAttribute(k,3));g.setIndex(I);const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.95}));m.frustumCulled=false;m.visible=false;gT.add(m);return m})();
 let hist=[],hb=null;
 function trainee(dt){const d=TRAINES[S.traine],roule=b1&&b1.etat==='roule'&&niv>=0;if(hb!==b1){hb=b1;hist=[];ruban.visible=false}
- if(S.traine==='arc'&&b1&&niv>=0){if(roule){const u=hist[0];if(!u||u.distanceTo(b1.pos)>.075){hist.unshift(b1.pos.clone());if(hist.length>RUB)hist.pop()}}else if(hist.length)hist.pop();
-  const n=hist.length;ruban.visible=n>3;if(n>3){const q=ruban.geometry.attributes.position,C=6,w=V(),t=V(),plat=suivre;for(let i=0;i<RUB;i++){const k=Math.min(i,n-1),o=k===0&&roule?b1.pos:hist[k],a=hist[Math.max(0,k-1)],b=hist[Math.min(n-1,k+1)],f=1-k/(n-1);t.subVectors(a,b);if(plat){w.set(-t.z,0,t.x);if(w.lengthSq()<1e-6)w.set(1,0,0);w.normalize()}else w.set(0,-1,0);const L=(plat?.3:.42)*Math.pow(f,.6),y=o.y+(plat?.09:.17);
-   for(let s=0;s<C;s++)for(let e=0;e<2;e++){const z=((s+e)/C-.5)*L;q.setXYZ(s*RUB*2+i*2+e,o.x+w.x*z,y+w.y*z,o.z+w.z*z)}}q.needsUpdate=true}}
+ if(S.traine==='arc'&&b1&&niv>=0){if(roule){const u=hist[0];if(!u||u.distanceTo(b1.pos)>.075){const q=b1.pos.clone();q.u=dessus(b1);hist.unshift(q);if(hist.length>RUB)hist.pop()}}else if(hist.length)hist.pop();
+  const n=hist.length;ruban.visible=n>3;if(n>3){const q=ruban.geometry.attributes.position,C=6,w=V(),t=V(),plat=suivre;for(let i=0;i<RUB;i++){const k=Math.min(i,n-1),o=k===0&&roule?b1.pos:hist[k],a=hist[Math.max(0,k-1)],b=hist[Math.min(n-1,k+1)],f=1-k/(n-1);t.subVectors(a,b);if(plat){w.set(-t.z,0,t.x);if(w.lengthSq()<1e-6)w.set(1,0,0);w.normalize()}else w.set(0,-1,0);const L=(plat?.3:.42)*Math.pow(f,.6),u=o.u||dessus(b1),hu=plat?.09:.17,x=o.x+u.x*hu,y=o.y+u.y*hu,Z=o.z+u.z*hu;
+   for(let s=0;s<C;s++)for(let e=0;e<2;e++){const z=((s+e)/C-.5)*L;q.setXYZ(s*RUB*2+i*2+e,x+w.x*z,y+w.y*z,Z+w.z*z)}}q.needsUpdate=true}}
  else{ruban.visible=false;
   if(d&&d.f&&roule){tT+=dt;const ec=.05;while(tT>ec){tT-=ec;if(gouttes.length>=60)break;const c=d.c[nT++%d.c.length],k=d.f+c;matT[k]=matT[k]||new T.SpriteMaterial({map:forme(d.f,c),transparent:true,depthWrite:false});const m=new T.Sprite(matT[k]),co=nT%2?1:-1,w=V(-b1.d.z,0,b1.d.x);if(w.lengthSq()<.01)w.set(1,0,0);w.normalize();
-   m.position.copy(b1.pos).addScaledVector(w,co*.2).add(V(0,.12+Math.random()*.12,0)).addScaledVector(b1.d,-.12);gT.add(m);gouttes.push({m,t:0,s:.13+Math.random()*.08,v:w.clone().multiplyScalar(co*(.55+Math.random()*.5)).add(V(0,S.traine==='bulles'?.75:.5,0)),g:S.traine==='bulles'?0:1.5})}}}
+   m.position.copy(b1.pos).addScaledVector(w,co*.2).addScaledVector(dessus(b1),.12+Math.random()*.12).addScaledVector(b1.d,-.12);gT.add(m);gouttes.push({m,t:0,s:.13+Math.random()*.08,v:w.clone().multiplyScalar(co*(.55+Math.random()*.5)).add(V(0,S.traine==='bulles'?.75:.5,0)),g:S.traine==='bulles'?0:1.5})}}}
  gouttes=gouttes.filter(g=>{g.t+=dt;g.v.y-=g.g*dt;g.m.position.addScaledVector(g.v,dt);const u=g.t/.85;g.m.scale.setScalar(Math.max(.001,g.s*Math.min(1,u*6)*(1-u*u)));if(u>=1){gT.remove(g.m);return false}return true})}
 let fus=[];const COUL=['#ff5c8a','#ffc83d','#7db7ff','#ffffff','#7ee0c0','#c58bff'];
 function eclat(o){const st=S.feu,n=st==='geant'?190:st==='pluie'?120:90,p=new Float32Array(n*3),q=new Float32Array(n*3),vs=[],R=V().setFromMatrixColumn(cam.matrixWorld,0),U=V().setFromMatrixColumn(cam.matrixWorld,1),c1=new T.Color(st==='pluie'?'#ffc83d':st==='coeurs'?['#ff2e6e','#ff5c8a','#e0246a'][Math.random()*3|0]:COUL[Math.random()*6|0]);
@@ -545,9 +547,9 @@ function avance(dt){for(const b of battants)b.rotation.y+=((porte?b.userData.k*1
    if(b1.drap&&!demo&&relance!==b1.drap){relance=b1.drap;dessine()}
    if(b1.etat==='gagne')gagne();if(b1&&b1.etat==='tombe'&&niv>=0){dis('Oups ! '+b1.msg);duo(2)}}
   else if(b1.etat==='tombe'){b1.t+=dt;b1.vit.y-=14*dt;for(let i=0;i<4;i++){b1.pos.addScaledVector(b1.vit,dt/4);rebond(b1)}if(b1.pos.y<.25){b1.pos.y=.25;b1.vit.y=Math.abs(b1.vit.y)*.45;b1.vit.x*=.7;b1.vit.z*=.7}if(b1.t>1.7)arret()}
-  if(b1){for(const n of b1.bruit)SON[n]();b1.bruit=[];bm.visible=true;bm.position.copy(b1.pos).add(V(0,.17,0));const id=S.bille;
-   if(BILLES[id].face){bm.rotation.set(0,Math.atan2(b1.d.x,b1.d.z),0);bm.rotateZ(Math.sin(t0+=dt*b1.v*2)*.18);if(b1.etat==='tombe')bm.rotateX(b1.t*7)}
-   else{const ax=V(b1.d.z,0,-b1.d.x);if(ax.lengthSq()>.01)bm.rotateOnWorldAxis(ax.normalize(),b1.v*dt/.25)}}}
+  if(b1){for(const n of b1.bruit)SON[n]();b1.bruit=[];bm.visible=true;const hb1=dessus(b1);bm.position.copy(b1.pos).addScaledVector(hb1,.17);const id=S.bille;
+   if(BILLES[id].face){bm.rotation.set(0,Math.atan2(b1.d.x,b1.d.z),0);if(hb1.y<.999){const X=V().crossVectors(hb1,b1.d).normalize();bm.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,V().crossVectors(b1.d,X).normalize(),b1.d))}bm.rotateZ(Math.sin(t0+=dt*b1.v*2)*.18);if(b1.etat==='tombe')bm.rotateX(b1.t*7)}
+   else{const ax=V().crossVectors(hb1,b1.d);if(ax.lengthSq()>.01)bm.rotateOnWorldAxis(ax.normalize(),b1.v*dt/.25)}}}
  else if(bm){const d=niv>=0&&(par(relance)||P[0]);bm.visible=!!d;if(d){const n=d.to&&par(d.to),o=n?dir(d,n):V(0,0,1);bm.position.set(d.x,yh(d.h)+.17,d.z);bm.rotation.set(0,Math.atan2(o.x,o.z),0)}}
  salves=salves.filter(s=>{s.t-=dt;if(s.t<0)eclat(s.p);return s.t>=0});
  fus=fus.filter(f=>{f.t+=dt;const p=f.m.geometry.attributes.position;f.vs.forEach((v,i)=>{v.y-=2.2*dt;v.multiplyScalar(1-dt*.8);p.setXYZ(i,p.getX(i)+v.x*dt,p.getY(i)+v.y*dt,p.getZ(i)+v.z*dt)});p.needsUpdate=true;f.m.material.opacity=Math.max(0,1-f.t/f.d);if(f.t>f.d){gF.remove(f.m);f.m.geometry.dispose();return false}return true});
