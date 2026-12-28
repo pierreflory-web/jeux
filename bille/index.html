@@ -56,6 +56,7 @@ button:disabled{opacity:.45;cursor:default}
   <h2>Choisis ton décor</h2><div class="cartes" id="l-decors"></div>
   <h2>Choisis ton niveau</h2><div class="grille" id="l-niveaux"></div>
   <p>Les niveaux 1 à 3 sont ouverts. Les 27 autres arrivent bientôt !</p>
+  <p id="nuage" role="status"></p>
 </section>
 <section class="ecran page" id="boutique" hidden>
   <div class="ligne"><button id="b-retour">Retour</button><span class="pousse"></span><span class="sous"><i></i><b class="or-n"></b></span></div>
@@ -149,7 +150,25 @@ const DEMO={n:'',auto:0,d:[-3,-7,10],a:[0,0,0],f:[],o:[[2,3,-4]],c:[],
 let S={or:40,pieces:{virage:1,spirale:1,turbo:1},billes:{rose:1},rails:{rose:1},bille:'rose',rail:'rose',decor:'bois',fait:{},pris:{},plans:{},son:1};
 const CLE=(()=>{try{const q=window.MesJeux&&MesJeux.session&&MesJeux.session();return q&&q.id?'bille-en-tete_'+q.id:'bille-en-tete'}catch(e){return'bille-en-tete'}})();
 try{Object.assign(S,JSON.parse(localStorage.getItem(CLE)||'{}'))}catch(e){}
-const garde=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}};
+/* Sauvegarde : sur l'appareil, et dans le compte du joueur (colonne « bille » de la table players, voir bille.sql) */
+const SB='https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1',SK='sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz',MOI=(()=>{try{const q=MesJeux.session();return q&&q.id?String(q.id):null}catch(e){return null}})();
+let nuage='attente',minut=0,envoi=false;
+const local=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}};
+const base=(o={},q='')=>fetch(SB+'/players?'+q+'id=eq.'+encodeURIComponent(MOI),{...o,headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json',...(o.headers||{})}});
+function etatNuage(){const e=$('nuage');if(e)e.textContent=!MOI?'Connecte-toi dans le lanceur pour garder ta progression sur tous tes appareils.':nuage==='ok'?'Ta progression est enregistrée dans ton compte.':nuage==='attente'?'Recherche de ta progression…':'Ta progression est enregistrée sur cet appareil.'}
+async function monte(fin){clearTimeout(minut);minut=0;if(nuage!=='ok')return;envoi=false;try{const x=await base({method:'PATCH',keepalive:!!fin,headers:{Prefer:'return=minimal'},body:JSON.stringify({bille:S})});if(!x.ok)throw 0}catch(e){envoi=true}}
+const garde=()=>{S.t=Date.now();local();envoi=true;if(nuage==='ok'&&!minut)minut=setTimeout(monte,1500)};
+addEventListener('pagehide',()=>{if(envoi)monte(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&envoi)monte(true)});addEventListener('online',()=>{if(envoi)monte()});
+/* Au démarrage : on réunit ce qui est sur l'appareil et dans le compte, sans jamais perdre un niveau ou un achat */
+async function descend(){if(!MOI){nuage='non';return etatNuage()}
+ try{const x=await base({cache:'no-store'},'select=bille&');if(!x.ok)throw 0;const l=await x.json();if(!l.length)throw 0;const d=l[0].bille;nuage='ok';
+  if(d&&typeof d==='object'){const ici={...S},neuf=(d.t||0)>=(ici.t||0),a=neuf?ici:d,b=neuf?d:ici;Object.assign(S,a,b);
+   for(const k of['pieces','billes','rails','fait','plans','vu'])S[k]={...(a[k]||{}),...(b[k]||{})};
+   const pr={};for(const n of new Set([...Object.keys(a.pris||{}),...Object.keys(b.pris||{})]))pr[n]=[...new Set([...((a.pris||{})[n]||[]),...((b.pris||{})[n]||[])])];S.pris=pr;
+   if(!BILLES[S.bille])S.bille='rose';if(!RAILS[S.rail])S.rail='rose';if(!DECORS[S.decor]||DECORS[S.decor].x)S.decor='bois'}
+  local();if(JSON.stringify(d)!==JSON.stringify(S))monte();
+  argent();son();if(!b1||niv<0)bille(S.bille);if(!$('niveaux').hidden)listes();if(!$('boutique').hidden)magasin();if(niv<0)decor(S.decor)
+ }catch(e){nuage='non'}etatNuage()}
 /* ---------- Circuit : état et géométrie ---------- */
 let P=[],niv=-1,L=DEMO,sel=null,outil=null,histo=[],nid=1,relance=null;
 const par=i=>P.find(p=>p.i===i), avant=i=>P.find(p=>p.to===i);
@@ -456,7 +475,7 @@ cv.onpointerup=cv.onpointercancel=leve;
 cv.addEventListener('wheel',e=>{e.preventDefault();or.r=Math.max(vue==='cote'?26:9,Math.min(vue==='cote'?200:46,or.r*(1+e.deltaY*.001)))},{passive:false});
 /* ---------- Démarrage ---------- */
 if(window.__stop)window.BET={monte:(k,d,n)=>{const a=P;P=[{i:1,t:'depart',x:0,z:-90,h:1,to:2}];for(let j=0;j<n;j++)P.push({i:j+2,t:'turbo',x:0,z:-88+j*2,h:1,to:j+3});P.push({i:n+2,t:'arrivee',x:0,z:-90+n*2+d,h:1+k});const r=essai(1).etat;P=a;return r},essai:n=>{const a=[P,L,nid];L=n<0?DEMO:N[n];modele(L);const r=[essai(P[0].i)];for(const f of P.filter(p=>p.t==='drapeau'))r.push(essai(f.i));[P,L,nid]=a;return r},avance:s=>{for(let i=0;i<s*60;i++)avance(1/60);rnd.render(sc,cam)},va,ouvre,etat:()=>({niv,P,or:S.or,b:b1&&b1.etat,relance}),ecran:(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}};
-const demarre=d=>{taille();bille(S.bille);son();va('accueil');if(d&&d.niv>=0){va('jeu');ouvre(d.niv)}$('charge').textContent='Construis ton circuit et lance la bille !';requestAnimationFrame(image)};
+const demarre=d=>{taille();bille(S.bille);son();va('accueil');if(d&&d.niv>=0){va('jeu');ouvre(d.niv)}$('charge').textContent='Construis ton circuit et lance la bille !';etatNuage();descend();requestAnimationFrame(image)};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({niv}));
 if(hot&&hot.ready)hot.ready(demarre);else demarre(hot&&hot.data);
 }
