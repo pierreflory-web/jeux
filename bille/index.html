@@ -152,7 +152,7 @@ addEventListener('load',function(){setTimeout(bilan,400)});setTimeout(function()
 addEventListener('pageshow',function(e){if(e.persisted)neuf()})})();</script>
 <script src="../points.js?v=220"></script>
 <script src="three.min.js?v=202"></script>
-<script src="../fonds.js?v=225"></script>
+<script src="../fonds.js?v=246"></script>
 <script>
 {
 const $=i=>document.getElementById(i), T=window.THREE;
@@ -194,7 +194,7 @@ const TRAINES={non:{n:'Aucune',p:0},etoiles:{n:'Étoiles',p:30,f:'etoile',c:['#f
 const FEUX={classique:{n:'Classique',p:0},coeurs:{n:'Cœurs',p:40},etoiles:{n:'Étoiles',p:40},pluie:{n:'Pluie dorée',p:50},fleurs:{n:'Fleurs géantes',p:50},planetes:{n:'Planètes',p:50},tourbillons:{n:'Tourbillons',p:50},papillons:{n:'Papillons',p:60},sourires:{n:'Sourires',p:60},scintillants:{n:'Scintillants',p:60},geant:{n:'Bouquet géant',p:70}};
 /* Packs : un par décor (décor, bille, traînée, feu d'artifice et fond), 35 % moins cher ; ce qu'on possède déjà n'est pas compté */
 const PACKS={bois:{n:'Pack atelier',d:'bois',f:'etoiles',b:'jaune',t:'or',s:'bois:miel'},chambre:{n:'Pack doudou',d:'chambre',f:'coeurs',b:'lapin',t:'coeurs',s:'moquette:lavande'},gourmand:{n:'Pack gourmand',d:'cuisine',f:'sourires',b:'donut',t:'bonbon',s:'carreaux:rose'},vacances:{n:'Pack vacances',d:'plage',f:'pluie',b:'pasteque',t:'bulles',s:'sable:peche'},mystere:{n:'Pack mystère',d:'biblio',f:'etoiles',b:'galaxie',t:'or',s:'marbre:nuit'},fete:{n:'Pack fête',d:'foire',f:'geant',b:'bonbon',t:'arc',s:'pois:jaune'},
- cowboy:{n:'Pack cow-boy',d:'saloon',f:'tourbillons',b:'orange',t:'feu',s:'planches:miel'},sakura:{n:'Pack sakura',d:'cerisiers',f:'fleurs',b:'panda',t:'coeurs',s:'petales:rose'},flocon:{n:'Pack flocon',d:'neige',f:'scintillants',b:'givre',t:'glace',s:'neige:ciel'},sirene:{n:'Pack grand large',d:'ocean',f:'papillons',b:'turquoise',t:'sirene',s:'sable:turquoise'},fusee:{n:'Pack fusée',d:'espace',f:'planetes',b:'planete',t:'etoiles',s:'nuages:lavande'},nature:{n:'Pack nature',d:'nature',f:'papillons',b:'coccinelle',t:'arc',s:'herbe:menthe'}};
+ cowboy:{n:'Pack cow-boy',d:'saloon',f:'tourbillons',b:'orange',t:'feu',s:'planches:miel'},sakura:{n:'Pack sakura',d:'cerisiers',f:'fleurs',b:'panda',t:'coeurs',s:'petales:rose'},flocon:{n:'Pack flocon',d:'neige',f:'scintillants',b:'givre',t:'glace',s:'neige:ciel'},sirene:{n:'Pack grand large',d:'ocean',f:'papillons',b:'turquoise',t:'sirene',s:'sable:turquoise'},fusee:{n:'Pack fusée',d:'espace',f:'planetes',b:'planete',t:'etoiles',s:'lune:blanc'},nature:{n:'Pack nature',d:'nature',f:'papillons',b:'coccinelle',t:'arc',s:'herbe:menthe'}};
 const DECORS={
  bois:{n:'Bois pastel',f:'linear-gradient(#ffd3de 45%,#e9b980 45%)',p:0},
  chambre:{n:'Chambre géante',f:'linear-gradient(#a9b4ec 45%,#c99a72 45%)',p:0},
@@ -243,7 +243,7 @@ const N=[
  {n:'Sur le fil',auto:1,d:[3,-7,6],a:[-4,7,4],f:[],o:[[0,-2,5],[0,2,-5],[0,-2,1],[0,1,1],[1,-2,-6],[0,1,6],[1,3,-2]],c:[[-1,-3],[-3,3],[4,-4]],s:[['virage',0,-2,3],['virage',-3,-4,4],['virage',-3,3,4]]},
  {n:'Quatre à quatre',auto:1,d:[-3,-7,1],a:[4,7,6],f:[],o:[[0,1,2],[1,2,6],[2,-1,-2],[1,-3,-5],[2,-3,2]],c:[[1,-1],[-3,5],[4,-1]],s:[['turbo',2,-1,1],['turbo',-4,-1,3],['turbo',-3,7,0]]},
  {n:'Le grand bazar',auto:1,d:[4,-7,9],a:[3,6,1],f:[[-1,2,6]],o:[[2,4,2],[2,5,-1],[2,5,-4],[0,2,4],[0,-3,-3],[1,-3,2],[0,1,-1]],c:[[2,-3],[-5,3],[-3,-5]],s:[['spirale',0,-3,4],['virage',-5,3,2]]},
- {n:'Du sol au plafond',auto:1,d:[1,-6,0],a:[-1,7,6],f:[],o:[[1,1,2],[0,-0.0,-1],[1,-2,3],[1,2,-4],[1,0,4]],c:[[-4,5],[-3,1],[4,5]],s:[['turbo',-1,-3,0],['turbo',-4,5,0],['virage',3,5,3],['turbo',-3,1,4]]},
+ {n:'Du sol au plafond',auto:1,d:[1,-6,0],a:[-1,7,6],f:[],o:[[1,1,2],[0,-0.0,-1],[1,-2,3],[1,2,-4],[1,0,4]],c:[[-4,5],[-3,1],[4,5]],s:[['turbo',-2,-2,0],['turbo',-4,4,0],['virage',4,5,3],['turbo',-2,0,4]]},
  {n:'Le sommet du monde',auto:1,d:[-4,-5,0],a:[0,7,7],f:[[3,0,8]],o:[[1,-0.0,5],[2,-3,3],[1,-2,-4],[0,-1,1],[1,-4,-3]],c:[[2,-5],[-1,-1],[3,3]],s:[['turbo',3,-7,0],['turbo',2,-4,2],['turbo',2,4,4],['turbo',-2,-1,4],'f0']}
 ];
 const LIBRE=N.length;N.push({n:'Mode libre',auto:1,d:[-3,-6,10],a:[3,6,0],f:[],o:[],c:[],s:[]});
@@ -419,6 +419,12 @@ function souci(a,b){
   if(a.t==='tremplin'&&an>45)return'Le tremplin saute droit devant lui.';
   if(!chute(a.t)&&!ca&&!tu&&!tp&&an>150)return'Le virage est trop serré : essaie une spirale.'}
  for(const p of relier(a,b).p)for(const o of L.o){const k=OBS[o[0]];if(p.y>0&&Math.hypot(p.x-o[1],p.z-o[2])<k.r&&p.y<k.h+.1)return'Le rail touche un obstacle : ajoute une pièce pour le contourner.'}
+ if(!visite&&P.includes(a)&&P.includes(b)){const c=bute(a,b);if(c)return c}
+ return''}
+/* La bille ne traverse rien : ni un poteau, ni un plateau, ni un autre rail */
+function bute(a,b){const l=relier(a,b).p,X0=Math.min(a.x,b.x)-1,X1=Math.max(a.x,b.x)+1,Z0=Math.min(a.z,b.z)-1,Z1=Math.max(a.z,b.z)+1;
+ for(const q of P){if(q===a||q===b||q.x<X0||q.x>X1||q.z<Z0||q.z>Z1)continue;const y=yh(q.h);for(const p of l){if(p.y<.2)continue;const d=Math.hypot(p.x-q.x,p.z-q.z);if(d<.54&&p.y<y-.16)return'Le rail traverse un poteau : décale une pièce.';if(d<.8&&Math.abs(p.y+.1-y)<.3)return'Le rail passe dans une autre pièce : décale-la, ou change sa hauteur.'}}
+ for(const q of P)for(const n of suites(q)){if(q===a&&n===b)continue;if(Math.max(q.x,n.x)<X0||Math.min(q.x,n.x)>X1||Math.max(q.z,n.z)<Z0||Math.min(q.z,n.z)>Z1)continue;const c=[a,b].filter(x=>x===q||x===n),m=relier(q,n).p;for(const p of l){if(p.y<.2||c.some(x=>Math.hypot(p.x-x.x,p.z-x.z)<1.25))continue;for(const k of m)if(k.y>.2&&Math.abs(p.y-k.y)<.5&&Math.hypot(p.x-k.x,p.z-k.z)<.3)return'Deux rails se croisent au même endroit : monte ou baisse une pièce.'}}
  return''}
 function relier(a,b){const u=dir(a,b),A=V(a.x,yh(a.h-chute(a.t)),a.z).addScaledVector(u,R),B=V(b.x,yh(b.h),b.z).addScaledVector(u,-R),p=[];
  if(a.t==='tunnel'){/* on descend dans le trou, on passe sous le sol, et on ressort par l'autre tuyau */const C=V(a.x,yh(a.h),a.z),D=V(b.x,0,b.z).addScaledVector(u,-1.25),q=[C,V(a.x,-.55,a.z),V(D.x,-.55,D.z),V(D.x,B.y-.16,D.z),V(D.x,B.y,D.z).addScaledVector(u,.16),B];
@@ -728,7 +734,7 @@ const TH={
    g=>{/* poisson-clown */const q=new T.Group();q.position.y=.5;q.rotation.y=Math.PI/2;g.add(q);poisson(q,'#ff8a3d','#ffffff',1.050);me(q,new T.TorusGeometry(.07,.02,8,16,Math.PI),'#2a2540',0,-.04,.66).rotation.z=Math.PI;for(const k of[-1,1]){const n=me(q,sph(.2,12),'#ff8a3d',k*.3,-.12,.05,.5);n.scale.set(.3,.7,1);n.rotation.z=k*.6}},
    g=>{/* corail plat */for(let i=0;i<7;i++){const a=i*.898;tubeD(g,[V(Math.cos(a)*.28,0,Math.sin(a)*.28),V(Math.cos(a)*.4,.5,Math.sin(a)*.4),V(Math.cos(a)*.8,.98,Math.sin(a)*.8)],.13,'#ff9d7a',.8)}me(g,cyl(1.120,.98,.16,44),'#ffb48f',0,1.030,0,.8);for(let i=0;i<22;i++){const a=i/22*6.283;me(g,sph(.12,10),i%2?'#ff9d7a':'#ffc9a8',Math.cos(a)*1.080,1.020,Math.sin(a)*1.080,.8)}for(let i=0;i<8;i++){const a=i*2.400;me(g,sph(.06,8),'#fff0dc',Math.cos(a)*.75*Math.sqrt(i/8),1.110,Math.sin(a)*.75*Math.sqrt(i/8),.8).scale.y=.3}}]},
  espace:{ciel:'#1b1548',sol:'#efe6ff',reflet:'#5b4bb0',non:['sur la fusée','sur le petit robot',''],jouet:[0,0,2],
-  scene(){solD('#7466bd');for(let i=0;i<24;i++){const a=i*2.400,d=9.500+i*1.700,R=.8+(i*7%5)*.45,x=Math.cos(a)*d,z=Math.sin(a)*d;grp(x,z,0,g=>{const m=me(g,cyl(R,R,.03,30),'#6456a8',0,-.105,0,1);m.castShadow=false;const t=me(g,new T.TorusGeometry(R,.16,8,34),'#8779d0',0,-.08,0,1);t.rotation.x=Math.PI/2;t.scale.z=.8})}
+  scene(){/* un vrai sol de lune, avec ses cratères */{const m=matSol(['lune','blanc'],62,62).clone();m.color.set('#d3cde6');solD('#a49dc0').material=m}for(let i=0;i<24;i++){const a=i*2.400,d=9.500+i*1.700,R=.8+(i*7%5)*.45,x=Math.cos(a)*d,z=Math.sin(a)*d;grp(x,z,0,g=>{const m=me(g,cyl(R,R,.03,30),'#7d769a',0,-.105,0,1);m.castShadow=false;const t=me(g,new T.TorusGeometry(R,.16,8,34),'#c2bbdb',0,-.08,0,1);t.rotation.x=Math.PI/2;t.scale.z=.8})}
    me(gD,box(12.800,.1,17.800),'#4b3f95',0,-.075,0,.6);me(gD,box(12.200,.11,17.200),'#cfc6f5',0,-.06,0,.5);for(let i=-2;i<=2;i++)me(gD,box(.07,.116,17.200),'#a89be0',i*2.400,-.06,0,.5);for(let i=-3;i<=3;i++)me(gD,box(12.200,.116,.07),'#a89be0',0,-.06,i*2.450,.5);for(const x of[-6.300,6.300])for(let i=-4;i<=4;i++)me(gD,sph(.12,10),i%2?'#7ee0ff':'#ff8fd0',x,.02,i*2.100,.2);
    grp(0,0,0,g=>{/* étoiles */g.userData.garde=1;for(const[c,n,t]of[['#ffffff',420,.55],['#ffe08f',90,.95],['#bfa8ff',90,.8]]){const p=new Float32Array(n*3);for(let i=0;i<n;i++){const a=Math.random()*6.283,u=Math.random()*.96+.02,R=130;p.set([Math.cos(a)*R*Math.sqrt(1-u*u),u*R*.8-6,Math.sin(a)*R*Math.sqrt(1-u*u)],i*3)}const G=new T.BufferGeometry();G.setAttribute('position',new T.BufferAttribute(p,3));const m=new T.Points(G,new T.PointsMaterial({map:forme('lueur','#ffffff'),color:c,size:t*3.800,transparent:true,depthWrite:false,fog:false}));m.frustumCulled=false;const k=new T.Group();k.userData.garde=1;k.add(m);g.add(k)}});
    const planete=(g,R,c,d,an)=>{me(g,sph(R,34),c,0,0,0,.8);for(const[y,h]of[[.45,.16],[0,.24],[-.5,.14]]){const q=Math.sqrt(1-y*y);me(g,new T.TorusGeometry(R*q*.985,R*h*.42,10,44),d,0,R*y,0,.8).rotation.x=Math.PI/2}if(an){const a=me(g,new T.RingGeometry(R*1.350,R*1.950,60),mat2(an),0,0,0);a.rotation.x=Math.PI/2-.12;const b=me(g,new T.RingGeometry(R*2.020,R*2.200,60),mat2('#ffffff'),0,0,0);b.rotation.x=Math.PI/2-.12;a.castShadow=b.castShadow=false}};

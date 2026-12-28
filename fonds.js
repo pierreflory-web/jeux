@@ -1,11 +1,11 @@
-/* Les fonds à acheter : 9 matières, chacune dans 12 couleurs. Dessinés ici, sans aucune image.
+/* Les fonds à acheter : 12 matières, chacune dans 12 couleurs. Dessinés ici, sans aucune image.
    Servent au sol de « Bille en tête » (couleurs pastel) et au fond du lanceur (mêmes couleurs, plus foncées, pour que les textes se lisent). */
 window.FONDS = (() => {
   const matieres = {
     planches: { n: "Planches du saloon", p: 30 },
     pois: { n: "Tissu à pois", p: 20 }, carreaux: { n: "Tissu à carreaux", p: 20 }, moquette: { n: "Moquette", p: 25 }, bois: { n: "Parquet", p: 30 },
     sable: { n: "Sable", p: 30 }, herbe: { n: "Herbe fleurie", p: 35 }, neige: { n: "Neige", p: 40 }, marbre: { n: "Marbre et or", p: 50 },
-    petales: { n: "Pétales de cerisier", p: 40 }, nuages: { n: "Nuages", p: 35 }
+    petales: { n: "Pétales de cerisier", p: 40 }, nuages: { n: "Nuages", p: 35 }, lune: { n: "Sol lunaire", p: 45 }
   };
   const couleurs = { // c : clair, f : foncé
     miel: { n: "Bois miel", c: "#e2ae74", f: "#6b4021" }, chocolat: { n: "Bois chocolat", c: "#a5704c", f: "#432717" },
@@ -56,6 +56,12 @@ window.FONDS = (() => {
       const g = [[70, 80, 1.05], [300, 50, .8], [440, 190, 1.1], [190, 230, .9], [40, 330, .85], [330, 340, 1.15], [150, 440, 1], [470, 440, .8]], bl = mel(base, [255, 255, 255], fonce ? .3 : .86);
       for (const [X, Y, k] of g) for (const [dy, c2, o] of [[7, so, .28], [0, bl, 1]]) partout(X, Y, 100, () => { x.scale(k, k); x.fillStyle = css(c2, o); for (const [a, b, R] of [[-34, 6, 17], [-15, -7, 23], [12, -11, 26], [35, 4, 19], [0, 9, 20], [-20, 12, 14], [20, 12, 15]]) { x.beginPath(); x.arc(a, b + dy, R, 0, 7); x.fill(); } });
       x.fillStyle = css(bl, .8); for (let i = 0; i < 26; i++) partout(r() * N, r() * N, 6, () => rond(1.6 + r() * 1.8)); }
+    else if (m === "lune") { // poussière de lune, cratères éclairés du même côté et petits cailloux
+      const a = bruit(4, r), b = bruit(11, r), g = c === "blanc" ? mel(base, [196, 192, 212], .55) : base, om = mel(g, fonce ? [4, 2, 14] : [72, 62, 104], fonce ? .45 : .42), lu = mel(g, [255, 255, 255], fonce ? .3 : .75);
+      points((u, v) => { const t = a(u, v) * .65 + b(u, v) * .35; return mel(mel(g, lu, Math.max(0, t - .45) * .9), om, Math.max(0, .5 - t) * .7 + r() * .07); });
+      const cr = [[120, 130, 74], [370, 90, 46], [330, 330, 92], [90, 400, 52], [215, 260, 27], [480, 230, 34], [230, 470, 30], [440, 470, 24], [30, 250, 20], [240, 30, 18], [180, 345, 14], [430, 165, 13]]; for (let i = 0; i < 46; i++) cr.push([r() * N, r() * N, 3 + r() * 8]);
+      for (const [X, Y, R] of cr) partout(X, Y, R * 1.5, () => { const h = x.createRadialGradient(0, 0, R * .8, 0, 0, R * 1.42); h.addColorStop(0, css(lu, .75)); h.addColorStop(1, css(lu, 0)); x.fillStyle = h; rond(R * 1.42); const f = x.createLinearGradient(-R * .7, -R * .7, R * .7, R * .7); f.addColorStop(0, css(om, .95)); f.addColorStop(.55, css(mel(g, om, .45), .95)); f.addColorStop(1, css(mel(g, lu, .35), .95)); x.fillStyle = f; rond(R); x.lineWidth = Math.max(1, R * .09); x.strokeStyle = css(lu, .95); x.beginPath(); x.arc(0, 0, R, .1, 1.5); x.stroke(); x.strokeStyle = css(mel(om, [0, 0, 0], .15), .7); x.beginPath(); x.arc(0, 0, R, 3.3, 4.6); x.stroke(); if (R > 40) { x.fillStyle = css(lu, .5); x.beginPath(); x.arc(R * .1, R * .1, R * .13, 0, 7); x.fill(); } });
+      for (let i = 0; i < 70; i++) partout(r() * N, r() * N, 8, () => { const R = 1 + r() * 2.4; x.fillStyle = css(om, .7); x.save(); x.translate(R * .6, R * .6); rond(R); x.restore(); x.fillStyle = css(lu, .95); rond(R); }); }
     else if (m === "sable") { const a = bruit(4, r), b = bruit(7, r); points((u, v) => { const s = Math.sin((v * 9 + a(u, v) * 1.6 + b(u, v) * .5) * 6.283); return mel(mel(base, cl, Math.max(0, s) * .5), so, Math.max(0, -s) * .5 + r() * .16); }); }
     else if (m === "neige") { const a = bruit(4, r), b = bruit(8, r); points((u, v) => { const t = a(u, v) * .7 + b(u, v) * .3; return mel(mel(base, [255, 255, 255], fonce ? .12 + t * .3 : .35 + t * .6), so, Math.max(0, .42 - t) * .6); }); x.fillStyle = "#fff"; for (let i = 0; i < 110; i++) { x.globalAlpha = .35 + r() * .6; const R = 1 + r() * 2.6; partout(r() * N, r() * N, 14, () => { rond(R); if (R > 3.1) { x.fillRect(-9, -.8, 18, 1.6); x.fillRect(-.8, -9, 1.6, 18); } }); } x.globalAlpha = 1; }
     else if (m === "herbe") { x.lineCap = "round"; for (let i = 0; i < 5200; i++) { const X = r() * N, Y = r() * N, a = -1.57 + (r() - .5) * 1.3, l = 10 + r() * 13, q = r(); x.strokeStyle = css(mel(base, q < .5 ? so : cl, .3 + r() * .7), .8); x.lineWidth = 2 + r() * 1.6; partout(X, Y, 26, () => { x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(Math.cos(a) * l * .3, -l * .6, Math.cos(a) * l, Math.sin(a) * l); x.stroke(); }); }
