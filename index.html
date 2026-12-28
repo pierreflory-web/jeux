@@ -709,7 +709,7 @@
   body.avecfond.fondblanc { background-image: var(--fond); background-size: 300px; }
   /* image en fond : une couche fixe plein écran (le « background-attachment: fixed » déforme les images sur iPhone) */
   body.avecfond.fondimg { background-image: none; background-attachment: scroll; }
-  body.avecfond.fondimg::before { display: block; background-image: linear-gradient(rgba(20, 8, 36, .55), rgba(20, 8, 36, .55)), var(--fond); background-size: 100% 100%, cover; background-position: center, center; background-repeat: no-repeat; animation: none; }
+  body.avecfond.fondimg::before { display: block; background-image: linear-gradient(rgba(20, 8, 36, .18), rgba(20, 8, 36, .18)), var(--fond); background-size: 100% 100%, cover; background-position: center, center; background-repeat: no-repeat; animation: none; }
   /* affichage « entière » (choix du joueur) : l'image sans zoom, sur un fond flou de la même image */
   body.avecfond.fondimg.fondentiere::before { z-index: -2; background-image: var(--fond); background-size: cover; filter: blur(18px) brightness(.55); transform: scale(1.15); }
   body.avecfond.fondimg.fondentiere::after { content: ""; display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20, 8, 36, .45), rgba(20, 8, 36, .45)), var(--fond); background-size: 100% 100%, contain; background-position: center; background-repeat: no-repeat; }
