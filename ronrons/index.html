@@ -842,6 +842,22 @@ const txt = (isl, bru) => !S || S.island === "bruyere" || !S.island ? bru : S.is
 const JOUEUR = (() => { try { return (window.MesJeux && MesJeux.session()) || JSON.parse(localStorage.getItem("mesjeux_session")); } catch (e) { return null; } })();
 // Mode test (adresse terminée par ?test) : partie séparée, Bruyère déjà terminée, aucun point envoyé au lanceur
 const TEST = /[?&]test\b/.test(location.search);
+// ——— Aides achetées dans la boutique du lanceur (chaque aide retire 10 % des points) ———
+let BON = {};
+try { if (window.MesJeux && MesJeux.bonus && !TEST) MesJeux.bonus("ronrons").then((b) => { BON = b || {}; try { if (typeof ui !== "undefined" && ui.screen === "cafe") render(); } catch (e) {} }); } catch (e) {}
+async function aideCafe(k) {
+  if (!cafe || !window.MesJeux || !MesJeux.utiliser || !(BON[k] > 0)) return;
+  if (k === "chat" && cafe.chance) return;
+  const r = await MesJeux.utiliser("ronrons", k); if (r < 0) { BON[k] = 0; return render(); }
+  BON[k] = r;
+  if (k === "stock") { S.recipes.forEach((id) => { S.showcase[id] = (S.showcase[id] || 0) + 1; }); toast("🍰 Un plat de chaque recette est arrivé en vitrine !"); }
+  else { cafe.chance = true; S.cats.forEach((c) => { S.mood[c] = 100; }); toast("🍀 Un chat porte-bonheur : chats ravis et pourboires en hausse aujourd'hui !"); }
+  render();
+}
+function aidesCafeHTML() {
+  return (BON.stock > 0 ? `<button class="btn small" data-a="aide_stock" style="padding:5px 10px;font-size:13px">🍰 Vitrine garnie (${BON.stock})</button>` : "") +
+    (BON.chat > 0 && !(cafe && cafe.chance) ? `<button class="btn small" data-a="aide_chat" style="padding:5px 10px;font-size:13px">🍀 Chat porte-bonheur (${BON.chat})</button>` : "");
+}
 const SAVE_KEY = "ronrons-bruyere-save-v1-" + (JOUEUR && JOUEUR.id ? JOUEUR.id : "local") + (TEST ? "-test" : "");
 const META_KEY = SAVE_KEY + "-meta";
 const islandKey = (id) => id && id !== "bruyere" ? SAVE_KEY + "-" + id : SAVE_KEY;
@@ -1991,7 +2007,7 @@ function serve(i) {
   }
   S.showcase[dish]--;
   const price = Math.round(RECIPES[dish].price * (cl.v.tourist ? 1.5 : 1));
-  const tip = swapped ? 0 : Math.round(price * (0.1 + catBonus() + decorBonus()) * (0.5 + cl.patience / 2));
+  const tip = swapped ? 0 : Math.round(price * (0.1 + catBonus() + decorBonus() + (cafe.chance ? 0.15 : 0)) * (0.5 + cl.patience / 2));
   S.coins += price + tip; cafe.earned += price; cafe.tips += tip; cafe.served++; S.servedTotal++; S.rep++; bumpStat("served");
   cl.leaving = 1.6; cl.msg = swapped ? "Bon, je vais goûter ça alors !" : tip >= 4 ? "Délicieux ! Merci beaucoup !" : "Merci, c'était bon !";
   cl.paid = `+${price + tip}`;
@@ -2270,7 +2286,7 @@ function viewCafe() {
       <span style="display:block;${flip ? "transform:scaleX(-1);" : ""}"><span style="display:block;transform-origin:50% 100%;${p.moving ? "animation:bob .45s ease-in-out infinite;" : cafe.act && cafe.act[id] ? ({ stretch: `animation:squish 1.2s ease-in-out infinite;${ph(1.2)}`, play: `animation:hop .7s ease-in-out infinite;${ph(0.7)}` })[cafe.act[id].k] || "" : ""}">${catSVG(id, 58, !p.moving && cafe.act && cafe.act[id] && cafe.act[id].k === "sleep")}</span></span>${lifeExtras(id, m, p.moving)}${m > 75 ? `<span style="position:absolute;right:-6px;top:-6px;font-size:13px;font-weight:800;color:var(--terra)">♥</span>` : ""}${cafe.gift && cafe.gift[id] ? giftBubble(cafe.gift[id]) : ""}</button>`; }).join(""); })()}
   <div style="position:absolute;left:24px;right:24px;bottom:16px;display:flex;gap:14px;align-items:stretch;z-index:4">
     <div class="panel" style="flex:1;padding:10px 14px;display:flex;gap:10px;align-items:center">
-      <b style="font-family:var(--font-title);font-size:17px;margin-right:4px">Vitrine</b>
+      <b style="font-family:var(--font-title);font-size:17px;margin-right:4px">Vitrine</b>${aidesCafeHTML()}
       ${S.recipes.filter((id) => S.showcase[id] > 0).length ? "" : `<span class="muted" style="font-weight:700">Vitrine vide : retourne en cuisine !</span>`}
       ${S.recipes.filter((id) => S.showcase[id] > 0).slice(0, 7).map((id) => `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;width:96px;padding:6px;border-radius:14px;background:#fff"><span style="width:26px;height:26px;border-radius:50%;background:${RECIPES[id].c}"></span><span style="font-size:12px;font-weight:800;text-align:center;line-height:1.1">${RECIPES[id].n}</span><b style="color:${S.showcase[id] ? "var(--ok)" : "var(--bad)"}">${S.showcase[id] || 0}</b></div>`).join("")}
     </div>
@@ -2781,6 +2797,8 @@ function act(a, el, isKey = false) {
     case "pet": pet(id); break;
     case "feed": feed(id); break;
     case "feedall": feedAll(); break;
+    case "aide_stock": aideCafe("stock"); break;
+    case "aide_chat": aideCafe("chat"); break;
   }
 }
 // pointerdown : évite de perdre un clic quand le café se redessine
