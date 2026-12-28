@@ -130,16 +130,21 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
 </section>
 
 <script>window.MESJEUX_SANS_RETOUR=true; /* le jeu a son propre bouton de retour */
-/* Secours : si le jeu ne démarre pas (vieille version gardée par l'appareil, par exemple), on recharge une fois tout seul, puis on laisse des boutons qui marchent */
-(function(){var err='';addEventListener('error',function(e){if(e.message)err=e.message});
-function neuf(){location.replace(location.pathname+'?v='+Date.now()+(/duel=\d+/.exec(location.search)?'&'+/duel=\d+/.exec(location.search)[0]:''))}
-addEventListener('load',function(){setTimeout(function(){if(window.BILLE_PRETE){try{sessionStorage.removeItem('bille_secours')}catch(e){}return}
-var deja=1;try{deja=sessionStorage.getItem('bille_secours');sessionStorage.setItem('bille_secours','1')}catch(e){}if(!deja)return neuf();
-var d=document,j=d.getElementById('b-jouer');j.textContent='Réessayer';j.onclick=neuf;d.getElementById('b-boutique').hidden=true;d.getElementById('b-lanceur').onclick=function(){location.href='../'};
-d.getElementById('charge').textContent='Le jeu n\'a pas pu démarrer. Touche « Réessayer ».'+(err?' ('+err.slice(0,120)+')':'')},400)})})();</script>
-<script src="../points.js"></script>
-<script src="three.min.js"></script>
-<script src="../fonds.js"></script>
+/* Secours : les boutons répondent dès l'ouverture, et si le jeu ne démarre pas, on dit pourquoi et on propose de réessayer */
+(function(){var MAQ=false,err='',fini=0,d=document,$=function(i){return d.getElementById(i)};
+addEventListener('error',function(e){if(e.message)err=e.message;else if(e.target&&e.target.src)err='fichier manquant : '+e.target.src.split('/').pop()},true);
+function neuf(){if(MAQ)return location.reload();var q=/duel=\d+/.exec(location.search);location.replace(location.pathname+'?v='+Date.now()+(q?'&'+q[0]:''))}
+$('b-lanceur').onclick=function(){location.href='../'};$('b-jouer').onclick=$('b-boutique').onclick=function(){$('charge').textContent='Encore un instant, le jeu se prépare…'};
+function bilan(tard){if(window.BILLE_PRETE){try{sessionStorage.removeItem('bille_secours')}catch(e){}return}if(fini)return;var td=/webgl/i.test(err);
+if(!tard||err)fini=1;var deja=1;if(!MAQ&&fini)try{deja=sessionStorage.getItem('bille_secours');sessionStorage.setItem('bille_secours','1')}catch(e){}if(!deja)return neuf();
+$('b-jouer').textContent='Réessayer';$('b-jouer').onclick=neuf;$('b-boutique').hidden=true;
+$('charge').textContent=td?'Ton appareil refuse d\'afficher la 3D pour le moment. Ferme les autres applis et les autres onglets, éteins et rallume l\'appareil, puis réessaie.':err?'Le jeu n\'a pas pu démarrer. Touche « Réessayer ». ('+err.slice(0,120)+')':'Le jeu met trop de temps à arriver. Vérifie ta connexion, puis touche « Réessayer ».'}
+addEventListener('load',function(){setTimeout(bilan,400)});setTimeout(function(){bilan(1)},12000);
+/* une page remise à l'écran par l'appareil sans être rechargée : on repart à neuf */
+addEventListener('pageshow',function(e){if(e.persisted)neuf()})})();</script>
+<script src="../points.js?v=202"></script>
+<script src="three.min.js?v=202"></script>
+<script src="../fonds.js?v=202"></script>
 <script>
 {
 const $=i=>document.getElementById(i), T=window.THREE;
@@ -374,7 +379,11 @@ function pas(b){
 function tombe(b,m){b.pos.addScaledVector(dessus(b),.17).add(V(0,-.17,0));b.etat='tombe';b.msg=m;b.vit=b.d.clone().multiplyScalar(b.v);b.t=0;b.bruit.push('oups')}
 function essai(id){const b=nouvelle(id);let n=0;while(b.etat==='roule'&&n++<20000)pas(b);return{etat:b.etat,msg:b.msg,t:+(n*PH).toFixed(1),v:+b.v.toFixed(1),ennuis:P.filter(p=>p.to).map(p=>souci(p,par(p.to))).filter(Boolean)}}
 /* ---------- Scène 3D ---------- */
-const rnd=new T.WebGLRenderer({canvas:$('vue'),antialias:true});rnd.setPixelRatio(Math.min(devicePixelRatio,2));rnd.shadowMap.enabled=true;rnd.shadowMap.type=T.PCFSoftShadowMap;
+/* Si l'appareil refuse la 3D en belle qualité, on essaie en plus léger */
+const rnd=(()=>{const l=[{antialias:true},{antialias:false,powerPreference:'low-power'},{antialias:false,precision:'mediump',alpha:true,stencil:false}];let e=null;for(const o of l)try{const c=$('vue'),n=e?c.cloneNode():c;if(n!==c)c.replaceWith(n);return new T.WebGLRenderer({canvas:n,...o})}catch(x){e=x}throw e})();
+/* On rend la carte graphique en partant ; si l'appareil la reprend en cours de jeu, on recharge */
+let parti=false;addEventListener('pagehide',()=>{parti=true;try{if(rp)rp.forceContextLoss();rnd.forceContextLoss()}catch(e){}});
+$('vue').addEventListener('webglcontextlost',e=>{e.preventDefault();if(!parti&&!window.__stop)setTimeout(()=>{if(!document.hidden)location.reload();else document.addEventListener('visibilitychange',()=>location.reload(),{once:true})},600)});rnd.setPixelRatio(Math.min(devicePixelRatio,2));rnd.shadowMap.enabled=true;rnd.shadowMap.type=T.PCFSoftShadowMap;
 const sc=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.5,400);
 const hemi=new T.HemisphereLight('#ffffff','#e8b8a0',1.9),sol=new T.DirectionalLight('#fff3dc',2.3);sol.position.set(-7,15,6);sol.castShadow=true;sol.shadow.mapSize.set(1536,1536);Object.assign(sol.shadow.camera,{left:-12,right:12,top:12,bottom:-12,far:40});sol.shadow.bias=-.0006;sol.shadow.normalBias=.03;sc.add(hemi,sol);
 const gD=new T.Group(),gP=new T.Group(),gC=new T.Group(),gB=new T.Group(),gF=new T.Group();sc.add(gD,gP,gC,gB,gF);
@@ -920,7 +929,7 @@ bac.addEventListener('pointerup',finGl);bac.addEventListener('pointercancel',fin
 cv.addEventListener('wheel',e=>{e.preventDefault();or.r=Math.max(vue==='cote'?26:9,Math.min(vue==='cote'?200:46,or.r*(1+e.deltaY*.001)))},{passive:false});
 /* ---------- Démarrage ---------- */
 if(window.__stop)window.BET={libres:n=>{L=N[n];vide(L);const o=[];for(let x=-4;x<=4;x++)for(let z=-6;z<=6;z++)if(!socle(x,z).non&&!socle(x,z).jouet&&P.every(p=>Math.hypot(p.x-x,p.z-z)>=2)&&L.o.every(k=>Math.hypot(k[1]-x,k[2]-z)>OBS[k[0]].r+.9))o.push([x,z]);return[L.c,L.d,L.a,L.f,o]},trace:l=>{vuA='';if(l){vide(L);let q=P[0];for(const s of l){const p={i:nid++,t:s[0],x:s[1],z:s[2],h:s[3]};P.push(p);q.to=p.i;q=p}q.to=P.find(p=>p.t==='arrivee').i}else modele(L);sel=P[0].i;maj();return alerte&&alerte.msg},sansCle:()=>{modele(L);P=P.filter(p=>p.fx||!L.k.some(k=>k[0]===p.x&&k[1]===p.z));let q=P[0];for(const p of P.filter(p=>!p.fx)){q.to=p.i;q=p}q.to=P.find(p=>p.t==='arrivee').i;maj()},cles:()=>[cles.size,porte],poseEx:n=>{modele(L);sel=P[0].i;relance=null;sauve();maj()},pieces:()=>L.c,dessins:()=>rnd.info.render.calls,monte:(k,d,n)=>{const a=P;P=[{i:1,t:'depart',x:0,z:-90,h:1,to:2}];for(let j=0;j<n;j++)P.push({i:j+2,t:'turbo',x:0,z:-88+j*2,h:1,to:j+3});P.push({i:n+2,t:'arrivee',x:0,z:-90+n*2+d,h:1+k});const r=essai(1).etat;P=a;return r},essai:n=>{const a=[P,L,nid];L=n<0?DEMO:N[n];modele(L);const r=[essai(P[0].i)];for(const f of P.filter(p=>p.t==='drapeau'))r.push(essai(f.i));[P,L,nid]=a;return r},avance:s=>{for(let i=0;i<s*60;i++)avance(1/60);rnd.render(sc,cam)},va,ouvre,etat:()=>({niv,P,or:S.or,b:b1&&b1.etat,relance}),ecran:(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}};
-const demarre=d=>{taille();bille(S.bille);son();va('accueil');if(d&&d.niv>=0){va('jeu');ouvre(d.niv)}$('charge').textContent='Construis ton circuit et lance la bille !';etatNuage();if(DUEL)duel();else descend();requestAnimationFrame(image);window.BILLE_PRETE=1};
+const demarre=d=>{taille();bille(S.bille);son();va('accueil');if(d&&d.niv>=0){va('jeu');ouvre(d.niv)}$('charge').textContent='Construis ton circuit et lance la bille !';etatNuage();if(DUEL)duel();else descend();requestAnimationFrame(image);window.BILLE_PRETE=1;$('b-jouer').textContent='Jouer';$('b-boutique').hidden=false};
 /* Le terrain de la course : tiré de la graine, avec toutes les pièces disponibles */
 function duel(){const h=k=>Math.floor(DUEL/k),pool=[3,5,6,7,9,10,11,12,13,14,15,16,17,18,19],n=pool[h(1)%pool.length];document.body.classList.add('duel');S.decor=Object.keys(DECORS)[h(97)%6];for(const k in PIECES)S.pieces[k]=1;S.pris={};S.plans={};S.vu={[n]:1};S.tuto=1;try{const q=JSON.parse(sessionStorage.getItem('duel_'+DUEL));if(Array.isArray(q))S.plans[n]=q}catch(e){}va('jeu');ouvre(n);$('titre').textContent=L.k?'Clé et porte':'Course !';dis('Fais un beau circuit, mais dépêche-toi : la rapidité compte aussi !')}
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({niv}));
