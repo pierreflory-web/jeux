@@ -12,7 +12,7 @@ html,body{height:100%;margin:0;overflow:hidden}
 body{background:#ffd3de;color:var(--nuit);font:500 16px/1.35 "Baloo 2","Trebuchet MS",sans-serif;user-select:none;-webkit-user-select:none}
 button{font:inherit;font-weight:700;color:inherit;border:0;background:var(--blanc);border-radius:16px;min-height:44px;padding:6px 14px;cursor:pointer;touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--nuit);outline-offset:2px}
-button:disabled{opacity:.45;cursor:default}
+button:disabled{opacity:.45;cursor:default}#b-or:disabled{opacity:1}#b-or:disabled .plus{display:none}
 [hidden]{display:none!important}
 #vue{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
 .ecran{position:fixed;inset:0;display:flex;flex-direction:column;pointer-events:none;padding:max(12px,env(safe-area-inset-top)) 14px max(12px,env(safe-area-inset-bottom))}
@@ -20,6 +20,7 @@ button:disabled{opacity:.45;cursor:default}
 .or{background:var(--or);box-shadow:0 5px 0 #d99a12}.or:active{transform:translateY(3px);box-shadow:0 2px 0 #d99a12}
 .sous{display:inline-flex;align-items:center;gap:7px;background:var(--nuit);color:#fff;border-radius:16px;padding:0 14px;min-height:44px;font-weight:700}
 .sous i{width:18px;height:18px;border-radius:50%;background:var(--or);box-shadow:inset 0 0 0 3px #e9a91c}
+.plus{width:20px;height:20px;border-radius:50%;background:#fff;color:var(--nuit);display:grid;place-items:center;font-size:18px;line-height:1;margin-right:-5px}
 .ligne{display:flex;gap:8px;align-items:center}.ligne>button,.ligne>.sous{flex:none}.ligne>#lancer{flex:1}.pousse{flex:1}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
@@ -55,7 +56,7 @@ button:disabled{opacity:.45;cursor:default}
 .bande{width:100%;aspect-ratio:2.4;border-radius:10px;overflow:hidden}.nuit{background:#232c63}.bande img{width:100%;display:block}
 </style>
 <section class="ecran page" id="niveaux" hidden>
-  <div class="ligne"><button data-va="accueil">Retour</button><span class="pousse"></span><span class="sous"><i></i><b class="or-n"></b></span></div>
+  <div class="ligne"><button data-va="accueil">Retour</button><span class="pousse"></span><button id="b-bn">Boutique</button><span class="sous"><i></i><b class="or-n"></b></span></div>
   <h2>Choisis ton décor</h2><div class="cartes" id="l-decors"></div><p id="d-info" role="status"></p>
   <button class="or" id="b-libre">Mode libre : construis ce que tu veux</button>
   <h2>Choisis ton niveau</h2><div id="compte"><p></p><div><i></i></div></div><div class="grille" id="l-niveaux"></div>
@@ -98,7 +99,7 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
 #fin h2{margin:0;font-size:36px;line-height:1}#fin p{margin:0}
 </style>
 <section class="ecran" id="jeu" hidden>
-  <div class="ligne"><button data-va="niveaux">Retour</button><b id="titre" class="pousse"></b><span class="sous"><i></i><b class="or-n"></b></span><button id="b-menu" aria-expanded="false" aria-controls="menu">Menu</button></div>
+  <div class="ligne"><button data-va="niveaux">Retour</button><b id="titre" class="pousse"></b><button class="sous" id="b-or" aria-label="Ouvrir la boutique"><i></i><b class="or-n"></b><span class="plus" aria-hidden="true">+</span></button><button id="b-menu" aria-expanded="false" aria-controls="menu">Menu</button></div>
   <div class="cote" id="menu" hidden><button id="b-cam">Vue : circuit</button><button id="b-son" aria-pressed="true">Son : oui</button><button id="b-ex">Voir un exemple</button><button id="b-regles">Règles</button><button id="b-magasin">Boutique</button></div>
   <div id="msg" role="status"></div>
   <span class="pousse" style="pointer-events:none"></span>
@@ -565,7 +566,7 @@ function maj(){prevoit();dessine();previens();if(niv===LIBRE)$('titre').textCont
   if(s.to)bt('Décrocher',()=>{memo();s.to=null;sauve();dis('Rail décroché.');maj()});
   if(!s.fx)bt('Enlever',()=>{memo();const q=avant(s.i);if(q)q.to=s.to||null;P=P.filter(p=>p!==s);sel=q?q.i:P[0].i;sauve();maj()})}
  $('bac').innerHTML=`<button data-p="rail" aria-pressed="${outil==='rail'}" ${b1?'disabled':''}><svg viewBox="0 0 44 40"><path d="M4 14h36M4 27h36M10 9v23M22 9v23M34 9v23"/></svg>Rail</button>`+Object.entries(PIECES).map(([k,p])=>`<button data-p="${k}" aria-pressed="${outil===k}" ${b1?'disabled':''}><svg viewBox="0 0 44 40">${p.s}</svg>${DUEL?p.n+' '+VALEUR[k]+' pt'+(VALEUR[k]>1?'s':''):S.pieces[k]?p.n:p.n+' · '+p.p+' pièces'}</button>`).join('');
- $('bac').hidden=$('b-annule').hidden=$('b-vide').hidden=!!b1;$('b-annule').disabled=!histo.length||!!b1;if(!b1)duo(0);$('b-vide').disabled=$('b-ex').disabled=$('b-magasin').disabled=!!b1;$('lancer').textContent=b1?'Arrêter':relance?'Repartir du drapeau':'Lancer la bille'}
+ $('bac').hidden=$('b-annule').hidden=$('b-vide').hidden=!!b1;$('b-annule').disabled=!histo.length||!!b1;if(!b1)duo(0);$('b-vide').disabled=$('b-ex').disabled=$('b-magasin').disabled=$('b-or').disabled=!!b1;$('lancer').textContent=b1?'Arrêter':relance?'Repartir du drapeau':'Lancer la bille'}
 function haut(k){const s=par(sel);memo();s.h+=k;SON.pose();const q=avant(s.i),e=(q&&souci(q,s))||(s.to&&souci(s,par(s.to)));dis(e||'Un rail plus en pente fait rouler la bille plus vite.');sauve();maj()}
 /* Où poser : le sol, ou le dessus d'un jouet en bois (cubes, arche, anneaux). Jamais sur la peluche, la chaussette ou le chat. */
 const DOUX=['sur la peluche','sur la chaussette','sur le chat qui dort'];
@@ -659,8 +660,9 @@ document.querySelectorAll('[data-va]').forEach(b=>b.onclick=()=>{b1=null;va(b.da
 $('b-lanceur').onclick=()=>location.href='../';
 $('b-jouer').onclick=()=>va('niveaux');$('b-boutique').onclick=()=>{retour=-1;va('boutique')};
 /* Depuis un niveau : on revient au même circuit après les achats */
-$('b-magasin').onclick=()=>{retour=niv;b1=null;va('boutique')};
-$('b-retour').onclick=()=>{if(retour<0)return va('accueil');va('jeu');ouvre(retour)};
+$('b-magasin').onclick=$('b-or').onclick=()=>{if(b1)return;retour=niv;va('boutique')};
+$('b-bn').onclick=()=>{retour='niveaux';va('boutique')};
+$('b-retour').onclick=()=>{if(retour==='niveaux')return va('niveaux');if(retour<0)return va('accueil');va('jeu');ouvre(retour)};
 $('lancer').onclick=lance;$('b-suite').onclick=()=>{if(niv===DER){b1=null;va('niveaux')}else ouvre(suivantN(niv))};$('b-encore').onclick=()=>{$('fin').hidden=true;relance=null;arret();dis('À toi de rejouer !')};
 $('b-annule').onclick=()=>{if(!histo.length)return;P=JSON.parse(histo.pop());if(!par(sel))sel=P[0].i;sauve();maj()};
 $('b-vide').onclick=()=>{memo();vide(L);sel=P[0].i;relance=null;sauve();maj();dis('On repart de zéro. « Annuler » remet ton circuit.')};
