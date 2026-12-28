@@ -116,7 +116,7 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
 </style>
 <section class="ecran" id="jeu" hidden>
   <div class="ligne"><button data-va="niveaux">Retour</button><b id="titre" class="pousse"></b><button class="sous" id="b-or" aria-label="Ouvrir la boutique"><i></i><b class="or-n"></b><span class="plus" aria-hidden="true">+</span></button><button id="b-menu" aria-expanded="false" aria-controls="menu">Menu</button></div>
-  <div class="cote" id="menu" hidden><button id="b-cam">Vue : circuit</button><button id="b-son" aria-pressed="true">Son : oui</button><button id="b-ex">Voir un exemple</button><button id="b-regles">Règles</button><button id="b-passe" hidden></button><button id="b-magasin">Boutique</button></div>
+  <div class="cote" id="menu" hidden><button id="b-cam">Vue : circuit</button><button id="b-son" aria-pressed="true">Son : oui</button><button id="b-bruit"></button><button id="b-ex">Voir un exemple</button><button id="b-regles">Règles</button><button id="b-passe" hidden></button><button id="b-magasin">Boutique</button></div>
   <div id="msg" role="status"></div>
   <span class="pousse" style="pointer-events:none"></span>
   <div class="bas">
@@ -256,7 +256,7 @@ const fixe=p=>p.fx&&niv!==LIBRE;
 const DEMO={n:'',auto:0,d:[-3,-7,10],a:[0,0,0],f:[],o:[[2,3,-4]],c:[],
   s:[['looping',-3,-3,5],['tremplin',-3,0,5],['turbo',-2,6,4],['spirale',2,6,4],['virage',3,2,1]]};
 /* ---------- Sauvegarde ---------- */
-let S={or:40,pieces:{virage:1,spirale:1,turbo:1},billes:{rose:1},rails:{rose:1},bille:'rose',rail:'rose',decor:'bois',decors:{bois:1,chambre:1},sols:{},sol:'',solC:'miel',passe:{},jour:null,habitue:0,votes:{},galerie:null,okLibre:0,traines:{non:1},feux:{classique:1},traine:'non',feu:'classique',defis:{},bonus:{},loops:0,badges:{},tuto:0,pts:{},record:0,fait:{},pris:{},plans:{},son:1};
+let S={or:40,pieces:{virage:1,spirale:1,turbo:1},billes:{rose:1},rails:{rose:1},bille:'rose',rail:'rose',decor:'bois',decors:{bois:1,chambre:1},sols:{},sol:'',solC:'miel',passe:{},bruit:'bois',jour:null,habitue:0,votes:{},galerie:null,okLibre:0,traines:{non:1},feux:{classique:1},traine:'non',feu:'classique',defis:{},bonus:{},loops:0,badges:{},tuto:0,pts:{},record:0,fait:{},pris:{},plans:{},son:1};
 const CLE=(()=>{try{const q=window.MesJeux&&MesJeux.session&&MesJeux.session();return q&&q.id?'bille-en-tete_'+q.id:'bille-en-tete'}catch(e){return'bille-en-tete'}})();
 try{Object.assign(S,JSON.parse(localStorage.getItem(CLE)||'{}'))}catch(e){}
 /* Course à deux : ../deux/bille.js ouvre le jeu avec ?duel=graine. Même terrain pour les deux, et rien n'est enregistré. */
@@ -635,22 +635,29 @@ const gT=new T.Group();sc.add(gT);const matT={};let gouttes=[],tT=0,nT=0;
    Les autres : des étoiles, des bulles ou des cœurs qui s'écartent de chaque côté, pour ne pas cacher la bille. */
 const RUB=34,ruban=(()=>{const g=new T.BufferGeometry(),c=TRAINES.arc.c,n=RUB*2*c.length,k=new Float32Array(n*3),I=[];c.forEach((h,s)=>{const z=new T.Color(h),b=s*RUB*2;for(let i=0;i<RUB*2;i++)k.set([z.r,z.g,z.b],(b+i)*3);for(let i=0;i<RUB-1;i++){const a=b+i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}});g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new T.BufferAttribute(k,3));g.setIndex(I);const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.95}));m.frustumCulled=false;m.visible=false;gT.add(m);return m})();
 let hist=[],hb=null;
-/* Le bruit de la bille : de vrais petits chocs de verre sur le rail, plus rapides quand elle va vite, un « tac » sur chaque traverse,
-   et un timbre différent selon l'endroit. f : timbre, q : résonance, g : force, t : écart entre deux « tac », n : leur note, e : écho */
-const TERRAIN={rail:{f:1150,q:.5,g:1,t:.55,n:620},depart:{f:1000,q:.6,g:.8,t:0},virage:{f:820,q:.8,g:1,t:.28,n:740},turbo:{f:1700,q:.7,g:1,t:.2,n:980},spirale:{f:640,q:1.6,g:1.25,t:.4,n:430,o:1},looping:{f:1350,q:1.1,g:1.2,t:.3,n:820,o:1},entonnoir:{f:430,q:2.6,g:1.5,t:0,o:1},tunnel:{f:290,q:2.2,g:1.9,t:.8,n:170,e:.55},xylophone:{f:900,q:.5,g:.35,t:0},lames:{f:900,q:.5,g:.3,t:0},ascenseur:{f:200,q:3,g:.35,t:.35,n:240},canon:{f:380,q:2.4,g:1.3,t:0,e:.3},tremplin:{f:1000,q:.7,g:1,t:.25,n:560},drapeau:{f:820,q:.8,g:1,t:.28,n:740}};
+/* Le bruit de la bille, au choix dans le menu : que des sons doux, sans souffle ni claquement.
+   bois : petits « toc » ronds sur chaque traverse ; notes : une petite musique qui descend quand la bille descend ; doux : un roulement très étouffé */
+const BRUITS={bois:'bois doux',notes:'petites notes',doux:'roulement doux',non:'aucun'};
+/* hauteur du « toc » selon l'endroit, et e : écho */
+const TERRAIN={rail:{n:1},virage:{n:1.12},drapeau:{n:1.12},spirale:{n:.88},looping:{n:1.25},turbo:{n:1.4},entonnoir:{n:.75},tunnel:{n:.6,e:1},canon:{n:.7},tremplin:{n:1.05},ascenseur:{muet:1},xylophone:{muet:1},lames:{muet:1}};
 function lieu(b){const p=par(b.ici),t=p?p.t:'rail';if(b.i<b.fin)return t;return t==='tunnel'&&b.i<b.tenu?t:t==='xylophone'?'lames':'rail'}
-function chocs(sr){const n=sr*2|0,d=new Float32Array(n);let g=9;const h=()=>(g=(g*48271)%2147483647)/2147483647;
- for(let k=0;k<620;k++){const a=h()*n|0,f=500+h()*h()*3600,l=(.003+h()*.011)*sr,v=(.15+h()*h())*(h()<.5?-1:1);for(let i=0;i<l*5;i++)d[(a+i)%n]+=v*Math.sin(i*f*6.283/sr)*Math.exp(-i/l)}
- let x=0;for(let i=0;i<n*2;i++){x=(x+(h()*2-1)*.05)/1.012;if(i>=n)d[i-n]+=x*.55*Math.min(1,(i-n)/900,(2*n-i)/900)}let m=0;for(const v of d)m=Math.max(m,Math.abs(v));for(let i=0;i<n;i++)d[i]/=m;return d}
+function perle(f,d,v,q=0,h=0){if(!S.son)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();const t=ac.currentTime+q,g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(ac.destination);for(const[k,x]of h?[[1,1],[h,.16]]:[[1,1]]){const o=ac.createOscillator(),y=ac.createGain();o.type='sine';o.frequency.value=f*k;y.gain.value=x;o.connect(y).connect(g);o.start(t);o.stop(t+d+.02)}}catch(e){}}
+const PENTA=[0,2,4,7,9],gamme=k=>261.6*Math.pow(2,(PENTA[k%5]+12*Math.floor(k/5))/12);
+/* un pas de la bille : m = l'endroit, y = la hauteur, v = la vitesse */
+function pasB(m,y,v,k,q=0){const c=S.bruit;if(c==='bois'){const f=(k%2?330:370)*m.n;perle(f,.1,.12,q,2.7);if(m.e){perle(f,.1,.05,q+.13);perle(f,.1,.025,q+.26)}}
+ else if(c==='notes'){const f=gamme(Math.max(0,Math.min(14,Math.round(y*1.6)+(k%4===1?1:k%4===3?2:0))));perle(f,.42,.075,q,3);if(m.e)perle(f,.4,.03,q+.16)}}
+function essaiB(){if(rl&&rl.g)rl.g.gain.setTargetAtTime(0,ac.currentTime,.03);if(S.bruit==='doux'){souffle();if(rl&&rl.g){const t=ac.currentTime;rl.g.gain.setTargetAtTime(.22,t,.1);rl.g.gain.setTargetAtTime(0,t+1.3,.15)}}else for(let k=0;k<9;k++)pasB(TERRAIN.rail,6-k*.6,4,k,k*.17)}
+function souffle(){if(rl)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();const sr=ac.sampleRate,n=sr*3,z=ac.createBuffer(1,n,sr),d=z.getChannelData(0),o=sr/2|0;let x=0;const w=new Float32Array(n+o);for(let i=0;i<n+o;i++){x=(x+(Math.random()*2-1)*.04)/1.006;w[i]=x}for(let i=0;i<n;i++)d[i]=i<o?w[i]*(i/o)+w[n+i]*(1-i/o):w[i];
+ const s=ac.createBufferSource(),f=ac.createBiquadFilter(),f2=ac.createBiquadFilter(),g=ac.createGain();s.buffer=z;s.loop=true;for(const q of[f,f2]){q.type='lowpass';q.frequency.value=240;q.Q.value=.3}g.gain.value=0;s.connect(f).connect(f2).connect(g).connect(ac.destination);s.start();rl={s,f,f2,g}}catch(e){rl={}}}
 /* La bille rougit avant un virage pris trop vite */
-let rl=null,zc=null,rougeT=0;const rougeB=new T.Mesh(new T.SphereGeometry(.275,28,20),new T.MeshBasicMaterial({color:'#ff1f2f',transparent:true,opacity:0,depthWrite:false}));rougeB.visible=false;rougeB.renderOrder=3;sc.add(rougeB);
+let rl=null,pB={b:null,d:0,k:0,t:9,air:false},rougeT=0;const rougeB=new T.Mesh(new T.SphereGeometry(.275,28,20),new T.MeshBasicMaterial({color:'#ff1f2f',transparent:true,opacity:0,depthWrite:false}));rougeB.visible=false;rougeB.renderOrder=3;sc.add(rougeB);
 function roulis(dt){const on=b1&&b1.etat==='roule'&&niv>=0;
- if(on&&rl&&rl.s&&rl.b&&rl.b!==b1){try{rl.s.stop();rl.g.disconnect();rl.w.disconnect()}catch(e){}rl=null}
- if(on&&S.son&&!rl)try{ac=ac||new (window.AudioContext||webkitAudioContext)();const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain(),d=ac.createDelay(.5),w=ac.createGain(),z=zc||(zc=chocs(ac.sampleRate)),b=ac.createBuffer(1,z.length,ac.sampleRate);b.getChannelData(0).set(z);s.buffer=b;s.loop=true;f.type='bandpass';g.gain.value=0;w.gain.value=0;d.delayTime.value=.13;s.connect(f).connect(g).connect(ac.destination);g.connect(d).connect(w).connect(ac.destination);w.connect(d);s.start();rl={s,f,g,w,d:0}}catch(e){rl={}}
- if(rl&&rl.g){const t=ac.currentTime,air=on&&b1.i<b1.vol,joue=on&&S.son&&!air&&!document.hidden,m=on?TERRAIN[lieu(b1)]||TERRAIN.rail:TERRAIN.rail,v=on?b1.v:0,vv=v*(vite&&!DUEL?1.5:1);
-  rl.g.gain.setTargetAtTime(joue?Math.min(1.1,.16+vv*.1)*m.g:0,t,.035);if(on){let f=m.f*(.75+Math.min(13,vv)*.05);if(m.o)f*=1+.28*Math.sin(Math.atan2(b1.d.x,b1.d.z)+b1.d.y*1.6);rl.f.frequency.setTargetAtTime(f,t,.03);rl.f.Q.setTargetAtTime(m.q,t,.05);rl.s.playbackRate.setTargetAtTime(.5+Math.min(13,vv)*.095,t,.05)}rl.w.gain.setTargetAtTime(on&&m.e||0,t,.05);
-  if(rl.b!==b1){rl.b=b1;rl.d=0;rl.air=false}
-  if(joue){if(rl.air){note(360,250,.09,'triangle',.26);note(1500,1300,.03,'sine',.1)}if(m.t){rl.d+=v*dt*.38*(vite&&!DUEL?2.6:1);if(rl.d>=m.t){rl.d%=m.t;rl.k=!rl.k;const n=m.n*(rl.k?1:1.09)*(.97+Math.random()*.06),h=Math.min(.16,.045+v*.012);note(n,n*.86,.05,'sine',h);note(n*2.76,n*2.6,.022,'sine',h*.45)}}}rl.air=air}
+ if(!BRUITS[S.bruit])S.bruit='bois';if(pB.b!==b1)pB={b:b1,d:.4,k:0,t:9,air:false};
+ if(on){const m=TERRAIN[lieu(b1)]||TERRAIN.rail,air=b1.i<b1.vol,ok=S.son&&!air&&!document.hidden;pB.t+=dt;
+  if(ok&&pB.air&&S.bruit!=='non'&&!m.muet)perle(262,.16,.18,0,2.4);pB.air=air;
+  if(ok&&!m.muet){pB.d+=b1.v*dt*.38;/* jamais plus de 8 « toc » par seconde, même quand la bille file */if(pB.d>=.55&&pB.t>=.125){pB.d=Math.min(.3,pB.d-.55);pB.t=0;pasB(m,b1.pos.y,b1.v,pB.k++)}}
+  if(S.bruit==='doux'&&S.son)souffle();if(rl&&rl.g){const t=ac.currentTime;rl.g.gain.setTargetAtTime(ok&&S.bruit==='doux'?Math.min(.3,.07+b1.v*.025)*(m.muet?.4:1):0,t,.09);for(const q of[rl.f,rl.f2])q.frequency.setTargetAtTime((330+b1.v*30)*(m.n||1),t,.1)}}
+ else if(rl&&rl.g&&pB.on)rl.g.gain.setTargetAtTime(0,ac.currentTime,.06);pB.on=on;
  let k=0;if(on){for(let i=b1.e;i<b1.c.ev.length;i++){const e=b1.c.ev[i];if(e.i-b1.i>34)break;if(e.k==='virage'){k=Math.max(0,Math.min(1,(b1.v/e.m-.84)/.2));break}}}
  rougeT+=((b1&&b1.etat==='tombe'&&/élan : la bille sort/.test(b1.msg)?1:k)-rougeT)*Math.min(1,dt*9);rougeB.visible=!!b1&&rougeT>.03;if(rougeB.visible){rougeB.position.copy(b1.pos).addScaledVector(dessus(b1),.17);rougeB.material.opacity=rougeT*(.55+Math.sin(horloge*22)*.12)}}
 function trainee(dt){roulis(dt);const d=TRAINES[S.traine],roule=b1&&b1.etat==='roule'&&niv>=0;if(hb!==b1){hb=b1;hist=[];ruban.visible=false}
@@ -884,7 +891,8 @@ let sur=0;const boutonP=()=>{const o=niv>=0&&niv!==LIBRE&&!visite&&!DUEL&&!S.fai
 $('b-passe').onclick=e=>{if(S.or<PASSE){sur=0;dis(`Il te manque ${PASSE-S.or} pièces d'or pour passer ce niveau.`);return}if(!sur){sur=1;e.stopPropagation();boutonP();return dis(`Passer ce niveau coûte ${PASSE} pièces d'or. Il ne donne pas de points, mais tu pourras y revenir. Touche encore pour confirmer.`)}sur=0;if(b1)arret();S.or-=PASSE;S.passe[niv]=1;garde();argent();SON.drapeau();const n=num(niv);ouvre(suivantN(niv));dis(`Niveau ${n} passé ! Voici le suivant.`)};
 $('b-menu').onclick=()=>{sur=0;boutonP();menu($('menu').hidden)};$('menu').addEventListener('click',()=>menu(false));$('vue').addEventListener('pointerdown',()=>menu(false));
 $('b-cam').onclick=()=>{const l=Object.keys(VUES);if(b1){prefB=l[(l.indexOf(prefB)+1)%3];regarde(prefB)}else{pref=pref==='cote'?'haut':'cote';outil=null;regarde(pref);maj()}};
-const son=()=>{$('b-son').textContent='Son : '+(S.son?'oui':'non');$('b-son').setAttribute('aria-pressed',!!S.son)};$('b-son').onclick=()=>{S.son=S.son?0:1;garde();son()};
+const son=()=>{$('b-bruit').textContent='Bruit : '+BRUITS[BRUITS[S.bruit]?S.bruit:'bois'];$('b-son').textContent='Son : '+(S.son?'oui':'non');$('b-son').setAttribute('aria-pressed',!!S.son)};$('b-son').onclick=()=>{S.son=S.son?0:1;garde();son()};
+$('b-bruit').onclick=e=>{e.stopPropagation();const l=Object.keys(BRUITS);S.bruit=l[(l.indexOf(S.bruit)+1)%l.length];if(!S.son)S.son=1;garde();son();if(!b1)essaiB()};
 /* ---------- Doigts et souris ---------- */
 const ray=new T.Raycaster(),sol0=new T.Plane(V(0,1,0),0),dg=new Map();let g0=null,ec=0;
 const vise=e=>{ray.setFromCamera({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2},cam)};
