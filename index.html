@@ -2146,6 +2146,7 @@
     { id: "licorne", nom: "Licorne", e: "🦄", src: "pack", pack: "magique" },
     { id: "chat", nom: "Chat à la fenêtre", e: "🐱", src: "pack", pack: "cosy" },
     { id: "jungle", nom: "Jungle", e: "🌿", src: "pack", pack: "nature" },
+    { id: "chocolaterie", nom: "La chocolaterie", e: "🍫", src: "pack" }, // image « libre » : pour les packs Collection d'images et Carte postale
     { id: "animaux", nom: "Les amis de la forêt", e: "🦊", src: "gagner" }
   ];
   const IMG_PRIX = 30;
@@ -4219,7 +4220,7 @@
     { id: "quest", jeu: "quest", e: "🔍", nom: "Pack Enquêteur", sur: "Quest — L'enquête", c: "#ff9dd6", prix: 110, objets: { indice: 2, interro: 1 }, txt: "2 indices · 1 interrogatoire gratuit" },
     { id: "cafe", jeu: "ronrons", e: "☕", nom: "Pack Barista", sur: "Ronron Café", c: "#d9a066", prix: 130, objets: { stock: 1, chat: 1 }, noms: { stock: "vitrine garnie", chat: "chat porte-bonheur" }, txt: "1 vitrine garnie (un plat de chaque recette) · 1 chat porte-bonheur" },
     { id: "perles", jeu: "perles", e: "🧋", nom: "Pack Pro du thé", sur: "Les Petites Perles", c: "#e7a6ff", prix: 130, objets: { patience: 2, pourboire: 1 }, noms: { patience: "pause des clients", pourboire: "pourboires doublés" }, txt: "2 pauses de 20 s (clients patients) · pourboires doublés pendant 1 journée" },
-    { id: "parc", jeu: "parc", e: "🎢", nom: "Pack Bâtisseur", sur: "Hyper Bunger Park", c: "#f4a04e", prix: 150, objets: { manege: 1, nettoyage: 3 }, txt: "1 manège offert · 3 nettoyages" },
+    { id: "parc", jeu: "parc", e: "🎢", nom: "Pack Bâtisseur", sur: "Hyper Bunger Park", c: "#f4a04e", prix: 150, objets: { amelio: 1, nettoyage: 3 }, noms: { amelio: "amélioration offerte", nettoyage: "nettoyages" }, txt: "1 amélioration de manège offerte · 3 nettoyages du parc" },
     { id: "ville", jeu: "ville", e: "🏙️", nom: "Pack Défenseur", sur: "Ma Ville", c: "#f08a5d", prix: 150, objets: { bouclier: 1, chantier: 1 }, txt: "1 bouclier · 1 bonus de construction" },
     { id: "etoile", jeu: "etoile", e: "⭐", nom: "Pack Astronome", sur: "L'Étoile du Shérif", c: "#ffe27a", prix: 90, objets: { indice: 3, retour: 1 }, txt: "3 indices · 1 retour en arrière" },
     { id: "equipe", jeu: "deux", e: "🤝", nom: "Pack Équipe", sur: "Les jeux à 2", c: "#ff9dd6", prix: 130, objets: { indice: 2, joker: 1 }, txt: "2 indices · 1 joker pour le duo" },
@@ -4534,7 +4535,7 @@
     const mine = imagesDe(me), im = fondImage(me);
     return `<p class="sect">3. Tes images</p><div class="fd-g">` + IMAGES.map(i => {
       const d = mine.includes(i.id), a = im === i.id, pk = PACKS.find(x => x.id === i.pack);
-      const lock = i.src === "pack" ? "🔒 " + (pk ? esc(pk.nom) : "un pack") : i.src === "noel" ? "🔒 à Noël" : "🔒 à gagner au coffre";
+      const lock = i.src === "pack" ? "🔒 " + (pk ? esc(pk.nom) : "pack d’images") : i.src === "noel" ? "🔒 à Noël" : "🔒 à gagner au coffre";
       return `<button class="${a ? "on" : ""}" ${d ? `onclick="choisirFond('img:${i.id}')"` : "disabled style=\"opacity:.65;\""}><span class="fd-v" style="background-image:url(postales/t_${i.id}.jpg);${d ? "" : "filter:grayscale(1) brightness(.55);"}"></span>${esc(i.nom)}<small>${a ? "Choisi ✓" : d ? "Choisir" : lock}</small></button>`;
     }).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Tes images servent aussi de fond pour tes cartes postales 💌</p>`;
   }

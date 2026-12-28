@@ -106,7 +106,7 @@ nav svg{width:24px;height:24px}
   </div>
   <div class="info" id="info" hidden></div>
   <div class="tuto" id="tuto" hidden></div>
-  <div class="outils"><button type="button" class="rondBtn" id="btnMusique" aria-label="Son : musique et bruitages">🔊</button><button type="button" class="rondBtn" id="btnMissions" aria-label="Missions du jour">🎯</button><button type="button" class="rondBtn" id="btnCarte" aria-label="Carte du parc">🗺️</button><button type="button" class="rondBtn" id="btnAide" aria-label="Comment jouer">?</button></div>
+  <div class="outils"><button type="button" class="rondBtn" id="btnMusique" aria-label="Son : musique et bruitages">🔊</button><button type="button" class="rondBtn" id="btnMissions" aria-label="Missions du jour">🎯</button><button type="button" class="rondBtn" id="btnAides" aria-label="Mes aides" hidden>🎒</button><button type="button" class="rondBtn" id="btnCarte" aria-label="Carte du parc">🗺️</button><button type="button" class="rondBtn" id="btnAide" aria-label="Comment jouer">?</button></div>
   <div class="joy" id="joy" role="application" aria-label="Joystick : fais glisser pour te déplacer"><i id="knob"></i></div>
   <button class="act" id="act" type="button" hidden><span class="prog" id="prog"></span><span id="actTxt"></span></button>
   <div class="aide" id="aide">Approche-toi d'un manège ou d'un terrain</div>
@@ -124,6 +124,30 @@ nav svg{width:24px;height:24px}
 const SB_URL = "https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1";
 const SB_KEY = "sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz";
 const TEST = /[?&]test\b/.test(location.search);
+// ——— Aides achetées dans la boutique du lanceur (chaque aide retire 10 % des points) ———
+let BON = {};
+function majBtnAides() { const b = document.getElementById("btnAides"); if (b) b.hidden = !(BON.amelio > 0 || BON.nettoyage > 0); }
+try { if (window.MesJeux && MesJeux.bonus && !TEST) MesJeux.bonus("parc").then(b => { BON = b || {}; majBtnAides(); }); } catch (e) {}
+document.addEventListener("click", e => { if (e.target && e.target.id === "btnAides") feuilleAides(); });
+function feuilleAides() {
+  const html = '<p class="muted">Tes objets achetés dans la boutique de Mes Jeux (chaque aide utilisée retire 10 % des points de la partie).</p>' +
+    (BON.nettoyage > 0 ? '<button type="button" class="btn" id="aNet" style="width:100%;margin:6px 0">🧹 Nettoyer tout le parc (' + BON.nettoyage + ")</button>" : "") +
+    (BON.amelio > 0 ? '<button type="button" class="btn" id="aAm" style="width:100%;margin:6px 0">⬆️ Amélioration offerte (' + BON.amelio + ")</button>" +
+      '<p class="muted" style="margin:0">Touche-la pour la mettre de côté : ta prochaine amélioration de manège sera gratuite.</p>' : "") ||
+    '<p class="muted">Plus d’aide pour l’instant.</p>';
+  feuille("Mes aides", html, c => {
+    const am = c.querySelector("#aAm"); if (am) am.addEventListener("click", async () => {
+      if (P.bonsAmelio > 0) return toast("Tu as déjà une amélioration gratuite en réserve : utilise-la d’abord.");
+      const r = await MesJeux.utiliser("parc", "amelio"); if (r < 0) { BON.amelio = 0; majBtnAides(); return fermer(); }
+      BON.amelio = r; P.bonsAmelio = (P.bonsAmelio || 0) + 1; dirty = true; majBtnAides(); sauver(); fermer(); toast("⬆️ Ta prochaine amélioration de manège est gratuite !");
+    });
+    const n = c.querySelector("#aNet"); if (n) n.addEventListener("click", async () => {
+      if (!S.dechets || !S.dechets.length) return toast("Le parc est déjà propre !");
+      const r = await MesJeux.utiliser("parc", "nettoyage"); if (r < 0) { BON.nettoyage = 0; majBtnAides(); return fermer(); }
+      BON.nettoyage = r; S.dechets.length = 0; majBtnAides(); fermer(); toast("🧹 Tout le parc est tout propre !");
+    });
+  });
+}
 const W = 2580, H = 1060;                  // taille du monde (pixels)
 const OBJ_JOUR = 120;                       // objectif de clients du jour
 const NIVEAUX = [0, 50, 150, 300, 500, 800, 1200, 1700, 2300, 3000, 4000, 5500];
