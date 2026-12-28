@@ -3,6 +3,7 @@
     Un nouveau jeu sans image garde son emoji. */
 window.Dessins = (function () {
   'use strict';
+  const ICI = document.currentScript ? document.currentScript.src.replace(/[^/]*$/, '') : '';
   const N = '#1d1930', C = (x, y, r, f, s, w) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"${s ? ` stroke="${s}" stroke-width="${w || 1.5}"` : ''}/>`;
   const R = (x, y, w, h, f, rx, s, sw) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx || 0}" fill="${f}"${s ? ` stroke="${s}" stroke-width="${sw || 1.5}"` : ''}/>`;
   const P = (d, f, s, w) => `<path d="${d}" fill="${f || 'none'}"${s ? ` stroke="${s}" stroke-width="${w || 2}" stroke-linecap="round" stroke-linejoin="round"` : ''}/>`;
@@ -70,10 +71,8 @@ window.Dessins = (function () {
       + P('M46 17L37 12L38 19L46 21Z', '#2f8fe0', N, 1.5) + `<ellipse cx="55" cy="17" rx="10.5" ry="9" fill="#4fb4ff" stroke="${N}" stroke-width="1.7"/><ellipse cx="58" cy="20.5" rx="5.5" ry="4.2" fill="#fff3cf"/>` + P('M64 14.5L71 17L64 19.5Z', '#ffb03b', N, 1.4) + C(60, 14, 3, '#fff', N, 1.1) + C(60.9, 14, 1.4, N) + P('M52 16Q42 14 41 4Q51 5 55 14Z', '#2f8fe0', N, 1.5), '#6a4bb8'],
     fusee: () => { const et = (x, y, k) => `<g transform="translate(${x} ${y}) scale(${k})">` + P('M0 0L26 -34L10 -4Z', '#ff8fcf', '', 0).replace('/>', ' opacity=".7"/>') + P('M0 -9L2.6 -3L9 -2.6L4 1.6L5.6 8L0 4.6L-5.6 8L-4 1.6L-9 -2.6L-2.6 -3Z', '#ffe14d', N, 1.5) + '</g>'; return [[[8, 10], [30, 6], [58, 30], [12, 40], [100, 62], [66, 8], [112, 34], [40, 58], [84, 66]].map(([x, y], i) => C(x, y, i % 2 ? 1.3 : .9, '#fff')).join('') + C(17, 60, 13, '#e58a5e') + C(13, 57, 2.6, '#d06f47') + C(21, 64, 3.2, '#d06f47') + et(82, 24, 1.05) + et(104, 52, .8) + et(28, 28, .75)
       + '<g transform="translate(56 38) rotate(14)">' + P('M-5 18Q-4 28 0 32Q4 28 5 18Z', '#ff8a1f') + P('M-3 18Q-2 24 0 26Q2 24 3 18Z', '#ffe14d') + P('M-9 3Q-17 9 -16 20L-8 15ZM9 3Q17 9 16 20L8 15Z', '#e23a4e', N, 1.7) + P('M0 -27C12 -17 13 4 8 17H-8C-13 4 -12 -17 0 -27Z', '#fff', N, 1.7) + P('M0 -27Q6.4 -22 9 -13.5H-9Q-6.4 -22 0 -27Z', '#e23a4e', N, 1.7) + C(0, -2, 6, '#8fd6ff', N, 1.7) + C(-1.8, -4, 1.7, '#fff') + '</g>', '#2b1f78']; },
-    bille: () => { const t = (x0, y0, x1, y1, c) => { let d = ''; for (let i = 1; i < 9; i++) { const u = i / 9, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u; d += `<path d="M${x} ${y}l-1 7" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>`; } return d + `<path d="M${x0} ${y0}L${x1} ${y1}M${x0} ${y0 + 7}L${x1} ${y1 + 7}" stroke="${c}" stroke-width="2.8" stroke-linecap="round"/>`; };
-      const b = (x, y, c, f) => C(x, y, 9, c, f, 1.4) + C(x - 3, y - 3.4, 2.4, '#fff');
-      const tour = (x, h, l) => l.map((c, i) => `<rect x="${x - 4}" y="${72 - (i + 1) * h}" width="8" height="${h - 1}" rx="1.5" fill="${c}"/>`).join('');
-      return [tour(12, 9, ['#ffb3c8', '#ffe08f', '#b5e6cf', '#cdbdf2', '#a9d8f5']) + tour(98, 9, ['#cdbdf2', '#ffb3c8']) + t(8, 20, 100, 47, '#ff5c8a') + t(8, 34, 100, 60, '#3b4aa0') + b(38, 19, '#ff8fb4', '#b9376a') + b(62, 40, '#7db7ff', '#2f5fa8') + '<path d="M104 60V22" stroke="#232c63" stroke-width="2.4"/>' + [0, 1, 2, 3, 4, 5].map(i => `<rect x="${104 + (i % 3) * 5 - 15}" y="${22 + Math.floor(i / 3) * 5}" width="5" height="5" fill="${(i + Math.floor(i / 3)) % 2 ? '#fff' : '#232c63'}"/>`).join(''), '#ffe3ea']; },
+    // une vraie image du jeu en 3D (course.jpg, 600 × 360)
+    bille: () => [`<image href="${ICI}course.jpg" width="120" height="72" preserveAspectRatio="xMidYMid slice"/>`, '#ffe08f'],
     // un vrai gâteau, dessiné comme dans le jeu
     gateau: () => [`<svg x="14" y="2" width="92" height="68" viewBox="24 0 310 282" preserveAspectRatio="xMidYMax meet">${window.Gateau.svg({ etages: 2, gateau: 0, creme: 1, coulis: 1, fruits: [0, 1], bonbons: [0], dessus: 1 })}</svg>`, '#ffd9b0']
   };
