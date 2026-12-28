@@ -107,7 +107,7 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
     <div class="ligne"><button id="b-annule">Annuler</button><button class="or" id="lancer">Lancer la bille</button><button id="b-vide">Vider</button></div>
   </div>
   <div id="mot" aria-live="polite"></div><div id="doigt" hidden><svg viewBox="0 0 64 72" width="64" height="72"><path d="M22 8c4 0 7 3 7 7v18l3-1c3-1 6 0 7 3 3-2 7-1 8 2 4-1 8 1 8 5v10c0 11-8 18-19 18-9 0-14-4-18-11L8 43c-2-4 3-8 7-5V15c0-4 3-7 7-7z" fill="#fff" stroke="#232c63" stroke-width="4" stroke-linejoin="round"/></svg></div>
-  <div id="regles" hidden role="dialog" aria-labelledby="r-t"><h2 id="r-t"></h2><p>Fais rouler la bille du départ jusqu'à l'arrivée. Tu choisis ton chemin : il n'y a pas d'étapes à suivre.</p><ul id="r-l"></ul><div id="r-d"><b>Deux défis, 10 pièces d'or chacun</b><ul id="r-dl"></ul></div><p>La bille roule vers le bas. Pour la faire remonter de 2 hauteurs, pose un accélérateur.</p><button class="or" id="b-ok">J'ai compris</button></div>
+  <div id="regles" hidden role="dialog" aria-labelledby="r-t"><h2 id="r-t"></h2><p>Fais rouler la bille du départ jusqu'à l'arrivée. Tu choisis ton chemin : il n'y a pas d'étapes à suivre.</p><ul id="r-l"></ul><div id="r-d"><b>Deux défis, 10 pièces d'or chacun</b><ul id="r-dl"></ul></div><p>La bille roule vers le bas. Pour la faire remonter de 2 hauteurs, pose un accélérateur. Mais attention : trop vite dans un virage serré, elle sort du rail !</p><button class="or" id="b-ok">J'ai compris</button></div>
   <div id="fin" hidden><h2>Bravo !</h2><p id="fin-t"></p><ul id="fin-d"></ul><button class="or" id="b-suite">Niveau suivant</button><button id="b-encore">Rejouer ce niveau</button></div>
 </section>
 
@@ -160,11 +160,11 @@ const N=[
  {n:'Le grand virage',auto:1,d:[-2,-6,8],a:[0,5,1],f:[],o:[[0,-1,-2],[1,1,2],[1,-3,-4]],c:[[-5,-2],[-2,2],[4,-5]],s:[['virage',-5,-1,5]]},
  {n:'Halte au drapeau',auto:1,d:[4,-6,9],a:[-1,7,0],f:[[1,-1,5]],o:[[0,3,0],[1,2,-4],[1,-0.0,4]],c:[[2,-2],[0,1],[-4,-5]],s:['f0']},
  {n:'Tout en bas',auto:1,d:[1,-2,8],a:[-2,-3,1],f:[],o:[[2,3,1],[0,-2,3]],c:[[5,-6],[2,-7],[1,4]],s:[['spirale',5,-5,3],['virage',2,-7,1]]},
- {n:'Petit saut de puce',auto:1,d:[-4,-5,5],a:[4,6,6],f:[],o:[[0,2,5],[1,-1,-2]],c:[[-1,-0.0],[4,0],[-4,-1]],s:[['turbo',1,2,3],['virage',4,-3,0]]},
+ {n:'Petit saut de puce',auto:1,d:[-4,-5,5],a:[4,6,6],f:[],o:[[0,2,5],[1,-1,-2]],c:[[-1,-0.0],[4,0],[-4,-1]],s:[['turbo',1,2,3]]},
  {n:'Slalom',auto:1,d:[-1,-5,7],a:[-4,6,1],f:[],o:[[1,-4,0],[0,-1,-1],[0,-3,4],[2,-3,-3]],c:[[5,-0.0],[-0.0,5],[-3,-6]],s:[['spirale',5,0,7],['spirale',-1,6,3]]},
  {n:'La grande descente',auto:1,d:[1,-5,10],a:[-1,5,0],f:[[2,0,6]],o:[[0,0,1],[1,0,-3],[0,1,4],[0,-2,3]],c:[[-4,-2],[2,1],[4,-2]],s:[['spirale',-4,-2,7],'f0']},
  {n:'À l\'assaut',auto:1,d:[-2,-7,4],a:[4,5,6],f:[],o:[[0,3,1],[0,1,-2],[0,-1,-5]],c:[[3,-5],[4,-1],[3,3]],s:[['turbo',4,-5,4],['virage',4,-1,3]]},
- {n:'Le tire-bouchon',auto:1,d:[2,-3,10],a:[3,1,1],f:[],o:[[0,1,0],[1,4,-1],[0,-1,2]],c:[[-4,3],[-1,-2],[4,6]],s:[['virage',-4,3,0],['virage',-3,-1,5],['virage',4,-3,3]]},
+ {n:'Le tire-bouchon',auto:1,d:[2,-3,10],a:[3,1,1],f:[],o:[[0,1,0],[1,4,-1],[0,-1,2]],c:[[-4,3],[-1,-2],[4,6]],s:[['spirale',-3,-1,6],['virage',4,-3,3]]},
  {n:'Attention, embouteillage',auto:1,d:[-4,-7,8],a:[4,7,2],f:[],o:[[2,-3,-3],[0,1,0],[1,4,5],[2,-1,2],[2,-4,1]],c:[[0,-2],[2,3],[-1,5]],s:[['spirale',0,-2,7],['spirale',2,3,4]]},
  {n:'Plus haut que le départ',auto:1,d:[2,-5,3],a:[4,5,5],f:[],o:[[1,3,2],[0,3,-1],[0,1,-3],[0,-3,-1]],c:[[5,-2],[5,1],[-2,4]],s:[['turbo',4,-4,2],['virage',5,-2,2]]},
  {n:'Pause au sommet',auto:1,d:[4,-7,9],a:[-4,7,5],f:[[3,-1,6]],o:[[1,-3,5],[0,1,-0.0],[2,0,-3],[2,3,-4],[2,3,5]],c:[[3,-1],[-2,2],[1,-6]],s:['f0',['virage',-1,1,3]]},
@@ -180,9 +180,9 @@ const N=[
  {n:'Presque à plat',auto:1,d:[2,-7,5],a:[4,7,1],f:[],o:[[0,4,1],[1,3,-4],[2,2,-1],[0,3,5],[1,-4,-5],[1,-1,1]],c:[[-2,-4],[-1,6],[-3,-1]],s:[['virage',-2,-4,0],['virage',-3,0,2],['virage',-1,6,3]]},
  {n:'Tout là-haut',auto:1,d:[2,-7,3],a:[2,5,8],f:[[-2,1,8]],o:[[1,2,-5],[1,1,0],[0,3,2],[1,1,-3]],c:[[4,-4],[-1,1],[-3,-3]],s:[['turbo',4,-6,1],['turbo',4,-3,4],['turbo',5,1,7],'f0']},
  {n:'Sur le fil',auto:1,d:[3,-7,6],a:[-4,7,4],f:[],o:[[0,-2,5],[0,2,-5],[0,-2,1],[0,1,1],[1,-2,-6],[0,1,6],[1,3,-2]],c:[[-1,-3],[-3,3],[4,-4]],s:[['virage',0,-2,3],['virage',-3,-4,4],['virage',-3,3,4]]},
- {n:'Quatre à quatre',auto:1,d:[-3,-7,1],a:[4,7,6],f:[],o:[[0,1,2],[1,2,6],[2,-1,-2],[1,-3,-5],[2,-3,2]],c:[[1,-1],[-3,5],[4,-1]],s:[['turbo',2,-1,1],['turbo',-4,-1,3],['turbo',-3,7,0],['virage',3,3,4]]},
- {n:'Le grand bazar',auto:1,d:[4,-7,9],a:[3,6,1],f:[[-1,2,6]],o:[[2,4,2],[2,5,-1],[2,5,-4],[0,2,4],[0,-3,-3],[1,-3,2],[0,1,-1]],c:[[2,-3],[-5,3],[-3,-5]],s:[['virage',2,-3,7],'f0',['virage',-2,-1,4],['virage',-5,3,2]]},
- {n:'Du sol au plafond',auto:1,d:[1,-6,0],a:[-1,7,6],f:[],o:[[1,1,2],[0,-0.0,-1],[1,-2,3],[1,2,-4],[1,0,4]],c:[[-4,5],[-3,1],[4,5]],s:[['turbo',-1,-3,0],['turbo',-4,5,0],['virage',3,5,0],['turbo',-3,1,4]]},
+ {n:'Quatre à quatre',auto:1,d:[-3,-7,1],a:[4,7,6],f:[],o:[[0,1,2],[1,2,6],[2,-1,-2],[1,-3,-5],[2,-3,2]],c:[[1,-1],[-3,5],[4,-1]],s:[['turbo',2,-1,1],['turbo',-4,-1,3],['turbo',-3,7,0]]},
+ {n:'Le grand bazar',auto:1,d:[4,-7,9],a:[3,6,1],f:[[-1,2,6]],o:[[2,4,2],[2,5,-1],[2,5,-4],[0,2,4],[0,-3,-3],[1,-3,2],[0,1,-1]],c:[[2,-3],[-5,3],[-3,-5]],s:[['spirale',0,-3,4],['virage',-5,3,2]]},
+ {n:'Du sol au plafond',auto:1,d:[1,-6,0],a:[-1,7,6],f:[],o:[[1,1,2],[0,-0.0,-1],[1,-2,3],[1,2,-4],[1,0,4]],c:[[-4,5],[-3,1],[4,5]],s:[['turbo',-1,-3,0],['turbo',-4,5,0],['virage',3,5,3],['turbo',-3,1,4]]},
  {n:'Le sommet du monde',auto:1,d:[-4,-5,0],a:[0,7,7],f:[[3,0,8]],o:[[1,-0.0,5],[2,-3,3],[1,-2,-4],[0,-1,1],[1,-4,-3]],c:[[2,-5],[-1,-1],[3,3]],s:[['turbo',3,-7,0],['turbo',2,-4,2],['turbo',2,4,4],['turbo',-2,-1,4],'f0']}
 ];
 const LIBRE=N.length;N.push({n:'Mode libre',auto:1,d:[-3,-6,10],a:[3,6,0],f:[],o:[],c:[],s:[]});
@@ -195,9 +195,9 @@ N.push(
  {n:'Deux clés',auto:1,d:[3,-5,10],a:[-1,6,0],f:[],o:[[0,1,-1],[0,3,4]],c:[[-2,-6],[-1,-0.0],[3,-1]],s:[['virage',1,-7,10],['virage',-5,-6,9],['virage',0,1,7]],k:[[1,-7],[-5,-6]]},
  {n:'Double tour',auto:1,d:[-4,-4,9],a:[2,4,2],f:[],o:[[1,-3,1],[0,3,0],[0,0,-4]],c:[[-1,-1],[-1,3],[2,-5]],s:[['virage',-4,3,9],['spirale',-1,-1,6],['virage',-1,7,3]],k:[[-4,3],[-1,7]]},
  {n:'La clé du grenier',auto:1,d:[-3,-4,4],a:[-3,4,6],f:[],o:[[0,-4,-2],[2,3,6],[2,3,-1],[1,0,3]],c:[[-0.0,-6],[3,3],[1,0]],s:[['turbo',-2,-7,2],['turbo',3,-5,0],['virage',3,3,8]],k:[[3,-5]]},
- {n:'Le trousseau',auto:1,d:[3,-7,8],a:[1,4,1],f:[],o:[[0,-4,-4],[0,-2,-6],[1,1,-6],[2,4,4],[2,-2,-1]],c:[[4,-5],[0,-0.0],[-4,2]],s:[['virage',5,-2,0],['virage',2,-2,4],['virage',0,-4,0]],k:[[5,-2],[0,-4]]},
+ {n:'Le trousseau',auto:1,d:[3,-7,8],a:[1,4,1],f:[],o:[[0,-4,-4],[0,-2,-6],[1,1,-6],[2,4,4],[2,-2,-1]],c:[[4,-5],[0,-0.0],[-4,2]],s:[['spirale',5,-2,3],['virage',0,-4,0]],k:[[5,-2],[0,-4]]},
  {n:'Le gardien',auto:1,d:[2,-6,6],a:[-1,4,5],f:[],o:[[2,4,-3],[0,-3,-3],[0,0,6],[0,-4,-6]],c:[[-0.0,2],[-5,6],[2,0]],s:[['turbo',-1,-5,5],['virage',-3,1,8],['turbo',1,2,6],['spirale',-5,6,9]],k:[[-1,-5],[-3,1]]},
- {n:'Le coffre-fort',auto:1,d:[2,-6,3],a:[4,7,7],f:[],o:[[1,-4,2],[1,4,2],[1,-3,-3],[0,-1,6],[2,-2,0]],c:[[-0.0,-1],[3,-0.0],[4,-3]],s:[['turbo',2,-2,1],['turbo',0,2,1],['turbo',-1,-5,6],['spirale',5,-4,9],['virage',3,0,3]],k:[[0,2],[-1,-5]]}
+ {n:'Le coffre-fort',auto:1,d:[2,-6,3],a:[4,7,7],f:[],o:[[1,-4,2],[1,4,2],[1,-3,-3],[0,-1,6],[2,-2,0]],c:[[-0.0,-1],[3,-0.0],[4,-3]],s:[['turbo',2,-2,1],['turbo',0,2,4],['turbo',-1,-5,6],['spirale',5,-4,9],['virage',3,0,3]],k:[[0,2],[-1,-5]]}
 );
 const num=i=>i<LIBRE?i+1:i,suivantN=i=>i+1===LIBRE?i+2:i+1,DER=N.length-1;
 const maxi=l=>l.s.filter(x=>typeof x!=='string').length;/* défi : autant de pièces que l'exemple, pas plus */
@@ -267,11 +267,13 @@ function interieur(c,di,dz){const y=yh(c.h),o=[],C=V(c.x,y,c.z),E=C.clone().addS
  if(c.t==='tremplin')X.y+=.45;
  for(let i=0;i<=12;i++){const k=i/12,q=E.clone().multiplyScalar((1-k)**2).addScaledVector(C,2*k*(1-k)).addScaledVector(X,k*k);o.push(q)}return o}
 /* Chemin complet de la bille depuis une pièce */
+function vmax(an){return an<30?99:Math.max(6.4,13.4-an*.062)}/* vitesse à ne pas dépasser dans un virage : plus il est serré, plus il faut aller doucement */
 function chemin(id){const pts=[],ev=[],vu={};let c=par(id),di=null,fin='bout',msg='';
  while(c&&!vu[c.i]){vu[c.i]=1;const b=c.to&&par(c.to);
   if(c.t==='arrivee'){pts.push(V(c.x,yh(c.h),c.z));fin='arrivee';break}
   const ok=b&&!souci(c,b),out=ok?dir(c,b):(di||V(0,0,1)),i0=pts.length;
   if(!di)pts.push(V(c.x,yh(c.h),c.z),V(c.x,yh(c.h),c.z).addScaledVector(out,R));else pts.push(...interieur(c,di,out));
+  ev.push({i:i0,k:'ici',id:c.i});if(di&&(c.t==='virage'||c.t==='turbo')){const an=Math.acos(Math.max(-1,Math.min(1,di.dot(out))))*57.3;ev.push({i:i0,k:'virage',an,m:vmax(an)})}
   if(c.t==='looping'&&di)ev.push({i:i0+21,k:'haut'});
   if(c.t==='spirale'&&di)ev.push({i:i0,k:'doux',j:i0+70});
   if(['turbo','drapeau','entonnoir'].includes(c.t))ev.push({i:i0+1,k:c.t,id:c.i});
@@ -286,6 +288,8 @@ function pas(b){
  const p=b.c.pts;if(b.etat!=='roule')return;
  while(b.e<b.c.ev.length&&b.c.ev[b.e].i<=b.i){const e=b.c.ev[b.e++];
   if(e.k==='turbo'){/* un accélérateur = de quoi remonter de 2 hauteurs, même en partant lentement */b.v=Math.sqrt(b.v*b.v+2*G*PAS*2+5.5);b.bruit.push('turbo')}
+  if(e.k==='ici')b.ici=e.id;
+  if(e.k==='virage'){if(b.v>e.m)return tombe(b,'Trop d\'élan : la bille sort du virage ! Ralentis-la avec une spirale, ou fais un virage moins serré.')}
   if(e.k==='doux')b.doux=e.j;
   if(e.k==='entonnoir')b.v=Math.min(b.v,3);
   if(e.k==='drapeau'){b.drap=e.id;b.bruit.push('drapeau')}
@@ -413,6 +417,7 @@ function dessine(){surTrajet();videG(gP);battants=[];porte=(L.k||[]).length&&cle
   const col={depart:'#4fc3a1',arrivee:'#ffc83d',drapeau:'#ffffff',turbo:'#ff7a59',tremplin:'#7db7ff',looping:'#cdbdf2',spirale:'#a9d8f5',entonnoir:'#ffe08f'}[p.t]||'#ffb3c8';
   if(p.t==='entonnoir'){const m=me(g,new T.CylinderGeometry(.78,.2,.55,32,1,true),new T.MeshStandardMaterial({color:col,side:T.DoubleSide,roughness:.5}),0,y-.22,0);m.scale.set(1,1,1)}
   else me(g,cyl(.62,.62,.16,32),col,0,yh(base)-.26,0);
+  if(alerte&&alerte.id===p.i&&aide()<3&&!b1&&!av){const m=me(g,new T.TorusGeometry(.98,.1,10,40),'#ff7a1a',0,yh(base)-.24,0);m.rotation.x=Math.PI/2;const q=numero('!','#ff7a1a');q.scale.setScalar(1.05);q.position.set(0,y+(p.t==='looping'?3:1.75),0);g.add(q)}
   if(se){const m=me(g,new T.TorusGeometry(.8,.07,10,40),'#232c63',0,yh(base)-.26,0);m.rotation.x=Math.PI/2}
   if(niv>=0&&!b1&&(p.fx||(se&&vue==='cote'))){const q=p.fx?etiquette(NOMS[p.t],{depart:'#16805f',arrivee:'#ffc83d',drapeau:'#d62f68'}[p.t]):etiquette('Hauteur '+p.h,'#232c63');q.position.set(0,y+(p.t==='looping'?2.2:p.t==='arrivee'?2.3:p.t==='drapeau'?2:p.t==='depart'?1.6:.95),0);g.add(q)}
   if(p.t==='arrivee'){const m=me(g,new T.TorusGeometry(.55,.12,12,36),'#ff86ab',0,y-.05,0);m.rotation.x=Math.PI/2;for(const x of[-.75,.75])me(g,cyl(.05,.05,2,10),'#ffffff',x,y+.6,0);for(let i=0;i<12;i++)me(g,box(.125,.2,.05),(i%2)?'#232c63':'#ffffff',-.69+(i%12)*.125,y+1.5,0),me(g,box(.125,.2,.05),(i%2)?'#ffffff':'#232c63',-.69+i*.125,y+1.3,0)}
@@ -485,7 +490,7 @@ function tourneMur(){if(!gR.visible)return;const x=Math.sin(or.a),z=Math.cos(or.
 function derriere(b){const p=b.c.pts;let reste=3.5,q=b.pos.clone(),i=Math.min(b.i,p.length-1);while(i>=0&&reste>0){const l=q.distanceTo(p[i]);if(l>=reste){q.lerp(p[i],reste/l);reste=0}else{reste-=l;q.copy(p[i]);i--}}
  if(reste>0){const d=p[1].clone().sub(p[0]).setY(0).normalize();q.addScaledVector(d,-reste)}q.y+=1.9;return q}
 /* De côté, quand on est zoomé : la vue glisse vers la pièce choisie (ou la bille), et les nombres du mur restent au bord */
-let cz=0;function cadre(dt){let but=0;if(vue==='cote'&&niv>=0&&Math.abs(Math.sin(or.a))>.6){const w=or.r*.2456*cam.aspect,m=Math.max(0,8.8-w/2),f=b1?b1.pos:par(sel)||P[0];but=Math.max(-m,Math.min(m,f.z));const g=murs[0].g,sg=Math.sin(or.a)>0?1:1,d=Math.min(8.1,w/2-.5);cz+=(but-cz)*Math.min(1,dt*(b1?6:3.5));for(const o of g.children)if(o.userData.k)o.position.x=-cz*sg+o.userData.k*d;else if(o.userData.titre)o.position.x=-cz}else cz+=(0-cz)*Math.min(1,dt*6)}
+let cz=0;function cadre(dt){let but=0;if(vue==='cote'&&niv>=0&&Math.abs(Math.sin(or.a))>.6){const w=or.r*.2456*cam.aspect,m=Math.max(0,8.8-w/2),f=b1?b1.pos:foc>0&&!g0&&alerte&&par(alerte.id)||par(sel)||P[0];foc-=dt;but=Math.max(-m,Math.min(m,f.z));const g=murs[0].g,sg=Math.sin(or.a)>0?1:1,d=Math.min(8.1,w/2-.5);cz+=(but-cz)*Math.min(1,dt*(b1?6:3.5));for(const o of g.children)if(o.userData.k)o.position.x=-cz*sg+o.userData.k*d;else if(o.userData.titre)o.position.x=-cz}else cz+=(0-cz)*Math.min(1,dt*6)}
 function camera(dt){tourneMur();cadre(dt);const v=V();
  if(suivre&&b1&&niv>=0){v.copy(derriere(b1));pc.lerp(v,1-Math.exp(-dt*4.5));
   /* jamais trop près de la bille, ni sous le rail */const h=Math.hypot(pc.x-b1.pos.x,pc.z-b1.pos.z);if(h<2.3){const a=h>.05?V(pc.x-b1.pos.x,0,pc.z-b1.pos.z).normalize():V(0,0,-1);pc.x+=a.x*(2.3-h)*Math.min(1,dt*10);pc.z+=a.z*(2.3-h)*Math.min(1,dt*10)}
@@ -541,7 +546,13 @@ const dis=m=>$('msg').textContent=m;
 const argent=()=>document.querySelectorAll('.or-n').forEach(e=>e.textContent=S.or);
 const memo=()=>{histo.push(JSON.stringify(P));if(histo.length>40)histo.shift()};
 const sauve=()=>{if(niv>=0){S.plans[niv]=P;if(DUEL)try{sessionStorage.setItem('duel_'+DUEL,JSON.stringify(P))}catch(e){}garde()}};
-function maj(){dessine();if(niv===LIBRE)$('titre').textContent=`Mode libre : ${longueur()} m`;const s=sel&&par(sel),x=$('ctx');x.replaceChildren();
+/* Prévenir avant de lancer : précis au début, puis de moins en moins (1 à 10 tout, 11 à 20 l'endroit, 21 à 30 un doute, ensuite rien) */
+let alerte=null,vuA='',foc=0;
+const aide=()=>niv===LIBRE?1:typeof DUEL!=='undefined'&&DUEL?2:niv<10?1:niv<20?2:niv<30?3:4;
+function prevoit(){alerte=null;if(niv<0||b1||demo||aide()>3||!P[0].to)return;const b=nouvelle(P[0].i);let n=0;while(b.etat==='roule'&&n++<20000)pas(b);
+ if(b.etat!=='tombe'||b.i>=b.c.pts.length-1)return;const q=par(b.ici);if(!q)return;alerte={id:q.i,msg:b.msg}}
+function previens(){const c=alerte?alerte.id+alerte.msg+(par(alerte.id)||{}).h:'';if(c===vuA)return;vuA=c;if(!alerte)return;const a=aide();if(a<3)foc=2.8;dis(a===1?'Attention ! '+alerte.msg:a===2?'Attention, regarde bien le point d\'exclamation…':'Hum… je ne suis pas sûr que la bille arrive au bout.')}
+function maj(){prevoit();dessine();previens();if(niv===LIBRE)$('titre').textContent=`Mode libre : ${longueur()} m`;const s=sel&&par(sel),x=$('ctx');x.replaceChildren();
  const bt=(t,f,o={})=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!o.off;if(o.on!=null)b.setAttribute('aria-pressed',o.on);x.append(b)};
  if(s&&!b1&&!PIECES[outil]){const n=document.createElement('b');n.textContent=(NOMS[s.t]||PIECES[s.t].n)+' · hauteur '+s.h;x.append(n);
   if(!fixe(s)){bt('Monter',()=>haut(1),{off:s.h>=10});bt('Descendre',()=>haut(-1),{off:s.h<=mini(s)})}
@@ -699,7 +710,7 @@ const finGl=e=>{const g=gl;gl=null;if(!g||!g.on)return;if(av)lache(e.type==='poi
 bac.addEventListener('pointerup',finGl);bac.addEventListener('pointercancel',finGl);
 cv.addEventListener('wheel',e=>{e.preventDefault();or.r=Math.max(vue==='cote'?26:9,Math.min(vue==='cote'?200:46,or.r*(1+e.deltaY*.001)))},{passive:false});
 /* ---------- Démarrage ---------- */
-if(window.__stop)window.BET={sansCle:()=>{modele(L);P=P.filter(p=>p.fx||!L.k.some(k=>k[0]===p.x&&k[1]===p.z));let q=P[0];for(const p of P.filter(p=>!p.fx)){q.to=p.i;q=p}q.to=P.find(p=>p.t==='arrivee').i;maj()},cles:()=>[cles.size,porte],poseEx:n=>{modele(L);sel=P[0].i;relance=null;sauve();maj()},pieces:()=>L.c,dessins:()=>rnd.info.render.calls,monte:(k,d,n)=>{const a=P;P=[{i:1,t:'depart',x:0,z:-90,h:1,to:2}];for(let j=0;j<n;j++)P.push({i:j+2,t:'turbo',x:0,z:-88+j*2,h:1,to:j+3});P.push({i:n+2,t:'arrivee',x:0,z:-90+n*2+d,h:1+k});const r=essai(1).etat;P=a;return r},essai:n=>{const a=[P,L,nid];L=n<0?DEMO:N[n];modele(L);const r=[essai(P[0].i)];for(const f of P.filter(p=>p.t==='drapeau'))r.push(essai(f.i));[P,L,nid]=a;return r},avance:s=>{for(let i=0;i<s*60;i++)avance(1/60);rnd.render(sc,cam)},va,ouvre,etat:()=>({niv,P,or:S.or,b:b1&&b1.etat,relance}),ecran:(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}};
+if(window.__stop)window.BET={trace:l=>{vuA='';if(l){vide(L);let q=P[0];for(const s of l){const p={i:nid++,t:s[0],x:s[1],z:s[2],h:s[3]};P.push(p);q.to=p.i;q=p}q.to=P.find(p=>p.t==='arrivee').i}else modele(L);sel=P[0].i;maj();return alerte&&alerte.msg},sansCle:()=>{modele(L);P=P.filter(p=>p.fx||!L.k.some(k=>k[0]===p.x&&k[1]===p.z));let q=P[0];for(const p of P.filter(p=>!p.fx)){q.to=p.i;q=p}q.to=P.find(p=>p.t==='arrivee').i;maj()},cles:()=>[cles.size,porte],poseEx:n=>{modele(L);sel=P[0].i;relance=null;sauve();maj()},pieces:()=>L.c,dessins:()=>rnd.info.render.calls,monte:(k,d,n)=>{const a=P;P=[{i:1,t:'depart',x:0,z:-90,h:1,to:2}];for(let j=0;j<n;j++)P.push({i:j+2,t:'turbo',x:0,z:-88+j*2,h:1,to:j+3});P.push({i:n+2,t:'arrivee',x:0,z:-90+n*2+d,h:1+k});const r=essai(1).etat;P=a;return r},essai:n=>{const a=[P,L,nid];L=n<0?DEMO:N[n];modele(L);const r=[essai(P[0].i)];for(const f of P.filter(p=>p.t==='drapeau'))r.push(essai(f.i));[P,L,nid]=a;return r},avance:s=>{for(let i=0;i<s*60;i++)avance(1/60);rnd.render(sc,cam)},va,ouvre,etat:()=>({niv,P,or:S.or,b:b1&&b1.etat,relance}),ecran:(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}};
 const demarre=d=>{taille();bille(S.bille);son();va('accueil');if(d&&d.niv>=0){va('jeu');ouvre(d.niv)}$('charge').textContent='Construis ton circuit et lance la bille !';etatNuage();if(DUEL)duel();else descend();requestAnimationFrame(image)};
 /* Le terrain de la course : tiré de la graine, avec toutes les pièces disponibles */
 function duel(){const h=k=>Math.floor(DUEL/k),pool=[3,5,6,7,9,10,11,12,13,14,15,16,17,18,19],n=pool[h(1)%pool.length];document.body.classList.add('duel');S.decor=Object.keys(DECORS)[h(97)%6];for(const k in PIECES)S.pieces[k]=1;S.pris={};S.plans={};S.vu={[n]:1};S.tuto=1;try{const q=JSON.parse(sessionStorage.getItem('duel_'+DUEL));if(Array.isArray(q))S.plans[n]=q}catch(e){}va('jeu');ouvre(n);$('titre').textContent=L.k?'Clé et porte':'Course !';dis('Fais un beau circuit, mais dépêche-toi : la rapidité compte aussi !')}
