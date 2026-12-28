@@ -1906,25 +1906,38 @@ function majLivreurs(dt) {
   }
 }
 function majAnimateurs(dt) {
-  // l'animateur d'anniversaire va voir les visiteurs qui ont un gâteau et leur souhaite un joyeux anniversaire
-  const p = PK();
+  // l'animateur d'anniversaire va voir les visiteurs qui ont un gâteau et qui ATTENDENT (dans une file, sur un banc…) :
+  // il calcule son trajet une seule fois par les chemins, et ne le refait que si le visiteur a bougé
+  const p = PK(), immobile = x => x.etat === "file" || x.etat === "banc" || x.etat === "service";
   for (let n = 0; n < Math.min(MAX_ANNIV, nbStaff(p, "anniv")); n++) {
     const cle = "anniv" + n; let b = S.staffBots.find(x => x.k === cle);
     if (!b) { b = { k: cle, x: placeRepos(15 + n)[0], y: placeRepos(15 + n)[1], pts: [], walk: 0, face: 1, icone: "🎉", look: { shirt: "#F078B0", pants: "#7A4FD0", hat: "cap", hatColor: "#F5B731", hair: CHEVEUX[(n + 5) % CHEVEUX.length] } }; S.staffBots.push(b); }
     b.vit = vitesseStaff(p, "anniv", 60);
-    const v = b.vise;
-    if (v && (!v.anniv || S.visiteurs.indexOf(v) < 0 || v.etat === "ride")) b.vise = null;
-    if (b.vise) {
-      if (Math.hypot(b.x - v.x, b.y - v.y) < 30) { b.pts = []; b.vise = null; S.popups.push({ x: b.x, y: b.y - 50, t: 0, txt: "Joyeux anniversaire ! 🎉" }); feterAnniv(v); }
-      else { b.recalc = (b.recalc || 0) - dt; if (b.recalc <= 0 || !b.pts.length) { b.recalc = 0.6; b.pts = Math.hypot(b.x - v.x, b.y - v.y) < 110 ? [[v.x, v.y]] : cheminPersonnel([b.x, b.y], [v.x, v.y]); } }
+    if (b.fete > 0) { b.fete -= dt; continue; } // il reste un instant pour faire la fête
+    let v = b.vise;
+    if (v && (!v.anniv || S.visiteurs.indexOf(v) < 0)) { b.vise = v = null; b.pts = []; }
+    if (v) { // il garde le même visiteur jusqu'au bout
+      const dv = Math.hypot(b.x - v.x, b.y - v.y);
+      if (v.etat !== "ride" && dv < 28) { b.pts = []; b.vise = null; b.fete = 1.5; S.popups.push({ x: b.x, y: b.y - 50, t: 0, txt: "Joyeux anniversaire ! 🎉" }); feterAnniv(v); continue; }
+      b.recalc = (b.recalc || 0) - dt;
+      const but = v.etat === "ride" && v.cible ? v.cible.front : [v.x, v.y]; // s'il est monté dans un manège, on l'attend à la sortie
+      const fin = b.pts.length ? b.pts[b.pts.length - 1] : null;
+      if (dv < 80 && v.etat !== "ride" && surChemin((b.x + v.x) / 2, (b.y + v.y) / 2, 2)) b.pts = [[v.x, v.y]]; // tout près, sur le même chemin : il va droit sur lui
+      else if (!fin || (b.recalc <= 0 && Math.hypot(fin[0] - but[0], fin[1] - but[1]) > 50)) { b.recalc = 1.5; b.pts = cheminSansDemiTour(b, but); }
     } else {
       const pris = S.staffBots.filter(x => x !== b && x.vise).map(x => x.vise);
-      const libres = S.visiteurs.filter(x => x.anniv && x.etat !== "ride" && x.etat !== "caisse" && pris.indexOf(x) < 0);
-      if (libres.length) { const cout = x => Math.hypot(x.x - b.x, x.y - b.y) + (x.etat === "file" ? 0 : 400); libres.sort((a2, b2) => cout(a2) - cout(b2)); /* d'abord ceux qui attendent dans une file */ b.vise = libres[0]; b.recalc = 0; }
+      const libres = S.visiteurs.filter(x => x.anniv && immobile(x) && pris.indexOf(x) < 0);
+      if (libres.length) { libres.sort((a2, b2) => Math.hypot(a2.x - b.x, a2.y - b.y) - Math.hypot(b2.x - b.x, b2.y - b.y)); b.vise = libres[0]; b.pts = cheminSansDemiTour(b, [b.vise.x, b.vise.y]); }
       else rentrerAuRepos(b, 15 + n);
     }
     avancer(b, dt);
   }
+}
+// trajet par les chemins, sans revenir d'abord en arrière vers un point du chemin déjà dépassé
+function cheminSansDemiTour(b, but) {
+  const pts = cheminPersonnel([b.x, b.y], but);
+  while (pts.length > 1) { const a = pts[0], c = pts[1]; if (Math.hypot(c[0] - b.x, c[1] - b.y) < Math.hypot(c[0] - a[0], c[1] - a[1]) + 2 && surChemin(b.x, b.y, 6)) pts.shift(); else break; }
+  return pts;
 }
 function majGlaciers(dt) {
   const p = PK(); S.glaciers = S.glaciers || [];
