@@ -709,9 +709,10 @@
   body.avecfond.fondblanc { background-image: var(--fond); background-size: 300px; }
   /* image en fond : une couche fixe plein écran (le « background-attachment: fixed » déforme les images sur iPhone) */
   body.avecfond.fondimg { background-image: none; background-attachment: scroll; }
-  body.avecfond.fondimg::before { display: block; z-index: -2; background-image: var(--fond); background-size: cover; background-position: center; background-repeat: no-repeat; animation: none; filter: blur(18px) brightness(.45); transform: scale(1.15); }
+  body.avecfond.fondimg::before { display: block; z-index: -2; background-image: var(--fond); background-size: cover; background-position: center; background-repeat: no-repeat; animation: none; filter: blur(18px) brightness(.55); transform: scale(1.15); }
   /* l'image entière, sans zoom, par-dessus un fond flou de la même image */
-  body.avecfond.fondimg::after { content: ""; display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20, 8, 36, .38), rgba(20, 8, 36, .38)), var(--fond); background-size: 100% 100%, contain; background-position: center; background-repeat: no-repeat; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent), linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent), linear-gradient(to right, transparent, #000 10%, #000 90%, transparent); mask-composite: intersect; }
+  body.avecfond.fondimg::after { content: ""; display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(rgba(20, 8, 36, .45), rgba(20, 8, 36, .45)), var(--fond); background-size: 100% 100%, contain; background-position: center; background-repeat: no-repeat; }
+  @media (orientation: portrait) { body.avecfond.fondimg::after { -webkit-mask-image: linear-gradient(to bottom, transparent 0, transparent 26%, #000 40%, #000 60%, transparent 74%, transparent 100%); mask-image: linear-gradient(to bottom, transparent 0, transparent 26%, #000 40%, #000 60%, transparent 74%, transparent 100%); } }
   .fd-c { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
   .fd-c button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
   .fd-c .on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
@@ -3477,7 +3478,7 @@
       <button class="ad-b g" style="width:100%;padding:11px;margin-top:8px;" onclick="showReglages()">⚙️ Réglages (taille du texte, transitions)</button>`;
     $("profilBody").innerHTML = `
       <div class="ad-card" style="text-align:center;">
-        <div style="display:flex;justify-content:center;">${avatarHTML(moi.avatar || "🙂", (moi.stats || {}).cadre, 84, 52, moi.stats)}</div>
+        <div style="display:flex;justify-content:center;">${avatarHTML(moi.avatar || "🙂", (moi.stats || {}).cadre, 84, 42, moi.stats)}</div>
         <h3 style="margin:4px 0 0;font-size:20px;">${esc(moi.pseudo)}</h3>
         ${aJoue(moi) ? `<div style="color:#3ddc84;font-size:12.5px;">🟢 est passé aujourd'hui</div>` : ""}
         ${st.titre ? `<div style="color:#ff9dd6;font-style:italic;font-size:13px;">« ${esc(titreAff(st.titre, MesJeux.genreDe(moi)))} »</div>` : ""}
