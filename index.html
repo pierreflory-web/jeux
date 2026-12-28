@@ -3937,7 +3937,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "225";
+  const VERSION = "226";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5020,7 +5020,8 @@
     { v: 220, l: "🪙 <b>Pack d'or</b> pour Bille en tête, <b>pack Lutin</b> pour l'Atelier, fonds aux couleurs des pastilles" },
     { v: 222, l: "⚪ Le <b>blanc</b> est vraiment blanc, et les packs d'aide en aperçu passent au fond de la liste" },
     { v: 223, l: "🎫 <b>Les billets remboursent tout</b> (avatars, titres, cadres, fonds) · pack Remboursement · avatars <b>Précieux</b> (500) et <b>Divins</b> (1000) · 8 nouvelles images · le fond transparent marche partout" },
-    { v: 225, l: "🛠️ Boutique : l'onglet Avatars s'affiche de nouveau (avatars Précieux et Divins)" }
+    { v: 225, l: "🛠️ Boutique : l'onglet Avatars s'affiche de nouveau (avatars Précieux et Divins)" },
+    { v: 226, l: "🛠️ Fond transparent : textes nets (plus d'ombres floues) et messages épinglés transparents" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
