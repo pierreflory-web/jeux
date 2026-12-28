@@ -1414,13 +1414,13 @@
   const AVF_COULEURS = { jaune: ["Jaune", "#ffd54a"], orange: ["Orange", "#ff9f43"], rose: ["Rose", "#ff9dd6"], rouge: ["Rouge", "#ff6b6b"], violet: ["Violet", "#b48cff"], bleu: ["Bleu", "#6fb1ff"], turquoise: ["Turquoise", "#4fd1c5"], vert: ["Vert", "#7bd88f"], blanc: ["Blanc", "#ffffff"], noir: ["Noir", "#2b2b36"] };
   const AVF_FORMES = { rond: ["Rond", ""], carre: ["Carré", "border-radius:24%;"], etoile: ["Étoile", "clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);border-radius:0;"], hexa: ["Hexagone", "clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);border-radius:0;"], losange: ["Losange", "clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0;"] };
   const AVF_SVG = { rond: '<circle cx="50" cy="50" r="46"/>', carre: '<rect x="5" y="5" width="90" height="90" rx="22"/>', etoile: '<polygon points="50,2 61,36 97,36 68,57 79,90 50,70 21,90 32,57 3,36 39,36"/>', hexa: '<polygon points="26,6 74,6 98,50 74,94 26,94 2,50"/>', losange: '<polygon points="50,2 98,50 50,98 2,50"/>' };
-  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; const [c, f, m] = v.split(":"), ok = AVF_COULEURS[c] && AVF_FORMES[f], k = ok ? c : "jaune", forme = ok ? f : "rond", contour = m === "contour"; return { c: contour ? "var(--bg-card)" : AVF_COULEURS[k][1], f: contour ? "" : AVF_FORMES[forme][1], k, forme, mode: contour ? "contour" : "plein", svg: contour ? `<svg viewBox="-3 -3 106 106" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;" fill="none" stroke="${AVF_COULEURS[k][1]}" stroke-width="5" stroke-linejoin="round">${AVF_SVG[forme]}</svg>` : "" }; };
+  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; if (v === "cadre") return { c: "transparent", f: "", k: "jaune", forme: "rond", mode: "cadre", svg: "" }; const [c, f, m] = v.split(":"), ok = AVF_COULEURS[c] && AVF_FORMES[f], k = ok ? c : "jaune", forme = ok ? f : "rond", contour = m === "contour"; return { c: contour ? "var(--bg-card)" : AVF_COULEURS[k][1], f: contour ? "" : AVF_FORMES[forme][1], k, forme, mode: contour ? "contour" : "plein", svg: contour ? `<svg viewBox="-3 -3 106 106" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;" fill="none" stroke="${AVF_COULEURS[k][1]}" stroke-width="5" stroke-linejoin="round">${AVF_SVG[forme]}</svg>` : "" }; };
   function avatarHTML(avatar, cadreId, taille, fontPx, st) {
     const c = CADRES[cadreId], fd = avFondDe(st);
     const ring = c ? c.ring : "transparent";
     const orne = c && c.orne ? ` data-orne="${c.orne}"` : "";
     return `<span class="avwrap ${c && c.anim ? c.anim : ""}" style="width:${taille}px;height:${taille}px;background:${ring};"${orne}>
-      <span class="avin" style="font-size:${fontPx}px;position:relative;${fd ? `background:${fd.c};${fd.f}` : ""}">${avatar}${fd ? fd.svg : ""}</span></span>`;
+      <span class="avin" style="font-size:${fontPx}px;position:relative;${fd ? `background:${fd.c};${fd.f}` : ""}">${fd ? fd.svg : ""}<span style="position:relative;z-index:1;">${avatar}</span></span></span>`;
   }
 
   // ——— Fêtes de l'année ———
@@ -1433,11 +1433,13 @@
       fond: "#3d1f0e", bord: "#ff8c42", texte: "#e8c9a8", avatars: ["🎃","👻","🕷️","🧛‍♀️","🌕"] },
     { id: "ruee", nom: "La Ruée vers l'Or", emoji: "⛏️", debut: "11-10", fin: "11-24",
       fond: "#332508", bord: "#ffd700", texte: "#f5e6c8", avatars: ["⛏️","💰","🌵","🐎","🏜️"] },
-    { id: "noel", nom: "Le Noël du Saloon", emoji: "🎄", debut: "12-01", fin: "01-02",
+    { id: "noel", nom: "Le Noël du Saloon", emoji: "🎄", debut: "12-01", fin: "12-30",
       fond: "#0e2a3d", bord: "#7ec8e3", texte: "#cde8f5", avatars: ["🎅","🎄","⛄","🦌","🎁"] },
-    { id: "rois", nom: "Les Rois du Saloon", emoji: "👑", debut: "01-03", fin: "01-14",
+    { id: "rois", nom: "Les Rois du Saloon", emoji: "👑", debut: "01-06", fin: "01-06",
       fond: "#2e220e", bord: "#f0c040", texte: "#f5e6b8", avatars: ["🤴","🥧","🗝️","🍰","📖"] },
-    { id: "hiver", nom: "Les Jeux d'Hiver du Saloon", emoji: "⛷️", debut: "01-15", fin: "01-31",
+    { id: "nouvelan", nom: "Le Nouvel An du Saloon", emoji: "🎆", debut: "12-31", fin: "01-15",
+      fond: "#10142e", bord: "#ffd27a", texte: "#e8e0ff", avatars: ["🥂","🍾","🕛","🎊","🍸"] },
+    { id: "hiver", nom: "Les Jeux d'Hiver du Saloon", emoji: "⛷️", debut: "01-16", fin: "01-31",
       fond: "#0e1f3d", bord: "#a8d8f0", texte: "#d5e9f5", avatars: ["⛷️","🏂","⛸️","☃️","🧣"] },
     { id: "carnaval", nom: "Le Carnaval du Saloon", emoji: "🎭", debut: "02-10", fin: "02-24",
       fond: "#3d0e2e", bord: "#ff9dd6", texte: "#f5cde8", avatars: ["🎭","🤹","🎪","🦜","🥳"] },
@@ -1768,14 +1770,140 @@
     setSession(null);
     showWho();
   }
+  // ——— Nouvel An : compte à rebours, feux d'artifice et confettis à minuit, cadeau de connexion ———
+  const NY_CADEAU = 40;
+  const nyAnnee = () => { const d = new Date(); return d.getMonth() === 11 ? d.getFullYear() + 1 : d.getFullYear(); };
+  const nyPeriode = () => { const d = new Date(), md = d.getMonth() * 100 + d.getDate(); return md === 1131 || md === 1 || md === 2; }; // 31 déc → 2 janv
+  function feuxNouvelAn(an) {
+    if (document.getElementById("nyShow")) return;
+    const reduit = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const ov = document.createElement("div"); ov.id = "nyShow";
+    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 100%,#1b1f5e,#070817 70%);display:flex;align-items:center;justify-content:center;flex-direction:column;touch-action:manipulation;";
+    ov.innerHTML = `<canvas id="nyCv" style="position:absolute;inset:0;width:100%;height:100%;"></canvas><canvas id="nyCf" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas><div id="nyTxt" style="position:relative;text-align:center;color:#fff;font:700 clamp(34px,11vw,64px)/1.15 Georgia,serif;text-shadow:0 2px 0 #0007;opacity:0;transition:opacity 1.2s;pointer-events:none;padding:0 12px;">🎆 Bonne année<br><span style="color:#ffd27a;font-size:1.5em;">${an}</span> !<br>🥂</div><div style="position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#c9b3e8;font:14px -apple-system,sans-serif;">Touche pour fermer</div>`;
+    document.body.appendChild(ov);
+    const cv = ov.querySelector("#nyCv"), cf = ov.querySelector("#nyCf"), xc = cf.getContext("2d"), x = cv.getContext("2d"), dpr = Math.min(2, window.devicePixelRatio || 1);
+    const W = cv.width = cf.width = Math.round(innerWidth * dpr), H = cv.height = cf.height = Math.round(innerHeight * dpr);
+    const COL = ["#ffd27a", "#ff7eb6", "#7ec8ff", "#9dffb0", "#ffa05a", "#c9a0ff", "#ffffff"];
+    let fus = [], pts = [], conf = [], fin = false, t0 = performance.now(), dernier = 0;
+    const rnd = (a, b) => a + Math.random() * (b - a);
+    const lancer = () => fus.push({ x: rnd(.15, .85) * W, y: H, vx: rnd(-.4, .4) * dpr, vy: -rnd(9, 13) * dpr, cy: rnd(.15, .45) * H, c: COL[Math.random() * COL.length | 0] });
+    const eclater = f => { const n = reduit ? 30 : 70, c2 = COL[Math.random() * COL.length | 0]; for (let i = 0; i < n; i++) { const a = Math.PI * 2 * i / n, v = rnd(2, 5.2) * dpr; pts.push({ x: f.x, y: f.y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vie: 1, c: i % 3 ? f.c : c2 }); } };
+    for (let i = 0; i < (reduit ? 40 : 150); i++) conf.push({ x: rnd(0, W), y: rnd(-H, 0), vy: rnd(1.5, 4) * dpr, vx: rnd(-1, 1) * dpr, r: rnd(0, 6), vr: rnd(-.15, .15), w: rnd(6, 12) * dpr, h: rnd(3, 7) * dpr, c: COL[Math.random() * COL.length | 0] });
+    setTimeout(() => { const e = document.getElementById("nyTxt"); if (e) e.style.opacity = 1; }, 600);
+    function image(t) {
+      if (fin || !document.getElementById("nyShow")) return;
+      const s = (t - t0) / 1000;
+      x.globalCompositeOperation = "source-over"; x.fillStyle = "rgba(7,8,23,.22)"; x.fillRect(0, 0, W, H);
+      x.globalCompositeOperation = "lighter";
+      if (t - dernier > (reduit ? 900 : 380) && s < 40) { lancer(); if (Math.random() < .4) lancer(); dernier = t; }
+      fus = fus.filter(f => { f.x += f.vx; f.y += f.vy; f.vy += .08 * dpr; x.fillStyle = f.c; x.beginPath(); x.arc(f.x, f.y, 2.5 * dpr, 0, 7); x.fill(); if (f.vy >= -1 || f.y < f.cy) { eclater(f); return false; } return true; });
+      pts = pts.filter(p => { p.x += p.vx; p.y += p.vy; p.vy += .05 * dpr; p.vx *= .985; p.vie -= .011; if (p.vie <= 0) return false; x.globalAlpha = p.vie; x.fillStyle = p.c; x.beginPath(); x.arc(p.x, p.y, 2.2 * dpr * p.vie + .6, 0, 7); x.fill(); return true; });
+      x.globalAlpha = 1; x.globalCompositeOperation = "source-over";
+      xc.clearRect(0, 0, W, H);
+      conf.forEach(c => { c.y += c.vy; c.x += c.vx + Math.sin(c.y / 40) * .6; c.r += c.vr; if (c.y > H + 20) { c.y = -20; c.x = rnd(0, W); } xc.save(); xc.translate(c.x, c.y); xc.rotate(c.r); xc.fillStyle = c.c; xc.fillRect(-c.w / 2, -c.h / 2, c.w, c.h); xc.restore(); });
+      requestAnimationFrame(image);
+    }
+    requestAnimationFrame(image);
+    const fermer = () => { fin = true; ov.remove(); };
+    ov.addEventListener("click", fermer);
+    try { if (window.MesJeux && MesJeux.today) localStorage.setItem("mesjeux_ny_vu", String(an)); } catch {}
+  }
+  let nyTimer = null, nyMinuit = 0;
+  function nyBandeau() {
+    let b = document.getElementById("nyBanner");
+    const d = new Date(), md = d.getMonth() * 100 + d.getDate();
+    const avant = md === 1130 || md === 1131; // 30 et 31 décembre : compte à rebours
+    const apres = md === 1 || md === 2; // 1er et 2 janvier
+    if (!avant && !apres) {
+      const pr = feteProchaine();
+      if (!pr || pr.f.id === "nouvelan") { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement("div"); b.id = "nyBanner"; const ref = document.getElementById("feteCard"); ref.parentNode.insertBefore(b, ref); }
+      const j = Math.floor(pr.ms / 86400000), h = Math.floor(pr.ms % 86400000 / 3600000);
+      b.style.cssText = `margin:10px 0;padding:12px 14px;border-radius:16px;text-align:center;border:2px solid ${pr.f.bord};background:${pr.f.fond};color:#fff;`;
+      b.innerHTML = `<div style="font-size:12px;letter-spacing:1px;color:${pr.f.bord};">${pr.f.emoji} BIENTÔT</div><div style="font-size:19px;font-weight:700;margin-top:2px;">${esc(pr.f.nom)} dans ${j ? j + " j " : ""}${h} h</div><div style="font-size:13px;color:${pr.f.texte};margin-top:3px;">${pr.f.avatars.join(" ")} · avatars limités et pack de la fête</div>`;
+      return;
+    }
+    if (!b) { b = document.createElement("div"); b.id = "nyBanner"; const ref = document.getElementById("feteCard"); ref.parentNode.insertBefore(b, ref); }
+    b.style.cssText = "margin:10px 0;padding:12px 14px;border-radius:16px;text-align:center;border:2px solid #ffd27a;background:linear-gradient(135deg,#1b1f5e,#3b1d6e);color:#fff;";
+    if (apres) { b.innerHTML = `<div style="font-size:20px;font-weight:700;">🎆 Bonne année ${nyAnnee()} ! 🥂</div><div style="font-size:13px;color:#c9b3e8;margin-top:3px;">Tous mes vœux de bonheur, de jeux et de gâteaux 🤠</div>`; return; }
+    const m = new Date(d.getFullYear() + (d.getMonth() === 11 ? 1 : 0), 0, 1) - d, h = Math.floor(m / 3600000), mn = Math.floor(m % 3600000 / 60000);
+    b.innerHTML = `<div style="font-size:12px;letter-spacing:1px;color:#ffd27a;">🕛 NOUVEL AN</div><div style="font-size:20px;font-weight:700;margin-top:2px;">Minuit dans ${h} h ${String(mn).padStart(2, "0")} min</div><div style="font-size:13px;color:#c9b3e8;margin-top:3px;">Garde le lanceur ouvert : feux d'artifice et confettis à minuit pile ! 🎆</div>`;
+  }
+  async function nyCadeau(essai = 0) {
+    if (!nyPeriode() || !me) return;
+    if (document.getElementById("revealModal").hidden === false) { if (essai < 6) setTimeout(() => nyCadeau(essai + 1), 5000); return; } // une autre fenêtre est ouverte : on réessaie
+    const an = nyAnnee();
+    try {
+      const row = await fetchPlayer(me.id); if (!row) return;
+      const st = row.stats || {}; if (st.cadeau_ny === an) return;
+      const stats = { ...st, cadeau_ny: an }, coins = (row.coins || 0) + NY_CADEAU;
+      await updatePlayer(me.id, { coins, stats }); me = { ...me, coins, stats };
+      $("revealBox").innerHTML = `<div style="font-size:50px;">🎁</div><h2 style="margin:8px 0;">Bonne année ${an} !</h2><p style="color:var(--muted);">Un petit cadeau du saloon : <b style="color:var(--gold);">+${NY_CADEAU} 🪙</b></p><button class="btn" onclick="closeReveal();try{showMain()}catch(e){}">Merci !</button>`;
+      $("revealModal").hidden = false;
+    } catch {}
+  }
+  function nyInit() {
+    nyBandeau(); clearInterval(nyTimer); nyTimer = setInterval(() => { try { nyBandeau(); } catch {} }, 30000);
+    const now = new Date();
+    if (/[?&]nouvelan/.test(location.search)) { setTimeout(() => feuxNouvelAn(nyAnnee()), 600); return; }
+    // minuit pile, si le lanceur est ouvert
+    if (now.getMonth() === 11 && now.getDate() === 31) {
+      const cible = new Date(now.getFullYear() + 1, 0, 1), ms = cible - now;
+      clearTimeout(nyMinuit); if (ms > 0 && ms < 86400000) nyMinuit = setTimeout(() => { feuxNouvelAn(cible.getFullYear()); nyBandeau(); }, ms + 50);
+    }
+    // dès minuit passé : à la première ouverture du lanceur, le spectacle « Bonne année » est montré une fois (jusqu'au 7 janvier)
+    if (now.getMonth() === 0 && now.getDate() <= 7) { let vu = ""; try { vu = localStorage.getItem("mesjeux_ny_vu") || ""; } catch {} if (vu !== String(now.getFullYear())) setTimeout(() => feuxNouvelAn(now.getFullYear()), 1200); }
+    setTimeout(nyCadeau, 2500);
+    const fe = feteActive();
+    if (fe && fe.id !== "noel" && fe.id !== "nouvelan") { let vu = ""; try { vu = localStorage.getItem("mesjeux_fete_vu") || ""; } catch {} if (vu !== fe.id + "-" + now.getFullYear()) { setTimeout(() => ouvertureFete(fe), 1500); setTimeout(() => feteCadeau(fe), 3000); } }
+  }
+
+  // ——— Ouverture d'une fête (autre que Noël et Nouvel An) : petit spectacle d'emojis + cadeau, une fois par fête et par an ———
+  function ouvertureFete(f) {
+    if (document.getElementById("nyShow")) return;
+    const reduit = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const ov = document.createElement("div"); ov.id = "nyShow";
+    ov.style.cssText = `position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 100%,${f.fond},#070817 85%);display:flex;align-items:center;justify-content:center;flex-direction:column;`;
+    ov.innerHTML = `<canvas style="position:absolute;inset:0;width:100%;height:100%;"></canvas><div style="position:relative;text-align:center;color:#fff;font:700 clamp(30px,9vw,52px)/1.2 Georgia,serif;padding:0 14px;pointer-events:none;"><div style="font-size:1.6em;">${f.emoji}</div>${esc(f.nom)}<div style="font:600 17px/1.4 -apple-system,sans-serif;color:${f.bord};margin-top:10px;">${f.avatars.join(" ")}<br>Les avatars de la fête sont dans la boutique !</div></div><div style="position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#c9b3e8;font:14px -apple-system,sans-serif;">Touche pour fermer</div>`;
+    document.body.appendChild(ov);
+    const cv = ov.querySelector("canvas"), x = cv.getContext("2d"), W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr);
+    const em = [...f.avatars, f.emoji, "✨"], rnd = (a, b) => a + Math.random() * (b - a);
+    const p = Array.from({ length: reduit ? 18 : 50 }, () => ({ x: rnd(0, W), y: rnd(-H, 0), v: rnd(1.2, 3.2) * dpr, s: rnd(20, 44) * dpr, e: em[Math.random() * em.length | 0], ph: rnd(0, 6), r: rnd(-.02, .02), a: 0 }));
+    let fin = false;
+    (function im() { if (fin || !document.getElementById("nyShow")) return; x.clearRect(0, 0, W, H); p.forEach(q => { q.y += q.v; q.a += q.r; q.ph += .02; if (q.y > H + 50) { q.y = -50; q.x = rnd(0, W); } x.save(); x.translate(q.x + Math.sin(q.ph) * 24 * dpr, q.y); x.rotate(q.a); x.font = q.s + "px serif"; x.fillText(q.e, 0, 0); x.restore(); }); requestAnimationFrame(im); })();
+    ov.addEventListener("click", () => { fin = true; ov.remove(); });
+    try { localStorage.setItem("mesjeux_fete_vu", f.id + "-" + new Date().getFullYear()); } catch {}
+  }
+  const FETE_CADEAU = 30;
+  async function feteCadeau(f, essai = 0) {
+    if (!me) return;
+    if (document.getElementById("revealModal").hidden === false) { if (essai < 6) setTimeout(() => feteCadeau(f, essai + 1), 5000); return; }
+    const cle = f.id + "-" + new Date().getFullYear();
+    try {
+      const row = await fetchPlayer(me.id); if (!row) return;
+      const st = row.stats || {}; if ((st.cadeaux_fetes || {})[cle]) return;
+      const stats = { ...st, cadeaux_fetes: { ...(st.cadeaux_fetes || {}), [cle]: 1 } }, coins = (row.coins || 0) + FETE_CADEAU;
+      await updatePlayer(me.id, { coins, stats }); me = { ...me, coins, stats };
+      $("revealBox").innerHTML = `<div style="font-size:50px;">${f.emoji}</div><h2 style="margin:8px 0;">${esc(f.nom)}</h2><p style="color:var(--muted);">Un petit cadeau pour l'ouverture de la fête : <b style="color:var(--gold);">+${FETE_CADEAU} 🪙</b></p><button class="btn" onclick="closeReveal();try{showMain()}catch(e){}">Merci !</button>`;
+      $("revealModal").hidden = false;
+    } catch {}
+  }
+  // la prochaine fête qui commence dans moins de 3 jours
+  function feteProchaine() {
+    const n = new Date(), a = n.getFullYear();
+    let best = null;
+    FETES.forEach(f => { const [m, j] = f.debut.split("-").map(Number); [a, a + 1].forEach(y => { const d = new Date(y, m - 1, j), ms = d - n; if (ms > 0 && ms < 3 * 86400000 && (!best || ms < best.ms)) best = { f, ms }; }); });
+    return best;
+  }
   function showMain() {
+    setTimeout(nyInit, 500);
     setTimeout(demanderGenre, 900);
     setTimeout(serieMaj, 400);
     const cadre = (me.stats || {}).cadre;
     const c = CADRES[cadre];
     const btn = $("meAvatar");
     const fdh = avFondDe(me.stats);
-    btn.innerHTML = `<span class="avin" style="width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}">${me.avatar}${fdh ? fdh.svg : ""}</span>`;
+    btn.innerHTML = `<span class="avin" style="width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}">${fdh ? fdh.svg : ""}<span style="position:relative;z-index:1;">${me.avatar}</span></span>`;
     btn.style.background = c ? c.ring : "";
     try { const ic = $("navMoi").querySelector(".ic"); if (ic) ic.textContent = me.avatar || "🙂"; } catch {}
     btn.style.border = c ? "none" : "";
@@ -2195,6 +2323,7 @@
     { id: "plage_soleil", nom: "Plage au soleil couchant", e: "🏖️", src: "pack" },
     { id: "sapin_noel", nom: "Le sapin de Noël", e: "🎄", src: "fete", fete: "noel" },
     { id: "halloween", nom: "Halloween", e: "🎃", src: "fete", fete: "halloween" },
+    { id: "nouvelan", nom: "Feux d’artifice du Nouvel An", e: "🎆", src: "fete", fete: "nouvelan" },
     { id: "animaux", nom: "Les amis de la forêt", e: "🦊", src: "gagner" }
   ];
   const IMG_PRIX = 30;
@@ -2202,7 +2331,7 @@
     const st = (row || {}).stats || {}, f = feteActive();
     return IMAGES.filter(i => i.src === "gratuit" || (i.src === "noel" && f && f.id === "noel") || (i.src === "fete" && f && f.id === i.fete) || (st.images || []).includes(i.id)).map(i => i.id);
   }
-  const CARTE_MAX = 60, CARTE_PHRASES = ["Bravo ! 👏", "Merci ! 💛", "Bon courage ! 💪", "Je pense à toi 💌", "À bientôt au saloon ! 🤠"];
+  const CARTE_MAX = 60, CARTE_PHRASES = ["Bravo ! 👏", "Merci ! 💛", "Bon courage ! 💪", "Je pense à toi 💌", "À bientôt au saloon ! 🤠", "Bonne année ! 🎆"];
   const CARTE_FONDS = [
     { id: "ouest", nom: "Far West", e: "🤠" }, { id: "plage", nom: "Plage", e: "🌅" }, { id: "lac", nom: "Lac", e: "🏞️" },
     { id: "cheminee", nom: "Cheminée de Noël", e: "🔥" }, { id: "lutin", nom: "Lutin de Noël", e: "🎅" },
@@ -3950,7 +4079,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "233";
+  const VERSION = "236";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4170,6 +4299,8 @@
     { id: "gourmand", e: "🍜", nom: "Pack Gourmand", c: "#ffb36b", imgs: ["panda"], avPref: ["🍕", "🍩", "🍦"], avN: 1, titreSp: "Chef Étoilé", billets: 1, valeur: 150, prix: 70 },
     { id: "magique", e: "🦄", nom: "Pack Magique", c: "#e7a6ff", imgs: ["licorne"], avPref: ["🔮", "🧚"], avN: 1, cadreId: "amethyste", titreSp: "Enchanteur", valeur: 230, prix: 133 },
     { id: "remb", repete: true, e: "🎫", nom: "Pack Remboursement", c: "#8fe3b0", billets: 5, valeur: 150, prix: 110 },
+    { id: "nouvelan", e: "🎆", nom: "Pack Nouvel An", c: "#ffd27a", fenetre: ["12-31", "01-15"], avPref: ["🥂", "🍾", "🕛"], avN: 2, imgs: ["nouvelan"], titreSp: "Bonne Résolution", coffres: 2, valeur: 490, prix: 290 },
+    { id: "hiver", e: "⛷️", nom: "Pack Jeux d’Hiver", c: "#a8d8f0", fenetre: ["01-16", "01-31"], avPref: ["⛷️", "🏂", "⛸️"], avN: 2, titreSp: "Champion d’Hiver", coffres: 2, valeur: 460, prix: 270 },
     { id: "tombola", repete: true, e: "🎟️", nom: "Tombola XXL", c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
     { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", billets: 2, valeur: 250, prix: 110 },
     { id: "cosmos", e: "🚀", nom: "Pack Cosmos", c: "#8fb8ff", imgs: ["cosmos"], avPref: ["🚀", "🛸"], avN: 2, titreSp: "Astronaute Intrépide", valeur: 220, prix: 128 },
@@ -4192,9 +4323,17 @@
   }
   function packDejaPris(id) { const s = me.stats || {}; if ((PACKS.find(x => x.id === id) || {}).repete) return false; return (s.packs_achetes || []).includes(id) || (id === "demarrage" && s.pack_achete); }
   // Un objet ne peut être que dans UN seul pack : les objets cités dans un pack sont réservés, et les tirages au hasard évitent ce qu'un autre pack a déjà pris.
+  // pack limité dans le temps : fenetre = ["MM-JJ" début, "MM-JJ" fin] (peut passer le 31 décembre)
+  const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+  function packDansFenetre(d) {
+    if (!d.fenetre) return true;
+    const n = new Date(), md = String(n.getMonth() + 1).padStart(2, "0") + "-" + String(n.getDate()).padStart(2, "0"), [a, b] = d.fenetre;
+    return a <= b ? md >= a && md <= b : md >= a || md <= b;
+  }
+  const packFenFin = d => { const [m, j] = d.fenetre[1].split("-"); return parseInt(j) + (parseInt(j) === 1 ? "ᵉʳ " : " ") + MOIS_FR[parseInt(m) - 1]; };
   function packContenu(id) {
     const d0 = PACKS.find(x => x.id === id);
-    if (!me || !d0 || packDejaPris(id)) return null;
+    if (!me || !d0 || packDejaPris(id) || !packDansFenetre(d0)) return null;
     const used = { av: new Set(), cad: new Set(), tit: new Set(), fon: new Set(), img: new Set() };
     PACKS.forEach(x => { if (x.id === id) return; (x.avPref || []).forEach(a => used.av.add(a)); if (x.cadreId) used.cad.add(x.cadreId); if (x.titreSp) used.tit.add(x.titreSp); (x.imgs || []).forEach(i => used.img.add(i)); });
     for (const x of PACKS) { if (x.id === id) break; if (!packDejaPris(x.id)) packCalc(x, used); }
@@ -4233,7 +4372,7 @@
     const fe = d.fete ? feteActive() : null;
     if (d.fete) {
       if (!fe) return null;
-      const fa = fe.avatars.find(a => !owned.includes(a)); if (fa) avSp.push(fa);
+      const fa = fe.avatars.find(a => !owned.includes(a) && !used.av.has(a)); if (fa) avSp.push(fa);
       if (fe.id === "noel" && !imgPerm.includes("traineau")) imgs.push("traineau");
       IMAGES.filter(i => i.src === "fete" && i.fete === fe.id && !imgPerm.includes(i.id)).forEach(i => imgs.push(i.id));
     }
@@ -4249,12 +4388,12 @@
   function packCarteHTML(p) {
     const it = (b, l) => `<div style="flex:1 1 56px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:11px;"><div style="font-size:26px;min-height:32px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
     let items = [...p.menag.map(a => it(a, "Ménagerie")), ...p.rare.map(a => it(a, "Rare")), ...p.leg.map(a => it(a, "Légendaire")), ...p.myth.map(a => it(a, "Mythique")),
-      ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
+      ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17, me.stats), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
       ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "", p.billets ? it("💸", p.billets + " billet" + (p.billets > 1 ? "s" : "") + " de remboursement") : "",
       ...p.avSp.map(a => it(a, "Avatar")), ...p.imgs.map(i => it(`<img src="postales/t_${i}.jpg" alt="" width="40" height="40" style="border-radius:8px;object-fit:cover;">`, esc((IMAGES.find(x => x.id === i) || {}).nom || "Image")))].join("");
     if (p.d.surprise) items = ["Avatar rare", "Cadre", "Titre"].map(l => it("❓", l)).join("");
     return `<div style="--c:${p.d.c};flex:0 0 92%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:20px;padding:16px 12px 12px;background:linear-gradient(160deg,#4a2a6e,#2f1750);box-sizing:border-box;">
-      <span style="position:absolute;top:-12px;left:14px;background:#e0443e;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;">PACK</span>
+      <span style="position:absolute;top:-12px;left:14px;background:#e0443e;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;">PACK${p.d.fenetre ? " · ⏳ jusqu’au " + packFenFin(p.d) : ""}</span>
       <h3 style="margin:2px 0 8px;color:var(--c);">${p.d.e} ${p.d.nom}${p.d.repete ? ' <small style="font-size:11px;opacity:.75;font-weight:400;">↻ rachetable</small>' : ""}</h3>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${items}</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
@@ -4335,7 +4474,7 @@
   }
   function packRevele(pk) {
     const it = (b, l) => `<div style="flex:1 1 70px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:12px;"><div style="font-size:30px;min-height:40px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
-    const l = [...pk.avs.map(a => it(a, "Avatar")), ...pk.cadres.map(c => it(avatarHTML(me.avatar, c.id, 36, 20), "Cadre " + esc(CADRES[c.id].nom))), ...pk.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
+    const l = [...pk.avs.map(a => it(a, "Avatar")), ...pk.cadres.map(c => it(avatarHTML(me.avatar, c.id, 36, 20, me.stats), "Cadre " + esc(CADRES[c.id].nom))), ...pk.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
       ...pk.imgs.map(i => it(`<img src="postales/t_${i}.jpg" alt="" width="44" height="44" style="border-radius:8px;object-fit:cover;">`, esc((IMAGES.find(x => x.id === i) || {}).nom || "Image")))].join("");
     $("revealBox").innerHTML = `<div style="font-size:34px;">🎲 ✨</div><h2 style="margin:8px 0;">Ta surprise !</h2><div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;">${l}</div><button class="btn" onclick="closeReveal();boutiqueRafraichir()">Super !</button>`;
     $("revealModal").hidden = false;
@@ -4561,7 +4700,7 @@
     const actif = (me.stats || {}).cadre || "";
     const rendu = (id, selectionne) => `
       <div class="it" style="text-align:center;">
-        <div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div>
+        <div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26, me.stats)}</div>
         <small style="display:block;margin-top:4px;color:${selectionne ? "var(--gold)" : "var(--dim)"};font-size:11px;">${id ? CADRES[id].nom : "aucun"}${selectionne ? " ✓" : ""}</small>
       </div>`;
     let html = `<p class="sect">Tes cadres — touche pour choisir</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
@@ -4571,11 +4710,11 @@
     const aVendre = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].prix).sort((a, b) => CADRES[a].prix - CADRES[b].prix);
     const verrous = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].badge);
     if (verrous.length) html += `<p class="sect">À débloquer avec un badge</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
-      verrous.map(id => `<div style="text-align:center;opacity:.6;"><div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div><small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br>🔒 ${MesJeux.BADGES[CADRES[id].badge] ? MesJeux.nomBadge(CADRES[id].badge, monGenre()) : "badge"}</small></div>`).join("") + `</div>`;
+      verrous.map(id => `<div style="text-align:center;opacity:.6;"><div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26, me.stats)}</div><small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br>🔒 ${MesJeux.BADGES[CADRES[id].badge] ? MesJeux.nomBadge(CADRES[id].badge, monGenre()) : "badge"}</small></div>`).join("") + `</div>`;
     if (aVendre.length) {
       html += `<p class="sect">À acheter</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
         aVendre.map(id => `<div onclick="preparerAchat('cadre','${id}',${CADRES[id].prix},'le cadre ${CADRES[id].nom}')" style="cursor:pointer;text-align:center;">
-          <div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div>
+          <div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26, me.stats)}</div>
           <small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br><span style="color:var(--gold);">${CADRES[id].prix} 🪙</span></small>
         </div>`).join("") + `</div>`;
     }
@@ -4583,9 +4722,9 @@
   }
   function avFondChoixHTML() {
     const cur = avFondDe(me.stats), st = { ...(me.stats || {}) };
-    const mode = cur ? cur.mode : "plein", mini = (k, f) => avatarHTML(me.avatar, (me.stats || {}).cadre, 46, 24, { avfond: k + ":" + f + ":" + mode });
+    const mode = cur && cur.mode !== "cadre" ? cur.mode : "plein", mini = (k, f) => avatarHTML(me.avatar, (me.stats || {}).cadre, 46, 24, { avfond: k + ":" + f + ":" + mode });
     return `<p class="sect">Le fond sous ton avatar</p>
-      <div class="fd-c" style="margin-top:4px;"><button onclick="choisirAvFond('aucun')" style="width:auto;border-radius:99px;padding:0 12px;height:36px;background:var(--bg-card);color:var(--cream);${!cur ? "border-color:var(--gold);" : ""}">Aucun</button>` +
+      <div class="fd-c" style="margin-top:4px;"><button onclick="choisirAvFond('aucun')" style="width:auto;border-radius:99px;padding:0 12px;height:36px;background:var(--bg-card);color:var(--cream);${!cur ? "border-color:var(--gold);" : ""}">Aucun</button><button onclick="choisirAvFond('cadre')" style="width:auto;border-radius:99px;padding:0 12px;height:36px;background:var(--bg-card);color:var(--cream);${cur && cur.mode === "cadre" ? "border-color:var(--gold);" : ""}">Comme le cadre</button>` +
       Object.entries(AVF_COULEURS).map(([k, o]) => `<button style="background:${o[1]};${cur && cur.k === k ? "border-color:var(--gold);" : ""}" aria-label="${o[0]}" title="${o[0]}" onclick="choisirAvFond('${k}:${cur ? cur.forme : "rond"}:${mode}')"></button>`).join("") +
       `</div><div style="display:flex;gap:8px;justify-content:center;margin:12px 0 0;">` + [["plein", "● Rempli"], ["contour", "○ Cadre seul"]].map(([m, n]) => `<button onclick="choisirAvFond('${cur ? cur.k : "jaune"}:${cur ? cur.forme : "rond"}:${m}')" style="padding:8px 14px;border-radius:99px;border:2px solid ${cur && cur.mode === m ? "var(--gold)" : "var(--border)"};background:var(--bg-card);color:var(--cream);font:inherit;font-size:13px;cursor:pointer;">${n}</button>`).join("") + `</div><div class="shop-grid" style="grid-template-columns:repeat(5,1fr);margin-top:10px;">` +
       Object.entries(AVF_FORMES).map(([f, o]) => `<div onclick="choisirAvFond('${cur ? cur.k : "jaune"}:${f}:${mode}')" style="cursor:pointer;text-align:center;"><div style="display:flex;justify-content:center;">${mini(cur ? cur.k : "jaune", f)}</div><small style="display:block;margin-top:4px;font-size:11px;color:${cur && cur.forme === f ? "var(--gold)" : "var(--dim)"};">${o[0]}${cur && cur.forme === f ? " ✓" : ""}</small></div>`).join("") + `</div>`;
@@ -4594,7 +4733,7 @@
     const stats = { ...(me.stats || {}), avfond: v };
     try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; showMainAvatar(); boutiqueRafraichir(); } catch {}
   }
-  function showMainAvatar() { try { const fdh = avFondDe(me.stats), b = $("meAvatar"); if (b && b.firstElementChild) { b.firstElementChild.style.cssText = `width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}`; b.firstElementChild.innerHTML = me.avatar + (fdh ? fdh.svg : ""); } } catch {} }
+  function showMainAvatar() { try { const fdh = avFondDe(me.stats), b = $("meAvatar"); if (b && b.firstElementChild) { b.firstElementChild.style.cssText = `width:46px;height:46px;font-size:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;background:${fdh ? fdh.c : "var(--bg-card)"};${fdh ? fdh.f : ""}`; b.firstElementChild.innerHTML = (fdh ? fdh.svg : "") + `<span style="position:relative;z-index:1;">${me.avatar}</span>`; } } catch {} }
 
   // ——— Fonds du lanceur : une matière achetée est à soi dans toutes les couleurs ———
   const fondPrix = m => FONDS.matieres[m].p + 20;
@@ -5053,8 +5192,11 @@
     { v: 227, l: "🛠️ Boutique : les avatars pas encore achetés sont aussi transparents (fond transparent)" },
     { v: 229, l: "💎 <b>9 nouveaux avatars Divins</b> à 1000 🪙 : yacht, ours polaire, baleine, rose, jackpot…" },
     { v: 230, l: "🟡 <b>Un fond sous ton avatar</b> : couleur et forme au choix (Boutique → Cadres) · 🖼️ 6 nouvelles images (montagne, nuages, panda, plage, sapin de Noël, Halloween)" },
-    { v: 234, l: "🔮 <b>Bille en tête</b> : un <b>défi du jour</b> avec des pièces d'or, 10 nouveaux niveaux, 4 nouvelles pièces (aiguillage, trampoline, ventilateur, balançoire), jusqu'à 5 billes à la suite et la photo de ton circuit" },
-    { v: 232, l: "⭕ <b>Fond d'avatar</b> : rempli ou cadre seul (juste un trait), au choix" }
+    { v: 232, l: "⭕ <b>Fond d'avatar</b> : rempli ou cadre seul (juste un trait), au choix" },
+    { v: 234, l: "🎆 <b>Le Nouvel An du Saloon</b> (31 déc → 15 janv) : 5 avatars limités, <b>pack Nouvel An</b>, compte à rebours, feux d'artifice et confettis à minuit, cadeau de connexion" },
+    { v: 235, l: "🟡 <b>Fond d'avatar</b> : nouvelle option « Comme le cadre » ; l'avatar passe toujours par-dessus" },
+    { v: 236, l: "⛷️ <b>Jeux d'Hiver</b> (16 → 31 janv.) : pack de la fête, compte à rebours, spectacle d'ouverture et cadeau de connexion — pour toutes les fêtes à venir" },
+    { v: 237, l: "🔮 <b>Bille en tête</b> : un <b>défi du jour</b> avec des pièces d'or, 10 nouveaux niveaux, 4 nouvelles pièces (aiguillage, trampoline, ventilateur, balançoire), jusqu'à 5 billes à la suite la photo de ton circuit et un décor <b>Nature</b>" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
