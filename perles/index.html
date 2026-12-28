@@ -821,7 +821,7 @@ function startDay(){
   STAFF.forEach(s=>{const st=G.staff[s.k];if(st&&st.offNext){st.off=true;st.offNext=false;}});
   RUN={weather:weatherOf(G.day),left:DAY_LEN,custs:[],sel:null,cup:{b:null,fl:null,p:null,tp:null},combo:0,comboBest:0,critOk:0,recServed:0,regServed:0,served:0,missed:0,sales:0,tips:0,cakes:0,auto:0,fastest:null,spawnIn:1,coinsShow:G.coins,staffT:{},over:false,zonesStart:G.zones.length};
   STAFF.forEach(s=>{if(working(s.k))RUN.staffT[s.k]=0;});
-  SCREEN="service";render();sfx.door();
+  SCREEN="service";render();sfx.door();drawAides();
   const max=Math.min(RUN.weather==="night"?8:6,seats());
   clearInterval(TICK);let last=performance.now();
   TICK=setInterval(()=>{
@@ -833,7 +833,7 @@ function startDay(){
     if(RUN.spawnIn<=0&&RUN.left>4&&RUN.custs.length<max){const c=newCust();if(c){RUN.custs.push(c);if(RUN.sel==null)RUN.sel=c.id;drawCusts();sfx.door();}RUN.spawnIn=Math.max(2.2,7-seats()*.45)*(.7+Math.random()*.6)*(RUN.weather==="night"?.5:1);}
     // patience
     let changed=false;
-    RUN.custs.forEach(c=>{c.t-=dt;});
+    if(RUN.pause>0)RUN.pause-=dt;else RUN.custs.forEach(c=>{c.t-=dt;});
     const gone=RUN.custs.filter(c=>c.t<=0);
     if(gone.length){gone.forEach(c=>{RUN.missed++;RUN.combo=0;leave(c,false);});changed=true;drawCombo();}
     // employés
@@ -847,10 +847,25 @@ function startDay(){
     if(RUN.left<=0&&!RUN.over){RUN.over=true;endDay();}
   },100);
 }
+// ——— Aides achetées dans la boutique du lanceur (chaque aide retire 10 % des points) ———
+let BON={};
+function drawAides(){const e=$("aides");if(!e)return;if(!RUN||RUN.over||SCREEN!=="service"){e.innerHTML="";return;}
+  e.innerHTML=(BON.pourboire>0&&!RUN.tip2?`<button type="button" class="cbtn" style="font-size:.9rem;padding:7px 10px" data-aide="pourboire">💝 Pourboires ×2 (${BON.pourboire})</button>`:"")+(BON.patience>0?`<button type="button" class="cbtn" style="font-size:.9rem;padding:7px 10px" data-aide="patience">⏸️ Pause 20 s (${BON.patience})</button>`:"");}
+async function aidePerles(k){
+  if(!RUN||RUN.over||!window.MesJeux||!MesJeux.utiliser||!(BON[k]>0))return;
+  if(k==="pourboire"&&RUN.tip2)return;
+  const r=await MesJeux.utiliser("perles",k);if(r<0){BON[k]=0;return drawAides();}
+  BON[k]=r;
+  if(k==="pourboire"){RUN.tip2=true;fb("💝 Pourboires doublés pour toute la journée !",true);}
+  else{RUN.pause=(RUN.pause>0?RUN.pause:0)+20;fb("⏸️ Les clients patientent encore 20 secondes.",true);}
+  drawAides();
+}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-aide]");if(b)aidePerles(b.dataset.aide);});
+try{if(window.MesJeux&&MesJeux.bonus&&!TEST)MesJeux.bonus("perles").then(b=>{BON=b||{};drawAides();});}catch(e){}
 function leave(c,happy){RUN.custs=RUN.custs.filter(x=>x!==c);if(RUN.sel===c.id){RUN.sel=RUN.custs[0]?.id??null;}if(!happy){sfx.ko();fb(`😤 Un client de ${zoneOf(c.z).n.toLowerCase()} est parti, il attendait trop.`,false);}}
 function priceOf(c,withTip){const z=zoneOf(c.z),base=(Math.round(6*z.mult)+(c.rec?5:0)+(c.tp?1:0))*wMul(c);let tip=0;
   if(withTip){const reg=c.reg?((G.regulars[c.reg]||{}).h||0):0;
-    tip=Math.round((c.t/c.max)*4*(z.tip||1)*(c.sp?SPECIALS[c.sp].tip:1)*(1+(working("noe")?[.25,.4,.6][lvl("noe")-1]:0))*(1+.1*Math.min(5,RUN.combo))*decoTip()*(RUN.weather==="night"?1.3:1))+reg;}
+    tip=Math.round((c.t/c.max)*4*(z.tip||1)*(c.sp?SPECIALS[c.sp].tip:1)*(1+(working("noe")?[.25,.4,.6][lvl("noe")-1]:0))*(1+.1*Math.min(5,RUN.combo))*decoTip()*(RUN.weather==="night"?1.3:1)*(RUN.tip2?2:1))+reg;}
   const cake=working("zoe")?[3,4,5][lvl("zoe")-1]:0;return {base,tip,cake};}
 function autoServe(c,who){const p=priceOf(c,false);RUN.sales+=p.base;RUN.cakes+=p.cake;RUN.served++;RUN.auto++;RUN.coinsShow+=p.base+p.cake;leave(c,true);popAt(`${who} : +${p.base+p.cake}`);sfx.coin();refreshHud();}
 function refreshHud(){const a=$("h-coins");if(a)a.textContent=fmt(RUN.coinsShow);const b=$("h-served");if(b)b.textContent=RUN.served;}
@@ -1016,6 +1031,7 @@ function service(){
       ${decoHTML()}<div class="custs" id="custs"></div><div class="closed" id="closed" hidden></div><div class="dayline" aria-hidden="true"><i id="dayline" style="width:0%"></i></div>
     </div>
     <div class="helpers" id="helpers"></div>
+    <div class="aides" id="aides" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0"></div>
     <div class="ticket" id="order"></div>
     <div class="station"><div class="cupbox"><svg class="cup" viewBox="0 0 100 160" id="cup" aria-label="Ton gobelet"></svg></div><div class="ings" id="ings"></div></div>
     <p class="fb" id="fb" aria-live="polite"></p>
