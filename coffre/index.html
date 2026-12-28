@@ -87,7 +87,8 @@ const CLE = "coffre-" + (ME ? ME.id : "invite") + "-" + JOUR;
 let S; // { code, essais:[], fini, gagne, jour:true|false, n }
 try { S = JSON.parse(localStorage.getItem(CLE)); } catch (e) {}
 if (!S) S = { code: codeDe(JOUR), essais: [], fini: false, gagne: false, jour: true, n: 0 };
-let saisie = "";
+let saisie = "", BON = {};
+const maxE = () => MAX + (S.plus || 0);
 const sauver = () => { try { localStorage.setItem(CLE, JSON.stringify(S)); } catch (e) {} };
 
 function noter(essai, code) {
@@ -113,7 +114,7 @@ function afficher() {
     const k = d => '<button class="k" data-k="' + d + '"' + (saisie.indexOf(String(d)) !== -1 || saisie.length >= L ? " disabled" : "") + ">" + d + "</button>";
     $("#bas").innerHTML = '<div class="clavier">' + [1,2,3,4,5,6,7,8,9,0].map(k).join("") +
       '<button class="k large" data-k="eff"' + (saisie ? "" : " disabled") + ' aria-label="Effacer">⌫ Effacer</button><button class="k go" data-k="ok"' + (saisie.length === L ? "" : " disabled") + ">Essayer ce code</button></div>" +
-      '<div class="sub" style="margin-top:8px">Essai ' + (S.essais.length + 1) + " sur " + MAX + "</div>";
+      '<div class="sub" style="margin-top:8px">Essai ' + (S.essais.length + 1) + " sur " + maxE() + "</div>" + aidesHTML();
   }
 }
 function essayer() {
@@ -121,7 +122,7 @@ function essayer() {
   S.essais.push(saisie);
   const [b] = noter(saisie, S.code); saisie = "";
   if (b === L) { S.fini = true; S.gagne = true; $("#msg").textContent = ""; recompenser(); }
-  else if (S.essais.length >= MAX) { S.fini = true; $("#msg").textContent = ""; }
+  else if (S.essais.length >= maxE()) { S.fini = true; $("#msg").textContent = ""; }
   else { $("#msg").textContent = b ? "Clic… " + b + " chiffre" + (b > 1 ? "s" : "") + " à la bonne place !" : "Rien ne bouge…"; $("#porte").classList.remove("secoue"); void $("#porte").offsetWidth; $("#porte").classList.add("secoue"); }
   sauver(); afficher();
 }
@@ -148,7 +149,25 @@ document.addEventListener("keydown", e => {
   else return;
   afficher();
 });
+// ——— Objets d'aide achetés dans la boutique du lanceur (chaque aide retire 10 % des points) ———
+function aidesHTML() {
+  const ind = (S.indices || []).map(x => "chiffre n°" + (x.p + 1) + " = <b>" + x.c + "</b>").join(" · ");
+  return '<div id="aides" style="display:flex;flex-direction:column;gap:6px;margin-top:8px;align-items:center">' + (ind ? '<div class="sub">💡 Indice : ' + ind + "</div>" : "") +
+    '<div style="display:flex;gap:8px">' + (BON.indice > 0 ? '<button class="btn ghost" data-aide="indice">💡 Indice (' + BON.indice + ")</button>" : "") +
+    (BON.essai > 0 ? '<button class="btn ghost" data-aide="essai">➕ Un essai en plus (' + BON.essai + ")</button>" : "") + "</div></div>";
+}
+async function aide(objet) {
+  if (S.fini || !(BON[objet] > 0) || !window.MesJeux || !MesJeux.utiliser) return;
+  const r = await MesJeux.utiliser("coffre", objet);
+  if (r < 0) { BON[objet] = 0; return afficher(); }
+  BON[objet] = r;
+  if (objet === "essai") S.plus = (S.plus || 0) + 1;
+  else { S.indices = S.indices || []; const libres = [0, 1, 2, 3].filter(i => !S.indices.some(x => x.p === i)); const p = libres.length ? libres[hash(S.code + "|" + S.indices.length) % libres.length] : 0; S.indices.push({ p, c: S.code[p] }); }
+  sauver(); afficher();
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-aide]"); if (b) aide(b.dataset.aide); });
 afficher();
+try { if (window.MesJeux && MesJeux.bonus) MesJeux.bonus("coffre").then(b => { BON = b || {}; if (!S.fini) afficher(); }); } catch (e) {}
 </script>
 </body>
 </html>

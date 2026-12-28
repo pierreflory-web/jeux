@@ -10,7 +10,8 @@ window.FONDS = (() => {
     miel: { n: "Bois miel", c: "#e2ae74", f: "#6b4021" }, chocolat: { n: "Bois chocolat", c: "#a5704c", f: "#432717" },
     rose: { n: "Rose", c: "#ffc2d4", f: "#6e2650" }, corail: { n: "Corail", c: "#ffb9a3", f: "#75302b" }, peche: { n: "Pêche", c: "#ffd9b0", f: "#6b3f22" },
     jaune: { n: "Jaune", c: "#ffeba6", f: "#5f4a18" }, menthe: { n: "Menthe", c: "#bfead5", f: "#1b5447" }, turquoise: { n: "Turquoise", c: "#a6e4e6", f: "#165159" },
-    ciel: { n: "Bleu ciel", c: "#bfdffb", f: "#234a7c" }, lavande: { n: "Lavande", c: "#d9ccf7", f: "#46307c" }, creme: { n: "Crème", c: "#fff3df", f: "#51424c" }, nuit: { n: "Bleu nuit", c: "#5b69b4", f: "#1d2350" }
+    ciel: { n: "Bleu ciel", c: "#bfdffb", f: "#234a7c" }, lavande: { n: "Lavande", c: "#d9ccf7", f: "#46307c" }, creme: { n: "Crème", c: "#fff3df", f: "#51424c" }, nuit: { n: "Bleu nuit", c: "#5b69b4", f: "#1d2350" },
+    blanc: { n: "Blanc", c: "#ffffff", f: "#6f6f80" }, noir: { n: "Noir", c: "#3a3a44", f: "#0b0b10" }
   };
   const N = 512, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), css = (a, o = 1) => `rgba(${a.map(v => Math.round(v)).join(",")},${o})`;
   const mel = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
@@ -19,7 +20,7 @@ window.FONDS = (() => {
   function bruit(n, r) { const t = Array.from({ length: n * n }, r), s = k => k * k * (3 - 2 * k); return (x, y) => { x *= n; y *= n; const i = Math.floor(x), j = Math.floor(y), u = s(x - i), v = s(y - j), g = (a, b) => t[((a % n) + n) % n + (((b % n) + n) % n) * n]; return (g(i, j) * (1 - u) + g(i + 1, j) * u) * (1 - v) + (g(i, j + 1) * (1 - u) + g(i + 1, j + 1) * u) * v; }; }
   function dessine(m, c, sombre) {
     const k = document.createElement("canvas"); k.width = k.height = N;
-    const x = k.getContext("2d"), r = hasard(4242 + m.length * 77), base = rgb(couleurs[c][sombre ? "f" : "c"]), fonce = sombre || c === "nuit";
+    const x = k.getContext("2d"), r = hasard(4242 + m.length * 77), base = rgb(couleurs[c][sombre ? "f" : "c"]), fonce = sombre || c === "nuit" || c === "noir";
     const cl = mel(base, [255, 255, 255], fonce ? .16 : .55), so = mel(base, fonce ? [8, 4, 20] : [120, 60, 90], fonce ? .3 : .2);
     x.fillStyle = css(base); x.fillRect(0, 0, N, N);
     const partout = (X, Y, m, f) => { for (const a of [-N, 0, N]) for (const b of [-N, 0, N]) if (X + a > -m && X + a < N + m && Y + b > -m && Y + b < N + m) { x.save(); x.translate(X + a, Y + b); f(); x.restore(); } };

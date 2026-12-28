@@ -46,6 +46,7 @@ h1{margin:0;font-family:Rye,Georgia,serif;font-weight:400;font-size:25px;color:v
   <div class="ciel"><svg id="ciel" viewBox="0 0 100 100" role="img" aria-label="Ciel étoilé"></svg></div>
   <div class="msg" id="msg" role="status">Touche une étoile pour commencer</div>
   <div id="bas"></div>
+  <div id="aides" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px"></div>
 </div>
 <script>
 const $ = s => document.querySelector(s);
@@ -85,22 +86,58 @@ const noeud = id => C.noeuds.find(n => n.id === id);
 const ici = () => trace[trace.length - 1];
 function libres(id) { return C.traits.filter(([a, b]) => (a === id || b === id) && !fait.has(cle(a, b))).map(([a, b]) => a === id ? b : a); }
 function degreImpair() { return C.noeuds.filter(n => C.traits.filter(([a, b]) => a === n.id || b === n.id).length % 2).map(n => n.id); }
-let indice = false;
+let indice = false, aideCible = null, BON = {};
+// ——— Aides achetées dans la boutique du lanceur (chaque aide retire 10 % des points) ———
+function trail(from, utilises) { // tracé d'un seul trait qui finit tout ce qui reste, en partant de « from » (ou null)
+  const reste = C.traits.filter(([a, b]) => !utilises.has(cle(a, b)));
+  if (!reste.length) return [from];
+  const adj = {}; reste.forEach(([a, b], i) => { (adj[a] = adj[a] || []).push([b, i]); (adj[b] = adj[b] || []).push([a, i]); });
+  const imp = Object.keys(adj).filter(v => adj[v].length % 2).map(Number);
+  if (imp.length > 2 || (imp.length === 2 && imp.indexOf(from) === -1) || !adj[from]) return null;
+  const pris = new Set(), pile = [from], sortie = [], ptr = {};
+  while (pile.length) { const v = pile[pile.length - 1]; ptr[v] = ptr[v] || 0; const l = adj[v] || [];
+    while (ptr[v] < l.length && pris.has(l[ptr[v]][1])) ptr[v]++;
+    if (ptr[v] < l.length) { const [w, i] = l[ptr[v]]; pris.add(i); pile.push(w); } else sortie.push(pile.pop()); }
+  sortie.reverse(); return pris.size === reste.length ? sortie : null;
+}
+async function aide(o) {
+  if (!(BON[o] > 0) || $(".fin") || !window.MesJeux || !MesJeux.utiliser) return;
+  if (o === "indice") {
+    let cible;
+    if (!trace.length) { const imp = degreImpair(); cible = imp.length ? imp[0] : C.noeuds[0].id; }
+    else { const t = trail(ici(), fait); if (!t || t.length < 2) { $("#msg").textContent = "Tu es coincé : utilise « Retour sûr » ou ↶ Annuler d'abord"; return; } cible = t[1]; }
+    const r = await MesJeux.utiliser("etoile", "indice"); if (r < 0) { BON.indice = 0; return majAides(); }
+    BON.indice = r; aideCible = cible; $("#msg").textContent = "💡 Va vers l'étoile en bleu !"; return dessiner();
+  }
+  if (o === "retour") {
+    if (!trace.length) { $("#msg").textContent = "Rien à reprendre pour l'instant"; return; }
+    let base = trace.slice(), f = null;
+    while (base.length) { f = new Set(); for (let i = 1; i < base.length; i++) f.add(cle(base[i - 1], base[i])); if (trail(base[base.length - 1], f)) break; base.pop(); }
+    if (base.length === trace.length) { $("#msg").textContent = "Ton tracé peut encore réussir ✨"; return; }
+    const r = await MesJeux.utiliser("etoile", "retour"); if (r < 0) { BON.retour = 0; return majAides(); }
+    BON.retour = r; trace = base; fait = base.length ? f : new Set(); aideCible = null; $("#msg").textContent = "↩️ Retour au dernier point sûr"; return dessiner();
+  }
+}
+function majAides() {
+  $("#aides").innerHTML = $(".fin") ? "" : (BON.indice > 0 ? '<button class="btn" data-aide="indice">💡 Indice (' + BON.indice + ")</button>" : "") + (BON.retour > 0 ? '<button class="btn" data-aide="retour">↩️ Retour sûr (' + BON.retour + ")</button>" : "");
+}
+document.addEventListener("click", e => { const b = e.target.closest("[data-aide]"); if (b) aide(b.dataset.aide); });
 function dessiner() {
   $("#niv").textContent = "Constellation " + NIVEAU;
   const pos = trace.length ? libres(ici()) : [], imp = indice ? degreImpair() : [];
   let s = "";
   C.traits.forEach(([a, b]) => { const A = noeud(a), B = noeud(b); s += '<line class="trait' + (fait.has(cle(a, b)) ? " fait" : "") + '" x1="' + A.x + '" y1="' + A.y + '" x2="' + B.x + '" y2="' + B.y + '"/>'; });
   C.noeuds.forEach(n => {
-    const cls = ["etoile"]; if (trace.length && ici() === n.id) cls.push("ici"); else if (pos.indexOf(n.id) !== -1) cls.push("possible"); else if (!trace.length && imp.indexOf(n.id) !== -1) cls.push("indice");
+    const cls = ["etoile"]; if (trace.length && ici() === n.id) cls.push("ici"); else if (pos.indexOf(n.id) !== -1) cls.push("possible"); else if (!trace.length && imp.indexOf(n.id) !== -1) cls.push("indice"); else if (aideCible === n.id) cls.push("indice");
     const r = 2.6, p = []; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; p.push((n.x + rr * Math.cos(a)).toFixed(2) + "," + (n.y + rr * Math.sin(a)).toFixed(2)); }
     s += '<g class="' + cls.join(" ") + '" data-id="' + n.id + '" role="button" aria-label="Étoile"><circle class="halo" cx="' + n.x + '" cy="' + n.y + '" r="6.5"/><polygon points="' + p.join(" ") + '" fill="#F7E7B0" stroke="#B8862E" stroke-width=".5"/></g>';
   });
-  $("#ciel").innerHTML = s;
+  $("#ciel").innerHTML = s; majAides();
   if (!$(".fin")) $("#bas").innerHTML = '<div class="btns"><button class="btn" id="annuler"' + (trace.length > 1 ? "" : " disabled") + '>↶ Annuler</button><button class="btn" id="reco"' + (trace.length ? "" : " disabled") + '>Recommencer</button><button class="btn" id="ind">Indice</button></div>';
 }
 function toucher(id) {
   if ($(".fin")) return;
+  aideCible = null;
   if (!trace.length) { trace.push(id); depart = id; $("#msg").textContent = "Continue vers une étoile reliée"; return dessiner(); }
   if (id === ici()) return;
   if (libres(ici()).indexOf(id) === -1) { $("#msg").textContent = "Pas de trait libre entre ces deux étoiles"; return; }
@@ -111,7 +148,7 @@ function toucher(id) {
   dessiner();
 }
 function gagne() {
-  dessiner();
+  dessiner(); majAides();
   $("#msg").textContent = "";
   $("#bas").innerHTML = '<div class="fin"><b>Constellation ' + NIVEAU + ' dessinée !</b><div style="font-size:13px">' + C.traits.length + " traits d’un seul geste.</div><button class=\"btn or\" id=\"suite\">Constellation suivante</button></div>";
   if (window.MesJeux && MesJeux.award) { try { MesJeux.award("etoile", [[40, "Constellation " + NIVEAU], [C.traits.length * 2, C.traits.length + " traits"]], { niveau: NIVEAU }); } catch (e) {} }
@@ -120,12 +157,14 @@ function gagne() {
 $("#ciel").addEventListener("click", e => { const g = e.target.closest("[data-id]"); if (g) toucher(+g.dataset.id); });
 document.addEventListener("click", e => {
   const id = e.target.id;
+  if (["annuler", "reco", "ind", "suite"].indexOf(id) !== -1) aideCible = null;
   if (id === "annuler" && trace.length > 1) { const b = trace.pop(); fait.delete(cle(ici(), b)); $("#msg").textContent = "Retour en arrière"; dessiner(); }
   if (id === "reco") { fait = new Set(); trace = []; indice = false; $("#msg").textContent = "Touche une étoile pour commencer"; dessiner(); }
   if (id === "ind") { const imp = degreImpair(); indice = true; fait = new Set(); trace = []; $("#msg").textContent = imp.length ? "Commence par une étoile en bleu !" : "Ici, tu peux partir de n’importe quelle étoile."; dessiner(); }
   if (id === "suite") { indice = false; $("#bas").innerHTML = ""; nouvelle(); }
 });
 nouvelle();
+try { if (window.MesJeux && MesJeux.bonus) MesJeux.bonus("etoile").then(b => { BON = b || {}; majAides(); }); } catch (e) {}
 </script>
 </body>
 </html>

@@ -280,6 +280,7 @@ const COFFRE = NOEL ? "la hotte du Père Noël" : "le coffre", TROUVE = NOEL ? "
 const CAILLOU = NOEL ? "bloc de glace" : "caillou";
 const Maj = t => t.charAt(0).toUpperCase() + t.slice(1);
 const svgTresor = () => NOEL ? SVG_HOTTE : SVG_COFFRE;
+let BONUS = {}; // objets achetés dans la boutique du lanceur (chacun retire 10 % des points) : ils passent dans le sac quand on les utilise
 let ECRAN = "carte", MODE = null, MSG = null, DERNIERS = [];
 let occupe = false;
 
@@ -318,6 +319,7 @@ async function demarrer() {
     return;
   }
   normaliser();
+  try { if (window.MesJeux && MesJeux.bonus) BONUS = (await MesJeux.bonus("tresor")) || {}; } catch (e) { BONUS = {}; }
   await partagerButins();
   await sauver();
   afficher();
@@ -445,7 +447,12 @@ function recompenser(trouve) {
 }
 
 /* ========= Objets ========= */
-function utiliser(k) {
+async function utiliser(k) {
+  if (!P.sac[k] && BONUS[k] > 0 && window.MesJeux && MesJeux.utiliser) {
+    const r = await MesJeux.utiliser("tresor", k);
+    if (r < 0) { BONUS[k] = 0; return afficher(); }
+    BONUS[k] = r; P.sac[k] = 1; await sauver();
+  }
   if (!P.sac[k]) return;
   const o = OBJ[k];
   if (o.cible) {
@@ -551,14 +558,14 @@ function afficherCarte() {
   DERNIERS = [];
 }
 function carteObjet(k, avecBouton) {
-  const o = OBJ[k], nb = P.sac[k] || 0, tag = avecBouton && nb ? "button" : "div";
+  const o = OBJ[k], nb = (P.sac[k] || 0) + (BONUS[k] || 0), tag = avecBouton && nb ? "button" : "div";
   return "<" + tag + ' class="parch obj ' + o.r + (nb ? "" : " off") + '"' + (tag === "button" ? ' data-use="' + k + '"' : "") + ">" +
     (nb ? '<span class="nb">× ' + nb + "</span>" : "") +
     '<span class="hd">' + svgObj(k) + o.n + '</span><span class="ef">' + o.e + "</span>" +
     (avecBouton && nb ? '<span class="use">Utiliser</span>' : "") + "</" + tag + ">";
 }
 function afficherCarnet() {
-  const fam = familles(), sac = Object.keys(OBJ).filter(k => P.sac[k] > 0);
+  const fam = familles(), sac = Object.keys(OBJ).filter(k => P.sac[k] > 0 || BONUS[k] > 0);
   const notes = [];
   if (P.notes.moitie) notes.push("Le trésor est dans la moitié " + P.notes.moitie + ".");
   P.notes.vide.forEach(q => notes.push("Rien dans le coin " + (q[0] ? "sud" : "nord") + "-" + (q[1] ? "est" : "ouest") + "."));

@@ -685,7 +685,9 @@
   /* ——— Fonds achetés ——— */
   body.avecfond { background-image: linear-gradient(rgba(20, 8, 36, .18), rgba(20, 8, 36, .18)), var(--fond); background-size: auto, 300px; background-attachment: fixed; }
   body.avecfond::before { display: none; }
-  body.avecfond.fondimg { background-image: linear-gradient(rgba(20, 8, 36, .55), rgba(20, 8, 36, .55)), var(--fond); background-size: auto, cover; background-position: center; }
+  /* image en fond : une couche fixe plein écran (le « background-attachment: fixed » déforme les images sur iPhone) */
+  body.avecfond.fondimg { background-image: none; background-attachment: scroll; }
+  body.avecfond.fondimg::before { display: block; background-image: linear-gradient(rgba(20, 8, 36, .55), rgba(20, 8, 36, .55)), var(--fond); background-size: 100% 100%, cover; background-position: center, center; background-repeat: no-repeat; animation: none; }
   .fd-c { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
   .fd-c button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
   .fd-c .on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
@@ -841,7 +843,7 @@
     }
     b.textContent = "⚠ Petit bug : " + msg.slice(0, 220) + " (touche pour fermer, et dis-le à Paps)";
   }
-  window.addEventListener("error", function (e) { bandeau((e.message || "erreur") + (e.lineno ? " · ligne " + e.lineno : "")); });
+  window.addEventListener("error", function (e) { bandeau((e.message || "erreur") + (e.lineno ? " · ligne " + e.lineno + (e.colno ? ":" + e.colno : "") : "") + (e.filename ? " · " + String(e.filename).split("/").pop().split("?")[0] : "") + (e.error && e.error.stack ? " · " + String(e.error.stack).split("\n").slice(0, 2).join(" | ").slice(0, 120) : "")); });
   window.addEventListener("unhandledrejection", function (e) { bandeau(e.reason && e.reason.message ? e.reason.message : e.reason); });
 })();
 // écran de chargement : une seule fois par session, au moins ~1 s, au plus ~4 s
@@ -2138,7 +2140,7 @@
     { id: "cheval", nom: "Saloon et cheval", e: "🐴", src: "gratuit" },
     { id: "traineau", nom: "Père Noël en traîneau", e: "🎅", src: "noel" },
     { id: "saloon", nom: "Dans le saloon", e: "🤠", src: "pack", pack: "western" },
-    { id: "cosmos", nom: "Astronaute", e: "🧑‍🚀", src: "pack", pack: "cosmos" },
+    { id: "cosmos", nom: "Galaxie", e: "🪐", src: "pack", pack: "cosmos" },
     { id: "nuit_neige", nom: "Nuit étoilée", e: "🌌", src: "pack", pack: "nuit" },
     { id: "panda", nom: "Panda chef", e: "🐼", src: "pack", pack: "gourmand" },
     { id: "licorne", nom: "Licorne", e: "🦄", src: "pack", pack: "magique" },
@@ -4110,15 +4112,15 @@
     { id: "demarrage", e: "🎁", nom: "Pack de démarrage", c: "#f4c04e", menag: 2, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 170, prix: 99 },
     { id: "menagerie", e: "🐾", nom: "Pack Ménagerie", c: "#7bd88f", menag: 5, valeur: 100, prix: 59 },
     { id: "styliste", e: "🎨", nom: "Pack Styliste", c: "#ff9dd6", cadres: 2, cadreMin: 0, titres: 2, valeur: 180, prix: 104 },
-    { id: "champion", e: "🏆", nom: "Pack Champion", c: "#f4a04e", leg: 1, rare: 1, cadres: 1, cadreMin: 100, titres: 1, valeur: 290, prix: 168 },
-    { id: "chance", e: "🍀", nom: "Pack Chance", c: "#7bd88f", coffres: 2, tickets: 5, valeur: 105, prix: 59 },
+    { id: "champion", repete: true, e: "🏆", nom: "Pack Champion", c: "#f4a04e", leg: 1, rare: 1, cadres: 1, cadreMin: 100, titres: 1, valeur: 290, prix: 168 },
+    { id: "chance", repete: true, e: "🍀", nom: "Pack Chance", c: "#7bd88f", coffres: 2, tickets: 5, valeur: 105, prix: 59 },
     { id: "decor", e: "🌄", nom: "Pack Décor", c: "#6ee0e0", fonds: 2, cadres: 1, cadreMin: 0, titres: 1, valeur: 180, prix: 104 },
     { id: "collection", e: "🎖️", nom: "Pack Collectionneur", c: "#e7a6ff", myth: 1, leg: 1, rare: 3, valeur: 450, prix: 260 },
-    { id: "cadeau", e: "🎀", nom: "Pack Cadeau", c: "#ff9dd6", cadeau: 1, titres: 1, valeur: 90, prix: 52 },
+    { id: "cadeau", repete: true, e: "🎀", nom: "Pack Cadeau", c: "#ff9dd6", cadeau: 1, titres: 1, valeur: 90, prix: 52 },
     { id: "mythique", e: "💎", nom: "Pack Mythique", c: "#8fb8ff", myth: 1, leg: 1, cadres: 1, cadreMin: 200, valeur: 500, prix: 290 },
     { id: "gourmand", e: "🍜", nom: "Pack Gourmand", c: "#ffb36b", imgs: ["panda"], avPref: ["🍕", "🍩", "🍦"], avN: 1, titreSp: "Chef Étoilé", valeur: 120, prix: 70 },
     { id: "magique", e: "🦄", nom: "Pack Magique", c: "#e7a6ff", imgs: ["licorne"], avPref: ["🔮", "🧚"], avN: 1, cadreId: "amethyste", titreSp: "Enchanteur", valeur: 230, prix: 133 },
-    { id: "tombola", e: "🎟️", nom: "Tombola XXL", c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
+    { id: "tombola", repete: true, e: "🎟️", nom: "Tombola XXL", c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
     { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", valeur: 190, prix: 110 },
     { id: "cosmos", e: "🚀", nom: "Pack Cosmos", c: "#8fb8ff", imgs: ["cosmos"], avPref: ["🚀", "🛸"], avN: 2, titreSp: "Astronaute Intrépide", valeur: 220, prix: 128 },
     { id: "western", e: "🤠", nom: "Pack Western", c: "#d9a066", imgs: ["saloon"], avPref: ["🤠", "🐴"], avN: 1, cadreId: "cowboy", titreSp: "Shérif Honoraire", valeur: 220, prix: 128 },
@@ -4128,8 +4130,8 @@
     { id: "nature", e: "🌳", nom: "Pack Nature", c: "#7bd88f", imgs: ["jungle"], menag: 3, fonds: 1, valeur: 145, prix: 84 },
     { id: "galerie", e: "🖼️", nom: "Collection d’images", c: "#e7a6ff", imgN: 4, valeur: 120, prix: 86 },
     { id: "cartepostale", e: "💌", nom: "Pack Carte postale", c: "#ff9dd6", imgN: 2, titres: 1, valeur: 100, prix: 58 },
-    { id: "surprise", e: "🎲", nom: "Pack Surprise", c: "#8fb8ff", surprise: true, rare: 1, cadres: 1, cadreMin: 0, titres: 1, imgN: 1, valeur: 160, prix: 72 },
-    { id: "duo", e: "👥", nom: "Pack Duo", c: "#ff9dd6", rare: 1, cadeau: 1, cadres: 1, cadreMin: 0, valeur: 140, prix: 81 }
+    { id: "surprise", repete: true, e: "🎲", nom: "Pack Surprise", c: "#8fb8ff", surprise: true, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 130, prix: 58 },
+    { id: "duo", repete: true, e: "👥", nom: "Pack Duo", c: "#ff9dd6", rare: 1, cadeau: 1, cadres: 1, cadreMin: 0, valeur: 140, prix: 81 }
   ];
   const prixAvatarShop = a => { const t = BOUTIQUE.find(t => t.avatars.includes(a)); if (t) return t.prix; return FETES.some(f => f.avatars.includes(a)) ? FETE_PRIX : 0; };
   function packHash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
@@ -4138,23 +4140,30 @@
     while (out.length < n && l.length) out.push(l.splice(packHash(me.id + "|" + tag + "|" + out.length + "|" + liste.length) % l.length, 1)[0]);
     return out;
   }
-  function packDejaPris(id) { const s = me.stats || {}; return (s.packs_achetes || []).includes(id) || (id === "demarrage" && s.pack_achete); }
+  function packDejaPris(id) { const s = me.stats || {}; if ((PACKS.find(x => x.id === id) || {}).repete) return false; return (s.packs_achetes || []).includes(id) || (id === "demarrage" && s.pack_achete); }
+  // Un objet ne peut être que dans UN seul pack : les objets cités dans un pack sont réservés, et les tirages au hasard évitent ce qu'un autre pack a déjà pris.
   function packContenu(id) {
-    const d = PACKS.find(x => x.id === id);
-    if (!me || !d || packDejaPris(id)) return null;
-    const owned = ownedAvatars(me), st = me.stats || {};
-    const libre = l => l.filter(a => !owned.includes(a));
+    const d0 = PACKS.find(x => x.id === id);
+    if (!me || !d0 || packDejaPris(id)) return null;
+    const used = { av: new Set(), cad: new Set(), tit: new Set(), fon: new Set(), img: new Set() };
+    PACKS.forEach(x => { if (x.id === id) return; (x.avPref || []).forEach(a => used.av.add(a)); if (x.cadreId) used.cad.add(x.cadreId); if (x.titreSp) used.tit.add(x.titreSp); (x.imgs || []).forEach(i => used.img.add(i)); });
+    for (const x of PACKS) { if (x.id === id) break; if (!packDejaPris(x.id)) packCalc(x, used); }
+    return packCalc(d0, used);
+  }
+  function packCalc(d, used) {
+    const id = d.id, owned = ownedAvatars(me), st = me.stats || {};
+    const libre = l => l.filter(a => !owned.includes(a) && !used.av.has(a));
     const coeurs = ["❤️", "🧡", "💛", "💚", "💙", "🩵", "💜", "🩷", "🌻"];
     const menag = packTirer(libre(BOUTIQUE[0].avatars.filter(a => !coeurs.includes(a))), d.menag || 0, id + "m");
     const rare = packTirer(libre(BOUTIQUE[1].avatars), d.rare || 0, id + "r");
     const leg = packTirer(libre(BOUTIQUE[2].avatars), d.leg || 0, id + "l");
     const myth = packTirer(libre(BOUTIQUE[3].avatars), d.myth || 0, id + "y");
     const cadresP = st.cadres || [];
-    const cadres = Object.entries(CADRES).filter(([k, c]) => typeof c.prix === "number" && c.prix >= (d.cadreMin || 0) && !cadresP.includes(k))
+    const cadres = Object.entries(CADRES).filter(([k, c]) => typeof c.prix === "number" && c.prix >= (d.cadreMin || 0) && !cadresP.includes(k) && !used.cad.has(k))
       .sort((x, y) => x[1].prix - y[1].prix).slice(0, d.cadres || 0).map(([k, c]) => ({ id: k, prix: c.prix }));
     const g = monGenre(), poss = titresPossedes(me);
-    const titres = packTirer(TITRES.filter(x => !poss.includes(x) && !(g === "f" && /^Roi /.test(x)) && !(g === "m" && /^Reine /.test(x))), d.titres || 0, id + "t");
-    const fondsL = Object.keys(FONDS.matieres).filter(m => !fondsDe(me).includes(m));
+    const titres = packTirer(TITRES.filter(x => !poss.includes(x) && !used.tit.has(x) && !(g === "f" && /^Roi /.test(x)) && !(g === "m" && /^Reine /.test(x))), d.titres || 0, id + "t");
+    const fondsL = Object.keys(FONDS.matieres).filter(m => !fondsDe(me).includes(m) && !used.fon.has(m));
     const fonds = packTirer(fondsL, d.fonds || 0, id + "f");
     const coffres = d.coffres || 0;
     const tick = d.tickets ? Math.max(0, Math.min(d.tickets, TOMB_MAX - (((st.tombola || {})[tombPeriode().debut]) || 0))) : 0;
@@ -4163,7 +4172,11 @@
     // objets de thème : images, avatars choisis, cadre précis, titre réservé aux packs, avatar de la fête du moment
     const imgPerm = [...(st.images || []), ...IMAGES.filter(i => i.src === "gratuit").map(i => i.id)];
     const imgs = (d.imgs || []).filter(i => !imgPerm.includes(i));
-    if (d.imgN) imgs.push(...packTirer(IMAGES.filter(i => (i.src === "pack" || i.src === "gagner") && !imgPerm.includes(i.id) && !imgs.includes(i.id)).map(i => i.id), d.imgN, id + "i"));
+    if (d.imgN) { // images « libres » (sans pack attitré) : le pack n'existe que s'il y en a assez
+      const pool = IMAGES.filter(i => i.src === "pack" && !i.pack && !imgPerm.includes(i.id) && !used.img.has(i.id)).map(i => i.id);
+      if (pool.length < d.imgN) return null;
+      imgs.push(...packTirer(pool, d.imgN, id + "i"));
+    }
     const avSp = (d.avPref || []).filter(a => !owned.includes(a)).slice(0, d.avN || 0);
     let titresSp = d.titreSp && !poss.includes(d.titreSp) ? [d.titreSp] : [];
     if (d.cadreId && !cadresP.includes(d.cadreId) && CADRES[d.cadreId]) cadres.unshift({ id: d.cadreId, prix: CADRES[d.cadreId].prix });
@@ -4173,6 +4186,8 @@
       const fa = fe.avatars.find(a => !owned.includes(a)); if (fa) avSp.push(fa);
       if (fe.id === "noel" && !imgPerm.includes("traineau")) imgs.push("traineau");
     }
+    // ce que ce pack prend n'est plus disponible pour les suivants
+    [...menag, ...rare, ...leg, ...myth, ...avSp].forEach(a => used.av.add(a)); cadres.forEach(c => used.cad.add(c.id)); [...titres, ...titresSp].forEach(t => used.tit.add(t)); fonds.forEach(m => used.fon.add(m)); imgs.forEach(i => used.img.add(i));
     const valeur = fonds.reduce((a, m) => a + fondPrix(m), 0) + coffres * COFFRE_PRIX + (tick + tickS) * TOMB_PRIX + cadeau * BOUTIQUE[1].prix + menag.length * BOUTIQUE[0].prix + rare.length * BOUTIQUE[1].prix + leg.length * BOUTIQUE[2].prix + myth.length * BOUTIQUE[3].prix
       + cadres.reduce((a, c) => a + c.prix, 0) + (titres.length + titresSp.length) * TITRE_PRIX + imgs.length * IMG_PRIX
       + avSp.reduce((a, x) => a + (d.fete && fe && fe.avatars.includes(x) ? FETE_PRIX : prixAvatarShop(x)), 0);
@@ -4185,10 +4200,10 @@
       ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
       ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "",
       ...p.avSp.map(a => it(a, "Avatar")), ...p.imgs.map(i => it(`<img src="postales/t_${i}.jpg" alt="" width="40" height="40" style="border-radius:8px;object-fit:cover;">`, esc((IMAGES.find(x => x.id === i) || {}).nom || "Image")))].join("");
-    if (p.d.surprise) items = ["Avatar rare", "Cadre", "Titre", "Image"].map(l => it("❓", l)).join("");
+    if (p.d.surprise) items = ["Avatar rare", "Cadre", "Titre"].map(l => it("❓", l)).join("");
     return `<div style="--c:${p.d.c};flex:0 0 92%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:20px;padding:16px 12px 12px;background:linear-gradient(160deg,#4a2a6e,#2f1750);box-sizing:border-box;">
       <span style="position:absolute;top:-12px;left:14px;background:#e0443e;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;">PACK</span>
-      <h3 style="margin:2px 0 8px;color:var(--c);">${p.d.e} ${p.d.nom}</h3>
+      <h3 style="margin:2px 0 8px;color:var(--c);">${p.d.e} ${p.d.nom}${p.d.repete ? ' <small style="font-size:11px;opacity:.75;font-weight:400;">↻ rachetable</small>' : ""}</h3>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${items}</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div><span style="text-decoration:line-through;opacity:.55;">${p.valeur} 🪙</span><br><b style="font-size:24px;color:var(--c);">${p.prix} 🪙</b></div>
@@ -4196,13 +4211,13 @@
       <small style="opacity:.75;">Tu économises ${p.valeur - p.prix} 🪙</small></div>`;
   }
   // ——— Packs d'aide : se rachètent, de plus en plus chers ; l'objet est consommé dans le jeu ———
-  const JEUX_AIDE_PRETS = []; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
+  const JEUX_AIDE_PRETS = ["coffre", "etoile", "tresor"]; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
   const AIDES = [
-    { id: "tresor", jeu: "tresor", e: "🗺️", nom: "Pack Chercheur de trésor", sur: "La Chasse au Trésor", c: "#f4c04e", prix: 120, objets: { indice: 3, pelle: 2, boussole: 1 }, txt: "3 indices · 2 pelles · 1 boussole" },
+    { id: "tresor", jeu: "tresor", e: "🗺️", nom: "Pack Chercheur de trésor", sur: "La Chasse au Trésor", c: "#f4c04e", prix: 120, objets: { longue: 3, pelle: 2, boussole: 1 }, noms: { longue: "longue-vue", pelle: "pelle en or", boussole: "boussole" }, txt: "3 longues-vues · 2 pelles en or · 1 boussole" },
     { id: "coffre", jeu: "coffre", e: "🔐", nom: "Pack Crocheteur", sur: "Le Coffre-fort", c: "#8fb8ff", prix: 100, objets: { indice: 3, essai: 1 }, txt: "3 indices · 1 essai en plus" },
     { id: "ranch", jeu: "ranch", e: "🐄", nom: "Pack Éleveur", sur: "Le Ranch", c: "#7bd88f", prix: 110, objets: { grain: 5, double: 1 }, txt: "5 sacs de grain · 1 récolte doublée" },
     { id: "quest", jeu: "quest", e: "🔍", nom: "Pack Enquêteur", sur: "Quest — L'enquête", c: "#ff9dd6", prix: 110, objets: { indice: 2, interro: 1 }, txt: "2 indices · 1 interrogatoire gratuit" },
-    { id: "cafe", jeu: "cafe", e: "☕", nom: "Pack Barista", sur: "Ronron Café", c: "#d9a066", prix: 130, objets: { stock: 1, chat: 1 }, txt: "1 stock d'ingrédients · 1 chat porte-bonheur" },
+    { id: "cafe", jeu: "ronrons", e: "☕", nom: "Pack Barista", sur: "Ronron Café", c: "#d9a066", prix: 130, objets: { stock: 1, chat: 1 }, txt: "1 stock d'ingrédients · 1 chat porte-bonheur" },
     { id: "perles", jeu: "perles", e: "🧋", nom: "Pack Pro du thé", sur: "Les Petites Perles", c: "#e7a6ff", prix: 130, objets: { stock: 1, pourboire: 1 }, txt: "1 stock d'ingrédients · pourboires doublés" },
     { id: "parc", jeu: "parc", e: "🎢", nom: "Pack Bâtisseur", sur: "Hyper Bunger Park", c: "#f4a04e", prix: 150, objets: { manege: 1, nettoyage: 3 }, txt: "1 manège offert · 3 nettoyages" },
     { id: "ville", jeu: "ville", e: "🏙️", nom: "Pack Défenseur", sur: "Ma Ville", c: "#f08a5d", prix: 150, objets: { bouclier: 1, chantier: 1 }, txt: "1 bouclier · 1 bonus de construction" },
@@ -4327,7 +4342,7 @@
     const st = me.stats || {}, sr = serieDe(st), per = tombPeriode(), tk = (st.tombola || {})[per.debut] || 0, tk2 = (st.tombola || {})[tombPeriode(1).debut] || 0;
     const ligne = (e, t, v, btn) => `<div style="display:flex;align-items:center;gap:10px;margin:8px 0;"><span style="font-size:26px;width:34px;text-align:center;">${e}</span><span style="flex:1;font-size:14px;">${t}<br><b style="color:var(--gold);font-size:15px;">${v}</b></span>${btn || ""}</div>`;
     const bt = (l, f) => `<button class="ad-b" style="width:auto;padding:8px 12px;font-size:13px;" onclick="${f}">${l}</button>`;
-    const aidesL = AIDES.filter(d => { const b = ((st.bonus || {})[d.jeu]) || {}; return Object.keys(d.objets).some(k => b[k] > 0); }).map(d => { const b = (st.bonus || {})[d.jeu] || {}; return ligne(d.e, esc(d.sur), Object.keys(d.objets).filter(k => b[k] > 0).map(k => `${b[k]} ${k}`).join(" · ")); }).join("");
+    const aidesL = AIDES.filter(d => { const b = ((st.bonus || {})[d.jeu]) || {}; return Object.keys(d.objets).some(k => b[k] > 0); }).map(d => { const b = (st.bonus || {})[d.jeu] || {}; return ligne(d.e, esc(d.sur), Object.keys(d.objets).filter(k => b[k] > 0).map(k => `${b[k]} ${(d.noms || {})[k] || k}`).join(" · ")); }).join("");
     const nbImg = IMAGES.filter(i => imagesDe(me).includes(i.id)).length;
     return `<div class="ad-card"><h3>🎒 Mes objets</h3>
       ${ligne("🔥", "Série en cours", sr.n ? `${sr.n} jour${sr.n > 1 ? "s" : ""} d'affilée` : "pas encore commencée", "")}
@@ -4931,7 +4946,8 @@
     { v: 199, l: "🔮 <b>Bille en tête</b> : ascenseur, canon, xylophone et tunnel, un décor Far West, des fonds, un pack des habitués, un vrai bruit de bille, et les niveaux s'ouvrent un par un (ou se passent pour 40 pièces d'or)" },
     { v: 202, l: "🎁 <b>Boutique</b> : un nouvel onglet « Packs » regroupe les packs d'avatars, cadres et titres" },
     { v: 203, l: "🎁 <b>4 nouveaux packs</b> dans l'onglet Packs : Chance (coffres + tickets), Décor, Collectionneur et Cadeau (offre un avatar rare à un ami)" },
-    { v: 204, l: "🎁 <b>15 nouveaux packs</b> (Western, Cosmos, Nuit étoilée, Gourmand, Magique, Cosy, Nature, Surprise, Duo, Fêtes…) · 🖼️ <b>10 images</b> à collectionner : fonds pour tes cartes postales et pour le lanceur · 🔥 <b>série de jours d'affilée</b> avec ❄️ gels automatiques · 🎒 <b>Mes objets</b> dans Moi · 🎫 <b>billets</b> pour rembourser un avatar" }
+    { v: 204, l: "🎁 <b>15 nouveaux packs</b> (Western, Cosmos, Nuit étoilée, Gourmand, Magique, Cosy, Nature, Surprise, Duo, Fêtes…) · 🖼️ <b>10 images</b> à collectionner : fonds pour tes cartes postales et pour le lanceur · 🔥 <b>série de jours d'affilée</b> avec ❄️ gels automatiques · 🎒 <b>Mes objets</b> dans Moi · 🎫 <b>billets</b> pour rembourser un avatar" },
+    { v: 210, l: "🎒 <b>Packs d'aide</b> utilisables dans le Coffre-fort, l'Étoile du Shérif et la Chasse au Trésor · 🎨 fonds <b>blanc</b> et <b>noir</b>" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
