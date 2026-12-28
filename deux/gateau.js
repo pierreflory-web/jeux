@@ -28,7 +28,7 @@
       const gouttes = (base, tab, larg, coul, haut) => { const m = Math.round(l / larg), pas = l / m; let d = `M${x - 3} ${haut + 8} Q${x - 3} ${haut} ${x + 5} ${haut} H${x + l - 5} Q${x + l + 3} ${haut} ${x + l + 3} ${haut + 8} V${base} `; for (let i = m - 1; i >= 0; i--) d += `Q${x + pas * (i + 0.5)} ${base + tab[(i + k) % tab.length]} ${i ? x + pas * i : x - 3} ${base} `; p(d + 'Z', coul, T, 1.5); };
       gouttes(y0 + 13, [16, 24, 12, 20], 24, cre, y0 - 5);
       if (g.coulis) gouttes(y0 + 3, [10, 30, 6, 20, 34, 8], 17, col('coulis', g.coulis), y0 - 7);
-      const nx = Math.floor((l - 24) / 27); for (let i = 0; i <= nx; i++) murs.push([x + 12 + i * (l - 24) / nx, y - h * 0.32 + (i % 2 ? 15 : -6), i + k]);
+      const nx = Math.floor((l - 24) / 27); for (let i = 0; i <= nx; i++) murs.push([x + 13 + i * (l - 26) / nx, i % 2 ? Math.min(y - 10, y - h * 0.32 + 15) : y - h * 0.32 - 6, i + k]);
       if (k < dims.length - 1) { const e = (l - dims[k + 1][0]) / 4; hauts.push([x + e, y0 - 13], [x + l - e, y0 - 13]); }
       else { const q = l > 200 ? [0.08, 0.22, 0.36, 0.64, 0.78, 0.92] : l > 120 ? [0.1, 0.28, 0.72, 0.9] : [0.14, 0.86]; q.forEach(v => hauts.push([x + l * v, y0 - 14])); }
       y = y0 - 5;
