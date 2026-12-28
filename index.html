@@ -1814,7 +1814,15 @@
     const d = new Date(), md = d.getMonth() * 100 + d.getDate();
     const avant = md === 1130 || md === 1131; // 30 et 31 décembre : compte à rebours
     const apres = md === 1 || md === 2; // 1er et 2 janvier
-    if (!avant && !apres) { if (b) b.remove(); return; }
+    if (!avant && !apres) {
+      const pr = feteProchaine();
+      if (!pr || pr.f.id === "nouvelan") { if (b) b.remove(); return; }
+      if (!b) { b = document.createElement("div"); b.id = "nyBanner"; const ref = document.getElementById("feteCard"); ref.parentNode.insertBefore(b, ref); }
+      const j = Math.floor(pr.ms / 86400000), h = Math.floor(pr.ms % 86400000 / 3600000);
+      b.style.cssText = `margin:10px 0;padding:12px 14px;border-radius:16px;text-align:center;border:2px solid ${pr.f.bord};background:${pr.f.fond};color:#fff;`;
+      b.innerHTML = `<div style="font-size:12px;letter-spacing:1px;color:${pr.f.bord};">${pr.f.emoji} BIENTÔT</div><div style="font-size:19px;font-weight:700;margin-top:2px;">${esc(pr.f.nom)} dans ${j ? j + " j " : ""}${h} h</div><div style="font-size:13px;color:${pr.f.texte};margin-top:3px;">${pr.f.avatars.join(" ")} · avatars limités et pack de la fête</div>`;
+      return;
+    }
     if (!b) { b = document.createElement("div"); b.id = "nyBanner"; const ref = document.getElementById("feteCard"); ref.parentNode.insertBefore(b, ref); }
     b.style.cssText = "margin:10px 0;padding:12px 14px;border-radius:16px;text-align:center;border:2px solid #ffd27a;background:linear-gradient(135deg,#1b1f5e,#3b1d6e);color:#fff;";
     if (apres) { b.innerHTML = `<div style="font-size:20px;font-weight:700;">🎆 Bonne année ${nyAnnee()} ! 🥂</div><div style="font-size:13px;color:#c9b3e8;margin-top:3px;">Tous mes vœux de bonheur, de jeux et de gâteaux 🤠</div>`; return; }
@@ -1846,8 +1854,47 @@
     // dès minuit passé : à la première ouverture du lanceur, le spectacle « Bonne année » est montré une fois (jusqu'au 7 janvier)
     if (now.getMonth() === 0 && now.getDate() <= 7) { let vu = ""; try { vu = localStorage.getItem("mesjeux_ny_vu") || ""; } catch {} if (vu !== String(now.getFullYear())) setTimeout(() => feuxNouvelAn(now.getFullYear()), 1200); }
     setTimeout(nyCadeau, 2500);
+    const fe = feteActive();
+    if (fe && fe.id !== "noel" && fe.id !== "nouvelan") { let vu = ""; try { vu = localStorage.getItem("mesjeux_fete_vu") || ""; } catch {} if (vu !== fe.id + "-" + now.getFullYear()) { setTimeout(() => ouvertureFete(fe), 1500); setTimeout(() => feteCadeau(fe), 3000); } }
   }
 
+  // ——— Ouverture d'une fête (autre que Noël et Nouvel An) : petit spectacle d'emojis + cadeau, une fois par fête et par an ———
+  function ouvertureFete(f) {
+    if (document.getElementById("nyShow")) return;
+    const reduit = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches, dpr = Math.min(2, window.devicePixelRatio || 1);
+    const ov = document.createElement("div"); ov.id = "nyShow";
+    ov.style.cssText = `position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at 50% 100%,${f.fond},#070817 85%);display:flex;align-items:center;justify-content:center;flex-direction:column;`;
+    ov.innerHTML = `<canvas style="position:absolute;inset:0;width:100%;height:100%;"></canvas><div style="position:relative;text-align:center;color:#fff;font:700 clamp(30px,9vw,52px)/1.2 Georgia,serif;padding:0 14px;pointer-events:none;"><div style="font-size:1.6em;">${f.emoji}</div>${esc(f.nom)}<div style="font:600 17px/1.4 -apple-system,sans-serif;color:${f.bord};margin-top:10px;">${f.avatars.join(" ")}<br>Les avatars de la fête sont dans la boutique !</div></div><div style="position:absolute;bottom:18px;left:0;right:0;text-align:center;color:#c9b3e8;font:14px -apple-system,sans-serif;">Touche pour fermer</div>`;
+    document.body.appendChild(ov);
+    const cv = ov.querySelector("canvas"), x = cv.getContext("2d"), W = cv.width = Math.round(innerWidth * dpr), H = cv.height = Math.round(innerHeight * dpr);
+    const em = [...f.avatars, f.emoji, "✨"], rnd = (a, b) => a + Math.random() * (b - a);
+    const p = Array.from({ length: reduit ? 18 : 50 }, () => ({ x: rnd(0, W), y: rnd(-H, 0), v: rnd(1.2, 3.2) * dpr, s: rnd(20, 44) * dpr, e: em[Math.random() * em.length | 0], ph: rnd(0, 6), r: rnd(-.02, .02), a: 0 }));
+    let fin = false;
+    (function im() { if (fin || !document.getElementById("nyShow")) return; x.clearRect(0, 0, W, H); p.forEach(q => { q.y += q.v; q.a += q.r; q.ph += .02; if (q.y > H + 50) { q.y = -50; q.x = rnd(0, W); } x.save(); x.translate(q.x + Math.sin(q.ph) * 24 * dpr, q.y); x.rotate(q.a); x.font = q.s + "px serif"; x.fillText(q.e, 0, 0); x.restore(); }); requestAnimationFrame(im); })();
+    ov.addEventListener("click", () => { fin = true; ov.remove(); });
+    try { localStorage.setItem("mesjeux_fete_vu", f.id + "-" + new Date().getFullYear()); } catch {}
+  }
+  const FETE_CADEAU = 30;
+  async function feteCadeau(f, essai = 0) {
+    if (!me) return;
+    if (document.getElementById("revealModal").hidden === false) { if (essai < 6) setTimeout(() => feteCadeau(f, essai + 1), 5000); return; }
+    const cle = f.id + "-" + new Date().getFullYear();
+    try {
+      const row = await fetchPlayer(me.id); if (!row) return;
+      const st = row.stats || {}; if ((st.cadeaux_fetes || {})[cle]) return;
+      const stats = { ...st, cadeaux_fetes: { ...(st.cadeaux_fetes || {}), [cle]: 1 } }, coins = (row.coins || 0) + FETE_CADEAU;
+      await updatePlayer(me.id, { coins, stats }); me = { ...me, coins, stats };
+      $("revealBox").innerHTML = `<div style="font-size:50px;">${f.emoji}</div><h2 style="margin:8px 0;">${esc(f.nom)}</h2><p style="color:var(--muted);">Un petit cadeau pour l'ouverture de la fête : <b style="color:var(--gold);">+${FETE_CADEAU} 🪙</b></p><button class="btn" onclick="closeReveal();try{showMain()}catch(e){}">Merci !</button>`;
+      $("revealModal").hidden = false;
+    } catch {}
+  }
+  // la prochaine fête qui commence dans moins de 3 jours
+  function feteProchaine() {
+    const n = new Date(), a = n.getFullYear();
+    let best = null;
+    FETES.forEach(f => { const [m, j] = f.debut.split("-").map(Number); [a, a + 1].forEach(y => { const d = new Date(y, m - 1, j), ms = d - n; if (ms > 0 && ms < 3 * 86400000 && (!best || ms < best.ms)) best = { f, ms }; }); });
+    return best;
+  }
   function showMain() {
     setTimeout(nyInit, 500);
     setTimeout(demanderGenre, 900);
@@ -4253,6 +4300,7 @@
     { id: "magique", e: "🦄", nom: "Pack Magique", c: "#e7a6ff", imgs: ["licorne"], avPref: ["🔮", "🧚"], avN: 1, cadreId: "amethyste", titreSp: "Enchanteur", valeur: 230, prix: 133 },
     { id: "remb", repete: true, e: "🎫", nom: "Pack Remboursement", c: "#8fe3b0", billets: 5, valeur: 150, prix: 110 },
     { id: "nouvelan", e: "🎆", nom: "Pack Nouvel An", c: "#ffd27a", fenetre: ["12-31", "01-15"], avPref: ["🥂", "🍾", "🕛"], avN: 2, imgs: ["nouvelan"], titreSp: "Bonne Résolution", coffres: 2, valeur: 490, prix: 290 },
+    { id: "hiver", e: "⛷️", nom: "Pack Jeux d’Hiver", c: "#a8d8f0", fenetre: ["01-16", "01-31"], avPref: ["⛷️", "🏂", "⛸️"], avN: 2, titreSp: "Champion d’Hiver", coffres: 2, valeur: 460, prix: 270 },
     { id: "tombola", repete: true, e: "🎟️", nom: "Tombola XXL", c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
     { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", billets: 2, valeur: 250, prix: 110 },
     { id: "cosmos", e: "🚀", nom: "Pack Cosmos", c: "#8fb8ff", imgs: ["cosmos"], avPref: ["🚀", "🛸"], avN: 2, titreSp: "Astronaute Intrépide", valeur: 220, prix: 128 },
