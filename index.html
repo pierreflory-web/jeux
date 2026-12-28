@@ -3936,7 +3936,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "224";
+  const VERSION = "225";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4127,7 +4127,7 @@
     <circle cx="0" cy="-9" r="5" fill="#4a2a10"/>
     <path d="M0 -9 L0 0" stroke="#4a2a10" stroke-width="4" stroke-linecap="round"/>
   </svg>`;
-  const RARETES = { 0: ["Ménagerie", "#c9b3e8"], 1: ["RARE !", "#c98a5a"], 2: ["LÉGENDAIRE !", "#ffd27a"], 3: ["MYTHIQUE !", "#ff9dd6"] };
+  const RARETES = { 0: ["Ménagerie", "#c9b3e8"], 1: ["RARE !", "#c98a5a"], 2: ["LÉGENDAIRE !", "#ffd27a"], 3: ["MYTHIQUE !", "#ff9dd6"], 4: ["PRÉCIEUX !", "#7ee0c3"], 5: ["DIVIN !", "#8fd0ff"] };
   let panier = null; // {type:'avatar'|'titre'|'cadre', id, prix, label}
   let boutiqueTab = "avatars";
 
@@ -5018,7 +5018,8 @@
     { v: 219, l: "🔮 <b>Bille en tête</b> : 4 nouveaux décors (cerisiers, neige, fonds marins, espace), un terrain immense en mode libre, des feux d'artifice de nuit, des rubans et des billes en verre de toutes les couleurs" },
     { v: 220, l: "🪙 <b>Pack d'or</b> pour Bille en tête, <b>pack Lutin</b> pour l'Atelier, fonds aux couleurs des pastilles" },
     { v: 222, l: "⚪ Le <b>blanc</b> est vraiment blanc, et les packs d'aide en aperçu passent au fond de la liste" },
-    { v: 223, l: "🎫 <b>Les billets remboursent tout</b> (avatars, titres, cadres, fonds) · pack Remboursement · avatars <b>Précieux</b> (500) et <b>Divins</b> (1000) · 8 nouvelles images · le fond transparent marche partout" }
+    { v: 223, l: "🎫 <b>Les billets remboursent tout</b> (avatars, titres, cadres, fonds) · pack Remboursement · avatars <b>Précieux</b> (500) et <b>Divins</b> (1000) · 8 nouvelles images · le fond transparent marche partout" },
+    { v: 225, l: "🛠️ Boutique : l'onglet Avatars s'affiche de nouveau (avatars Précieux et Divins)" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
