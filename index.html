@@ -4082,7 +4082,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "239";
+  const VERSION = "240";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5207,7 +5207,8 @@
     { v: 236, l: "⛷️ <b>Jeux d'Hiver</b> (16 → 31 janv.) : pack de la fête, compte à rebours, spectacle d'ouverture et cadeau de connexion — pour toutes les fêtes à venir" },
     { v: 237, l: "🛠️ Image en fond d'écran : elle s'affiche entière, sur un fond flou, sans raccords" },
     { v: 238, l: "🔮 <b>Bille en tête</b> : un <b>défi du jour</b> avec des pièces d'or, 10 nouveaux niveaux, 4 nouvelles pièces (aiguillage, trampoline, ventilateur, balançoire), jusqu'à 5 billes à la suite la photo de ton circuit et un décor <b>Nature</b>" },
-    { v: 239, l: "🛠️ Image en fond d'écran : les bords se fondent, plus de raccord visible" }
+    { v: 239, l: "🛠️ Image en fond d'écran : les bords se fondent, plus de raccord visible" },
+    { v: 240, l: "🖼️ Image en fond : choisis « Plein écran » ou « Image entière » (Boutique → Fonds)" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
