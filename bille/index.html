@@ -643,7 +643,7 @@ const gT=new T.Group();sc.add(gT);const matT={};let gouttes=[],tT=0,nT=0;
 /* La traînée derrière la bille. Arc-en-ciel : un ruban de six couleurs, à plat sur le rail quand on suit la bille, debout quand on regarde de côté.
    Les autres : des étoiles, des bulles ou des cœurs qui s'écartent de chaque côté, pour ne pas cacher la bille. */
 const RUB=34,ruban=(()=>{const g=new T.BufferGeometry(),c=TRAINES.arc.c,n=RUB*2*c.length,k=new Float32Array(n*3),I=[];c.forEach((h,s)=>{const z=new T.Color(h),b=s*RUB*2;for(let i=0;i<RUB*2;i++)k.set([z.r,z.g,z.b],(b+i)*3);for(let i=0;i<RUB-1;i++){const a=b+i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}});g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new T.BufferAttribute(k,3));g.setIndex(I);const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.95}));m.frustumCulled=false;m.visible=false;gT.add(m);return m})();
-let hist=[],hb=null;
+let hist=[],hb=null,hr=false;
 /* Le bruit de la bille, au choix dans le menu : que des sons doux, sans souffle ni claquement.
    bois : petits « toc » ronds sur chaque traverse ; notes : une petite musique qui descend quand la bille descend ; doux : un roulement très étouffé */
 const BRUITS={bois:'bois doux',notes:'petites notes',doux:'roulement doux',non:'aucun'};
@@ -669,8 +669,8 @@ function roulis(dt){const on=b1&&b1.etat==='roule'&&niv>=0;
  else if(rl&&rl.g&&pB.on)rl.g.gain.setTargetAtTime(0,ac.currentTime,.06);pB.on=on;
  let k=0;if(on){for(let i=b1.e;i<b1.c.ev.length;i++){const e=b1.c.ev[i];if(e.i-b1.i>34)break;if(e.k==='virage'){k=Math.max(0,Math.min(1,(b1.v/e.m-.84)/.2));break}}}
  rougeT+=((b1&&b1.etat==='tombe'&&/élan : la bille sort/.test(b1.msg)?1:k)-rougeT)*Math.min(1,dt*9);rougeB.visible=!!b1&&rougeT>.03;if(rougeB.visible){rougeB.position.copy(b1.pos).addScaledVector(dessus(b1),.17);rougeB.material.opacity=rougeT*(.55+Math.sin(horloge*22)*.12)}}
-function trainee(dt){roulis(dt);const d=TRAINES[S.traine],roule=b1&&b1.etat==='roule'&&niv>=0;if(hb!==b1){hb=b1;hist=[];ruban.visible=false}
- if(S.traine==='arc'&&b1&&niv>=0){if(roule){const u=hist[0];if(!u||u.distanceTo(b1.pos)>.075){const q=b1.pos.clone();q.u=dessus(b1);hist.unshift(q);if(hist.length>RUB)hist.pop()}}else if(hist.length)hist.pop();
+function trainee(dt){roulis(dt);const d=TRAINES[S.traine],roule=b1&&b1.etat==='roule'&&niv>=0&&!(b1.i<b1.tenu&&b1.tv>5);/* dans le tunnel, la traînée s'arrête à l'entrée et repart à la sortie */if(hb!==b1){hb=b1;hist=[];ruban.visible=false}if(roule&&!hr)hist=[];hr=roule;
+ if(S.traine==='arc'&&b1&&niv>=0){if(roule){const u=hist[0];if(!u||u.distanceTo(b1.pos)>.075){const q=b1.pos.clone();q.u=dessus(b1);hist.unshift(q);if(hist.length>RUB)hist.pop()}}else if(hist.length)hist.length=Math.max(0,hist.length-2);
   const n=hist.length;ruban.visible=n>3;if(n>3){const q=ruban.geometry.attributes.position,C=6,w=V(),t=V(),plat=suivre;for(let i=0;i<RUB;i++){const k=Math.min(i,n-1),o=k===0&&roule?b1.pos:hist[k],a=hist[Math.max(0,k-1)],b=hist[Math.min(n-1,k+1)],f=1-k/(n-1);t.subVectors(a,b);if(plat){w.set(-t.z,0,t.x);if(w.lengthSq()<1e-6)w.set(1,0,0);w.normalize()}else w.set(0,-1,0);const L=(plat?.3:.42)*Math.pow(f,.6),u=o.u||dessus(b1),hu=plat?.09:.17,x=o.x+u.x*hu,y=o.y+u.y*hu,Z=o.z+u.z*hu;
    for(let s=0;s<C;s++)for(let e=0;e<2;e++){const z=((s+e)/C-.5)*L;q.setXYZ(s*RUB*2+i*2+e,x+w.x*z,y+w.y*z,Z+w.z*z)}}q.needsUpdate=true}}
  else{ruban.visible=false;
