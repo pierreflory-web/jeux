@@ -90,4 +90,9 @@ window.DeuxVues3 = function (D, VUES) {
   CLE.oiseau = () => '';
   V.oiseau = c => ({ t: 'La tour de l\'oiseau', s: 'Toi <b id="oMoi"></b><br>' + c.esc(c.L) + ' <b id="oLui"></b>', c: '<div id="perchoir" role="button" tabindex="0" aria-label="Faire voler l\'oiseau" style="position:relative;width:100%;aspect-ratio:360/470;border-radius:18px;overflow:hidden;background:#2b1a66;touch-action:none;user-select:none;-webkit-user-select:none"></div><p class="petit">Touche l\'écran : l\'oiseau s\'envole et se pose sur le cube. Le premier qui perd ses 3 cœurs a perdu.</p>' });
   X.oiseau = c => c.e.n ? 'Ta tour : ' + c.e.n[c.r] + ' cube' + (c.e.n[c.r] > 1 ? 's' : '') + '. Celle de ' + c.esc(c.L) + ' : ' + c.e.n[c.o] + '.' : '';
+
+  // ——— La fusée ———
+  CLE.fusee = () => '';
+  V.fusee = c => ({ t: 'La fusée', s: 'Toi <b id="oMoi"></b><br>' + c.esc(c.L) + ' <b id="oLui"></b>', c: '<div id="espace" aria-label="Le ciel : fais bouger ta fusée" style="position:relative;width:100%;aspect-ratio:360/470;border-radius:18px;overflow:hidden;background:#1b1450;touch-action:none;user-select:none;-webkit-user-select:none"></div><p class="petit">Glisse ton doigt pour éviter les étoiles. La bulle bleue te protège une fois. Le premier qui perd ses 3 cœurs a perdu.</p>' });
+  X.fusee = c => c.e.n ? 'Toi : ' + c.e.n[c.r] + ' km. ' + c.esc(c.L) + ' : ' + c.e.n[c.o] + ' km.' : '';
 };
