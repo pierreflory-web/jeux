@@ -3915,7 +3915,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "214";
+  const VERSION = "215";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4974,7 +4974,8 @@
     { v: 203, l: "🎁 <b>4 nouveaux packs</b> dans l'onglet Packs : Chance (coffres + tickets), Décor, Collectionneur et Cadeau (offre un avatar rare à un ami)" },
     { v: 204, l: "🎁 <b>15 nouveaux packs</b> (Western, Cosmos, Nuit étoilée, Gourmand, Magique, Cosy, Nature, Surprise, Duo, Fêtes…) · 🖼️ <b>10 images</b> à collectionner : fonds pour tes cartes postales et pour le lanceur · 🔥 <b>série de jours d'affilée</b> avec ❄️ gels automatiques · 🎒 <b>Mes objets</b> dans Moi · 🎫 <b>billets</b> pour rembourser un avatar" },
     { v: 211, l: "🎒 <b>Packs d'aide</b> utilisables dans le Coffre-fort, l'Étoile du Shérif et la Chasse au Trésor · 🎨 fonds <b>blanc</b> et <b>noir</b>" },
-    { v: 214, l: "🎒 <b>Packs d'aide</b> aussi pour Les Petites Perles, Ronron Café et Hyper Bunger Park" }
+    { v: 214, l: "🎒 <b>Packs d'aide</b> aussi pour Les Petites Perles, Ronron Café et Hyper Bunger Park" },
+    { v: 215, l: "🎨 <b>Fond autour des jeux</b> au choix : verre, sombre, clair ou transparent (Boutique → Fonds)" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
