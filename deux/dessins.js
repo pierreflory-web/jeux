@@ -28,15 +28,16 @@ window.Dessins = (function () {
     reversi: () => [R(30, 6, 60, 60, '#1f8a7b', 5) + P('M45 6V66M60 6V66M75 6V66M30 21H90M30 36H90M30 51H90', '', '#0f5e53', 1.5) + [[0, 1, 0], [1, 1, 1], [2, 1, 1], [3, 1, 0], [1, 2, 0], [2, 2, 1], [1, 0, 1], [2, 3, 1], [1, 3, 0]].map(([x, y, q]) => C(37.5 + x * 15, 13.5 + y * 15, 5.8, q ? '#ff5d8f' : '#ffd166')).join(''), '#0d3b66'],
     dames: () => [grille(8, 5, (x, y) => R(16 + x * 11, 8.5 + y * 11, 11, 11, (x + y) % 2 ? '#17151f' : '#fff6e2')) + [[1, 0], [3, 0], [5, 0], [7, 0], [2, 1], [6, 1]].map(([x, y]) => C(21.5 + x * 11, 14 + y * 11, 4.4, '#d42a45', '#7d1526', 1.2)).join('') + [[0, 3], [4, 3], [6, 3], [1, 4], [3, 4], [7, 4]].map(([x, y]) => C(21.5 + x * 11, 14 + y * 11, 4.4, '#fff8e6', '#b08d50', 1.2)).join(''), '#5a3018'],
     dominos: () => [domino(29, 26, 6, 3) + domino(66, 26, 3, 5) + domino(94, 35, 5, 2, 90) + domino(38, 53, 1, 4, -8), '#2c7a66'],
-    serpents: () => (() => { // le serpent : des ronds de plus en plus gros, de la queue à la tête
-      const pts = [...Array(161).keys()].map(i => { const t = i / 160; return [58 + 34 * t + 13 * Math.sin(t * 9.2), 64 - 46 * t, 1.3 + 4.4 * Math.min(1, t * 1.7)]; });
-      const ech = (c, l) => P('M17 63L35 9M29 67L47 13', '', c, l) + P([0, 1, 2, 3, 4, 5].map(i => `M${19.4 + i * 2.75} ${55.8 - i * 8.2}l12 4`).join(''), '', c, l);
-      return [[...Array(24).keys()].map(i => { const x = i % 6, y = Math.floor(i / 6), b = 3 - y; return R(x * 20, y * 18, 20, 18, ['#ffd0d6', '#fff0b8', '#cdf3d2', '#c6e4ff', '#e2d2ff'][(x + y * 2) % 5], 0, '#fff', 1.4) + T(x * 20 + 5.5, y * 18 + 5.8, 6, b * 6 + (b % 2 ? 6 - x : x + 1), '#6a5a8c'); }).join('')
-        + ech(N, 6) + ech('#d98f45', 3)
-        + pts.map(p => C(p[0], p[1], p[2] + 1.6, N)).join('') + P('M97 13L108 9L112 5.5M108 9L113 10.5', '', '#e0123c', 1.8) + `<ellipse cx="94" cy="14" rx="10" ry="8" fill="#35b558" stroke="${N}" stroke-width="1.7" transform="rotate(-18 94 14)"/>` + pts.map(p => C(p[0], p[1], p[2], '#35b558')).join('')
-        + pts.filter((p, i) => i > 16 && i < 139 && i % 16 === 0).map(p => C(p[0], p[1], p[2] * .5, '#ffe14d')).join('')
-        + C(91, 9.5, 3, '#fff', N, 1.1) + C(98, 9, 3, '#fff', N, 1.1) + C(91.8, 9.7, 1.4, N) + C(98.8, 9.2, 1.4, N) + P('M93 18Q98 19 101 15', '', N, 1.3)
-        + P('M4 67L8 54H12L16 67Z', '#ff4d6d', N, 1.5) + C(10, 51.5, 4.4, '#ff4d6d', N, 1.5), '#fff']; })(),
+    serpents: () => (() => { // 15 grandes cases : l'échelle va de la 2 à la 12, le serpent de la 14 à la 4
+      const pts = [...Array(181).keys()].map(i => { const t = i / 180; return [84 + 12.5 * Math.sin((1 - t) * 6.283), 67 - 48 * t, 1.1 + 3.5 * Math.min(1, t * 2.4)]; });
+      const ech = (c, l) => P('M36 65V9M45 65V9', '', c, l) + P([0, 1, 2, 3, 4, 5].map(i => `M36 ${58.5 - i * 8.8}h9`).join(''), '', c, l);
+      return [[...Array(15).keys()].map(i => { const x = i % 5, y = Math.floor(i / 5), b = 2 - y, n = b * 5 + (b % 2 ? 5 - x : x + 1); return R(x * 24, y * 24, 24, 24, { 2: '#8fe3a0', 12: '#8fe3a0', 4: '#ffa3b1', 14: '#ffa3b1' }[n] || (n % 2 ? '#fff3cf' : '#cfe6ff'), 0, '#fff', 1.6) + `<text x="${x * 24 + 2.6}" y="${y * 24 + 8.4}" font-size="6.6" font-weight="bold" font-family="Georgia,serif" fill="#4a3b70">${n}</text>`; }).join('')
+        + ech(N, 4.8) + ech('#e39a4c', 2.4)
+        + pts.map(p => C(p[0], p[1], p[2] + 1.6, N)).join('') + pts.map(p => C(p[0], p[1], p[2], '#35b558')).join('')
+        + pts.filter((p, i) => [42, 62, 78, 94, 112, 130].includes(i)).map(p => C(p[0], p[1], p[2] * .45, '#ffe14d')).join('')
+        + `<ellipse cx="84" cy="13.5" rx="10.5" ry="8.5" fill="#35b558" stroke="${N}" stroke-width="1.7"/>`
+        + [80, 88].map(x => C(x, 9.5, 3.7, '#fff', N, 1.2) + C(x, 10.3, 1.7, N)).join('') + P('M84 18.6V22.5L82 25M84 22.5L86 25', '', '#e0123c', 1.6) + P('M79 16.8Q84 20.3 89 16.8', '', N, 1.4)
+        + P('M6 69L9.5 57H14.5L18 69Z', '#ff4d6d', N, 1.5) + C(12, 54.5, 4.2, '#ff4d6d', N, 1.5), '#fff']; })(),
     pierre: () => [P('M0 0H40V72H0Z', '#ffc98a') + P('M40 0H80V72H40Z', '#a9dcff') + P('M80 0H120V72H80Z', '#ffb3cb') + [[20, 61], [60, 63], [100, 64]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="15" ry="3" fill="#1d1930" opacity=".22"/>`).join('')
       + P('M5 49L8 31L18 20L29 23L36 37L34 55L24 61H11Z', '#8f8ba3', N, 2) + P('M8 31L18 20L29 23L23 34L12 37Z', '#cfccdc') + P('M29 23L36 37L34 55L25 47L23 34Z', '#6d6982') + P('M5 49L12 37L23 34L25 47L11 61Z', '#a5a1b8') + P('M25 47L34 55L24 61H11Z', '#7d7992') + P('M5 49L8 31L18 20L29 23L36 37L34 55L24 61H11Z', '', N, 2) + P('M14 42L17 46L15 50', '', '#6d6982', 1.6)
       + `<g transform="rotate(-6 60 38)">` + P('M47 17H75V62H51Q46 62 47 56Z', '#d5d9ea', N, 1.6) + P('M45 13H65L74 22V59H45Z', '#fff', N, 2) + P('M65 13V22H74Z', '#c4cbe4', N, 1.6) + P('M50 22H60M50 29H69M50 36H69M50 43H69M50 50H62', '', '#6fb0ea', 2) + P('M49 13V59', '', '#ff8fa0', 1) + '</g>'
