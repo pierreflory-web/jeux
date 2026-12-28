@@ -96,8 +96,8 @@ button:disabled{opacity:.45;cursor:default}#b-or:disabled{opacity:1}#b-or:disabl
 <style>
 #jeu{gap:8px}
 #msg{align-self:center;background:#fffffff0;border-radius:14px;padding:7px 14px;text-align:center;max-width:460px}
-body.visite #jeu .sous,body.visite #b-ex,body.visite #b-magasin,body.visite #b-regles{display:none}
-body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,body.duel #b-ex,body.duel #b-magasin{display:none}
+body.visite #jeu .sous,body.visite #b-ex,body.visite #b-magasin,body.visite #b-regles,body.visite #b-nb{display:none}
+body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,body.duel #b-ex,body.duel #b-magasin,body.duel #b-nb{display:none}
 #jeu>.ligne{position:relative;z-index:2}@media(max-width:480px){#titre{font-size:14px}}#titre{line-height:1.1;flex:0 1 auto;background:#ffffffe0;border-radius:12px;padding:5px 10px}#jeu>.ligne:first-child .sous{margin-left:auto}
 #menu{position:absolute;z-index:3;top:calc(max(12px,env(safe-area-inset-top)) + 52px);right:14px;display:grid;gap:8px;background:var(--nuit);padding:10px;border-radius:20px}
 #jeu .bas{display:grid;gap:8px;width:min(680px,100%);align-self:center}
@@ -121,7 +121,7 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
 </style>
 <section class="ecran" id="jeu" hidden>
   <div class="ligne"><button data-va="niveaux">Retour</button><b id="titre" class="pousse"></b><button class="sous" id="b-or" aria-label="Ouvrir la boutique"><i></i><b class="or-n"></b><span class="plus" aria-hidden="true">+</span></button><button id="b-menu" aria-expanded="false" aria-controls="menu">Menu</button></div>
-  <div class="cote" id="menu" hidden><button id="b-cam">Vue : circuit</button><button id="b-son" aria-pressed="true">Son : oui</button><button id="b-bruit"></button><button id="b-qual"></button><button id="b-photo">Photo du circuit</button><button id="b-ex">Voir un exemple</button><button id="b-regles">Règles</button><button id="b-passe" hidden></button><button id="b-magasin">Boutique</button></div>
+  <div class="cote" id="menu" hidden><button id="b-cam">Vue : circuit</button><button id="b-son" aria-pressed="true">Son : oui</button><button id="b-bruit"></button><button id="b-nb"></button><button id="b-qual"></button><button id="b-photo">Photo du circuit</button><button id="b-ex">Voir un exemple</button><button id="b-regles">Règles</button><button id="b-passe" hidden></button><button id="b-magasin">Boutique</button></div>
   <div id="msg" role="status"></div>
   <span class="pousse" style="pointer-events:none"></span>
   <div class="bas">
@@ -169,9 +169,13 @@ const PIECES={
  ascenseur:{n:'Ascenseur',p:25,s:'<path d="M12 36V4M32 36V4M12 27h20M22 21V8M16 13l6-6 6 6"/>'},
  canon:{n:'Canon',p:25,s:'<path d="M9 23L27 7l8 9-18 16zM12 33a5 5 0 1 0 .1 0M37 8l3-3M40 14h3"/>'},
  xylophone:{n:'Xylophone',p:20,s:'<path d="M7 7v26M15 9v22M23 11v18M31 13v14M38 15v10"/>'},
- tunnel:{n:'Tunnel',p:30,s:'<path d="M4 33V21a10 10 0 0 1 20 0v12M2 33h40M30 25h10M36 20l5 5-5 5"/>'}
+ tunnel:{n:'Tunnel',p:30,s:'<path d="M4 33V21a10 10 0 0 1 20 0v12M2 33h40M30 25h10M36 20l5 5-5 5"/>'},
+ aiguillage:{n:'Aiguillage',p:30,s:'<path d="M22 36V24Q22 14 8 10M22 24Q22 14 36 10M8 4v6h7M36 4v6h-7"/>'},
+ trampoline:{n:'Trampoline',p:20,s:'<path d="M6 24q16 9 32 0M8 24v11M36 24v11M22 18V5M16 11l6-6 6 6"/>'},
+ ventilateur:{n:'Ventilateur',p:20,s:'<path d="M15 18a3 3 0 1 0 .1 0M15 15q-9-9 0-11q8 4 0 11M18 19q9 9 0 11q-8-4 0-11M13 20q-10 6-11-3q7-6 11 3M30 12h11M30 20h11M30 28h11"/>'},
+ balancoire:{n:'Balançoire',p:20,s:'<path d="M5 36L13 5h18l8 31M17 5l-3 20M29 5l-3 20M10 25h20"/>'}
 };
-const MONTE=4,LOIN=14,NEUVES=['ascenseur','canon','xylophone','tunnel'];/* l'ascenseur monte de 4 hauteurs ; le canon et le tunnel vont loin */
+const MONTE=4,LOIN=14,NEUVES=['ascenseur','canon','xylophone','tunnel','aiguillage','trampoline','ventilateur','balancoire'],BOND=6.5,SOUFFLE=3;/* l'ascenseur monte de 4 hauteurs ; le canon et le tunnel vont loin */
 const hmax=t=>t==='ascenseur'?10-MONTE:10;
 const NOMS={depart:'Départ',arrivee:'Arrivée',drapeau:'Drapeau'};
 const chute=t=>t==='spirale'?2:t==='entonnoir'?1:t==='ascenseur'?-MONTE:0,sous=t=>Math.max(0,chute(t));
@@ -275,12 +279,12 @@ const fixe=p=>p.fx&&niv!==LIBRE;
 const DEMO={n:'',auto:0,d:[-3,-7,10],a:[0,0,0],f:[],o:[[2,3,-4]],c:[],
   s:[['looping',-3,-3,5],['tremplin',-3,0,5],['turbo',-2,6,4],['spirale',2,6,4],['virage',3,2,1]]};
 /* ---------- Sauvegarde ---------- */
-let S={or:40,pieces:{virage:1,spirale:1,turbo:1},billes:{rose:1},rails:{rose:1},bille:'rose',rail:'rose',decor:'bois',decors:{bois:1,chambre:1},sols:{},sol:'',solC:'miel',passe:{},vuP:{},bruit:'bois',jour:null,habitue:0,votes:{},galerie:null,okLibre:0,traines:{non:1},feux:{classique:1},traine:'non',feu:'classique',defis:{},bonus:{},loops:0,badges:{},tuto:0,pts:{},record:0,fait:{},pris:{},plans:{},son:1};
+let S={or:40,pieces:{virage:1,spirale:1,turbo:1},billes:{rose:1},rails:{rose:1},bille:'rose',rail:'rose',decor:'bois',decors:{bois:1,chambre:1},sols:{},sol:'',solC:'miel',passe:{},vuP:{},nb:1,bruit:'bois',jour:null,habitue:0,votes:{},galerie:null,okLibre:0,traines:{non:1},feux:{classique:1},traine:'non',feu:'classique',defis:{},bonus:{},loops:0,badges:{},tuto:0,pts:{},record:0,fait:{},pris:{},plans:{},son:1};
 const CLE=(()=>{try{const q=window.MesJeux&&MesJeux.session&&MesJeux.session();return q&&q.id?'bille-en-tete_'+q.id:'bille-en-tete'}catch(e){return'bille-en-tete'}})();
 try{Object.assign(S,JSON.parse(localStorage.getItem(CLE)||'{}'))}catch(e){}
 /* Course à deux : ../deux/bille.js ouvre le jeu avec ?duel=graine. Même terrain pour les deux, et rien n'est enregistré. */
 const DUEL=window.parent!==window&&+new URLSearchParams(location.search).get('duel')||0;
-const VALEUR={looping:6,tremplin:6,entonnoir:4,spirale:3,virage:2,turbo:1,ascenseur:4,canon:6,xylophone:3,tunnel:4};/* points de la course à deux : ce qui ralentit la bille rapporte plus */
+const VALEUR={looping:6,tremplin:6,entonnoir:4,spirale:3,virage:2,turbo:1,ascenseur:4,canon:6,xylophone:3,tunnel:4,aiguillage:4,trampoline:5,ventilateur:3,balancoire:4};/* points de la course à deux : ce qui ralentit la bille rapporte plus */
 const duo=e=>{if(DUEL)window.parent.postMessage({bille:1,p:P.filter(p=>!p.fx).length,q:P.reduce((n,p)=>n+(!p.fx&&relie(p)?VALEUR[p.t]:0),0),e},location.origin)};
 /* Sauvegarde : sur l'appareil, et dans le compte du joueur (colonne « bille » de la table players, voir bille.sql) */
 const SB='https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1',SK='sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz',MOI=(()=>{try{const q=MesJeux.session();return q&&q.id?String(q.id):null}catch(e){return null}})();
@@ -303,7 +307,11 @@ async function descend(){if(!MOI){nuage='non';return etatNuage()}
  }catch(e){nuage='non'}etatNuage()}
 /* ---------- Circuit : état et géométrie ---------- */
 let P=[],niv=-1,L=DEMO,sel=null,outil=null,histo=[],nid=1,relance=null;
-const par=i=>P.find(p=>p.i===i), avant=i=>P.find(p=>p.to===i);
+const par=i=>P.find(p=>p.i===i), avant=i=>P.find(p=>p.to===i||p.to2===i);
+/* L'aiguillage a deux sorties (to et to2) ; il change de côté à chaque bille. « tour » dit quel côté est ouvert pour la prochaine. */
+let tour=0;const suites=p=>[p.to,p.to2].map(i=>i&&par(i)).filter(Boolean),aigs=()=>P.some(p=>p.t==='aiguillage'&&p.to&&p.to2);
+const remplace=(q,i,n)=>{if(!q)return;if(q.to===i)q.to=n||null;else if(q.to2===i)q.to2=n||null;if(!q.to&&q.to2){q.to=q.to2;q.to2=null}if(q.to2===q.to)q.to2=null};
+const suit=(p,f,vu=new Set())=>{if(!p||vu.has(p.i))return false;vu.add(p.i);return f(p)||suites(p).some(b=>suit(b,f,vu))};
 const yh=h=>h*PAS+.34;
 const dir=(a,b)=>{const v=V(b.x-a.x,0,b.z-a.z);return v.lengthSq()?v.normalize():V(0,0,1)};
 function vide(l){nid=1;P=[{i:nid++,t:'depart',x:l.d[0],z:l.d[1],h:l.d[2],fx:1}];l.f.forEach(f=>P.push({i:nid++,t:'drapeau',x:f[0],z:f[1],h:f[2],fx:1}));P.push({i:nid++,t:'arrivee',x:l.a[0],z:l.a[1],h:l.a[2],fx:1})}
@@ -312,24 +320,27 @@ function modele(l){vide(l);let q=P[0];const fl=P.filter(p=>p.t==='drapeau');
  q.to=P.find(p=>p.t==='arrivee').i}
 /* Pourquoi un rail est impossible ('' = possible) */
 function souci(a,b){
- const d=Math.hypot(a.x-b.x,a.z-b.z),ca=a.t==='canon',tu=a.t==='tunnel',s=a.t==='tremplin'||ca;
+ const d=Math.hypot(a.x-b.x,a.z-b.z),ca=a.t==='canon',tu=a.t==='tunnel',tp=a.t==='trampoline',s=a.t==='tremplin'||ca||tp;
  if(d<1.5)return'Ces deux pièces sont trop proches : écarte-les.';
  if(tu){if(d>LOIN+.01)return'Le tunnel ne va pas si loin.';if(d<2.4)return'Le tunnel a besoin de plus de place pour ressortir.';if(b.h>a.h)return'La bille ne peut pas ressortir plus haut que l\'entrée du tunnel.'}
- if(!tu&&d>(ca?LOIN:s?SAUT:PORTEE)+.01)return ca?'C\'est trop loin, même pour le canon.':s?'C\'est trop loin pour sauter.':'Ce rail est trop long : ajoute une pièce au milieu.';
+ if(!tu&&d>(ca?LOIN:tp?BOND:s?SAUT:PORTEE)+.01)return tp?'C\'est trop loin pour un rebond de trampoline.':ca?'C\'est trop loin, même pour le canon.':s?'C\'est trop loin pour sauter.':'Ce rail est trop long : ajoute une pièce au milieu.';
  const y0=yh(a.h-chute(a.t)),y1=yh(b.h);
  if(ca&&y1-y0>d*.6)return'C\'est trop haut pour le canon : éloigne-le ou baisse la pièce.';
- if(!tu&&Math.abs(y1-y0)>d*1.15)return'La pente est trop raide : monte ou descends la pièce.';
+ if(tp){if(b.h-a.h>3)return'Le trampoline fait monter de 3 hauteurs au plus.';if(y1-y0>d*1.3)return'Éloigne un peu la pièce : la bille n\'a pas la place de redescendre dessus.'}
+ if(a.t==='ventilateur'&&b.h-a.h>SOUFFLE)return'Le ventilateur pousse la bille de 3 hauteurs au plus.';
+ if(!tu&&!tp&&Math.abs(y1-y0)>d*1.15)return'La pente est trop raide : monte ou descends la pièce.';
  if(L.r&&!s&&!tu&&(a.z<L.r[0])!==(b.z<L.r[0]))return'Un rail ne tient pas au-dessus de la rivière : il faut sauter avec un tremplin.';
  const q=avant(a.i),dl=q&&dir(q,a),dd=dir(a,b);
  if(dl){const an=Math.acos(Math.max(-1,Math.min(1,dl.dot(dd))))*57.3;
   if(a.t==='looping'&&an>35)return'Le looping doit continuer presque tout droit.';
   if(a.t==='tremplin'&&an>45)return'Le tremplin saute droit devant lui.';
-  if(!chute(a.t)&&!ca&&!tu&&an>150)return'Le virage est trop serré : essaie une spirale.'}
+  if(!chute(a.t)&&!ca&&!tu&&!tp&&an>150)return'Le virage est trop serré : essaie une spirale.'}
  for(const p of relier(a,b).p)for(const o of L.o){const k=OBS[o[0]];if(p.y>0&&Math.hypot(p.x-o[1],p.z-o[2])<k.r&&p.y<k.h+.1)return'Le rail touche un obstacle : ajoute une pièce pour le contourner.'}
  return''}
 function relier(a,b){const u=dir(a,b),A=V(a.x,yh(a.h-chute(a.t)),a.z).addScaledVector(u,R),B=V(b.x,yh(b.h),b.z).addScaledVector(u,-R),p=[];
  if(a.t==='tunnel'){/* on descend dans le trou, on passe sous le sol, et on ressort par l'autre tuyau */const C=V(a.x,yh(a.h),a.z),D=V(b.x,0,b.z).addScaledVector(u,-1.25),q=[C,V(a.x,-.55,a.z),V(D.x,-.55,D.z),V(D.x,B.y-.16,D.z),V(D.x,B.y,D.z).addScaledVector(u,.16),B];
   for(let j=0;j<q.length-1;j++){const n=Math.max(1,Math.ceil(q[j].distanceTo(q[j+1])*5));for(let i=j?1:0;i<=n;i++)p.push(q[j].clone().lerp(q[j+1],i/n))}return{p,trou:1}}
+ if(a.t==='trampoline'){/* un rebond bien haut */const C=V(a.x,yh(a.h),a.z),d=Math.hypot(B.x-C.x,B.z-C.z),tg=2.3,k2=G*d*d/(d*tg+C.y-B.y);for(let i=0;i<=34;i++){const k=i/34,x=k*d,q=C.clone().lerp(B,k);q.y=C.y+x*tg-G*x*x/k2;p.push(q)}return{p,req:Math.sqrt(k2*(1+tg*tg)/2)}}
  if(a.t==='tremplin'||a.t==='canon'){A.y+=.45;const d=Math.hypot(B.x-A.x,B.z-A.z),tg=1,v2=G*d*d/(d*tg+A.y-B.y);
   for(let i=0;i<=30;i++){const k=i/30,x=k*d,q=A.clone().lerp(B,k);q.y=A.y+x*tg-G*x*x/v2;p.push(q)}
   return{p,req:Math.sqrt(Math.max(1,v2))}}
@@ -340,6 +351,8 @@ function interieur(c,di,dz){const y=yh(c.h),o=[],C=V(c.x,y,c.z),E=C.clone().addS
   if(!sp){o.push(V(c.x,X.y,c.z));o.push(X)}return o}
  if(c.t==='looping'){const r=.75,w=V(-di.z,0,di.x);o.push(E);for(let i=0;i<=40;i++){const a=i/40*6.283;o.push(C.clone().addScaledVector(di,Math.sin(a)*r).addScaledVector(w,(i/40-.5)*.5).add(V(0,r-Math.cos(a)*r,0)))}o.push(X);return o}
  if(c.t==='tunnel'){for(let i=0;i<=8;i++)o.push(E.clone().lerp(C,i/8));return o}
+ if(c.t==='trampoline'){for(let i=0;i<=8;i++)o.push(E.clone().lerp(C,i/8));for(const q of[.1,.2,.24,.2,.1,0])o.push(V(C.x,C.y-q,C.z));return o}
+ if(c.t==='balancoire'){/* deux allers-retours sur la nacelle, puis la bille repart */const w=(x,n)=>{const q=C.clone().addScaledVector(di,x);q.y=y-.02-.16*(1-Math.pow(Math.min(1,Math.abs(x)/.5),2));o.push(q)};o.push(E.clone());for(const[a0,a1]of[[-.5,.46],[.46,-.42],[-.42,.34],[.34,-.2],[-.2,0]])for(let i=0;i<10;i++)w(a0+(a1-a0)*(.5-.5*Math.cos(i/10*Math.PI)));w(0);for(let i=1;i<=6;i++)o.push(V(C.x,y-.18,C.z).lerp(X,i/6));return o}
  if(c.t==='ascenseur'){const H=V(c.x,X.y,c.z);for(let i=0;i<=6;i++)o.push(E.clone().lerp(C,i/6));for(let i=1;i<=24;i++)o.push(C.clone().lerp(H,i/24));for(let i=1;i<=6;i++)o.push(H.clone().lerp(X,i/6));return o}
  if(c.t==='tremplin'||c.t==='canon')X.y+=.45;
  for(let i=0;i<=12;i++){const k=i/12,q=E.clone().multiplyScalar((1-k)**2).addScaledVector(C,2*k*(1-k)).addScaledVector(X,k*k);o.push(q)}return o}
@@ -348,8 +361,8 @@ const COULX=['#ff5c6c','#ff9d42','#ffd83d','#5fcf80','#4ac3e0','#5a8bff','#a77bf
 function lames(p){const l=p[0].distanceTo(p[p.length-1]),n=Math.max(3,Math.round(l/.42)),o=[];for(let i=0;i<n;i++)o.push(Math.min(p.length-2,Math.round((i+.5)/n*(p.length-1))));return o}
 /* Chemin complet de la bille depuis une pièce */
 function vmax(an){return an<30?99:Math.max(6.4,13.4-an*.062)}/* vitesse à ne pas dépasser dans un virage : plus il est serré, plus il faut aller doucement */
-function chemin(id){const pts=[],ev=[],vu={},tours=[];let c=par(id),di=null,fin='bout',msg='';
- while(c&&!vu[c.i]){vu[c.i]=1;const b=c.to&&par(c.to);
+function chemin(id,ch=tour){const pts=[],ev=[],vu={},tours=[];let c=par(id),di=null,fin='bout',msg='',na=0;
+ while(c&&!vu[c.i]){vu[c.i]=1;const b2=c.t==='aiguillage'&&c.to2&&(ch>>na++)&1,b=b2?par(c.to2):c.to&&par(c.to);
   if(c.t==='arrivee'){pts.push(V(c.x,yh(c.h),c.z));fin='arrivee';break}
   const ok=b&&!souci(c,b),out=ok?dir(c,b):(di||V(0,0,1)),i0=pts.length;
   if(!di)pts.push(V(c.x,yh(c.h),c.z),V(c.x,yh(c.h),c.z).addScaledVector(out,R));else pts.push(...interieur(c,di,out));
@@ -358,8 +371,8 @@ function chemin(id){const pts=[],ev=[],vu={},tours=[];let c=par(id),di=null,fin=
   if(c.t==='spirale'&&di)ev.push({i:i0,k:'doux',j:i0+70});
   if(['turbo','drapeau','entonnoir'].includes(c.t))ev.push({i:i0+1,k:c.t,id:c.i});
   if(!ok){if(b)msg='Le rail rouge ne tient pas. '+souci(c,b);break}
-  if(di&&c.t==='ascenseur')ev.push({i:i0+6,k:'porte',j:i0+31,v:2.5,s:'ding'});if(c.t==='canon'&&di)ev.push({i:i0,k:'porte',j:i0+12,v:3});
-  const r=relier(c,b),i1=pts.length-1;if(r.trou){/* sous terre : toujours une seconde et demie, que le tunnel soit court ou long */let l=0;for(let q=1;q<r.p.length-1;q++)l+=r.p[q].distanceTo(r.p[q-1]);const u=dir(c,b);ev.push({i:i1,k:'porte',j:i1+r.p.length-2,v:Math.max(6,l/.59),s:'glouglou',w:2.6,x:{S:V(b.x,yh(b.h)+.17,b.z).addScaledVector(u,-.85),u,t:0,f:0}})}if(r.req)ev.push({i:i1,k:c.t==='canon'?'tir':'saut',v:r.req,n:r.p.length});
+  if(di&&c.t==='ascenseur')ev.push({i:i0+6,k:'porte',j:i0+31,v:2.5,s:'ding'});if(c.t==='canon'&&di)ev.push({i:i0,k:'porte',j:i0+12,v:3});if(c.t==='trampoline'&&di)ev.push({i:i0+8,k:'porte',j:i0+14,v:2.4,w:2,x:0});if(c.t==='balancoire'&&di)ev.push({i:i0+1,k:'porte',j:i0+57,v:3.1,w:1.7,s:'grince'});if(c.t==='ventilateur')ev.push({i:i0+1,k:'souffle'});
+  const r=relier(c,b),i1=pts.length-1;if(r.trou){/* sous terre : toujours une seconde et demie, que le tunnel soit court ou long */let l=0;for(let q=1;q<r.p.length-1;q++)l+=r.p[q].distanceTo(r.p[q-1]);const u=dir(c,b);ev.push({i:i1,k:'porte',j:i1+r.p.length-2,v:Math.max(6,l/.59),s:'glouglou',w:2.6,x:{S:V(b.x,yh(b.h)+.17,b.z).addScaledVector(u,-.85),u,t:0,f:0}})}if(c.t==='ventilateur')ev.push({i:i1,k:'vent',j:i1+r.p.length-1});if(r.req)ev.push({i:i1,k:c.t==='canon'?'tir':c.t==='trampoline'?'bond':'saut',v:r.req,n:r.p.length});
   if(c.t==='xylophone')lames(r.p).forEach((q,k)=>ev.push({i:i1+q,k:'note',n:k}));
   pts.push(...r.p.slice(1));di=out;c=b}
  return{pts,ev,fin,msg,tours}}
@@ -367,14 +380,16 @@ function chemin(id){const pts=[],ev=[],vu={},tours=[];let c=par(id),di=null,fin=
 function dessus(b){if(b.etat==='roule'||b.etat==='recul')for(const t of b.c.tours)if(b.i>=t.a&&b.i<t.b){const n=t.c.clone().sub(b.pos);n.addScaledVector(t.w,-n.dot(t.w));if(n.lengthSq()>1e-6)return n.normalize()}return V(0,1,0)}
 /* ---------- Physique : la bille suit le chemin ---------- */
 const PH=1/240;
-function nouvelle(id){const c=chemin(id);const kk=L.k||[],ok=kk.every((q,j)=>(niv>=0&&cles.has(j))||c.pts.some(p=>p.y>0&&Math.hypot(p.x-q[0],p.z-q[1])<1.1));return{ouvert:ok,loops:0,sauts:0,c,i:0,f:0,v:1.6,e:0,vol:0,pos:c.pts[0].clone(),d:V(0,0,1),etat:'roule',bruit:[],pris:[]}}
+function nouvelle(id,ch=tour){const c=chemin(id,ch);const kk=L.k||[],ok=kk.every((q,j)=>(niv>=0&&cles.has(j))||c.pts.some(p=>p.y>0&&Math.hypot(p.x-q[0],p.z-q[1])<1.1));return{ouvert:ok,loops:0,sauts:0,c,i:0,f:0,v:1.6,e:0,vol:0,pos:c.pts[0].clone(),d:V(0,0,1),etat:'roule',bruit:[],pris:[]}}
 function pas(b){
  const p=b.c.pts;if(b.etat!=='roule')return;
  while(b.e<b.c.ev.length&&b.c.ev[b.e].i<=b.i){const e=b.c.ev[b.e++];
   if(e.k==='turbo'){/* un accélérateur = de quoi remonter de 2 hauteurs, même en partant lentement */b.v=Math.sqrt(b.v*b.v+2*G*PAS*2+5.5);b.bruit.push('turbo')}
   if(e.k==='ici'){b.ici=e.id;b.fin=e.j;const q=par(e.id);if(q&&q.t==='entonnoir')b.mur=e.j}
-  if(e.k==='porte')b.mur=Math.max(b.mur||0,e.j);if(e.k==='saut'||e.k==='tir')b.mur=e.i+e.n-1;
+  if(e.k==='porte')b.mur=Math.max(b.mur||0,e.j);if(e.k==='saut'||e.k==='tir'||e.k==='bond')b.mur=e.i+e.n-1;
   if(e.k==='porte'){b.trou=e.x?{...e.x}:null;if(e.x)b.lim=e.j;b.tenu=e.j;b.tv=e.v;b.tw=e.w||e.v*.7;if(e.s)b.bruit.push(e.s)}/* ascenseur ou tunnel : la bille est transportée, sans élan */
+  if(e.k==='souffle')b.bruit.push('vent');if(e.k==='vent')b.vent=e.j;
+  if(e.k==='bond'){b.tenu=0;b.v=e.v;b.vol=e.n+b.i;b.sauts++;b.bruit.push('bond')}
   if(e.k==='tir'){b.tenu=0;b.v=e.v;b.vol=e.n+b.i;b.sauts++;b.bruit.push('canon')}
   if(e.k==='note'){b.nx=e.n;b.bruit.push('xylo')}
   if(e.k==='virage'){/* sur la page d'accueil, la bille se promène : elle ne sort jamais */if(niv>=0&&b.v>e.m)return tombe(b,'Trop d\'élan : la bille sort du virage ! Ralentis-la avec une spirale, ou fais un virage moins serré.')}
@@ -386,7 +401,7 @@ function pas(b){
   if(e.k==='saut'){b.bruit.push('boing');if(b.v<e.v*.8){b.d.y=1;b.d.normalize();return tombe(b,'Saut trop court : il faut plus d\'élan !')}b.vol=e.n+b.i;b.v=Math.max(b.v,e.v);b.sauts++;b.bruit.push('saut')}}
  if(b.i>=p.length-1){if(b.c.fin==='arrivee'){if(L.lo&&b.loops<L.lo)return tombe(b,L.lo>1?`La porte est fermée : il faut ${L.lo} loopings pour l'ouvrir.`:'La porte est fermée : il faut faire un looping pour l\'ouvrir.');if(!b.ouvert)return tombe(b,'La porte est fermée : fais d\'abord passer la bille par la clé violette.');b.etat='gagne'}else tombe(b,b.c.msg||'Le circuit s\'arrête ici : accroche un rail !');return}
  let A=p[b.i],B=p[b.i+1],l=A.distanceTo(B)||1e-4,pe=(B.y-A.y)/l;
- if(b.i<b.tenu){b.v=b.tv;pe=0}else{if(b.tenu){b.tenu=0;b.v=b.tw}b.v+=(-G*pe-(b.i<b.vol?0:.25))*PH}if(b.v>13&&!(b.i<b.tenu))b.v=13;if(b.i<b.doux&&b.v>4.2)b.v=Math.max(4.2,b.v-22*PH);
+ if(b.i<b.tenu){b.v=b.tv;pe=0}else{if(b.tenu){b.tenu=0;b.v=b.tw}b.v+=(-G*pe-(b.i<b.vol?0:.25))*PH}if(b.i<b.vent&&b.v<5.2)b.v=Math.min(5.2,Math.max(b.v,.6)+(G*Math.max(0,pe)+9)*PH);/* poussée par le vent */if(b.v>13&&!(b.i<b.tenu))b.v=13;if(b.i<b.doux&&b.v>4.2)b.v=Math.max(4.2,b.v-22*PH);
  if(pe>.02){if(b.v<.3)return recule(b,'La bille n\'a plus d\'élan pour monter. Un accélérateur la fait remonter de 2 hauteurs !')}else if(b.v<1)b.v=1;
  b.d.subVectors(B,A).divideScalar(l);b.f+=b.v*PH/l;
  while(b.f>=1&&b.i<p.length-1){b.f-=1;b.i++;if(b.i<p.length-1){const l2=p[b.i].distanceTo(p[b.i+1])||1e-4;b.f*=l/l2;l=l2}if(b.c.ev[b.e]&&b.c.ev[b.e].i<=b.i)break}
@@ -399,8 +414,8 @@ function pasR(b){const p=b.c.pts,A=p[b.i],B=p[b.i+1];b.t+=PH;if(!B){b.fixe+=PH;r
  while(b.f<0){if(b.i<=m){b.f=0;b.v=Math.abs(b.v)*.3;break}const l0=l;b.i--;b.f=1+b.f*l0/(p[b.i].distanceTo(p[b.i+1])||1e-4)}
  while(b.f>=1){if(b.i>=p.length-2){b.f=1;b.v=-Math.abs(b.v)*.3;break}b.f-=1;b.i++}
  b.pos.lerpVectors(p[b.i],p[b.i+1],Math.max(0,Math.min(1,b.f)))}
-function tombe(b,m){b.pos.addScaledVector(dessus(b),.17).add(V(0,-.17,0));b.etat='tombe';b.msg=m;b.rails=[];for(const q of P){const n=q.to&&par(q.to);if(n){const k=relier(q,n);if(!k.trou&&!k.req)b.rails.push(...k.p)}if(q.t!=='depart'&&q.t!=='arrivee'&&q.t!=='tunnel'){const a=avant(q.i);if(a&&n)b.rails.push(...interieur(q,dir(a,q),dir(q,n)))}}b.vit=b.d.clone().multiplyScalar(b.v);b.t=0;b.bruit.push('oups')}
-function essai(id){const b=nouvelle(id);let n=0;while(b.etat==='roule'&&n++<20000)pas(b);return{etat:b.etat,msg:b.msg,t:+(n*PH).toFixed(1),v:+b.v.toFixed(1),ennuis:P.filter(p=>p.to).map(p=>souci(p,par(p.to))).filter(Boolean)}}
+function tombe(b,m){b.pos.addScaledVector(dessus(b),.17).add(V(0,-.17,0));b.etat='tombe';b.msg=m;b.rails=[];for(const q of P)for(const n of suites(q)){if(n){const k=relier(q,n);if(!k.trou&&!k.req)b.rails.push(...k.p)}if(q.t!=='depart'&&q.t!=='arrivee'&&q.t!=='tunnel'){const a=avant(q.i);if(a&&n)b.rails.push(...interieur(q,dir(a,q),dir(q,n)))}}b.vit=b.d.clone().multiplyScalar(b.v);b.t=0;b.bruit.push('oups')}
+function essai(id,ch=0){const b=nouvelle(id,ch);let n=0;while(b.etat==='roule'&&n++<20000)pas(b);return{etat:b.etat,msg:b.msg,t:+(n*PH).toFixed(1),v:+b.v.toFixed(1),ennuis:P.flatMap(p=>suites(p).map(b=>souci(p,b))).filter(Boolean)}}
 /* ---------- Scène 3D ---------- */
 /* Si l'appareil refuse la 3D en belle qualité, on essaie en plus léger */
 const rnd=(()=>{const l=[{antialias:true},{antialias:false,powerPreference:'low-power'},{antialias:false,precision:'mediump',alpha:true,stencil:false}];let e=null;for(const o of l)try{const c=$('vue'),n=e?c.cloneNode():c;if(n!==c)c.replaceWith(n);return new T.WebGLRenderer({canvas:n,...o})}catch(x){e=x}throw e})();
@@ -671,11 +686,11 @@ function tube(pts,c,larg,cote){/* deux bords et un fond ; cote : le sens de la l
  const n=pts.length;if(n<2)return;const pos=[[],[]];for(let i=0;i<n;i++){const t=pts[Math.min(n-1,i+1)].clone().sub(pts[Math.max(0,i-1)]);const w=V(-t.z,0,t.x);if(w.lengthSq()<1e-6)w.set(1,0,0);w.normalize();if(cote&&i<n-1)w.copy(cote);for(const k of[0,1])pos[k].push(pts[i].clone().addScaledVector(w,(k?1:-1)*larg).add(V(0,-.02,0)))}
  for(const q of pos)me(gP,new T.TubeGeometry(new T.CatmullRomCurve3(q),Math.min(140,n*2),.055,7),c,0,0,0,.4)}
 /* Une pièce d'or dont le cercle est traversé par le circuit monte sur le rail, et son cercle devient vert */
-function surTrajet(){if(niv<0||!sousM.length)return;const pts=chemin(P[0].i).pts;for(const s of sousM){let d=1.1,y=null;for(const p of pts){const e=Math.hypot(p.x-s.x,p.z-s.z);if(p.y>0&&e<d){d=e;y=p.y}}s.y=y==null?(s.cle?.7:.55):y+.62;s.r.material.color.set(y==null?(s.cle?'#7a4fd0':'#e39a00'):'#1fae7a');s.r.scale.setScalar(1)}}
+function surTrajet(){if(niv<0||!sousM.length)return;const pts=chemin(P[0].i,0).pts;if(aigs())for(const k of[1,2,3])pts.push(...chemin(P[0].i,k).pts);for(const s of sousM){let d=1.1,y=null;for(const p of pts){const e=Math.hypot(p.x-s.x,p.z-s.z);if(p.y>0&&e<d){d=e;y=p.y}}s.y=y==null?(s.cle?.7:.55):y+.62;s.r.material.color.set(y==null?(s.cle?'#7a4fd0':'#e39a00'):'#1fae7a');s.r.scale.setScalar(1)}}
 const matsE={},matE=(c,ro)=>matsE[c]||(matsE[c]=new T.MeshStandardMaterial({color:c,side:T.DoubleSide,roughness:ro}));
 /* Les quatre nouvelles pièces */
 const verre=c=>matsE['v'+c]||(matsE['v'+c]=new T.MeshStandardMaterial({color:c,transparent:true,opacity:.28,roughness:.1,side:T.DoubleSide,depthWrite:false}));
-let plateaux=[],touchesX=[],fleches=[];
+let plateaux=[],touchesX=[],fleches=[],mobiles=[];
 function neuve(g,p,y,di,out){const a=new T.Group();a.position.y=y;a.rotation.y=Math.atan2(out.x,out.z);g.add(a);
  if(p.t==='ascenseur'){const h=MONTE*PAS;const v=me(a,new T.CylinderGeometry(.5,.5,h+.9,32,1,true),verre('#8fdcff'),0,h/2+.3,0);v.castShadow=v.receiveShadow=false;for(let i=0;i<4;i++){const b=i*1.571+.785;me(a,cyl(.05,.05,h+1,10),'#ffffff',Math.cos(b)*.52,h/2+.3,Math.sin(b)*.52,.3)}const to=new T.Group();a.add(to);for(const Y of[-.14,h+.78]){me(Y>0?to:a,new T.TorusGeometry(.53,.07,10,36),'#ffc83d',0,Y,0,.3).rotation.x=Math.PI/2}
   me(to,LAT(32,[[.6,0],[.42,.24],[.12,.42],[0,.46]]),'#ff86ab',0,h+.8,0,.4);me(to,sph(.11,14),'#ffc83d',0,h+1.32,0,.3);
@@ -685,6 +700,10 @@ function neuve(g,p,y,di,out){const a=new T.Group();a.position.y=y;a.rotation.y=M
   const f=new T.Group();f.rotation.x=Math.PI/4;f.position.set(0,.06,-.06);a.add(f);me(f,new T.LatheGeometry([[0,-.42],[.24,-.38],[.35,-.2],[.36,.1],[.3,.62],[.29,.78],[.36,.82],[.36,.96],[.27,.96],[.25,.5],[0,.45]].map(q=>new T.Vector2(...q)),36),matE('#5a6be0',.35));for(const Y of[-.02,.5])me(f,new T.TorusGeometry(Y<0?.36:.315,.035,8,36),'#ffc83d',0,Y,0,.3).rotation.x=Math.PI/2;me(f,sph(.1,14),'#ffc83d',0,-.48,0,.3)
   /* une étoile sur chaque côté */}
  if(p.t==='xylophone')COULX.forEach((c,i)=>{const b=i/7*6.283;me(a,sph(.075,12),c,Math.sin(b)*.53,-.16,Math.cos(b)*.53,.3)});
+ if(p.t==='aiguillage'){/* un aiguillage de chemin de fer : une grosse flèche montre la prochaine voie */const l=suites(p),cote=(()=>{let n=0,k=0,vu=false;suit(P[0],q=>{if(q===p){vu=true;k=n}if(q.t==='aiguillage'&&!vu)n++;return vu});return(tour>>k)&1})(),b=l[cote]||l[0],an=b?Math.atan2(b.x-p.x,b.z-p.z)-Math.atan2(out.x,out.z):0,f=new T.Group();a.add(f);f.position.y=.95;f.rotation.y=an;const po=me(a,cyl(.045,.045,1.1,10),'#ffffff',0,.35,0),ap=Math.atan2(di.x,di.z)-Math.atan2(out.x,out.z)+1.571;po.position.set(-Math.sin(ap)*.62,.35,-Math.cos(ap)*.62);f.scale.setScalar(.8);const s1=new T.Shape([[-.13,-.5],[.13,-.5],[.13,.05],[.34,.05],[0,.55],[-.34,.05],[-.13,.05]].map(q=>new T.Vector2(...q))),m=me(f,new T.ExtrudeGeometry(s1,{depth:.09,bevelEnabled:false}),'#ff5c8a',0,0,0,.4);m.rotation.x=Math.PI/2;m.rotation.y=0;m.scale.y=1;f.userData.k=1;mobiles.push({t:'fleche',f,po,y:.95,x:p.x,z:p.z});if(niv>=0&&!b1&&l.length<2){const q=etiquette(l.length?'2e sortie ?':'2 sorties','#d2691e');q.scale.multiplyScalar(.85);q.position.set(0,1.75,0);a.add(q)}}
+ if(p.t==='trampoline'){for(let i=0;i<6;i++){const b=i/6*6.283;me(a,cyl(.045,.06,.5,8),'#ffffff',Math.cos(b)*.62,-.24,Math.sin(b)*.62)}me(a,new T.TorusGeometry(.64,.085,12,44),'#ff86ab',0,-.02,0,.45).rotation.x=Math.PI/2;for(let i=0;i<16;i++){const b=i/16*6.283,r2=me(a,cyl(.018,.018,.14,6),'#ffc83d',Math.cos(b)*.55,-.03,Math.sin(b)*.55,.3);r2.rotation.set(0,-b,Math.PI/2)}const t=me(a,LAT(40,[[0,-.1],[.25,-.085],[.5,-.03],[.5,-.05],[0,-.13]]),'#2fa58e',0,0,0,.7);const c=me(a,new T.TorusGeometry(.2,.02,6,30),'#ffffff',0,-.07,0,.7);c.rotation.x=Math.PI/2;mobiles.push({t:'toile',f:t,c,i:p.i,y})}
+ if(p.t==='ventilateur')for(const k of[-1,1]){/* deux ventilateurs de chaque côté du rail */const v=new T.Group();v.position.set(k*.62,.42,-.12);v.rotation.y=-k*.22;a.add(v);me(a,cyl(.05,.07,.75,10),'#ffffff',k*.62,.02,-.12);me(v,new T.TorusGeometry(.36,.045,10,36),'#ffffff',0,0,0,.3);for(let i=0;i<4;i++){const b=me(v,box(.018,.7,.018),'#dfe8ff',0,0,.05);b.rotation.z=i*.785}const h=new T.Group();v.add(h);for(let i=0;i<4;i++){const q=me(h,sph(.17,14),['#ff86ab','#7db7ff','#ffc83d','#4fc3a1'][i],Math.cos(i*1.571)*.17,Math.sin(i*1.571)*.17,0,.4);q.scale.set(1,.62,.16);q.rotation.z=i*1.571}me(h,sph(.075,12),'#3b4aa0',0,0,.02,.3);me(v,cyl(.11,.09,.2,16),'#7db7ff',0,0,-.12,.4).rotation.x=Math.PI/2;mobiles.push({t:'helice',f:h,k})}
+ if(p.t==='balancoire'){const b=new T.Group();b.rotation.y=Math.atan2(di.x,di.z)-Math.atan2(out.x,out.z);a.add(b);for(const k of[-1,1]){for(const z of[-1,1]){const j=me(b,cyl(.05,.06,1.75,10),'#ff86ab',k*.58,.62,z*.24,.4);j.rotation.x=-z*.28}me(b,sph(.08,12),'#ffc83d',k*.58,1.46,0,.3)}me(b,cyl(.055,.055,1.3,12),'#ffc83d',0,1.45,0,.3).rotation.z=Math.PI/2;const n=new T.Group();n.position.y=1.45;b.add(n);for(const k of[-1,1])me(n,cyl(.018,.018,1.56,6),'#ffffff',k*.3,-.79,0);me(n,box(.66,.07,.5),'#8b6cf0',0,-1.64,0,.5);for(const k of[-1,1])me(n,box(.07,.13,.5),'#cdbdf2',k*.3,-1.57,0,.5);mobiles.push({t:'nacelle',f:n,i:p.i,p,di:di.clone()})}
  if(p.t==='tunnel'&&niv>=0&&!b1){const q=etiquette('Entrée','#16805f');q.scale.multiplyScalar(.85);q.position.set(0,1.05,0);a.add(q)}
  if(p.t==='tunnel'){const r=yh(p.h);const t=me(a,new T.CylinderGeometry(.36,.36,r+.02,32,1,true),matE('#5fc9a4',.35),0,-r/2-.01,0);t.receiveShadow=false;me(a,new T.TorusGeometry(.42,.09,12,36),'#2f9d78',0,.02,0,.35).rotation.x=Math.PI/2;me(a,cyl(.34,.34,.02,28),'#16382f',0,-.02,0,1);const h=me(a,new T.TorusGeometry(.5,.08,10,28,Math.PI),'#ffc83d',0,.04,0,.35);h.rotation.y=Math.atan2(di.x,di.z)-Math.atan2(out.x,out.z)}}
 /* Le tuyau par où la bille ressort */
@@ -693,12 +712,12 @@ function sortie(p,b,er){const u=dir(p,b),y=yh(b.h),D=V(b.x,0,b.z).addScaledVecto
  const q=new T.CatmullRomCurve3([V(0,y-.32,0),V(0,y-.05,.02),V(0,y+.14,.16),V(0,y+.17,.42)]);me(a,new T.TubeGeometry(q,18,.33,22),o);me(a,sph(.33,20),o,0,y-.05,0);const m=me(a,new T.TorusGeometry(.35,.07,10,32),er?'#e0263c':'#ffc83d',0,y+.17,.44,.35);const n=me(a,cyl(.31,.31,.02,26),'#16382f',0,y+.17,.43,1);n.rotation.x=Math.PI/2;
  tube([V(b.x,y,b.z).addScaledVector(u,-.86),V(b.x,y,b.z).addScaledVector(u,-R)],er?'#e0263c':RAILS[S.rail].c,.17)}
 let touche=[],sousM=[],battants=[],porte=0;
-function dessine(){surTrajet();videG(gP);plateaux=[];touchesX=[];fleches=[];battants=[];porte=(L.k||[]).length&&cles.size>=L.k.length?1:0;touche=[];const rc=RAILS[S.rail].c;
+function dessine(){surTrajet();videG(gP);plateaux=[];touchesX=[];fleches=[];mobiles=[];battants=[];porte=(L.k||[]).length&&cles.size>=L.k.length?1:0;touche=[];const rc=RAILS[S.rail].c;
  for(const p of P){const y=yh(p.h),g=new T.Group();g.position.set(p.x,0,p.z);gP.add(g);g.userData.i=p.i;touche.push(g);
   const base=p.h-sous(p.t);for(let k=0;k<base;k++)me(g,cyl(.3,.33,PAS-.05,18),PASTEL[(k+p.i)%5],0,k*PAS+PAS/2,0);
   if(base<p.h&&p.t!=='entonnoir')me(g,cyl(.12,.12,(p.h-base)*PAS,12),'#ffffff',0,(p.h+base)/2*PAS,0);
   const q=avant(p.i),b=p.to&&par(p.to),di=q?dir(q,p):null,out=b?dir(p,b):di||V(0,0,1),se=sel===p.i;
-  const col={depart:'#4fc3a1',arrivee:'#ffc83d',drapeau:'#ffffff',turbo:'#ff7a59',tremplin:'#7db7ff',looping:'#cdbdf2',spirale:'#a9d8f5',entonnoir:'#ffe08f',ascenseur:'#ffc83d',canon:'#8b9bff',xylophone:'#ffffff',tunnel:'#9ad9c0'}[p.t]||'#ffb3c8';
+  const col={depart:'#4fc3a1',arrivee:'#ffc83d',drapeau:'#ffffff',turbo:'#ff7a59',tremplin:'#7db7ff',looping:'#cdbdf2',spirale:'#a9d8f5',entonnoir:'#ffe08f',ascenseur:'#ffc83d',canon:'#8b9bff',xylophone:'#ffffff',tunnel:'#9ad9c0',aiguillage:'#ffb870',trampoline:'#7ed3c0',ventilateur:'#a9d8f5',balancoire:'#cdbdf2'}[p.t]||'#ffb3c8';
   if(p.t==='entonnoir'){/* un vrai entonnoir : bol arrondi, bord épais, goulot jusqu'au socle */const a=(q,c,ro)=>{me(g,LAT(44,q),matE(c,ro),0,y,0).receiveShadow=false};
    a([[.15,-.86],[.15,-.52],[.21,-.38],[.4,-.23],[.54,-.1],[.6,-.03]],'#ffd9e5',.35);a([[.23,-.86],[.23,-.6],[.29,-.47],[.5,-.31],[.63,-.14],[.67,-.03]],'#ff8fb4',.35);
    const m=me(g,new T.TorusGeometry(.635,.055,14,48),'#ff6f9f',0,-.03+y,0,.3);m.rotation.x=Math.PI/2;me(g,cyl(.62,.62,.16,32),'#ffb3c8',0,yh(base)-.26,0)}
@@ -720,11 +739,11 @@ function dessine(){surTrajet();videG(gP);plateaux=[];touchesX=[];fleches=[];batt
   if(NEUVES.includes(p.t))neuve(g,p,y,di||out,out);
   if(p.t==='tremplin'){const m=me(g,box(.7,.5,.12),'#3b4aa0',out.x*.45,y-.02,out.z*.45);m.rotation.y=Math.atan2(out.x,out.z)}
   if(p.t==='depart'&&b){const C=V(p.x,y,p.z);tube([C.clone().addScaledVector(out,-.2),C.clone().addScaledVector(out,R)],rc,.17)}
-  if(p.t!=='arrivee'&&p.t!=='depart'){const pts=interieur(p,di||out,out);if(p.t==='ascenseur'){tube(pts.slice(0,7),rc,.17);tube(pts.slice(-7),rc,.17)}else if(p.t==='canon')tube(pts.slice(0,7),rc,.17);else if(p.t!=='entonnoir'){const D=di||out;tube(pts,rc,.17,p.t==='looping'&&V(-D.z,0,D.x))}}
-  if(b){const er=souci(p,b),r=relier(p,b);
+  if(p.t!=='arrivee'&&p.t!=='depart'){const pts=interieur(p,di||out,out);if(p.t==='ascenseur'){tube(pts.slice(0,7),rc,.17);tube(pts.slice(-7),rc,.17)}else if(p.t==='aiguillage'){for(const n of suites(p).length?suites(p):[p])tube(n===p?pts:interieur(p,di||dir(p,n),dir(p,n)),rc,.17)}else if(p.t==='trampoline')tube(pts.slice(0,5),rc,.17);else if(p.t==='balancoire'){tube(pts.slice(0,2),rc,.17);tube(pts.slice(-4),rc,.17)}else if(p.t==='canon')tube(pts.slice(0,7),rc,.17);else if(p.t!=='entonnoir'){const D=di||out;tube(pts,rc,.17,p.t==='looping'&&V(-D.z,0,D.x))}}
+  for(const b of suites(p)){const er=souci(p,b),r=relier(p,b);
    if(r.trou){sortie(p,b,er);if(er||!b1){const u=dir(p,b),A=V(p.x,.07,p.z).addScaledVector(u,.75),B=V(b.x,.07,b.z).addScaledVector(u,-1.75),n=Math.max(2,Math.round(A.distanceTo(B)/.8));for(let i=0;i<n;i++){const f=new T.Group();for(const k of[-1,1]){const q=me(f,box(.13,.05,.5),er?'#e0263c':'#1f8f6c',k*.15,0,-.02,.6);q.rotation.y=-k*.75;q.castShadow=false}f.rotation.y=Math.atan2(u.x,u.z);gP.add(f);fleches.push({f,A,B,u:i/n})}}}
-   else if(r.req){if(!b1||niv<0)for(let i=2;i<29;i+=2)me(gP,sph(.07,8),er?'#e0263c':'#232c63',r.p[i].x,r.p[i].y,r.p[i].z);}
-   else{tube([r.p[0],r.p[r.p.length-1]].map(v=>v.clone()),er?'#e0263c':rc,.17);const n=Math.max(2,Math.round(r.p[0].distanceTo(r.p[r.p.length-1])/.55)),A=r.p[0],B=r.p[r.p.length-1];if(p.t==='xylophone'&&!er){const lx=lames(r.p);lx.forEach((k,i)=>{const v=r.p[k],m=me(gP,box(1.15-.55*i/lx.length,.09,.27),COULX[i%7],v.x,v.y-.07,v.z,.3);m.rotation.y=Math.atan2(B.x-A.x,B.z-A.z);touchesX.push({m,x:v.x,y:v.y-.07,z:v.z})})}else for(let i=0;i<=n;i++){const v=A.clone().lerp(B,i/n),m=me(gP,box(.42,.05,.1),er?'#e0263c':'#ffffff',v.x,v.y-.07,v.z);m.rotation.y=Math.atan2(B.x-A.x,B.z-A.z)}}}}
+   else if(r.req){if(!b1||niv<0)for(let i=2;i<r.p.length-1;i+=2)me(gP,sph(.07,8),er?'#e0263c':'#232c63',r.p[i].x,r.p[i].y,r.p[i].z);}
+   else{tube([r.p[0],r.p[r.p.length-1]].map(v=>v.clone()),er?'#e0263c':rc,.17);const n=Math.max(2,Math.round(r.p[0].distanceTo(r.p[r.p.length-1])/.55)),A=r.p[0],B=r.p[r.p.length-1];if(p.t==='xylophone'&&!er){const lx=lames(r.p);lx.forEach((k,i)=>{const v=r.p[k],m=me(gP,box(1.15-.55*i/lx.length,.09,.27),COULX[i%7],v.x,v.y-.07,v.z,.3);m.rotation.y=Math.atan2(B.x-A.x,B.z-A.z);touchesX.push({m,x:v.x,y:v.y-.07,z:v.z})})}else for(let i=0;i<=n;i++){const v=A.clone().lerp(B,i/n),m=me(gP,box(.42,.05,.1),er?'#e0263c':'#ffffff',v.x,v.y-.07,v.z);m.rotation.y=Math.atan2(B.x-A.x,B.z-A.z)}if(p.t==='ventilateur'&&!er)for(let i=0;i<9;i++){/* le vent : des traits blancs qui filent */const f=new T.Group(),m=new T.Mesh(box(.035,.035,.55),new T.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.75}));f.add(m);f.lookAt(B.clone().sub(A));gP.add(f);const w=V(-(B.z-A.z),0,B.x-A.x).normalize().multiplyScalar((i%3-1)*.3).add(V(0,.22+(i*5%4)*.13,0));fleches.push({f,A:A.clone().add(w),B:B.clone().add(w),u:i/9,v:.9/Math.max(1,A.distanceTo(B)/5)})}}}}
  if(PIECES[outil]&&!b1){const q=[];for(let x=-LX;x<=LX;x++)for(let z=-LZ;z<=LZ;z++)q.push(x,.04,z);const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(q,3));gP.add(new T.Points(ge,new T.PointsMaterial({color:'#232c63',size:.16,transparent:true,opacity:.55})));if(av){const p=par(sel);if(p&&!p.fx){const m=me(gP,new T.TorusGeometry(.95,.09,10,44),'#1fae7a',p.x,socle(p.x,p.z).m*PAS+.05,p.z);m.rotation.x=Math.PI/2}}}
  if(outil==='rail')for(const p of P){const m=me(gP,new T.TorusGeometry(.95,.1,10,40),deb===p.i?'#232c63':'#1fae7a',p.x,yh(p.h-chute(p.t))-.2,p.z);m.rotation.x=Math.PI/2;m.castShadow=false}}
 
@@ -741,7 +760,8 @@ const nacres={};function nacre(sombre,moyen,clair){const k=sombre+clair;if(nacre
 const VERRES={rose:[['#ffffff','#ffd24d','#ff2f7d'],['#e0337a','#ff7fb0','#ffe6f0']],bleu:[['#ffffff','#7ff0e0','#2b5cff'],['#2f6fe0','#74b6ff','#e6f5ff']],menthe:[['#ffffff','#fff08a','#0f9f6e'],['#1fa577','#7ce6bf','#e4fff4']],violet:[['#ffffff','#ff9ddb','#5a23d6'],['#7440d8','#b996ff','#f3eaff']],jaune:[['#ffffff','#ff8a2e','#e0a100'],['#e2a010','#ffd75e','#fffbe0']],orange:[['#ffffff','#ffe14d','#f04a12'],['#e8631a','#ffab66','#fff1e2']],
  rouge:[['#ffffff','#ffb14d','#b30f2f'],['#b9152f','#ff6a78','#ffe6e6']],turquoise:[['#ffffff','#ffe27a','#0d8fa8'],['#1297a6','#6fe3e6','#e2ffff']],givre:[['#bfe3ff','#ffffff','#8fb8e8'],['#a9c6e6','#e6f3ff','#ffffff']],nuit:[['#ffd24d','#ffffff','#8f7bff'],['#1b2562','#4a5bbf','#dfe6ff']],prisme:[['#ff4f6d','#ffb32e','#ffe84d','#3fd08a','#3f9dff','#a55cff'],['#d58be0','#ffd6f2','#ffffff']]};
 let bm=null;
-function bille(id){videG(gB);bm=new T.Group();const g=bm,c=BILLES[id].c,r=.25;gB.add(g);
+function bille(id){videG(gB);bm=faitBille(id);gB.add(bm)}
+function faitBille(id){const g=new T.Group(),c=BILLES[id].c,r=.25;
  const VE=VERRES[id];if(VE){/* verre : reflets nets, et trois rubans de couleur à l'intérieur */const C=VE[0];
   C.forEach((c,j)=>{const q=[];for(let i=0;i<=24;i++){const k=i/24,a=k*5.2+j*6.283/C.length,w=.125*Math.sin(k*3.1416)+.012;q.push(V(Math.cos(a)*w,(k-.5)*.4,Math.sin(a)*w))}me(g,new T.TubeGeometry(new T.CatmullRomCurve3(q),44,C.length>3?.024:.036,10),new T.MeshBasicMaterial({color:c}))});
   const n=nacre(...VE[1]),v=n.clone();v.transparent=true;v.opacity=.5;v.depthWrite=false;const o=me(g,sph(r,40),v);o.renderOrder=2;
@@ -760,7 +780,7 @@ function bille(id){videG(gB);bm=new T.Group();const g=bm,c=BILLES[id].c,r=.25;gB
  else if(id==='planete'){const n=document.createElement('canvas');n.width=16;n.height=256;const x=n.getContext('2d'),d=x.createLinearGradient(0,0,0,256);[['#f7c98b',0],['#f2a65a',.22],['#f6bd7c',.36],['#ea9550',.5],['#f4b26b',.62],['#f7c98b',.76],['#e9964f',1]].forEach(([c,o])=>d.addColorStop(o,c));x.fillStyle=d;x.fillRect(0,0,16,256);const t=new T.CanvasTexture(n);t.colorSpace=T.SRGBColorSpace;const b=new T.Group();b.rotation.z=.35;g.add(b);me(b,sph(r,40),new T.MeshStandardMaterial({map:t,roughness:.55}));for(const[a,l,c]of[[.35,.03,'#ffe9b8'],[.4,.018,'#ffd3a0']]){const m=me(b,new T.TorusGeometry(a,l,8,56),c);m.rotation.x=Math.PI/2;m.scale.z=.35}}
  else if(id==='oeil'){me(g,sph(r),c,0,0,0,.15);const i=me(g,sph(.14),'#4aa3df',0,.02,.14,.2);const n=me(g,sph(.08),'#1b1b30',0,.03,.225,.2);me(g,sph(.025,8),'#ffffff',.04,.08,.29)}
  else{me(g,sph(r),c,0,0,0,.6);const n='#2a2540',pa=id==='panda';for(const k of[-1,1]){if(pa){me(g,sph(.085),n,k*.17,.21,0);const t=me(g,sph(.075),n,k*.1,.05,.19);t.scale.y=1.25;me(g,sph(.03,10),'#ffffff',k*.1,.07,.255)}else{/* chat : oreilles bien plantées dans la tête, et moustaches */const o=me(g,new T.ConeGeometry(.095,.17,20),c,k*.14,.21,0,.6);o.rotation.z=-k*.45;const i=me(g,new T.ConeGeometry(.055,.11,16),'#ffb3c8',k*.142,.208,.045,.7);i.rotation.z=-k*.45;me(g,sph(.036,12),n,k*.095,.05,.225);me(g,sph(.011,8),'#ffffff',k*.095+.012,.066,.257);for(let j=-1;j<=1;j++)me(g,new T.TubeGeometry(new T.CatmullRomCurve3([V(k*.09,-.035+j*.012,.235),V(k*.2,-.03+j*.04,.21),V(k*.31,-.045+j*.07,.17)]),10,.0065,6),'#7a4a2b');const b=me(g,new T.TorusGeometry(.028,.007,6,14,Math.PI),n,k*.028,-.06,.243);b.rotation.z=Math.PI}}me(g,sph(.03,10),pa?n:'#ff86ab',0,-.03,.25)}
- g.visible=false}
+ g.visible=false;return g}
 /* ---------- Caméra ---------- */
 let or={a:.55,b:.92,r:24},cible=V(0,1,0),suivre=false,pref='cote',prefB='bille',vue='cote',pc=V(10,12,16);
 function taille(){const w=innerWidth,h=innerHeight;rnd.setSize(w,h,false);cam.aspect=w/h;cam.setViewOffset(w,h,0,niv<0?h*.02:Math.min(60,h*.05),w,h);cam.updateProjectionMatrix();or.r=Math.max(niv<0?23:30,Math.min(niv<0?41:48,(niv<0?19:22.5)/Math.min(1,cam.aspect)))*(LZ>8?1.5:1)}
@@ -800,7 +820,7 @@ function camera(dt){tourneMur();cadre(dt);const v=V();
 /* ---------- Sons ---------- */
 let ac=null;
 function note(f0,f1,d,ty='sine',v=.18,q=0){if(!S.son||niv<0)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();const t=ac.currentTime+q,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
-const SON={looping(){if(niv<0)return;dit(niv===LIBRE||demo?'Looping !':'Looping ! + 5');[660,830,990].forEach((f,i)=>note(f,f,.12,'sine',.16,i*.08))},saut(){if(niv>=0)dit(niv===LIBRE||demo?'Quel saut !':'Quel saut ! + 5')},boing(){for(let i=0;i<4;i++)note(160+i*60,420-i*30,.13,'triangle',.25-i*.05,i*.1)},oups(){note(520,430,.16,'triangle',.25);note(390,150,.45,'triangle',.25,.2)},turbo(){note(220,900,.25,'sawtooth',.06)},drapeau(){note(660,660,.12);note(880,880,.2,'sine',.18,.12)},sou(){note(990,1320,.14,'square',.05)},boum(){note(180,40,.35,'triangle',.3)},pose(){note(300,220,.07,'triangle',.2)},ding(){note(520,1040,.9,'sine',.12);note(1320,1320,.3,'sine',.14,.95)},canon(){note(150,38,.4,'triangle',.4);note(300,900,.25,'sine',.12,.03);if(niv>=0)dit('Boum !')},glouglou(){for(let i=0;i<5;i++)note(300-i*25,520-i*30,.1,'sine',.15,i*.11)},
+const SON={looping(){if(niv<0)return;dit(niv===LIBRE||demo?'Looping !':'Looping ! + 5');[660,830,990].forEach((f,i)=>note(f,f,.12,'sine',.16,i*.08))},saut(){if(niv>=0)dit(niv===LIBRE||demo?'Quel saut !':'Quel saut ! + 5')},boing(){for(let i=0;i<4;i++)note(160+i*60,420-i*30,.13,'triangle',.25-i*.05,i*.1)},oups(){note(520,430,.16,'triangle',.25);note(390,150,.45,'triangle',.25,.2)},turbo(){note(220,900,.25,'sawtooth',.06)},drapeau(){note(660,660,.12);note(880,880,.2,'sine',.18,.12)},sou(){note(990,1320,.14,'square',.05)},boum(){note(180,40,.35,'triangle',.3)},pose(){note(300,220,.07,'triangle',.2)},bond(){note(180,620,.22,'sine',.22);note(260,900,.16,'triangle',.08,.05);if(niv>=0)dit('Boing !')},vent(){for(let i=0;i<3;i++)note(420+i*60,700+i*80,.5,'sine',.035,i*.09)},grince(){for(let i=0;i<4;i++)note(i%2?520:440,i%2?480:500,.22,'sine',.05,i*.42)},ding(){note(520,1040,.9,'sine',.12);note(1320,1320,.3,'sine',.14,.95)},canon(){note(150,38,.4,'triangle',.4);note(300,900,.25,'sine',.12,.03);if(niv>=0)dit('Boum !')},glouglou(){for(let i=0;i<5;i++)note(300-i*25,520-i*30,.1,'sine',.15,i*.11)},
  /* « Ah ! vous dirai-je, maman », un air très ancien */xylo(){const m=[0,0,7,7,9,9,7,5,5,4,4,2,2,0],f=784*Math.pow(2,m[(b1&&b1.nx||0)%14]/12);note(f,f,.38,'triangle',.22);note(f*3,f*3,.1,'sine',.05)}};
 /* ---------- Feu d'artifice ---------- */
 const formes={};function forme(f,c){const k=f+c;if(formes[k])return formes[k];const n=document.createElement('canvas');n.width=n.height=64;const x=n.getContext('2d');x.translate(32,32);x.fillStyle=c;x.beginPath();
@@ -828,7 +848,7 @@ let hist=[],hb=null,hr=false;
    bois : petits « toc » ronds sur chaque traverse ; notes : une petite musique qui descend quand la bille descend ; doux : un roulement très étouffé */
 const BRUITS={bois:'bois doux',notes:'petites notes',doux:'roulement doux',non:'aucun'};
 /* hauteur du « toc » selon l'endroit, et e : écho */
-const TERRAIN={rail:{n:1},virage:{n:1.12},drapeau:{n:1.12},spirale:{n:.88},looping:{n:1.25},turbo:{n:1.4},entonnoir:{n:.75},tunnel:{n:.6,e:1},canon:{n:.7},tremplin:{n:1.05},ascenseur:{muet:1},xylophone:{muet:1},lames:{muet:1}};
+const TERRAIN={rail:{n:1},virage:{n:1.12},drapeau:{n:1.12},spirale:{n:.88},looping:{n:1.25},turbo:{n:1.4},entonnoir:{n:.75},tunnel:{n:.6,e:1},canon:{n:.7},tremplin:{n:1.05},ascenseur:{muet:1},balancoire:{muet:1},trampoline:{n:.8},ventilateur:{n:1.2},aiguillage:{n:1.05},xylophone:{muet:1},lames:{muet:1}};
 function lieu(b){const p=par(b.ici),t=p?p.t:'rail';if(b.i<b.fin)return t;return t==='tunnel'&&b.i<b.tenu?t:t==='xylophone'?'lames':'rail'}
 function perle(f,d,v,q=0,h=0){if(!S.son)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();const t=ac.currentTime+q,g=ac.createGain();g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(v,t+.006);g.gain.exponentialRampToValueAtTime(.0001,t+d);g.connect(ac.destination);for(const[k,x]of h?[[1,1],[h,.16]]:[[1,1]]){const o=ac.createOscillator(),y=ac.createGain();o.type='sine';o.frequency.value=f*k;y.gain.value=x;o.connect(y).connect(g);o.start(t);o.stop(t+d+.02)}}catch(e){}}
 const PENTA=[0,2,4,7,9],gamme=k=>261.6*Math.pow(2,(PENTA[k%5]+12*Math.floor(k/5))/12);
@@ -875,7 +895,14 @@ let salves=[];
 /* La bille est cachée dans le tunnel ; le plateau de l'ascenseur monte avec elle */
 const dansC=b=>{const p=par(b.ici);return!!p&&p.t==='canon'&&b.i<b.fin&&Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<.48};
 const cache=b=>dansC(b)||b.pos.y<-.05;
-function monteP(dt){for(const q of fleches){/* les flèches avancent de l'entrée vers la sortie */const u=(q.u+horloge*.16)%1;q.f.position.lerpVectors(q.A,q.B,u);q.f.scale.setScalar(Math.min(1,u*6,(1-u)*6)+.001)}for(const o of touchesX){const on=b1&&b1.etat==='roule'&&Math.hypot(b1.pos.x-o.x,b1.pos.z-o.z)<.2&&Math.abs(b1.pos.y-o.y)<.5;/* la bille joue : la lame s'enfonce puis remonte */o.m.position.y+=((on?o.y-.1:o.y)-o.m.position.y)*Math.min(1,dt*(on?30:7))}for(const q of plateaux){q.to.visible=!(suivre&&b1&&Math.hypot(b1.pos.x-q.x,b1.pos.z-q.z)<5&&b1.pos.y>q.y+.8);const on=b1&&b1.etat==='roule'&&b1.ici===q.i&&b1.i<b1.tenu,v=on?Math.max(0,Math.min(q.h,b1.pos.y-q.y)):0;q.q.position.y+=(v-q.q.position.y)*Math.min(1,on?1:dt*2.5)}}
+/* Toutes les billes en route : la première, puis celles qui la suivent */
+let suite=[];const toutes=()=>b1?[b1,...suite.map(q=>q.b)]:[];
+function bouge(dt){const l=toutes();for(const m of mobiles){const b=m.i&&l.find(b=>b.etat==='roule'&&b.ici===m.i&&b.i<=b.fin);
+ if(m.t==='helice')m.f.rotation.z+=dt*13*m.k;
+ else if(m.t==='fleche'){m.f.position.y=m.y+Math.sin(horloge*3)*.05;m.f.visible=m.po.visible=!(suivre&&b1&&Math.hypot(b1.pos.x-m.x,b1.pos.z-m.z)<4.5)}
+ else if(m.t==='toile'){const e=b?Math.max(0,m.y-b.pos.y):0;m.e=(m.e||0)+(e-(m.e||0))*Math.min(1,dt*(e?40:9));m.f.scale.y=1+m.e*9;m.c.position.y=-.07-m.e*.75}
+ else if(m.t==='nacelle'){const s=b?(b.pos.x-m.p.x)*m.di.x+(b.pos.z-m.p.z)*m.di.z:0,a=b&&Math.abs(s)<.52&&b.i<b.tenu?-Math.asin(s/1.62):Math.sin(horloge*2)*.05;m.a=(m.a||0)+(a-(m.a||0))*Math.min(1,dt*(b?40:3));m.f.rotation.x=m.a}}}
+function monteP(dt){bouge(dt);for(const q of fleches){/* les flèches avancent de l'entrée vers la sortie */const u=(q.u+horloge*(q.v||.16))%1;q.f.position.lerpVectors(q.A,q.B,u);q.f.scale.setScalar(Math.min(1,u*6,(1-u)*6)+.001)}const tts=toutes();for(const o of touchesX){const on=tts.some(b=>b.etat==='roule'&&Math.hypot(b.pos.x-o.x,b.pos.z-o.z)<.2&&Math.abs(b.pos.y-o.y)<.5);/* la bille joue : la lame s'enfonce puis remonte */o.m.position.y+=((on?o.y-.1:o.y)-o.m.position.y)*Math.min(1,dt*(on?30:7))}for(const q of plateaux){q.to.visible=!(suivre&&b1&&Math.hypot(b1.pos.x-q.x,b1.pos.z-q.z)<5&&b1.pos.y>q.y+.8);const bo=tts.find(b=>b.etat==='roule'&&b.ici===q.i&&b.i<b.tenu),on=!!bo,v=on?Math.max(0,Math.min(q.h,bo.pos.y-q.y)):0;q.q.position.y+=(v-q.q.position.y)*Math.min(1,on?1:dt*2.5)}}
 function artifice(p){/* de plus en plus serré, puis un bouquet final */const e=LZ/8,n=S.feu==='geant'?16:13,un=(t,h)=>salves.push({t:t+.35,p:V(p.x*.5+(Math.random()-.5)*7*e,p.y+2.6+Math.random()*h,p.z*.5+(Math.random()-.5)*7*e)});for(let i=0;i<n;i++)un(2.7*Math.pow(i/n,.8),4.4);for(let i=0;i<6;i++)un(3+i*.05,5.4)}
 /* ---------- Boucle ---------- */
 let vite=false,b1=null,last=0,acc=0,roul=0;
@@ -892,15 +919,13 @@ function avance(dt){monteP(dt);tombeNuit(dt);for(const b of battants)b.rotation.
    if(b1.etat==='gagne')gagne();if(b1&&(b1.etat==='tombe'||b1.etat==='recul')&&niv>=0){dis('Oups ! '+b1.msg);duo(2)}}
   else if(b1.etat==='recul'){acc+=dt*.38*(vite&&!DUEL&&niv>=0?2.6:1);while(acc>PH){acc-=PH;pasR(b1)}pB.d+=Math.abs(b1.v)*dt*.38;if(S.son&&S.bruit!=='non'&&pB.d>=.55&&niv>=0){pB.d=0;pasB(TERRAIN.rail,b1.pos.y,Math.abs(b1.v),pB.k++)}if(b1.fixe>.42||b1.t>3.6)arret()}
   else if(b1.etat==='tombe'){b1.t+=dt;b1.vit.y-=14*dt;for(let i=0;i<4;i++){b1.pos.addScaledVector(b1.vit,dt/4);rebond(b1)}if(b1.pos.y<.25){b1.pos.y=.25;b1.vit.y=Math.abs(b1.vit.y)*.45;b1.vit.x*=.7;b1.vit.z*=.7}if(b1.t>1.7)arret()}
-  if(b1){for(const n of b1.bruit)SON[n]();b1.bruit=[];bm.visible=b1.etat!=='roule'||!cache(b1);const hb1=dessus(b1);bm.position.copy(b1.pos).addScaledVector(hb1,.17);const id=S.bille;
-   if(BILLES[id].face){bm.rotation.set(0,Math.atan2(b1.d.x,b1.d.z),0);if(hb1.y<.999){const X=V().crossVectors(hb1,b1.d).normalize();bm.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,V().crossVectors(b1.d,X).normalize(),b1.d))}bm.rotateZ(Math.sin(t0+=dt*b1.v*2)*.18);if(b1.etat==='tombe')bm.rotateX(b1.t*7)}
-   else{const ax=V().crossVectors(hb1,b1.d);if(ax.lengthSq()>.01)bm.rotateOnWorldAxis(ax.normalize(),b1.v*dt/.25)}}}
- else if(bm){const d=niv>=0&&(par(relance)||P[0]);bm.visible=!!d;if(d){const n=d.to&&par(d.to),o=n?dir(d,n):V(0,0,1);bm.position.set(d.x,yh(d.h)+.17,d.z);bm.rotation.set(0,Math.atan2(o.x,o.z),0)}}
+  if(b1){for(const n of b1.bruit)SON[n]();b1.bruit=[];bm.visible=b1.etat!=='roule'||!cache(b1);placeBille(b1,bm,S.bille,dt,rot0);avanceSuite(dt)}}
+ else if(bm){const d=niv>=0&&(par(relance)||P[0]);bm.visible=!!d;if(d){const n=suites(d)[0],o=n?dir(d,n):V(0,0,1);bm.position.set(d.x,yh(d.h)+.17,d.z);bm.rotation.set(0,Math.atan2(o.x,o.z),0)}}
  salves=salves.filter(s=>{s.t-=dt;if(s.t<0)eclat(s.p);return s.t>=0});
  fus=fus.filter(f=>{f.t+=dt;const p=f.m.geometry.attributes.position;f.vs.forEach((v,i)=>{v.y-=2.2*dt;v.multiplyScalar(1-dt*.8);p.setXYZ(i,p.getX(i)+v.x*dt,p.getY(i)+v.y*dt,p.getZ(i)+v.z*dt)});p.needsUpdate=true;f.m.material.opacity=Math.max(0,1-Math.pow(f.t/f.d,1.6));if(f.sc)f.m.material.size=.62*Math.sqrt(LZ/8)*(.35+Math.random()*.95);if(f.t>f.d){gF.remove(f.m);f.m.geometry.dispose();return false}return true});
  if(niv<0){if(!calme)or.a+=dt*.12;if(!b1)b1=nouvelle(P[0].i)}
  camera(dt)}
-let t0=0;const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const rot0={t0:0};const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- Jeu ---------- */
 /* Petit mot qui saute au milieu de l'écran */
 const dit=m=>{const e=$('mot');e.textContent=m;e.classList.remove('va');void e.offsetWidth;e.classList.add('va')};
@@ -911,7 +936,7 @@ const sauve=()=>{if(niv>=0&&!visite){S.plans[niv]=P;if(DUEL)try{sessionStorage.s
 /* Prévenir avant de lancer : précis au début, puis de moins en moins (1 à 10 tout, 11 à 20 l'endroit, 21 à 30 un doute, ensuite rien) */
 let alerte=null,vuA='',foc=0;
 const aide=()=>niv===LIBRE?1:typeof DUEL!=='undefined'&&DUEL?2:niv<10?1:niv<20?2:niv<30?3:niv>40&&niv<46?2:4;
-function prevoit(){alerte=null;if(niv<0||b1||demo||aide()>3||!P[0].to)return;const b=nouvelle(P[0].i);let n=0;while(b.etat==='roule'&&n++<20000)pas(b);
+function prevoit(){alerte=null;if(niv<0||b1||demo||aide()>3||!P[0].to)return;let b=null;for(const k of aigs()?[0,1,2,3]:[0]){b=nouvelle(P[0].i,k);let n=0;while(b.etat==='roule'&&n++<20000)pas(b);if(b.etat!=='gagne')break}
  if(b.etat!=='tombe'&&b.etat!=='recul'||b.i>=b.c.pts.length-1)return;const q=par(b.ici);if(!q)return;alerte={id:q.i,msg:b.msg}}
 function previens(){const c=alerte?alerte.id+alerte.msg+(par(alerte.id)||{}).h:'';if(c===vuA)return;vuA=c;if(!alerte)return;const a=aide();if(a<3)foc=2.8;dis(a===1?'Attention ! '+alerte.msg:a===2?'Attention, regarde bien le point d\'exclamation…':'Hum… je ne suis pas sûr que la bille arrive au bout.')}
 function maj(){prevoit();dessine();previens();if(niv===LIBRE)$('titre').textContent=visite?`Circuit de ${visite.nom} : ${visite.m} m`:`${longueur()}${(S.record||0)<100&&longueur()<100?' / 100':''} mètres`;const s=!visite&&sel&&par(sel),x=$('ctx');x.replaceChildren();
@@ -919,23 +944,27 @@ function maj(){prevoit();dessine();previens();if(niv===LIBRE)$('titre').textCont
  if(s&&!b1&&!PIECES[outil]){const n=document.createElement('b');n.textContent=(NOMS[s.t]||PIECES[s.t].n)+' · hauteur '+s.h;x.append(n);
   if(!fixe(s)){bt('Monter',()=>haut(1),{off:s.h>=hmax(s.t)});bt('Descendre',()=>haut(-1),{off:s.h<=mini(s)})}
   bt('Relier',()=>outilRail(s.i),{on:outil==='rail'});
-  if(s.to)bt('Décrocher',()=>{memo();s.to=null;sauve();dis('Rail décroché.');maj()});
-  if(!s.fx)bt('Enlever',()=>{memo();const q=avant(s.i);if(q)q.to=s.to||null;P=P.filter(p=>p!==s);sel=q?q.i:P[0].i;sauve();maj()})}
+  if(s.to)bt('Décrocher',()=>{memo();s.to=s.to2=null;sauve();dis('Rail décroché.');maj()});
+  if(!s.fx)bt('Enlever',()=>{memo();const q=avant(s.i);remplace(q,s.i,s.to);P=P.filter(p=>p!==s);sel=q?q.i:P[0].i;sauve();maj()})}
  $('bac').innerHTML=`<button data-p="rail" aria-pressed="${outil==='rail'}" ${b1?'disabled':''}><svg viewBox="0 0 44 40"><path d="M4 14h36M4 27h36M10 9v23M22 9v23M34 9v23"/></svg>Rail</button>`+Object.entries(PIECES).map(([k,p])=>`<button data-p="${k}" aria-pressed="${outil===k}" ${b1?'disabled':''}><svg viewBox="0 0 44 40">${p.s}</svg>${DUEL?p.n+' '+VALEUR[k]+' pt'+(VALEUR[k]>1?'s':''):S.pieces[k]?p.n:p.n+' · '+p.p+' pièces'}</button>`).join('');
  $('bac').hidden=$('b-annule').hidden=$('b-vide').hidden=!!b1||!!visite;$('b-vite').hidden=!b1||!!DUEL;$('b-voter').hidden=!visite||!!b1||visite.id===MOI;$('b-annule').disabled=!histo.length||!!b1;if(!b1)duo(0);$('b-vide').disabled=$('b-ex').disabled=$('b-magasin').disabled=$('b-or').disabled=!!b1;$('lancer').textContent=b1?'Arrêter':relance?'Repartir du drapeau':'Lancer la bille'}
-function haut(k){const s=par(sel);memo();s.h+=k;SON.pose();const q=avant(s.i),e=(q&&souci(q,s))||(s.to&&souci(s,par(s.to)));dis(e||'Un rail plus en pente fait rouler la bille plus vite.');sauve();maj()}
+function haut(k){const s=par(sel);memo();s.h+=k;SON.pose();const q=avant(s.i),e=(q&&souci(q,s))||suites(s).map(b=>souci(s,b)).find(Boolean);dis(e||'Un rail plus en pente fait rouler la bille plus vite.');sauve();maj()}
 /* Où poser : le sol, ou le dessus d'un jouet en bois (cubes, arche, anneaux). Jamais sur la peluche, la chaussette ou le chat. */
 const DOUX=['sur la peluche','sur la chaussette','sur le chat qui dort'];
 function socle(x,z){for(const o of L.o)if(Math.hypot(o[1]-x,o[2]-z)<OBS[o[0]].r+.4){const h=TH[S.decor],m=S.decor==='bois'?[4,2,2][o[0]]:h&&h.jouet?h.jouet[o[0]]:0;return m?{x:o[1],z:o[2],m,jouet:1}:{non:'On ne pose rien '+(h?h.non:DOUX)[o[0]]+' !'}};if(L.r&&z>L.r[0]-.4&&z<L.r[1]+.4)return{non:'Ça tomberait à l\'eau ! Pose la pièce sur une rive.'};return{x,z,m:0}}
 const mini=p=>sous(p.t)+(socle(p.x,p.z).m||0);
 /* Dans un décor sans jouets en bois, les pièces posées sur un obstacle sont retirées */
-function nettoie(){let n=0;for(const p of[...P])if(!p.fx&&socle(p.x,p.z).non){const q=avant(p.i);if(q)q.to=p.to||null;P=P.filter(o=>o!==p);n++}return n}
-const relie=p=>{let q=P[0];while(q){if(q===p)return true;q=q.to&&par(q.to)}return false};
-const bout=()=>{let q=P[0];while(q.to&&par(q.to))q=par(q.to);return q};
+function nettoie(){let n=0;for(const p of[...P])if(!p.fx&&socle(p.x,p.z).non){const q=avant(p.i);remplace(q,p.i,p.to);P=P.filter(o=>o!==p);n++}return n}
+const relie=p=>suit(P[0],q=>q===p);
+/* Le bout ouvert du circuit : là où la prochaine pièce s'accroche. L'arrivée seulement si tout est fini. */
+const bout=()=>{let o=null,a=P[0];suit(P[0],q=>{a=q;if(q.t==='arrivee')return false;if(!suites(q).length||q.t==='aiguillage'&&suites(q).length<2&&q.to){if(!o||o.t==='aiguillage')o=q}return false});return o||P.find(p=>p.t==='arrivee'&&relie(p))||a};
+const liens=()=>P.filter(relie).flatMap(q=>[['to',q.to],['to2',q.to2]].map(([k,i])=>i&&par(i)&&[q,par(i),k]).filter(Boolean));
 /* Accroche a et b, dans le bon sens tout seul. Un rail impossible est posé en rouge, avec le conseil pour le réparer. */
 function lie(a,b){if(b.t==='depart'||a.t==='arrivee'||(!relie(a)&&relie(b)&&b.t!=='arrivee'))[a,b]=[b,a];
- for(let q=b;q;q=q.to&&par(q.to))if(q===a)return{non:'Ces deux pièces sont déjà sur le même chemin.'};
- const v=avant(b.i);if(v)v.to=null;a.to=b.i;return{a,b,e:souci(a,b)}}
+ if(suit(b,q=>q===a))return{non:'Ces deux pièces sont déjà sur le même chemin.'};
+ /* les deux voies d'un aiguillage peuvent finir à la même arrivée */
+ for(const v of P)if(v!==a&&(v.to===b.i||v.to2===b.i)&&!(b.t==='arrivee'&&relie(v)&&relie(a)&&P.some(p=>p.t==='aiguillage'&&relie(p))))remplace(v,b.i,null);
+ if(a.t==='aiguillage'&&a.to&&a.to!==b.i){if(a.to2)a.to=a.to2;a.to2=b.i}else a.to=b.i;return{a,b,e:souci(a,b)}}
 const conseil=o=>o.e?'Rail rouge : '+o.e:o.b.t==='arrivee'?(relie(o.b)?'Le circuit est complet : lance la bille !':'Rail accroché à l\'arrivée !'):'Rail accroché !';
 $('bac').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(!k)return;if(k==='rail'){if(outil==='rail'){outil=null;deb=null;regarde(pref==='haut'?'haut':'cote');dis('');return maj()}return outilRail()}
  if(!S.pieces[k]){const c=PIECES[k].p;if(S.or<c)return dis(`Il te faut ${c} pièces d'or pour cette pièce.`);if(outil!=='?'+k){outil='?'+k;return dis(`${PIECES[k].n} : ${c} pièces d'or, puis illimité. Touche encore pour acheter.`)}S.or-=c;S.pieces[k]=1;garde();argent();SON.sou()}
@@ -945,15 +974,15 @@ function caseLibre(x,z){let m=1e9,o=null;for(let a=-LX;a<=LX;a++)for(let b=-LZ;b
 function place(x,z){let cote='';for(const o of L.o)if(Math.hypot(o[1]-x,o[2]-z)<OBS[o[0]].r*.8)cote=socle(o[1],o[2]).non||'';
  const so=caseLibre(x,z);if(!so)return{non:'Il n\'y a pas assez de place ici.'};x=so.x;z=so.z;
  /* sur un rail rouge proche, sinon au bout du circuit ; si le circuit est complet, sur le rail le plus proche */
- let s=null,dm=4;const fini=bout().t==='arrivee';for(let q=P[0];q.to&&par(q.to);q=par(q.to)){const b=par(q.to);if(!fini&&!souci(q,b))continue;const dx=b.x-q.x,dz=b.z-q.z,k=Math.max(0,Math.min(1,((x-q.x)*dx+(z-q.z)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(q.x+k*dx-x,q.z+k*dz-z);if(d<(fini?dm===4?1e9:dm:dm)){dm=d===4?4.01:d;s=q}}
- if(!s)s=bout();
- const h0=s.h-chute(s.t),m=sous(outil)+so.m,p={i:nid++,t:outil,x,z,h:0},su=s.to&&par(s.to),d0=Math.max(m,outil==='turbo'?h0:h0-1);P.push(p);s.to=p.i;if(su)p.to=su.i;
+ let s=null,cl='to',dm=4;const fini=bout().t==='arrivee';for(const[q,b,cle]of liens()){if(!fini&&!souci(q,b))continue;const dx=b.x-q.x,dz=b.z-q.z,k=Math.max(0,Math.min(1,((x-q.x)*dx+(z-q.z)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(q.x+k*dx-x,q.z+k*dz-z);if(d<(fini?dm===4?1e9:dm:dm)){dm=d===4?4.01:d;s=q;cl=cle}}
+ if(!s){s=bout();cl=s.t==='aiguillage'&&s.to?'to2':'to'}
+ const h0=s.h-chute(s.t),m=sous(outil)+so.m,p={i:nid++,t:outil,x,z,h:0},su=s[cl]&&par(s[cl]),d0=Math.max(m,outil==='turbo'?h0:h0-1);P.push(p);s[cl]=p.i;if(su)p.to=su.i;
  /* la meilleure hauteur : celle où les rails tiennent, la plus proche d'une pente douce */
  let mieux=1e9;for(let h=m;h<=hmax(outil);h++){p.h=h;const n=(souci(s,p)?100:0)+(su&&souci(p,su)?40:0)+(h>h0?20:0)+Math.abs(h-d0);if(n<mieux){mieux=n;p.b=h}}p.h=p.b;delete p.b;
  return{p,su,so,cote,e:souci(s,p)||(su?souci(p,su):'')}}
 function pose(x,z){memo();const o=place(x,z);if(o.non){histo.pop();dis(o.non);return maj()}const{p,su,so,e,cote}=o;
  SON.pose();sel=p.i;sauve();outil=null;if(pref!=='haut')regarde('cote');
- dis(e?'Rail rouge : '+e:cote?cote+' Je l\'ai mise juste à côté.':p.t==='ascenseur'?'La bille va monter de 4 hauteurs, sans élan !':p.t==='canon'?'Le canon tire dans n\'importe quelle direction, même sans élan !':p.t==='xylophone'?'Fais un long rail après le xylophone : la mélodie sera plus longue !':p.t==='tunnel'?(p.to?'La bille entre par « Entrée », passe sous le sol, et ressort par « Sortie ».':'Voilà l\'entrée ! Touche maintenant la pièce où la bille doit ressortir.'):p.t==='turbo'?'Après l\'accélérateur, la bille peut remonter de 2 hauteurs !':so.jouet?'Posé sur le jouet, et le rail est accroché !':su?'Pièce ajoutée au milieu du circuit !':'Rail accroché ! Ajoute une pièce, ou touche l\'arrivée pour finir.');maj()}
+ dis(e?'Rail rouge : '+e:cote?cote+' Je l\'ai mise juste à côté.':p.t==='aiguillage'?'Deux sorties ! Relie-le à une pièce, puis à une deuxième.':p.t==='trampoline'?'Boing ! La bille rebondit jusqu\'à la pièce suivante, même 3 hauteurs plus haut.':p.t==='ventilateur'?'Le vent pousse la bille sur tout le rail qui suit, même en montée.':p.t==='balancoire'?'La balançoire berce la bille, puis la laisse repartir tout doucement.':p.t==='ascenseur'?'La bille va monter de 4 hauteurs, sans élan !':p.t==='canon'?'Le canon tire dans n\'importe quelle direction, même sans élan !':p.t==='xylophone'?'Fais un long rail après le xylophone : la mélodie sera plus longue !':p.t==='tunnel'?(p.to?'La bille entre par « Entrée », passe sous le sol, et ressort par « Sortie ».':'Voilà l\'entrée ! Touche maintenant la pièce où la bille doit ressortir.'):p.t==='turbo'?'Après l\'accélérateur, la bille peut remonter de 2 hauteurs !':so.jouet?'Posé sur le jouet, et le rail est accroché !':su?'Pièce ajoutée au milieu du circuit !':'Rail accroché ! Ajoute une pièce, ou touche l\'arrivée pour finir.');maj()}
 /* Aperçu : pendant que le doigt glisse, on voit la pièce et son rail à leur place */
 let av=null;
 function viseSol(e,h=0){const X=e.clientX,Y=e.clientY-h;
@@ -972,23 +1001,37 @@ function touchePiece(i){const s=sel&&par(sel),p=par(i);let o=null;
  else if(s&&s!==p&&!s.to&&s.t!=='arrivee'&&relie(s)&&!relie(p)&&!avant(i)){memo();o=lie(s,p)}
  if(o){if(o.non){histo.pop();dis(o.non);deb=null;return maj()}SON.pose();sauve();dis(conseil(o))}
  deb=null;sel=o&&!o.non&&o.b.t!=='arrivee'?o.b.i:i;outil=null;if(pref!=='haut'&&vue!=='cote')regarde('cote');maj()}
-function lance(){if(b1)return arret();partie();sel=null;outil=null;const id=relance&&par(relance)?relance:P[0].i;b1=nouvelle(id);acc=0;duo(1);regarde(prefB);if(suivre){/* la caméra part juste derrière la bille */const a=b1.c.pts,d=a[1].clone().sub(a[0]).setY(0).normalize();b1.d.copy(d);pc.copy(derriere(b1));cible.copy(b1.pos)}bm.rotation.set(0,0,0);dis(relance?'La bille repart du drapeau.':'C\'est parti !');maj()}
+/* Les billes qui suivent : elles partent l'une après l'autre, chacune roule pour elle-même */
+const gS=new T.Group();sc.add(gS);const NB=[1,3,5];
+function videSuite(){suite=[];videG(gS)}
+function prepSuite(id){videSuite();const n=demo||DUEL||visite?1:S.nb||1;if(n<2)return;const mes=Object.keys(BILLES).filter(k=>S.billes[k]),d=Math.max(0,mes.indexOf(S.bille));for(let k=1;k<n;k++){const c=mes[(d+k)%mes.length],m=faitBille(c);gS.add(m);suite.push({id:c,m,b:nouvelle(id,tour+k),at:k*1.5,acc:0,t0:0})}}
+function avanceSuite(dt){for(const q of suite){const b=q.b;if(q.at>0){q.at-=dt;if(q.at>0)continue}q.m.visible=!q.fini&&(b.etat!=='roule'||!cache(b));if(q.fini)continue;
+  if(b.etat==='roule'||b.etat==='recul'){q.acc+=dt*.38*(vite?2.6:1);while(q.acc>PH&&(b.etat==='roule'||b.etat==='recul')){q.acc-=PH;b.etat==='roule'?pas(b):pasR(b)}if(b.etat==='gagne'){q.fini=1;SON.drapeau();continue}if(b.etat==='recul'&&(b.fixe>.42||b.t>3.6)){q.fini=1;continue}}
+  else if(b.etat==='tombe'){b.t+=dt;b.vit.y-=14*dt;for(let i=0;i<4;i++){b.pos.addScaledVector(b.vit,dt/4);rebond(b)}if(b.pos.y<.25){b.pos.y=.25;b.vit.y=Math.abs(b.vit.y)*.45;b.vit.x*=.7;b.vit.z*=.7}if(b.t>1.7){q.fini=1;continue}}
+  if(!b1)return;for(const n of b.bruit)if(n==='xylo'){const k=b1.nx;b1.nx=b.nx;SON.xylo();b1.nx=k}b.bruit=[];placeBille(b,q.m,q.id,dt,q)}}
+/* Pose une bille à sa place et la fait tourner sur elle-même */
+function placeBille(b,m,id,dt,o){const h=dessus(b);m.position.copy(b.pos).addScaledVector(h,.17);
+ if(BILLES[id].face){m.rotation.set(0,Math.atan2(b.d.x,b.d.z),0);if(h.y<.999){const X=V().crossVectors(h,b.d).normalize();m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(X,V().crossVectors(b.d,X).normalize(),b.d))}m.rotateZ(Math.sin(o.t0+=dt*b.v*2)*.18);if(b.etat==='tombe')m.rotateX(b.t*7)}
+ else{const ax=V().crossVectors(h,b.d);if(ax.lengthSq()>.01)m.rotateOnWorldAxis(ax.normalize(),b.v*dt/.25)}}
+function lance(){if(b1)return arret();partie();sel=null;outil=null;const id=relance&&par(relance)?relance:P[0].i;b1=nouvelle(id);prepSuite(id);acc=0;duo(1);regarde(prefB);if(suivre){/* la caméra part juste derrière la bille */const a=b1.c.pts,d=a[1].clone().sub(a[0]).setY(0).normalize();b1.d.copy(d);pc.copy(derriere(b1));cible.copy(b1.pos)}bm.rotation.set(0,0,0);dis(relance?'La bille repart du drapeau.':'C\'est parti !');maj()}
 let demo=null;
-function arret(){b1=null;if(niv<0)return;const d=demo;if(d){demo=null;P=JSON.parse(d.P);nid=d.n;relance=d.r}regarde(pref);if(!relance&&cles.size){cles.clear();pieces3D()}sel=relance||P[0].i;if(d)dis('À toi maintenant ! Construis ton propre circuit.');maj()}
-function gagne(){if(niv<0){b1=null;return}if(DUEL){if(suivre)regarde('haut');const a=P.find(p=>p.t==='arrivee');artifice(V(a.x,yh(a.h),a.z));dis('Ta bille est arrivée ! Regarde tes points en haut.');duo(3);return}if(demo){const d=demo;dis('Voilà une solution. Il y en a plein d\'autres !');setTimeout(()=>{if(demo===d)arret()},1800);return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));if(visite){dis(`Bravo ${visite.nom} !`);const b=b1;setTimeout(()=>{if(b1===b)arret()},4200);return}
- if(niv===LIBRE){S.okLibre=empreinte(P);garde();const l=longueur(),mieux=l>(S.record||0);if(mieux){S.record=l;garde()}S.loops=Math.max(S.loops||0,b1.loops);badges();dis(mieux?`Nouveau record : ${l} mètres !`:`Bravo, ${l} mètres ! Ton record : ${S.record} mètres.`);const b=b1;setTimeout(()=>{if(b1===b)arret()},4200);return}
+function arret(){const roulait=!!b1;b1=null;if(suite.length&&aigs())tour+=suite.length;videSuite();if(niv<0)return;if(roulait&&aigs())tour++;const d=demo;if(d){demo=null;P=JSON.parse(d.P);nid=d.n;relance=d.r}regarde(pref);if(!relance&&cles.size){cles.clear();pieces3D()}sel=relance||P[0].i;if(d)dis('À toi maintenant ! Construis ton propre circuit.');maj()}
+/* On attend que les billes qui suivent soient arrivées aussi (14 secondes au plus) */
+function finit(ms,t=0){const b=b1;setTimeout(()=>{if(b1!==b)return;if(suite.some(q=>!q.fini)&&t<14000)return finit(500,t+500);arret()},ms)}
+function gagne(){if(niv<0){b1=null;return}if(DUEL){if(suivre)regarde('haut');const a=P.find(p=>p.t==='arrivee');artifice(V(a.x,yh(a.h),a.z));dis('Ta bille est arrivée ! Regarde tes points en haut.');duo(3);return}if(demo){const d=demo;dis('Voilà une solution. Il y en a plein d\'autres !');setTimeout(()=>{if(demo===d)arret()},1800);return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));if(visite){dis(`Bravo ${visite.nom} !`);finit(4200);return}
+ if(niv===LIBRE){S.okLibre=empreinte(P);garde();const l=longueur(),mieux=l>(S.record||0);if(mieux){S.record=l;garde()}S.loops=Math.max(S.loops||0,b1.loops);badges();dis(mieux?`Nouveau record : ${l} mètres !`:`Bravo, ${l} mètres ! Ton record : ${S.record} mètres.`);finit(4200);return}
  const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;const nb=P.filter(p=>!p.fx&&relie(p)).length,D=S.defis[niv]=S.defis[niv]||{},gd=[];if(!D.p&&nb<=maxi(L)){D.p=1;gd.push(10)}if(!D.c&&(S.pris[niv]||[]).length>=L.c.length){D.c=1;gd.push(10)}
  const bo=Math.min(30,(b1.loops+b1.sauts)*5),pb=Math.max(0,bo-(S.bonus[niv]||0));if(pb)S.bonus[niv]=bo;S.loops=Math.max(S.loops||0,b1.loops);const gx=gd.length*10+pb;S.or+=gx;
  if(niv===0)S.tuto=1;S.or+=g;S.pts=S.pts||{};const pl=!S.pts[niv]&&window.MesJeux&&MesJeux.session&&MesJeux.session();if(pl)S.pts[niv]=1;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;if(pl)try{Promise.resolve(MesJeux.award('bille',[[10,'Niveau '+num(n)+' réussi']])).then(x=>{if(!x){S.pts[n]=0;garde()}})}catch(e){}
 badges();$('fin-d').innerHTML=listeD(n);$('fin-t').textContent=`Tu gagnes ${g+gx} pièces d'or`+(pb?`, dont ${pb} pour tes loopings et tes sauts`:'')+(pl?', et 10 points et 1 pièce pour le lanceur !':'.')+(n===DER?' Tu as terminé le dernier niveau, chapeau !':'');$('b-suite').textContent=n===DER?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
 /* ---------- Galerie : chacun peut montrer son circuit du mode libre ; tout est dans la colonne « bille » de chaque joueur ---------- */
 let visite=null,gJ=0,gens=[];
-const serre=q=>q.map(p=>[p.t,p.x,p.z,p.h,p.to?q.findIndex(o=>o.i===p.to):-1]);
+const serre=q=>q.map(p=>{const k=i=>i?q.findIndex(o=>o.i===i):-1,c=[p.t,p.x,p.z,p.h,k(p.to)];if(p.to2)c.push(k(p.to2));return c});
 const empreinte=q=>{let h=7;for(const c of JSON.stringify(serre(q)))h=(h*31+c.charCodeAt(0))%2147483647;return h};
 /* On vérifie tout ce qui vient d'un autre joueur avant de l'afficher */
 function ouvreCircuit(g){if(!g||typeof g!=='object'||!Array.isArray(g.p)||g.p.length<2||g.p.length>160||!DECORS[g.d]||!Number.isFinite(g.t))return null;const en=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;let q=[];
- for(let k=0;k<g.p.length;k++){const c=g.p[k];if(!Array.isArray(c)||!(c[0]==='depart'||c[0]==='arrivee'||Object.hasOwn(PIECES,c[0]))||!en(c[1],-GX,GX)||!en(c[2],-GZ,GZ)||!en(c[3],0,hmax(c[0]))||!en(c[4],-1,g.p.length-1)||c[4]===k)return null;const p={i:k+1,t:c[0],x:c[1],z:c[2],h:c[3]};if(c[4]>=0)p.to=c[4]+1;if(p.t==='depart'||p.t==='arrivee')p.fx=1;q.push(p)}
- if(q[0].t!=='depart'||q.filter(p=>p.t==='depart').length!==1||q.filter(p=>p.t==='arrivee').length!==1)return null;for(const p of q){let n=0,o=p;while(o){if(n++>q.length)return null;o=o.to&&q.find(z=>z.i===o.to)}}return{P:q,d:g.d,t:g.t,m:en(g.m,0,2000)?g.m:0}}
+ for(let k=0;k<g.p.length;k++){const c=g.p[k];if(!Array.isArray(c)||!(c[0]==='depart'||c[0]==='arrivee'||Object.hasOwn(PIECES,c[0]))||!en(c[1],-GX,GX)||!en(c[2],-GZ,GZ)||!en(c[3],0,hmax(c[0]))||!en(c[4],-1,g.p.length-1)||c[4]===k)return null;const p={i:k+1,t:c[0],x:c[1],z:c[2],h:c[3]};if(c[4]>=0)p.to=c[4]+1;if(c.length>5){if(c[0]!=='aiguillage'||!en(c[5],0,g.p.length-1)||c[5]===k||c[5]===c[4])return null;p.to2=c[5]+1}if(p.t==='depart'||p.t==='arrivee')p.fx=1;q.push(p)}
+ if(q[0].t!=='depart'||q.filter(p=>p.t==='depart').length!==1||q.filter(p=>p.t==='arrivee').length!==1)return null;{/* jamais de boucle sans fin */const et={},tourne=p=>{if(et[p.i]===2)return false;if(et[p.i])return true;et[p.i]=1;for(const i of[p.to,p.to2])if(i&&tourne(q[i-1]))return true;et[p.i]=2;return false};if(q.some(tourne))return null}return{P:q,d:g.d,t:g.t,m:en(g.m,0,2000)?g.m:0}}
 function vignette(c){const m=[P,L,niv,sel,b1,vue,outil];let u='';try{P=c.P;L=N[LIBRE];niv=-1;sel=null;b1=null;outil=null;vue='haut';plateau(true);decor(c.d);videG(gC);sousM=[];dessine();gR.visible=false;const vb=bm.visible;bm.visible=false;gD.children.forEach(o=>o.visible=true);const f=sc.fog;sc.fog=null;rnd.setPixelRatio(1);rnd.setSize(480,300,false);cam.clearViewOffset();cam.aspect=1.6;cam.fov=30;cam.updateProjectionMatrix();cam.position.set(21,24,33);cam.lookAt(0,1.6,0);rnd.render(sc,cam);u=$('vue').toDataURL('image/jpeg',.84);bm.visible=vb;sc.fog=f}finally{[P,L,niv,sel,b1,vue,outil]=m;plateau(niv===LIBRE);rnd.setPixelRatio(finesse())}return u}
 /* Photo du circuit : la scène sans les boutons, avec une légende */
 function prendPhoto(){const g=[niv,sel,b1,vue,outil],W=1600,H=1200,e=LZ/8,o=document.createElement('canvas'),nom=(()=>{try{const q=MesJeux.session();return q&&q.pseudo||''}catch(x){return''}})(),m=longueur(),titre=visite?'Circuit de '+visite.nom:niv===LIBRE?'Mon circuit':`Niveau ${num(niv)} : ${L.n}`;o.width=W;o.height=H+130;
@@ -1017,7 +1060,7 @@ $('b-publie').onclick=async()=>{const q=S.plans[LIBRE];if(!q)return;const m=[P,L
 $('b-retire').onclick=async()=>{S.galerie=null;garde();await monte();galerie()};
 $('b-voter').onclick=()=>{if(!visite)return;voter(visite);majVote();dis((S.votes||{})[visite.id]===visite.t?'Merci pour ton vote !':'Vote retiré.')};
 const majVote=()=>{const x=visite&&(S.votes||{})[visite.id]===visite.t;$('b-voter').textContent=x?'Voté !':'Voter';$('b-voter').setAttribute('aria-pressed',!!x)};
-function ouvre(n,vis){visite=vis||null;document.body.classList.toggle('visite',!!visite);niv=n;L=n<0?DEMO:N[n];b1=null;demo=null;sel=null;outil=null;relance=null;plateau(n===LIBRE);cles.clear();porte=0;histo=[];$('fin').hidden=true;
+function ouvre(n,vis){visite=vis||null;document.body.classList.toggle('visite',!!visite);niv=n;L=n<0?DEMO:N[n];b1=null;videSuite();tour=0;demo=null;sel=null;outil=null;relance=null;plateau(n===LIBRE);cles.clear();porte=0;histo=[];$('fin').hidden=true;
  if(n<0)modele(DEMO);else{const s=visite?visite.P:S.plans[n];if(s){P=JSON.parse(JSON.stringify(s));nid=Math.max(...P.map(p=>p.i))+1;/* départ, drapeau et arrivée suivent toujours le niveau */const F=n===LIBRE?[]:[L.d,...L.f,L.a];P.filter(p=>p.fx).forEach((p,k)=>{if(F[k])[p.x,p.z,p.h]=F[k]})}else vide(L);sel=P[0].i;$('titre').textContent=n===LIBRE?L.n:`${num(n)}. ${L.n}`;$('b-ex').hidden=n===LIBRE;deb=null;dis(n===LIBRE?'Construis ce que tu veux : le terrain est immense !':n===2?'Attrape une pièce en bas et glisse-la sur le terrain !':'Attrape « Virage » en bas et glisse-le sur le terrain. Dans un cercle doré, il gagne la pièce !')}
  if(n<0){suivre=false;cam.fov=42;or.a=.55;or.b=.92;gR.visible=false;taille()}else regarde(pref);if(n>=0&&nettoie()){sel=P[0].i;dis('Dans ce décor, on ne pose rien sur certains objets : j\'ai retiré ces pièces.')}decor(visite?visite.d:S.decor);avantPlan();pieces3D();maj();$('regles').hidden=true;if(visite){majVote();dis('Lance la bille pour voir ce circuit !')}if(n>=0&&!visite&&!(S.vu&&S.vu[n]))regles()}
 /* ---------- Écrans ---------- */
@@ -1085,7 +1128,7 @@ $('b-ex').onclick=()=>{/* démonstration : on regarde, sans rien gagner, puis on
  const d={P:JSON.stringify(P),n:nid,r:relance};cles.clear();pieces3D();modele(L);relance=null;demo=d;lance();dis('Regarde bien : c\'est un exemple. Ensuite, ce sera à toi !')};
 const listeD=n=>{const D=S.defis[n]||{},l=N[n],k=maxi(l);return`<li class="${D.c?'ok':''}">Attraper les ${l.c.length} pièces d'or (${(S.pris[n]||[]).length} sur ${l.c.length})</li><li class="${D.p?'ok':''}">Réussir avec ${k} pièce${k>1?'s':''} de circuit maximum</li>`};
 /* Mode libre : la longueur du circuit, et le record */
-const longueur=()=>{const q=chemin(P[0].i).pts;let l=0;for(let i=1;i<q.length;i++)l+=q[i].distanceTo(q[i-1]);return Math.round(l)};
+const longueur=()=>{const m=k=>{const q=chemin(P[0].i,k).pts;let l=0;for(let i=1;i<q.length;i++)l+=q[i].distanceTo(q[i-1]);return Math.round(l)};return aigs()?Math.max(m(0),m(1),m(2),m(3)):m(0)};
 function badges(){if(!window.MesJeux||!MesJeux.badges||!MesJeux.session())return;const n=N.map((_,i)=>i).filter(i=>i!==LIBRE&&S.fait[i]),v=[['bille_10',n.length>=10],['bille_roi',n.length>=N.length-1],['bille_cle',n.filter(i=>N[i].k).length>=5],['bille_loop',(S.loops||0)>=3],['bille_malin',Object.keys(S.defis).filter(i=>S.defis[i].p).length>=10],['bille_archi',(S.record||0)>=100]].filter(([k,o])=>o&&!S.badges[k]).map(x=>x[0]);
  if(v.length)MesJeux.badges(v).then(l=>{if(!l)return;v.forEach(k=>S.badges[k]=1);garde();if(l.length)setTimeout(()=>dit('Badge : '+l.map(k=>MesJeux.BADGES[k][1]).join(', ')+' !'),900)}).catch(()=>{})}
 /* La main du niveau 1 : elle montre quoi faire, étape par étape */
@@ -1097,7 +1140,11 @@ function guide(dt){const e=$('doigt');const on=niv===0&&!S.tuto&&!S.fait[0]&&!de
  else{q=et==='fin'?ec(L.a[0],yh(L.a[2]),L.a[1]):cb('#lancer');q[2]=.9+Math.abs(Math.sin(gu*3.2))*.2}
  e.hidden=false;e.style.transform=`translate(${q[0]-20}px,${q[1]-6}px) scale(${q[2]})`;e.style.transformOrigin='20px 6px'}
 /* La première fois qu'on prend une nouvelle pièce, une petite fiche dit à quoi elle sert */
-const AIDES={tunnel:['Le tunnel','<path d="M8 74h36c16 0 16 0 24-22h12" stroke="#ff86ab"/><path d="M80 52v58" stroke="#5fc9a4" stroke-width="22" stroke-linecap="butt"/><path d="M224 110V78q0-18 18-18h4" stroke="#5fc9a4" stroke-width="22" stroke-linecap="butt"/><path d="M250 60h62" stroke="#ff86ab"/><path d="M0 110h320" stroke="#e9b980" stroke-width="6"/><path d="M92 132h108M184 120l18 12-18 12" stroke="#1f8f6c" stroke-dasharray="none"/><circle cx="50" cy="60" r="11" fill="#ff5c8a" stroke="none"/>',['Pose-le : c\'est l\'<b class="v">Entrée</b>. La bille tombe dedans.','Relie-le à une autre pièce : la <b class="s">Sortie</b> se place juste devant.','Entre les deux, la bille passe sous le sol. Rien ne la gêne, même la rivière !']],
+const AIDES={aiguillage:['L\'aiguillage','<path d="M8 78h110M150 70Q190 60 220 34h92M150 86Q190 96 220 122h92" stroke="#ff86ab"/><circle cx="134" cy="78" r="20" fill="#ffb870" stroke="none"/><path d="M126 86l18-18M132 67h13v13" stroke="#232c63" stroke-width="7"/><circle cx="50" cy="66" r="11" fill="#ff5c8a" stroke="none"/><circle cx="262" cy="22" r="11" fill="#7db7ff" stroke="none"/>',['Il a deux sorties : relie-le à une pièce, puis à une autre.','La flèche rose montre la prochaine voie. Elle change à chaque bille.','Les deux chemins peuvent finir à la même arrivée. Essaie avec 3 billes : bouton « Billes » dans le menu !']],
+ trampoline:['Le trampoline','<path d="M8 104h64" stroke="#ff86ab"/><path d="M84 106q34 18 68 0M88 106v28M148 106v28" stroke="#2fa58e"/><path d="M118 92Q150-26 236 62" stroke="#232c63" stroke-dasharray="1 13"/><path d="M226 74h86" stroke="#ff86ab"/><circle cx="44" cy="90" r="11" fill="#ff5c8a" stroke="none"/>',['La bille tombe dessus et rebondit : boing !','Elle atterrit sur la pièce suivante, jusqu\'à 3 hauteurs plus haut.','Elle n\'a pas besoin d\'élan, mais il ne va pas très loin.']],
+ ventilateur:['Le ventilateur','<path d="M8 118h90L300 52" stroke="#ff86ab"/><circle cx="98" cy="78" r="28" fill="#ffffff" stroke="#7db7ff"/><path d="M98 60v36M80 78h36" stroke="#ff86ab"/><path d="M140 66l40-13M150 88l46-15M206 46l40-13" stroke="#7db7ff"/><circle cx="46" cy="104" r="11" fill="#ff5c8a" stroke="none"/>',['Il souffle sur tout le rail qui le suit.','La bille accélère et peut remonter de 3 hauteurs.','Plus le rail est long, plus elle est poussée longtemps.']],
+ balancoire:['La balançoire','<path d="M8 104h80M232 104h80" stroke="#ff86ab"/><path d="M104 134l28-116h56l28 116" stroke="#ff86ab"/><path d="M146 20l-14 84M176 20l-14 84" stroke="#8b6cf0" stroke-width="5"/><path d="M118 104h58" stroke="#8b6cf0"/><circle cx="147" cy="90" r="11" fill="#ff5c8a" stroke="none"/>',['La bille monte sur la nacelle et se balance.','Elle perd tout son élan, puis repart doucement.','Mets-la juste avant un virage serré : la bille ne sortira plus du rail !']],
+ tunnel:['Le tunnel','<path d="M8 74h36c16 0 16 0 24-22h12" stroke="#ff86ab"/><path d="M80 52v58" stroke="#5fc9a4" stroke-width="22" stroke-linecap="butt"/><path d="M224 110V78q0-18 18-18h4" stroke="#5fc9a4" stroke-width="22" stroke-linecap="butt"/><path d="M250 60h62" stroke="#ff86ab"/><path d="M0 110h320" stroke="#e9b980" stroke-width="6"/><path d="M92 132h108M184 120l18 12-18 12" stroke="#1f8f6c" stroke-dasharray="none"/><circle cx="50" cy="60" r="11" fill="#ff5c8a" stroke="none"/>',['Pose-le : c\'est l\'<b class="v">Entrée</b>. La bille tombe dedans.','Relie-le à une autre pièce : la <b class="s">Sortie</b> se place juste devant.','Entre les deux, la bille passe sous le sol. Rien ne la gêne, même la rivière !']],
  canon:['Le canon','<path d="M8 96h66" stroke="#ff86ab"/><path d="M84 100l44-44" stroke="#5a6be0" stroke-width="34" stroke-linecap="butt"/><circle cx="88" cy="110" r="17" fill="#ffc83d" stroke="none"/><path d="M146 38Q216-14 282 78" stroke="#232c63" stroke-dasharray="1 13"/><path d="M268 96h46" stroke="#ff86ab"/><circle cx="40" cy="82" r="11" fill="#ff5c8a" stroke="none"/>',['La bille entre par la porte ronde, à l\'arrière.','Boum ! Elle est tirée jusqu\'à la pièce suivante, même très loin.','Pas besoin d\'élan : il marche aussi quand la bille arrive doucement.']],
  ascenseur:['L\'ascenseur','<path d="M8 124h108M204 34h108" stroke="#ff86ab"/><rect x="124" y="14" width="72" height="122" rx="16" fill="#8fdcff66" stroke="#ffc83d"/><path d="M160 104V46M142 64l18-20 18 20" stroke="#1f8f6c"/><circle cx="60" cy="110" r="11" fill="#ff5c8a" stroke="none"/>',['La bille entre en bas et monte toute seule.','Elle ressort 4 hauteurs plus haut.','Mets la pièce suivante en haut pour repartir dans une grande descente !']],
  xylophone:['Le xylophone','<path d="M10 60l300 44M10 92l300 44" stroke="#ff86ab"/>'+['#ff5c6c','#ff9d42','#ffd83d','#5fcf80','#4ac3e0','#5a8bff','#a77bf0'].map((c,i)=>`<path d="M${40+i*38} ${50+i*6}v${64-i*4}" stroke="${c}" stroke-width="20" stroke-linecap="butt"/>`).join('')+'<circle cx="60" cy="50" r="11" fill="#ff5c8a" stroke="none"/>',['Il pose des lames de couleur sur le rail qui le suit.','La bille joue une note sur chaque lame.','Plus ce rail est long, plus la mélodie est longue !']]};
@@ -1114,7 +1161,8 @@ let sur=0;const boutonP=()=>{const o=niv>=0&&niv!==LIBRE&&!visite&&!DUEL&&!S.fai
 $('b-passe').onclick=e=>{if(S.or<PASSE){sur=0;dis(`Il te manque ${PASSE-S.or} pièces d'or pour passer ce niveau.`);return}if(!sur){sur=1;e.stopPropagation();boutonP();return dis(`Passer ce niveau coûte ${PASSE} pièces d'or. Il ne donne pas de points, mais tu pourras y revenir. Touche encore pour confirmer.`)}sur=0;if(b1)arret();S.or-=PASSE;S.passe[niv]=1;garde();argent();SON.drapeau();const n=num(niv);ouvre(suivantN(niv));dis(`Niveau ${n} passé ! Voici le suivant.`)};
 $('b-menu').onclick=()=>{sur=0;boutonP();menu($('menu').hidden)};$('menu').addEventListener('click',()=>menu(false));$('vue').addEventListener('pointerdown',()=>menu(false));
 $('b-cam').onclick=()=>{const l=Object.keys(VUES);if(b1){prefB=l[(l.indexOf(prefB)+1)%3];regarde(prefB)}else{pref=pref==='cote'?'haut':'cote';outil=null;regarde(pref);maj()}};
-const son=()=>{$('b-bruit').textContent='Bruit : '+BRUITS[BRUITS[S.bruit]?S.bruit:'bois'];$('b-son').textContent='Son : '+(S.son?'oui':'non');$('b-son').setAttribute('aria-pressed',!!S.son)};$('b-son').onclick=()=>{S.son=S.son?0:1;garde();son()};
+const son=()=>{$('b-nb').textContent='Billes : '+(S.nb||1);$('b-bruit').textContent='Bruit : '+BRUITS[BRUITS[S.bruit]?S.bruit:'bois'];$('b-son').textContent='Son : '+(S.son?'oui':'non');$('b-son').setAttribute('aria-pressed',!!S.son)};$('b-son').onclick=()=>{S.son=S.son?0:1;garde();son()};
+const boutonN=()=>{$('b-nb').textContent='Billes : '+(S.nb||1)};boutonN();$('b-nb').onclick=e=>{e.stopPropagation();S.nb=NB[(NB.indexOf(S.nb||1)+1)%NB.length];garde();boutonN();if(!b1)dis(S.nb>1?`${S.nb} billes partiront l'une après l'autre.`:'Une seule bille partira.')};
 boutonQ();$('b-qual').onclick=e=>{e.stopPropagation();qualite(!QL)};
 $('b-bruit').onclick=e=>{e.stopPropagation();const l=Object.keys(BRUITS);S.bruit=l[(l.indexOf(S.bruit)+1)%l.length];if(!S.son)S.son=1;garde();son();if(!b1)essaiB()};
 /* ---------- Doigts et souris ---------- */
@@ -1128,8 +1176,8 @@ cv.onpointerdown=e=>{if(niv<0)return;cv.setPointerCapture(e.pointerId);dg.set(e.
 cv.onpointermove=e=>{if(!dg.has(e.pointerId))return;dg.set(e.pointerId,e);
  if(dg.size===2){const[a,b]=[...dg.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);or.r=Math.max(vue==='cote'?26:9,Math.min((vue==='cote'?200:46)*LZ/8,or.r*ec/d));ec=d;return}
  if(!g0)return;if(g0.pose){if(Math.hypot(e.clientX-g0.x,e.clientY-g0.y)>12)g0.m=1;if(g0.m)apercu(e,e.pointerType==='touch'?46:0);return}const dx=e.clientX-g0.x,dy=e.clientY-g0.y;if(!g0.m&&Math.hypot(dx,dy)<9)return;
- const p=outil!=='rail'&&g0.i&&par(g0.i);if(p&&!fixe(p)){if(!g0.m){memo();sel=p.i;outil=null}g0.m=1;vise(e);if(vue==='cote'){const n=V(Math.sin(or.a),0,Math.cos(or.a)),pl=new T.Plane().setFromNormalAndCoplanarPoint(n,V(p.x,0,p.z));if(g0.dy==null){vise({clientX:g0.x,clientY:g0.y});const d=ray.ray.intersectPlane(pl,V());if(!d)return;g0.dy=d.y-yh(p.h);g0.dz=d.z-p.z;vise(e)}const w=ray.ray.intersectPlane(pl,V());if(!w)return;const h=Math.max(mini(p),Math.min(10,Math.round((w.y-g0.dy-.34)/PAS))),z=Math.abs(n.x)>.8?Math.max(-LZ,Math.min(LZ,Math.round(w.z-g0.dz))):p.z;let ch=h!==p.h;p.h=h;const so=socle(p.x,z);if(z!==p.z&&!so.non&&(so.x!==p.x||so.z!==p.z)&&!P.some(o=>o!==p&&Math.hypot(o.x-so.x,o.z-so.z)<1.5)){p.x=so.x;p.z=so.z;p.h=Math.max(p.h,mini(p));ch=true}if(ch){const a=avant(p.i);dis((a&&souci(a,p))||(p.to&&souci(p,par(p.to)))||'Hauteur '+p.h);maj()}return}
-  const q=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-yh(p.h)),V());if(q){const x=Math.max(-LX,Math.min(LX,Math.round(q.x))),z=Math.max(-LZ,Math.min(LZ,Math.round(q.z)));const so=socle(x,z);if(!so.non&&(so.x!==p.x||so.z!==p.z)&&!P.some(o=>o!==p&&Math.hypot(o.x-so.x,o.z-so.z)<1.5)){p.x=so.x;p.z=so.z;p.h=Math.max(p.h,mini(p));const a=avant(p.i);dis((a&&souci(a,p))||(p.to&&souci(p,par(p.to)))||'Pièce déplacée.');maj()}}}
+ const p=outil!=='rail'&&g0.i&&par(g0.i);if(p&&!fixe(p)){if(!g0.m){memo();sel=p.i;outil=null}g0.m=1;vise(e);if(vue==='cote'){const n=V(Math.sin(or.a),0,Math.cos(or.a)),pl=new T.Plane().setFromNormalAndCoplanarPoint(n,V(p.x,0,p.z));if(g0.dy==null){vise({clientX:g0.x,clientY:g0.y});const d=ray.ray.intersectPlane(pl,V());if(!d)return;g0.dy=d.y-yh(p.h);g0.dz=d.z-p.z;vise(e)}const w=ray.ray.intersectPlane(pl,V());if(!w)return;const h=Math.max(mini(p),Math.min(10,Math.round((w.y-g0.dy-.34)/PAS))),z=Math.abs(n.x)>.8?Math.max(-LZ,Math.min(LZ,Math.round(w.z-g0.dz))):p.z;let ch=h!==p.h;p.h=h;const so=socle(p.x,z);if(z!==p.z&&!so.non&&(so.x!==p.x||so.z!==p.z)&&!P.some(o=>o!==p&&Math.hypot(o.x-so.x,o.z-so.z)<1.5)){p.x=so.x;p.z=so.z;p.h=Math.max(p.h,mini(p));ch=true}if(ch){const a=avant(p.i);dis((a&&souci(a,p))||suites(p).map(b=>souci(p,b)).find(Boolean)||'Hauteur '+p.h);maj()}return}
+  const q=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-yh(p.h)),V());if(q){const x=Math.max(-LX,Math.min(LX,Math.round(q.x))),z=Math.max(-LZ,Math.min(LZ,Math.round(q.z)));const so=socle(x,z);if(!so.non&&(so.x!==p.x||so.z!==p.z)&&!P.some(o=>o!==p&&Math.hypot(o.x-so.x,o.z-so.z)<1.5)){p.x=so.x;p.z=so.z;p.h=Math.max(p.h,mini(p));const a=avant(p.i);dis((a&&souci(a,p))||suites(p).map(b=>souci(p,b)).find(Boolean)||'Pièce déplacée.');maj()}}}
  else{g0.m=1;or.a=g0.a-dx*.007;or.b=Math.max(.12,Math.min(1.45,g0.b-dy*.006))}};
 const leve=e=>{const seul=dg.size===1;dg.delete(e.pointerId);if(!g0||!seul)return;const g=g0;g0=null;if(g.pose)return lache(e.type!=='pointercancel');if(e.type==='pointercancel')return;if(g.m){sauve();return}if(b1)return;
  if(g.i)return touchePiece(g.i);vise(e);dis(outil==='rail'?'Touche une pièce du circuit.':'Choisis d\'abord une pièce en bas.')};
