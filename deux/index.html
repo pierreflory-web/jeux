@@ -341,7 +341,7 @@ function vInviter() {
     ${face && face.id === F.qui && face.moi + face.lui ? `<p class="doux" style="text-align:center">Entre vous : toi <b>${face.moi}</b> · ${esc((joueurs.find(j => j.id === F.qui) || {}).pseudo)} <b>${face.lui}</b></p>` : ''}
     <h2>À quels jeux ?</h2>
     <div class="deuxcol">${F.jeux.map(k => `<button class="choix" data-a="oter" data-v="${k}" aria-label="Enlever ${JEUX[k].nom}" style="padding:5px 5px 7px;display:block">${imageJeu(k)}<span style="display:block;padding-top:4px">${JEUX[k].nom} <b style="color:var(--or)">×</b></span></button>`).join('')}</div>
-    <button class="b2 plus" data-a="choisir">${F.jeux.length ? '+ Changer les jeux' : '+ Choisir les jeux'}</button>
+    <button class="b2 plus" data-a="choisir">+ Choisir les jeux</button>
     <h2>Quand ?</h2>
     <button class="choix" data-a="tout" aria-pressed="${F.now}">⚡ Maintenant</button>
     <div class="troiscol">${jours.map((t, i) => `<button class="choix" data-a="jour" data-v="${i}" aria-pressed="${!F.now && F.jour === i}">${t}</button>`).join('')}</div>
@@ -563,7 +563,7 @@ async function faire(f) {
 const A = {
   async accueil() { P = null; F = null; feu(false); aller('accueil'); try { await charger(); erreur = ''; } catch (e) { erreur = pasDeTable ? '' : 'Pas de réseau, réessaie.'; } if (ecran === 'accueil') dessiner(); },
   sortir() { A.accueil(); },
-  async inviter(v) { F = Object.assign({ qui: v || null, jeux: [], now: false, sel: [] }, prochaine()); face = null; aller('inviter'); if (v) chargerFace(v); try { joueurs = (await sb('/players?select=id,pseudo,avatar,last_day,stats&order=last_day.desc,pseudo.asc')).filter(j => j.id !== ME.id && !(j.stats || {}).retire); } catch (e) { erreur = 'Pas de réseau, réessaie.'; } if (ecran === 'inviter') dessiner(); },
+  async inviter(v) { F = Object.assign({ qui: v || null, jeux: Object.keys(JEUX).slice(0, 3), now: false, sel: [] }, prochaine()); face = null; aller('inviter'); if (v) chargerFace(v); try { joueurs = (await sb('/players?select=id,pseudo,avatar,last_day,stats&order=last_day.desc,pseudo.asc')).filter(j => j.id !== ME.id && !(j.stats || {}).retire); } catch (e) { erreur = 'Pas de réseau, réessaie.'; } if (ecran === 'inviter') dessiner(); },
   qui(v) { F.qui = v; dessiner(); chargerFace(v); },
   oter(v) { F.jeux = F.jeux.filter(k => k !== v); dessiner(); },
   choisir() { F.pour = 'invite'; F.sel = F.jeux.slice(); aller('choisir'); },
