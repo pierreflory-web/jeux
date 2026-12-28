@@ -345,13 +345,19 @@ const sauve=()=>{if(niv>=0){S.plans[niv]=P;garde()}};
 function maj(){dessine();const s=sel&&par(sel),x=$('ctx');x.replaceChildren();
  const bt=(t,f,o={})=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!o.off;if(o.on!=null)b.setAttribute('aria-pressed',o.on);x.append(b)};
  if(s&&!b1){const n=document.createElement('b');n.textContent=(NOMS[s.t]||PIECES[s.t].n)+' · hauteur '+s.h;x.append(n);
-  if(!s.fx){bt('Monter',()=>haut(1),{off:s.h>=10});bt('Descendre',()=>haut(-1),{off:s.h<=chute(s.t)})}
+  if(!s.fx){bt('Monter',()=>haut(1),{off:s.h>=10});bt('Descendre',()=>haut(-1),{off:s.h<=mini(s)})}
   bt('Relier',()=>outilRail(s.i),{on:outil==='rail'});
   if(s.to)bt('Décrocher',()=>{memo();s.to=null;sauve();dis('Rail décroché.');maj()});
   if(!s.fx)bt('Enlever',()=>{memo();const q=avant(s.i);if(q)q.to=s.to||null;P=P.filter(p=>p!==s);sel=q?q.i:P[0].i;sauve();maj()})}
  $('bac').innerHTML=`<button data-p="rail" aria-pressed="${outil==='rail'}" ${b1?'disabled':''}><svg viewBox="0 0 44 40"><path d="M4 14h36M4 27h36M10 9v23M22 9v23M34 9v23"/></svg>Rail</button>`+Object.entries(PIECES).map(([k,p])=>`<button data-p="${k}" aria-pressed="${outil===k}" ${b1?'disabled':''}><svg viewBox="0 0 44 40">${p.s}</svg>${S.pieces[k]?p.n:p.n+' · '+p.p+' pièces'}</button>`).join('');
  $('bac').hidden=$('b-annule').hidden=$('b-vide').hidden=!!b1;$('b-annule').disabled=!histo.length||!!b1;$('b-vide').disabled=$('b-ex').disabled=$('b-magasin').disabled=!!b1;$('lancer').textContent=b1?'Arrêter':relance?'Repartir du drapeau':'Lancer la bille'}
 function haut(k){const s=par(sel);memo();s.h+=k;SON.pose();const q=avant(s.i),e=(q&&souci(q,s))||(s.to&&souci(s,par(s.to)));dis(e||'Un rail plus en pente fait rouler la bille plus vite.');sauve();maj()}
+/* Où poser : le sol, ou le dessus d'un jouet en bois (cubes, arche, anneaux). Jamais sur la peluche, la chaussette ou le chat. */
+const DOUX=['sur la peluche','sur la chaussette','sur le chat qui dort'];
+function socle(x,z){for(const o of L.o)if(Math.hypot(o[1]-x,o[2]-z)<OBS[o[0]].r+.4)return S.decor==='bois'?{x:o[1],z:o[2],m:[4,2,2][o[0]],jouet:1}:{non:'On ne pose rien '+DOUX[o[0]]+' !'};return{x,z,m:0}}
+const mini=p=>chute(p.t)+(socle(p.x,p.z).m||0);
+/* Dans un décor sans jouets en bois, les pièces posées sur un obstacle sont retirées */
+function nettoie(){let n=0;for(const p of[...P])if(!p.fx&&socle(p.x,p.z).non){const q=avant(p.i);if(q)q.to=p.to||null;P=P.filter(o=>o!==p);n++}return n}
 const relie=p=>{let q=P[0];while(q){if(q===p)return true;q=q.to&&par(q.to)}return false};
 const bout=()=>{let q=P[0];while(q.to&&par(q.to))q=par(q.to);return q};
 /* Accroche a et b, dans le bon sens tout seul. Un rail impossible est posé en rouge, avec le conseil pour le réparer. */
@@ -362,16 +368,16 @@ const conseil=o=>o.e?'Rail rouge : '+o.e:o.b.t==='arrivee'?(relie(o.b)?'Le circu
 $('bac').onclick=e=>{const k=e.target.closest('button')?.dataset.p;if(!k)return;if(k==='rail'){if(outil==='rail'){outil=null;deb=null;regarde(pref==='haut'?'haut':'cote');dis('');return maj()}return outilRail()}
  if(!S.pieces[k]){const c=PIECES[k].p;if(S.or<c)return dis(`Il te faut ${c} pièces d'or pour cette pièce.`);if(outil!=='?'+k){outil='?'+k;return dis(`${PIECES[k].n} : ${c} pièces d'or, puis illimité. Touche encore pour acheter.`)}S.or-=c;S.pieces[k]=1;garde();argent();SON.sou()}
  outil=k;if(vue!=='haut')regarde('haut');deb=null;dis('Touche le sol : la pièce se pose et le rail s\'accroche tout seul.');maj()};
-function pose(x,z){if(L.o.some(o=>Math.hypot(o[1]-x,o[2]-z)<OBS[o[0]].r+.4))return dis('Il y a un obstacle ici.');if(P.some(p=>Math.hypot(p.x-x,p.z-z)<1.5))return dis('C\'est trop près d\'une autre pièce.');
+function pose(x,z){const so=socle(x,z);if(so.non)return dis(so.non);x=so.x;z=so.z;if(P.some(p=>Math.hypot(p.x-x,p.z-z)<1.5))return dis('C\'est trop près d\'une autre pièce.');
  memo();
  /* sur un rail rouge proche, sinon au bout du circuit ; si le circuit est complet, sur le rail le plus proche */
  let s=null,dm=4;const fini=bout().t==='arrivee';for(let q=P[0];q.to&&par(q.to);q=par(q.to)){const b=par(q.to);if(!fini&&!souci(q,b))continue;const dx=b.x-q.x,dz=b.z-q.z,k=Math.max(0,Math.min(1,((x-q.x)*dx+(z-q.z)*dz)/(dx*dx+dz*dz||1))),d=Math.hypot(q.x+k*dx-x,q.z+k*dz-z);if(d<(fini?dm===4?1e9:dm:dm)){dm=d===4?4.01:d;s=q}}
  if(!s)s=bout();
- const h0=s.h-chute(s.t),m=chute(outil),p={i:nid++,t:outil,x,z,h:0},su=s.to&&par(s.to),d0=Math.max(m,outil==='turbo'?h0:h0-1);P.push(p);s.to=p.i;if(su)p.to=su.i;
+ const h0=s.h-chute(s.t),m=chute(outil)+so.m,p={i:nid++,t:outil,x,z,h:0},su=s.to&&par(s.to),d0=Math.max(m,outil==='turbo'?h0:h0-1);P.push(p);s.to=p.i;if(su)p.to=su.i;
  /* la meilleure hauteur : celle où les rails tiennent, la plus proche d'une pente douce */
  let mieux=1e9;for(let h=m;h<=10;h++){p.h=h;const n=(souci(s,p)?100:0)+(su&&souci(p,su)?40:0)+(h>h0?20:0)+Math.abs(h-d0);if(n<mieux){mieux=n;p.b=h}}p.h=p.b;delete p.b;
  SON.pose();const e=souci(s,p);sel=p.i;sauve();outil=null;if(pref!=='haut')regarde('cote');
- dis(e?'Rail rouge : '+e:su?'Pièce ajoutée au milieu du circuit !':'Rail accroché ! Ajoute une pièce, ou touche l\'arrivée pour finir.');maj()}
+ dis(e?'Rail rouge : '+e:so.jouet?'Posé sur le jouet, et le rail est accroché !':su?'Pièce ajoutée au milieu du circuit !':'Rail accroché ! Ajoute une pièce, ou touche l\'arrivée pour finir.');maj()}
 let deb=null;/* première pièce touchée avec l'outil Rail */
 function outilRail(i){outil='rail';deb=i||null;if(vue!=='haut')regarde('haut');dis(deb?'Maintenant, touche la pièce à relier.':'Touche une première pièce, puis une deuxième.');maj()}
 function touchePiece(i){const s=sel&&par(sel),p=par(i);let o=null;
@@ -384,7 +390,7 @@ function arret(){b1=null;if(niv<0)return;regarde(pref);sel=relance||P[0].i;maj()
 function gagne(){if(niv<0){b1=null;return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;S.or+=g;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;$('fin-t').textContent=`Tu gagnes ${g} pièces d'or.`+(n===2?' C\'était le dernier niveau pour l\'instant : la suite arrive bientôt !':'');$('b-suite').textContent=n===2?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
 function ouvre(n){niv=n;L=n<0?DEMO:N[n];b1=null;sel=null;outil=null;relance=null;histo=[];$('fin').hidden=true;
  if(n<0)modele(DEMO);else{const s=S.plans[n];if(s){P=JSON.parse(JSON.stringify(s));nid=Math.max(...P.map(p=>p.i))+1}else vide(L);sel=P[0].i;$('titre').textContent=`${n+1}. ${L.n}`;deb=null;dis(n===2?'Pour monter jusqu\'à l\'arrivée, il faut de l\'élan : pense aux accélérateurs !':'Touche « Virage », puis touche le sol : le rail s\'accroche tout seul.')}
- if(n<0){suivre=false;cam.fov=42;or.a=.55;or.b=.92;gR.visible=false;taille()}else regarde(pref);decor(S.decor);avantPlan();pieces3D();maj()}
+ if(n<0){suivre=false;cam.fov=42;or.a=.55;or.b=.92;gR.visible=false;taille()}else regarde(pref);if(n>=0&&nettoie()){sel=P[0].i;dis('Ici, on ne peut rien poser sur les peluches : j\'ai retiré ces pièces.')}decor(S.decor);avantPlan();pieces3D();maj()}
 /* ---------- Écrans ---------- */
 let retour=-1;
 function va(e){for(const s of['accueil','niveaux','boutique','jeu'])$(s).hidden=s!==e;$('menu').hidden=true;$('b-menu').textContent='Menu';argent();if(e==='accueil')ouvre(-1);if(e==='niveaux')listes();if(e==='boutique')magasin()}
@@ -427,11 +433,11 @@ cv.onpointerdown=e=>{if(niv<0)return;cv.setPointerCapture(e.pointerId);dg.set(e.
 cv.onpointermove=e=>{if(!dg.has(e.pointerId))return;dg.set(e.pointerId,e);
  if(dg.size===2){const[a,b]=[...dg.values()],d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);or.r=Math.max(vue==='cote'?26:9,Math.min(vue==='cote'?200:46,or.r*ec/d));ec=d;return}
  if(!g0)return;const dx=e.clientX-g0.x,dy=e.clientY-g0.y;if(!g0.m&&Math.hypot(dx,dy)<9)return;
- const p=outil!=='rail'&&g0.i&&par(g0.i);if(p&&!p.fx){if(!g0.m){memo();sel=p.i;outil=null}g0.m=1;vise(e);if(vue==='cote'){const n=V(Math.sin(or.a),0,Math.cos(or.a)),pl=new T.Plane().setFromNormalAndCoplanarPoint(n,V(p.x,0,p.z));if(g0.dy==null){vise({clientX:g0.x,clientY:g0.y});const d=ray.ray.intersectPlane(pl,V());if(!d)return;g0.dy=d.y-yh(p.h);g0.dz=d.z-p.z;vise(e)}const w=ray.ray.intersectPlane(pl,V());if(!w)return;const h=Math.max(chute(p.t),Math.min(10,Math.round((w.y-g0.dy-.34)/PAS))),z=Math.abs(n.x)>.8?Math.max(-LZ,Math.min(LZ,Math.round(w.z-g0.dz))):p.z;let ch=h!==p.h;p.h=h;if(z!==p.z&&!P.some(o=>o!==p&&Math.hypot(o.x-p.x,o.z-z)<1.5)&&!L.o.some(o=>Math.hypot(o[1]-p.x,o[2]-z)<OBS[o[0]].r+.4)){p.z=z;ch=true}if(ch){const a=avant(p.i);dis((a&&souci(a,p))||(p.to&&souci(p,par(p.to)))||'Hauteur '+p.h);maj()}return}
-  const q=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-yh(p.h)),V());if(q){const x=Math.max(-LX,Math.min(LX,Math.round(q.x))),z=Math.max(-LZ,Math.min(LZ,Math.round(q.z)));if((x!==p.x||z!==p.z)&&!P.some(o=>o!==p&&Math.hypot(o.x-x,o.z-z)<1.5)&&!L.o.some(o=>Math.hypot(o[1]-x,o[2]-z)<OBS[o[0]].r+.4)){p.x=x;p.z=z;const a=avant(p.i);dis((a&&souci(a,p))||(p.to&&souci(p,par(p.to)))||'Pièce déplacée.');maj()}}}
+ const p=outil!=='rail'&&g0.i&&par(g0.i);if(p&&!p.fx){if(!g0.m){memo();sel=p.i;outil=null}g0.m=1;vise(e);if(vue==='cote'){const n=V(Math.sin(or.a),0,Math.cos(or.a)),pl=new T.Plane().setFromNormalAndCoplanarPoint(n,V(p.x,0,p.z));if(g0.dy==null){vise({clientX:g0.x,clientY:g0.y});const d=ray.ray.intersectPlane(pl,V());if(!d)return;g0.dy=d.y-yh(p.h);g0.dz=d.z-p.z;vise(e)}const w=ray.ray.intersectPlane(pl,V());if(!w)return;const h=Math.max(mini(p),Math.min(10,Math.round((w.y-g0.dy-.34)/PAS))),z=Math.abs(n.x)>.8?Math.max(-LZ,Math.min(LZ,Math.round(w.z-g0.dz))):p.z;let ch=h!==p.h;p.h=h;const so=socle(p.x,z);if(z!==p.z&&!so.non&&(so.x!==p.x||so.z!==p.z)&&!P.some(o=>o!==p&&Math.hypot(o.x-so.x,o.z-so.z)<1.5)){p.x=so.x;p.z=so.z;p.h=Math.max(p.h,mini(p));ch=true}if(ch){const a=avant(p.i);dis((a&&souci(a,p))||(p.to&&souci(p,par(p.to)))||'Hauteur '+p.h);maj()}return}
+  const q=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-yh(p.h)),V());if(q){const x=Math.max(-LX,Math.min(LX,Math.round(q.x))),z=Math.max(-LZ,Math.min(LZ,Math.round(q.z)));const so=socle(x,z);if(!so.non&&(so.x!==p.x||so.z!==p.z)&&!P.some(o=>o!==p&&Math.hypot(o.x-so.x,o.z-so.z)<1.5)){p.x=so.x;p.z=so.z;p.h=Math.max(p.h,mini(p));const a=avant(p.i);dis((a&&souci(a,p))||(p.to&&souci(p,par(p.to)))||'Pièce déplacée.');maj()}}}
  else{g0.m=1;or.a=g0.a-dx*.007;or.b=Math.max(.12,Math.min(1.45,g0.b-dy*.006))}};
 const leve=e=>{const seul=dg.size===1;dg.delete(e.pointerId);if(!g0||!seul)return;const g=g0;g0=null;if(e.type==='pointercancel')return;if(g.m){sauve();return}if(b1)return;
- if(g.i)return touchePiece(g.i);vise(e);const q=ray.ray.intersectPlane(sol0,V());if(q&&outil&&PIECES[outil]&&S.pieces[outil]){const x=Math.round(q.x),z=Math.round(q.z);if(Math.abs(x)>LX||Math.abs(z)>LZ)return dis('C\'est en dehors du terrain.');pose(x,z)}else dis(outil==='rail'?'Touche une pièce du circuit.':'Choisis d\'abord une pièce en bas.')};
+ if(g.i)return touchePiece(g.i);vise(e);if(PIECES[outil]){for(const o of L.o){const t=OBS[o[0]],w=ray.ray.intersectPlane(new T.Plane(V(0,1,0),-t.h),V());if(w&&Math.hypot(w.x-o[1],w.z-o[2])<t.r)return pose(o[1],o[2])}}const q=ray.ray.intersectPlane(sol0,V());if(q&&outil&&PIECES[outil]&&S.pieces[outil]){const x=Math.round(q.x),z=Math.round(q.z);if(Math.abs(x)>LX||Math.abs(z)>LZ)return dis('C\'est en dehors du terrain.');pose(x,z)}else dis(outil==='rail'?'Touche une pièce du circuit.':'Choisis d\'abord une pièce en bas.')};
 cv.onpointerup=cv.onpointercancel=leve;
 cv.addEventListener('wheel',e=>{e.preventDefault();or.r=Math.max(vue==='cote'?26:9,Math.min(vue==='cote'?200:46,or.r*(1+e.deltaY*.001)))},{passive:false});
 /* ---------- Démarrage ---------- */
