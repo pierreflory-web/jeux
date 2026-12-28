@@ -682,6 +682,19 @@
   #cadeauToast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 99; max-width: 420px; width: calc(100% - 28px); background: #153c30; border: 1px solid #2ee6a8; color: #bff7e3; border-radius: 14px; padding: 12px 16px; font-size: 15px; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
 
 
+  /* ——— Cartes des jeux : le fond autour de chaque jeu se choisit (Fonds → 4) ——— */
+  body.tuile-verre .game { background: rgba(255,255,255,.13); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-color: rgba(255,255,255,.28); }
+  body.tuile-sombre .game { background: rgba(10,6,20,.72); border-color: rgba(255,255,255,.12); }
+  body.tuile-clair .game { background: rgba(255,255,255,.88); border-color: #fff; }
+  body.tuile-clair .game h2 { color: #4a2a00; }
+  body.tuile-clair .game .tag, body.tuile-clair .game .desc, body.tuile-clair .game .aussi { color: #4a3a66; }
+  body.tuile-sans .game { background: transparent; border: 1px solid var(--gold); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  body.tuile-sans .game h2, body.tuile-sans .game .tag { text-shadow: 0 1px 4px #000c, 0 0 8px #000a; }
+  .tu-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 9px; }
+  .tu-g button { cursor: pointer; border: 3px solid transparent; border-radius: 12px; padding: 6px; background: var(--bg-card); color: var(--text, #fff); font: 600 12px -apple-system, sans-serif; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tu-g button.on { border-color: var(--gold); }
+  .tu-v { width: 100%; height: 44px; border-radius: 8px; display: block; background: #4a3a7a url(postales/t_cheval.jpg) center/cover; position: relative; }
+  .tu-v i { position: absolute; inset: 8px 14px; border-radius: 6px; border: 1px solid #fff4; }
   /* ——— Fonds achetés ——— */
   body.avecfond { background-image: linear-gradient(rgba(20, 8, 36, .18), rgba(20, 8, 36, .18)), var(--fond); background-size: auto, 300px; background-attachment: fixed; }
   body.avecfond::before { display: none; }
@@ -3902,7 +3915,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "214";
+  const VERSION = "215";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4523,7 +4536,19 @@
   const fondActif = row => { const q = FONDS.lis(((row || {}).stats || {}).fond); return q && fondsDe(row).includes(q[0]) ? q : null; };
   let fondCouleur = "", fondMis = "";
   const fondImage = row => { const f = String((((row || {}).stats) || {}).fond || ""); return f.startsWith("img:") && imagesDe(row).includes(f.slice(4)) ? f.slice(4) : null; };
+  const TUILES = [["", "Violet", "#331d5c"], ["verre", "Verre", "rgba(255,255,255,.2)"], ["sombre", "Sombre", "rgba(10,6,20,.75)"], ["clair", "Clair", "rgba(255,255,255,.88)"], ["sans", "Transparent", "transparent;border:1px solid #ffd27a"]];
+  const tuileDe = row => { const t = String((((row || {}).stats) || {}).tuile || ""); return TUILES.some(x => x[0] === t) ? t : ""; };
+  function appliquerTuile() { TUILES.forEach(x => x[0] && document.body.classList.toggle("tuile-" + x[0], tuileDe(me) === x[0])); }
+  function tuilesHTML() {
+    const t = tuileDe(me);
+    return `<p class="sect">4. Le fond autour de chaque jeu</p><div class="tu-g">` + TUILES.map(x => `<button class="${t === x[0] ? "on" : ""}" onclick="choisirTuile('${x[0]}')"><span class="tu-v"><i style="background:${x[2]};${x[0] === "verre" ? "backdrop-filter:blur(4px);" : ""}"></i></span>${x[1]}</button>`).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Gratuit. Choisis « Verre » ou « Transparent » pour bien voir tes images 🖼️</p>`;
+  }
+  async function choisirTuile(t) {
+    const stats = { ...(me.stats || {}), tuile: t };
+    try { await updatePlayer(me.id, { stats }); me = { ...me, stats }; appliquerTuile(); boutiqueRafraichir(); } catch {}
+  }
   function appliquerFond() {
+    appliquerTuile();
     const q = fondActif(me), im = fondImage(me), k = im ? "img:" + im : q ? q.join(":") : "";
     if (k === fondMis) return;
     fondMis = k;
@@ -4547,7 +4572,7 @@
         <button class="${actif || fondImage(me) ? "" : "on"}" onclick="choisirFond('')"><span class="fd-v" style="background:linear-gradient(135deg,#2a1445,#6d3aa0)"></span>Ciel étoilé<small>${actif || fondImage(me) ? "Choisir" : "Choisi ✓"}</small></button>` +
       Object.entries(FONDS.matieres).map(([m, o]) => { const a = actif && actif[0] === m, d = miens.includes(m);
         return `<button class="${a ? "on" : ""}" onclick="${d ? `choisirFond('${m}:${c}')` : `preparerAchat('fond','${m}:${c}',${fondPrix(m)},'le fond ${o.n}')`}"><span class="fd-v" style="background-image:url(${FONDS.url(m, c, true)})"></span>${o.n}<small>${a ? "Choisi ✓" : d ? "Choisir" : `<b>${fondPrix(m)} 🪙</b>`}</small></button>`; }).join("") +
-      `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Une matière achetée est à toi dans les 12 couleurs. Toi seul vois ton fond.</p>` + imagesGalerieHTML();
+      `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Une matière achetée est à toi dans les 12 couleurs. Toi seul vois ton fond.</p>` + imagesGalerieHTML() + tuilesHTML();
   }
   function fondCoul(k) { fondCouleur = k; const q = fondActif(me); if (panier && panier.type === "fond") panier = null; if (q) return choisirFond(q[0] + ":" + k); renderBoutique(); }
   async function choisirFond(id) {
@@ -4949,7 +4974,8 @@
     { v: 203, l: "🎁 <b>4 nouveaux packs</b> dans l'onglet Packs : Chance (coffres + tickets), Décor, Collectionneur et Cadeau (offre un avatar rare à un ami)" },
     { v: 204, l: "🎁 <b>15 nouveaux packs</b> (Western, Cosmos, Nuit étoilée, Gourmand, Magique, Cosy, Nature, Surprise, Duo, Fêtes…) · 🖼️ <b>10 images</b> à collectionner : fonds pour tes cartes postales et pour le lanceur · 🔥 <b>série de jours d'affilée</b> avec ❄️ gels automatiques · 🎒 <b>Mes objets</b> dans Moi · 🎫 <b>billets</b> pour rembourser un avatar" },
     { v: 211, l: "🎒 <b>Packs d'aide</b> utilisables dans le Coffre-fort, l'Étoile du Shérif et la Chasse au Trésor · 🎨 fonds <b>blanc</b> et <b>noir</b>" },
-    { v: 214, l: "🎒 <b>Packs d'aide</b> aussi pour Les Petites Perles, Ronron Café et Hyper Bunger Park" }
+    { v: 214, l: "🎒 <b>Packs d'aide</b> aussi pour Les Petites Perles, Ronron Café et Hyper Bunger Park" },
+    { v: 215, l: "🎨 <b>Fond autour des jeux</b> au choix : verre, sombre, clair ou transparent (Boutique → Fonds)" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
