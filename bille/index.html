@@ -55,7 +55,7 @@ button:disabled{opacity:.45;cursor:default}
   <div class="ligne"><button data-va="accueil">Retour</button><span class="pousse"></span><span class="sous"><i></i><b class="or-n"></b></span></div>
   <h2>Choisis ton décor</h2><div class="cartes" id="l-decors"></div>
   <h2>Choisis ton niveau</h2><div class="grille" id="l-niveaux"></div>
-  <p>Les niveaux 1 à 3 sont ouverts. Les 27 autres arrivent bientôt !</p>
+  <p>Joue-les dans l'ordre que tu veux. Ils sont de plus en plus difficiles !</p>
   <p id="nuage" role="status"></p>
 </section>
 <section class="ecran page" id="boutique" hidden>
@@ -142,7 +142,34 @@ const N=[
  {n:'Autour du dormeur',auto:1,d:[3,-6,8],a:[3,6,0],f:[[-3,0,4]],o:[[2,0,-3],[0,0,3],[1,3,3]],c:[[3,-4],[-3,2],[2,6]],
   s:[['virage',3,-2,7],['virage',0,0,5],'f0',['virage',-3,4,2],['virage',0,6,1]]},
  {n:'Ça remonte !',auto:0,d:[-3,-6,8],a:[-3,6,4],f:[[3,-2,2]],o:[[0,0,1.5],[2,-3,2],[1,0,-4]],c:[[-3,-4],[3,0],[-1,5]],
-  s:[['virage',-3,-3,5],['virage',0,-1,3],'f0',['turbo',2,2,2]]}
+  s:[['virage',-3,-3,5],['virage',0,-1,3],'f0',['turbo',2,2,2]]},
+ {n:'Le grand virage',auto:1,d:[-2,-6,8],a:[0,5,1],f:[],o:[[0,-1,-2],[1,1,2],[1,-3,-4]],c:[[-5,-2],[-2,2],[4,-5]],s:[['virage',-5,-1,5]]},
+ {n:'Halte au drapeau',auto:1,d:[4,-6,9],a:[-1,7,0],f:[[1,-1,5]],o:[[0,3,0],[1,2,-4],[1,-0.0,4]],c:[[2,-2],[0,1],[-4,-5]],s:['f0']},
+ {n:'Tout en bas',auto:1,d:[1,-2,8],a:[-2,-3,1],f:[],o:[[2,3,1],[0,-2,3]],c:[[5,-6],[2,-7],[1,4]],s:[['spirale',5,-5,3],['virage',2,-7,1]]},
+ {n:'Petit saut de puce',auto:1,d:[-4,-5,5],a:[4,6,6],f:[],o:[[0,2,5],[1,-1,-2]],c:[[-1,-0.0],[4,0],[-4,-1]],s:[['turbo',1,2,3],['virage',4,-3,0]]},
+ {n:'Slalom',auto:1,d:[-1,-5,7],a:[-4,6,1],f:[],o:[[1,-4,0],[0,-1,-1],[0,-3,4],[2,-3,-3]],c:[[5,-0.0],[-0.0,5],[-3,-6]],s:[['spirale',5,0,7],['spirale',-1,6,3]]},
+ {n:'La grande descente',auto:1,d:[1,-5,10],a:[-1,5,0],f:[[2,0,6]],o:[[0,0,1],[1,0,-3],[0,1,4],[0,-2,3]],c:[[-4,-2],[2,1],[4,-2]],s:[['spirale',-4,-2,7],'f0']},
+ {n:'À l\'assaut',auto:1,d:[-2,-7,4],a:[4,5,6],f:[],o:[[0,3,1],[0,1,-2],[0,-1,-5]],c:[[3,-5],[4,-1],[3,3]],s:[['turbo',4,-5,4],['virage',4,-1,3]]},
+ {n:'Le tire-bouchon',auto:1,d:[2,-3,10],a:[3,1,1],f:[],o:[[0,1,0],[1,4,-1],[0,-1,2]],c:[[-4,3],[-1,-2],[4,6]],s:[['virage',-4,3,0],['virage',-3,-1,5],['virage',4,-3,3]]},
+ {n:'Attention, embouteillage',auto:1,d:[-4,-7,8],a:[4,7,2],f:[],o:[[2,-3,-3],[0,1,0],[1,4,5],[2,-1,2],[2,-4,1]],c:[[0,-2],[2,3],[-1,5]],s:[['spirale',0,-2,7],['spirale',2,3,4]]},
+ {n:'Plus haut que le départ',auto:1,d:[2,-5,3],a:[4,5,5],f:[],o:[[1,3,2],[0,3,-1],[0,1,-3],[0,-3,-1]],c:[[5,-2],[5,1],[-2,4]],s:[['turbo',4,-4,2],['virage',5,-2,2]]},
+ {n:'Pause au sommet',auto:1,d:[4,-7,9],a:[-4,7,5],f:[[3,-1,6]],o:[[1,-3,5],[0,1,-0.0],[2,0,-3],[2,3,-4],[2,3,5]],c:[[3,-1],[-2,2],[1,-6]],s:['f0',['virage',-1,1,3]]},
+ {n:'Double turbo',auto:1,d:[-4,-5,2],a:[1,6,5],f:[],o:[[1,-2,-3],[0,-1,4],[1,-3,-0.0]],c:[[1,-1],[5,-1],[2,-4]],s:[['virage',-1,1,2],['turbo',3,-4,2],['turbo',5,-1,1]]},
+ {n:'L\'escargot',auto:1,d:[0,-3,9],a:[2,-5,0],f:[],o:[[1,0,-5],[0,4,-2],[2,1,2],[1,-2,-4]],c:[[4,5],[-2,1],[-4,-6]],s:[['spirale',4,4,5],['spirale',-1,4,3],['virage',-3,-2,0]]},
+ {n:'Le labyrinthe',auto:1,d:[4,-6,6],a:[1,5,1],f:[],o:[[0,2,-0.0],[0,3,3],[0,0,2],[0,3,-3],[1,-4,4]],c:[[1,-7],[-2,2],[-1,6]],s:[['spirale',1,-7,4],['virage',-3,-7,1],['spirale',-3,2,2]]},
+ {n:'Camp de base',auto:1,d:[-2,-7,3],a:[-4,5,6],f:[[-1,3,6]],o:[[0,-1,-4],[1,-2,1],[2,-5,1],[0,-2,6]],c:[[-3,-2],[1,3],[-4,3]],s:[['turbo',-3,-1,0],['turbo',5,2,3],'f0']},
+ {n:'Entre les jouets',auto:1,d:[4,-7,7],a:[-2,7,4],f:[],o:[[0,2,-1],[1,3,-4],[0,-1,5],[0,-1,1],[0,-2,-2],[1,4,5]],c:[[1,-3],[1,3],[-3,-4]],s:[['virage',0,-4,5],['virage',4,0,5],['virage',1,3,6]]},
+ {n:'La remontée',auto:1,d:[-2,-5,1],a:[0,6,5],f:[],o:[[2,0,3],[0,-0.0,-3],[1,-2,1],[0,3,-5]],c:[[-4,-4],[-4,0],[4,2]],s:[['turbo',-5,-5,0],['turbo',-1,-1,2],['virage',-4,0,3]]},
+ {n:'Le puits',auto:1,d:[0,1,10],a:[-3,4,0],f:[],o:[[1,-1,3],[1,4,4],[2,1,6],[0,-4,1]],c:[[-1,-2],[3,-6],[-4,-4]],s:[['spirale',-1,-2,6],['virage',-3,-5,5],['virage',3,-6,3],['virage',2,-3,0]]},
+ {n:'Passage étroit',auto:1,d:[4,-7,8],a:[-2,7,3],f:[[-2,-3,5]],o:[[2,1,-5],[0,0,0],[2,1,3],[2,3,-0.0],[2,4,-4],[1,-0.0,6]],c:[[1,-2],[-2,-1],[-2,-6]],s:[['spirale',1,-2,8],'f0',['virage',-3,4,1]]},
+ {n:'L\'ascension',auto:1,d:[1,-6,2],a:[0,7,6],f:[],o:[[0,1,5],[2,2,1],[1,4,-5],[1,-3,5]],c:[[-3,-1],[-0.0,-3],[-3,-4]],s:[['turbo',2,-2,2],['spirale',-5,0,3],['turbo',0,-4,2],['turbo',-1,1,0]]},
+ {n:'Presque à plat',auto:1,d:[2,-7,5],a:[4,7,1],f:[],o:[[0,4,1],[1,3,-4],[2,2,-1],[0,3,5],[1,-4,-5],[1,-1,1]],c:[[-2,-4],[-1,6],[-3,-1]],s:[['virage',-2,-4,0],['virage',-3,0,2],['virage',-1,6,3]]},
+ {n:'Tout là-haut',auto:1,d:[2,-7,3],a:[2,5,8],f:[[-2,1,8]],o:[[1,2,-5],[1,1,0],[0,3,2],[1,1,-3]],c:[[4,-4],[-1,1],[-3,-3]],s:[['turbo',4,-6,1],['turbo',4,-3,4],['turbo',5,1,7],'f0']},
+ {n:'Sur le fil',auto:1,d:[3,-7,6],a:[-4,7,4],f:[],o:[[0,-2,5],[0,2,-5],[0,-2,1],[0,1,1],[1,-2,-6],[0,1,6],[1,3,-2]],c:[[-1,-3],[-3,3],[4,-4]],s:[['virage',0,-2,3],['virage',-3,-4,4],['virage',-3,3,4]]},
+ {n:'Quatre à quatre',auto:1,d:[-3,-7,1],a:[4,7,6],f:[],o:[[0,1,2],[1,2,6],[2,-1,-2],[1,-3,-5],[2,-3,2]],c:[[1,-1],[-3,5],[4,-1]],s:[['turbo',2,-1,1],['turbo',-4,-1,3],['turbo',-3,7,0],['virage',3,3,4]]},
+ {n:'Le grand bazar',auto:1,d:[4,-7,9],a:[3,6,1],f:[[-1,2,6]],o:[[2,4,2],[2,5,-1],[2,5,-4],[0,2,4],[0,-3,-3],[1,-3,2],[0,1,-1]],c:[[2,-3],[-5,3],[-3,-5]],s:[['virage',2,-3,7],'f0',['virage',-2,-1,4],['virage',-5,3,2]]},
+ {n:'Du sol au plafond',auto:1,d:[1,-6,0],a:[-1,7,6],f:[],o:[[1,1,2],[0,-0.0,-1],[1,-2,3],[1,2,-4],[1,0,4]],c:[[-4,5],[-3,1],[4,5]],s:[['turbo',-1,-3,0],['turbo',-4,5,0],['virage',3,5,0],['turbo',-3,1,4]]},
+ {n:'Le sommet du monde',auto:1,d:[-4,-5,0],a:[0,7,7],f:[[3,0,8]],o:[[1,-0.0,5],[2,-3,3],[1,-2,-4],[0,-1,1],[1,-4,-3]],c:[[2,-5],[-1,-1],[3,3]],s:[['turbo',3,-7,0],['turbo',2,-4,2],['turbo',2,4,4],['turbo',-2,-1,4],'f0']}
 ];
 const DEMO={n:'',auto:0,d:[-3,-7,10],a:[0,0,0],f:[],o:[[2,3,-4]],c:[],
   s:[['looping',-3,-3,5],['tremplin',-3,0,5],['turbo',-2,6,4],['spirale',2,6,4],['virage',3,2,1]]};
@@ -317,7 +344,7 @@ function bille(id){videG(gB);bm=new T.Group();const g=bm,c=BILLES[id].c,r=.25;gB
  g.visible=false}
 /* ---------- Caméra ---------- */
 let or={a:.55,b:.92,r:24},cible=V(0,1,0),suivre=false,pref='cote',prefB='bille',vue='cote',pc=V(10,12,16);
-function taille(){const w=innerWidth,h=innerHeight;rnd.setSize(w,h,false);cam.aspect=w/h;cam.setViewOffset(w,h,0,niv<0?h*.02:Math.min(60,h*.05),w,h);cam.updateProjectionMatrix();or.r=Math.max(niv<0?23:30,Math.min(41,(niv<0?19:19.5)/Math.min(1,cam.aspect)))}
+function taille(){const w=innerWidth,h=innerHeight;rnd.setSize(w,h,false);cam.aspect=w/h;cam.setViewOffset(w,h,0,niv<0?h*.02:Math.min(60,h*.05),w,h);cam.updateProjectionMatrix();or.r=Math.max(niv<0?23:30,Math.min(niv<0?41:48,(niv<0?19:22.5)/Math.min(1,cam.aspect)))}
 addEventListener('resize',()=>{taille();if(niv>=0)regarde(vue)});
 /* Vues : de côté pour régler les hauteurs, de haut pour poser, ou derrière la bille */
 const VUES={cote:'Vue : côté',haut:'Vue : dessus',bille:'Vue : bille'};
@@ -416,7 +443,7 @@ function touchePiece(i){const s=sel&&par(sel),p=par(i);let o=null;
  deb=null;sel=o&&!o.non&&o.b.t!=='arrivee'?o.b.i:i;outil=null;if(pref!=='haut'&&vue!=='cote')regarde('cote');maj()}
 function lance(){if(b1)return arret();sel=null;outil=null;const id=relance&&par(relance)?relance:P[0].i;b1=nouvelle(id);acc=0;regarde(prefB);if(suivre){/* la caméra part juste derrière la bille */const a=b1.c.pts,d=a[1].clone().sub(a[0]).setY(0).normalize();b1.d.copy(d);pc.copy(b1.pos).addScaledVector(d,-4.2);pc.y+=2.7;cible.copy(b1.pos)}bm.rotation.set(0,0,0);dis(relance?'La bille repart du drapeau.':'C\'est parti !');maj()}
 function arret(){b1=null;if(niv<0)return;regarde(pref);sel=relance||P[0].i;maj()}
-function gagne(){if(niv<0){b1=null;return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;S.or+=g;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;$('fin-t').textContent=`Tu gagnes ${g} pièces d'or.`+(n===2?' C\'était le dernier niveau pour l\'instant : la suite arrive bientôt !':'');$('b-suite').textContent=n===2?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
+function gagne(){if(niv<0){b1=null;return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;S.or+=g;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;$('fin-t').textContent=`Tu gagnes ${g} pièces d'or.`+(n===N.length-1?' Tu as terminé le dernier niveau, chapeau !':'');$('b-suite').textContent=n===N.length-1?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
 function ouvre(n){niv=n;L=n<0?DEMO:N[n];b1=null;sel=null;outil=null;relance=null;histo=[];$('fin').hidden=true;
  if(n<0)modele(DEMO);else{const s=S.plans[n];if(s){P=JSON.parse(JSON.stringify(s));nid=Math.max(...P.map(p=>p.i))+1;/* départ, drapeau et arrivée suivent toujours le niveau */const F=[L.d,...L.f,L.a];P.filter(p=>p.fx).forEach((p,k)=>{if(F[k])[p.x,p.z,p.h]=F[k]})}else vide(L);sel=P[0].i;$('titre').textContent=`${n+1}. ${L.n}`;deb=null;dis(n===2?'Choisis une pièce, puis touche le sol pour la poser.':'Touche « Virage », puis le sol. Pour attraper une pièce d\'or, pose un virage dans son cercle !')}
  if(n<0){suivre=false;cam.fov=42;or.a=.55;or.b=.92;gR.visible=false;taille()}else regarde(pref);if(n>=0&&nettoie()){sel=P[0].i;dis('Ici, on ne peut rien poser sur les peluches : j\'ai retiré ces pièces.')}decor(S.decor);avantPlan();pieces3D();maj();$('regles').hidden=true;if(n>=0&&!(S.vu&&S.vu[n]))regles()}
@@ -425,7 +452,7 @@ let retour=-1;
 function va(e){for(const s of['accueil','niveaux','boutique','jeu'])$(s).hidden=s!==e;$('menu').hidden=true;$('b-menu').textContent='Menu';argent();if(e==='accueil')ouvre(-1);if(e==='niveaux')listes();if(e==='boutique')magasin()}
 function carte(k,o,cls,vis,etat){return`<button data-k="${k}" class="${cls}" ${o.x?'disabled':''}>${vis}${o.n}<em>${etat}</em></button>`}
 function listes(){$('l-decors').innerHTML=Object.entries(DECORS).map(([k,d])=>carte(k,d,S.decor===k?'pris':'',`<span class="bande" style="background:${d.f}"></span>`,d.x?'Bientôt':S.decor===k?'Choisi':'Choisir')).join('');
- $('l-niveaux').innerHTML=Array.from({length:30},(_,i)=>`<button data-n="${i}" class="${S.fait[i]?'fait':i===[0,1,2].find(k=>!S.fait[k])?'ici':''}" ${i>2?'disabled':''} aria-label="Niveau ${i+1}">${i+1}</button>`).join('')}
+ $('l-niveaux').innerHTML=N.map((_,i)=>`<button data-n="${i}" class="${S.fait[i]?'fait':i===N.findIndex((_,k)=>!S.fait[k])?'ici':''}" aria-label="Niveau ${i+1}">${i+1}</button>`).join('')}
 $('l-decors').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){S.decor=k;garde();listes()}};
 $('l-niveaux').onclick=e=>{const n=e.target.closest('button')?.dataset.n;if(n!=null){va('jeu');ouvre(+n)}};
 function magasin(){const et=(o,a,c)=>c?'Choisie':a?'Choisir':o.p+' pièces d\'or',ro=c=>`<span class="rond" style="background:${c}"></span>`;
@@ -443,7 +470,7 @@ $('b-jouer').onclick=()=>va('niveaux');$('b-boutique').onclick=()=>{retour=-1;va
 /* Depuis un niveau : on revient au même circuit après les achats */
 $('b-magasin').onclick=()=>{retour=niv;b1=null;va('boutique')};
 $('b-retour').onclick=()=>{if(retour<0)return va('accueil');va('jeu');ouvre(retour)};
-$('lancer').onclick=lance;$('b-suite').onclick=()=>{if(niv===2){b1=null;va('niveaux')}else ouvre(niv+1)};$('b-encore').onclick=()=>{$('fin').hidden=true;relance=null;arret();dis('À toi de rejouer !')};
+$('lancer').onclick=lance;$('b-suite').onclick=()=>{if(niv===N.length-1){b1=null;va('niveaux')}else ouvre(niv+1)};$('b-encore').onclick=()=>{$('fin').hidden=true;relance=null;arret();dis('À toi de rejouer !')};
 $('b-annule').onclick=()=>{if(!histo.length)return;P=JSON.parse(histo.pop());if(!par(sel))sel=P[0].i;sauve();maj()};
 $('b-vide').onclick=()=>{memo();vide(L);sel=P[0].i;relance=null;sauve();maj();dis('On repart de zéro. « Annuler » remet ton circuit.')};
 $('b-ex').onclick=()=>{memo();modele(L);sel=P[0].i;relance=null;sauve();maj();dis('Voici un circuit qui marche. Lance la bille !')};

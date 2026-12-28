@@ -3864,7 +3864,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "188";
+  const VERSION = "189";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4520,7 +4520,8 @@
     { v: 184, si: () => deuxAnnonce, l: "🎲 <b>Jouer à deux</b> : choisis dans quel ordre vous faites les jeux. Chaque jeu gagné rapporte 5 points !" },
     { v: 185, l: "👧👦 <b>Féminin / masculin</b> : choisis « fille », « garçon » ou « neutre » (réglages dans Moi) ; badges et titres s'accordent" },
     { v: 186, l: "🔴 <b>Nouveaux badges</b> : un petit 1 rouge sur l'onglet Moi, sur « Voir mes badges » et sur chaque nouveau badge, jusqu'à ce que tu le voies" },
-    { v: 187, l: "🔮 Nouveau jeu : <b>Bille en tête</b> ! Construis ton circuit de billes en 3D, lance la bille et achète des billes rigolotes à la boutique. 3 niveaux pour commencer, la suite arrive bientôt" }
+    { v: 187, l: "🔮 Nouveau jeu : <b>Bille en tête</b> ! Construis ton circuit de billes en 3D, lance la bille et achète des billes rigolotes à la boutique. 3 niveaux pour commencer, la suite arrive bientôt" },
+    { v: 189, l: "🔮 <b>Bille en tête</b> : 30 niveaux à réussir, des rails plus faciles à relier, et ta progression te suit sur tous tes appareils" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
