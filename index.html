@@ -1414,7 +1414,7 @@
   const AVF_COULEURS = { jaune: ["Jaune", "#ffd54a"], orange: ["Orange", "#ff9f43"], rose: ["Rose", "#ff9dd6"], rouge: ["Rouge", "#ff6b6b"], violet: ["Violet", "#b48cff"], bleu: ["Bleu", "#6fb1ff"], turquoise: ["Turquoise", "#4fd1c5"], vert: ["Vert", "#7bd88f"], blanc: ["Blanc", "#ffffff"], noir: ["Noir", "#2b2b36"] };
   const AVF_FORMES = { rond: ["Rond", ""], carre: ["Carré", "border-radius:24%;"], etoile: ["Étoile", "clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);border-radius:0;"], hexa: ["Hexagone", "clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);border-radius:0;"], losange: ["Losange", "clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0;"] };
   const AVF_SVG = { rond: '<circle cx="50" cy="50" r="46"/>', carre: '<rect x="5" y="5" width="90" height="90" rx="22"/>', etoile: '<polygon points="50,2 61,36 97,36 68,57 79,90 50,70 21,90 32,57 3,36 39,36"/>', hexa: '<polygon points="26,6 74,6 98,50 74,94 26,94 2,50"/>', losange: '<polygon points="50,2 98,50 50,98 2,50"/>' };
-  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; const [c, f, m] = v.split(":"), ok = AVF_COULEURS[c] && AVF_FORMES[f], k = ok ? c : "jaune", forme = ok ? f : "rond", contour = m === "contour"; return { c: contour ? "var(--bg-card)" : AVF_COULEURS[k][1], f: contour ? "" : AVF_FORMES[forme][1], k, forme, mode: contour ? "contour" : "plein", svg: contour ? `<svg viewBox="-3 -3 106 106" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;" fill="none" stroke="${AVF_COULEURS[k][1]}" stroke-width="5" stroke-linejoin="round">${AVF_SVG[forme]}</svg>` : "" }; };
+  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; if (v === "cadre") return { c: "transparent", f: "", k: "jaune", forme: "rond", mode: "cadre", svg: "" }; const [c, f, m] = v.split(":"), ok = AVF_COULEURS[c] && AVF_FORMES[f], k = ok ? c : "jaune", forme = ok ? f : "rond", contour = m === "contour"; return { c: contour ? "var(--bg-card)" : AVF_COULEURS[k][1], f: contour ? "" : AVF_FORMES[forme][1], k, forme, mode: contour ? "contour" : "plein", svg: contour ? `<svg viewBox="-3 -3 106 106" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;" fill="none" stroke="${AVF_COULEURS[k][1]}" stroke-width="5" stroke-linejoin="round">${AVF_SVG[forme]}</svg>` : "" }; };
   function avatarHTML(avatar, cadreId, taille, fontPx, st) {
     const c = CADRES[cadreId], fd = avFondDe(st);
     const ring = c ? c.ring : "transparent";
@@ -4340,7 +4340,7 @@
   function packCarteHTML(p) {
     const it = (b, l) => `<div style="flex:1 1 56px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:11px;"><div style="font-size:26px;min-height:32px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
     let items = [...p.menag.map(a => it(a, "Ménagerie")), ...p.rare.map(a => it(a, "Rare")), ...p.leg.map(a => it(a, "Légendaire")), ...p.myth.map(a => it(a, "Mythique")),
-      ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
+      ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17, me.stats), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
       ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "", p.billets ? it("💸", p.billets + " billet" + (p.billets > 1 ? "s" : "") + " de remboursement") : "",
       ...p.avSp.map(a => it(a, "Avatar")), ...p.imgs.map(i => it(`<img src="postales/t_${i}.jpg" alt="" width="40" height="40" style="border-radius:8px;object-fit:cover;">`, esc((IMAGES.find(x => x.id === i) || {}).nom || "Image")))].join("");
     if (p.d.surprise) items = ["Avatar rare", "Cadre", "Titre"].map(l => it("❓", l)).join("");
@@ -4426,7 +4426,7 @@
   }
   function packRevele(pk) {
     const it = (b, l) => `<div style="flex:1 1 70px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:12px;"><div style="font-size:30px;min-height:40px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
-    const l = [...pk.avs.map(a => it(a, "Avatar")), ...pk.cadres.map(c => it(avatarHTML(me.avatar, c.id, 36, 20), "Cadre " + esc(CADRES[c.id].nom))), ...pk.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
+    const l = [...pk.avs.map(a => it(a, "Avatar")), ...pk.cadres.map(c => it(avatarHTML(me.avatar, c.id, 36, 20, me.stats), "Cadre " + esc(CADRES[c.id].nom))), ...pk.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
       ...pk.imgs.map(i => it(`<img src="postales/t_${i}.jpg" alt="" width="44" height="44" style="border-radius:8px;object-fit:cover;">`, esc((IMAGES.find(x => x.id === i) || {}).nom || "Image")))].join("");
     $("revealBox").innerHTML = `<div style="font-size:34px;">🎲 ✨</div><h2 style="margin:8px 0;">Ta surprise !</h2><div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0;">${l}</div><button class="btn" onclick="closeReveal();boutiqueRafraichir()">Super !</button>`;
     $("revealModal").hidden = false;
@@ -4652,7 +4652,7 @@
     const actif = (me.stats || {}).cadre || "";
     const rendu = (id, selectionne) => `
       <div class="it" style="text-align:center;">
-        <div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div>
+        <div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26, me.stats)}</div>
         <small style="display:block;margin-top:4px;color:${selectionne ? "var(--gold)" : "var(--dim)"};font-size:11px;">${id ? CADRES[id].nom : "aucun"}${selectionne ? " ✓" : ""}</small>
       </div>`;
     let html = `<p class="sect">Tes cadres — touche pour choisir</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
@@ -4662,11 +4662,11 @@
     const aVendre = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].prix).sort((a, b) => CADRES[a].prix - CADRES[b].prix);
     const verrous = Object.keys(CADRES).filter(id => !possedes.includes(id) && CADRES[id].badge);
     if (verrous.length) html += `<p class="sect">À débloquer avec un badge</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
-      verrous.map(id => `<div style="text-align:center;opacity:.6;"><div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div><small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br>🔒 ${MesJeux.BADGES[CADRES[id].badge] ? MesJeux.nomBadge(CADRES[id].badge, monGenre()) : "badge"}</small></div>`).join("") + `</div>`;
+      verrous.map(id => `<div style="text-align:center;opacity:.6;"><div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26, me.stats)}</div><small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br>🔒 ${MesJeux.BADGES[CADRES[id].badge] ? MesJeux.nomBadge(CADRES[id].badge, monGenre()) : "badge"}</small></div>`).join("") + `</div>`;
     if (aVendre.length) {
       html += `<p class="sect">À acheter</p><div class="shop-grid" style="grid-template-columns:repeat(4,1fr);">` +
         aVendre.map(id => `<div onclick="preparerAchat('cadre','${id}',${CADRES[id].prix},'le cadre ${CADRES[id].nom}')" style="cursor:pointer;text-align:center;">
-          <div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26)}</div>
+          <div style="display:flex;justify-content:center;">${avatarHTML(me.avatar, id, 56, 26, me.stats)}</div>
           <small style="display:block;margin-top:4px;color:var(--dim);font-size:11px;">${CADRES[id].nom}<br><span style="color:var(--gold);">${CADRES[id].prix} 🪙</span></small>
         </div>`).join("") + `</div>`;
     }
@@ -4674,9 +4674,9 @@
   }
   function avFondChoixHTML() {
     const cur = avFondDe(me.stats), st = { ...(me.stats || {}) };
-    const mode = cur ? cur.mode : "plein", mini = (k, f) => avatarHTML(me.avatar, (me.stats || {}).cadre, 46, 24, { avfond: k + ":" + f + ":" + mode });
+    const mode = cur && cur.mode !== "cadre" ? cur.mode : "plein", mini = (k, f) => avatarHTML(me.avatar, (me.stats || {}).cadre, 46, 24, { avfond: k + ":" + f + ":" + mode });
     return `<p class="sect">Le fond sous ton avatar</p>
-      <div class="fd-c" style="margin-top:4px;"><button onclick="choisirAvFond('aucun')" style="width:auto;border-radius:99px;padding:0 12px;height:36px;background:var(--bg-card);color:var(--cream);${!cur ? "border-color:var(--gold);" : ""}">Aucun</button>` +
+      <div class="fd-c" style="margin-top:4px;"><button onclick="choisirAvFond('aucun')" style="width:auto;border-radius:99px;padding:0 12px;height:36px;background:var(--bg-card);color:var(--cream);${!cur ? "border-color:var(--gold);" : ""}">Aucun</button><button onclick="choisirAvFond('cadre')" style="width:auto;border-radius:99px;padding:0 12px;height:36px;background:var(--bg-card);color:var(--cream);${cur && cur.mode === "cadre" ? "border-color:var(--gold);" : ""}">Comme le cadre</button>` +
       Object.entries(AVF_COULEURS).map(([k, o]) => `<button style="background:${o[1]};${cur && cur.k === k ? "border-color:var(--gold);" : ""}" aria-label="${o[0]}" title="${o[0]}" onclick="choisirAvFond('${k}:${cur ? cur.forme : "rond"}:${mode}')"></button>`).join("") +
       `</div><div style="display:flex;gap:8px;justify-content:center;margin:12px 0 0;">` + [["plein", "● Rempli"], ["contour", "○ Cadre seul"]].map(([m, n]) => `<button onclick="choisirAvFond('${cur ? cur.k : "jaune"}:${cur ? cur.forme : "rond"}:${m}')" style="padding:8px 14px;border-radius:99px;border:2px solid ${cur && cur.mode === m ? "var(--gold)" : "var(--border)"};background:var(--bg-card);color:var(--cream);font:inherit;font-size:13px;cursor:pointer;">${n}</button>`).join("") + `</div><div class="shop-grid" style="grid-template-columns:repeat(5,1fr);margin-top:10px;">` +
       Object.entries(AVF_FORMES).map(([f, o]) => `<div onclick="choisirAvFond('${cur ? cur.k : "jaune"}:${f}:${mode}')" style="cursor:pointer;text-align:center;"><div style="display:flex;justify-content:center;">${mini(cur ? cur.k : "jaune", f)}</div><small style="display:block;margin-top:4px;font-size:11px;color:${cur && cur.forme === f ? "var(--gold)" : "var(--dim)"};">${o[0]}${cur && cur.forme === f ? " ✓" : ""}</small></div>`).join("") + `</div>`;
