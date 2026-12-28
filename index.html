@@ -3950,7 +3950,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "231";
+  const VERSION = "232";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5052,7 +5052,8 @@
     { v: 226, l: "🛠️ Fond transparent : textes nets (plus d'ombres floues) et messages épinglés transparents" },
     { v: 227, l: "🛠️ Boutique : les avatars pas encore achetés sont aussi transparents (fond transparent)" },
     { v: 229, l: "💎 <b>9 nouveaux avatars Divins</b> à 1000 🪙 : yacht, ours polaire, baleine, rose, jackpot…" },
-    { v: 230, l: "🟡 <b>Un fond sous ton avatar</b> : couleur et forme au choix (Boutique → Cadres) · 🖼️ 6 nouvelles images (montagne, nuages, panda, plage, sapin de Noël, Halloween)" }
+    { v: 230, l: "🟡 <b>Un fond sous ton avatar</b> : couleur et forme au choix (Boutique → Cadres) · 🖼️ 6 nouvelles images (montagne, nuages, panda, plage, sapin de Noël, Halloween)" },
+    { v: 232, l: "⭕ <b>Fond d'avatar</b> : rempli ou cadre seul (juste un trait), au choix" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
