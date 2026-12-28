@@ -3876,7 +3876,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "198";
+  const VERSION = "199";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4639,7 +4639,9 @@
     { v: 193, l: "🔮 <b>Bille en tête</b> : attention, une bille trop rapide sort du rail dans les virages serrés ! Le jeu te prévient au début, puis de moins en moins" },
     { v: 193, si: () => deuxAnnonce, l: "🏁 <b>La course de billes</b> : on gagne des points pour les pièces et pour la rapidité" },
     { v: 196, l: "🔮 <b>Bille en tête</b> : 10 nouveaux niveaux avec des rivières à sauter et des loopings, une galerie pour montrer ton circuit et voter, et des packs à la boutique" },
-    { v: 198, l: "🎁 <b>Packs</b> dans la boutique : démarrage, ménagerie, styliste, champion et mythique — du contenu que tu n'as pas encore, jusqu'à 42 % moins cher" }
+    { v: 198, l: "🎁 <b>Packs</b> dans la boutique : démarrage, ménagerie, styliste, champion et mythique — du contenu que tu n'as pas encore, jusqu'à 42 % moins cher" },
+    { v: 199, l: "🪵 <b>Fonds</b> à la boutique : planches du saloon, marbre, herbe fleurie… chacun choisit sa matière et sa couleur" },
+    { v: 199, l: "🔮 <b>Bille en tête</b> : ascenseur, canon, xylophone et tunnel, un décor Far West, des fonds, un pack des habitués, un vrai bruit de bille, et les niveaux s'ouvrent un par un (ou se passent pour 40 pièces d'or)" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
@@ -4743,7 +4745,7 @@
     const g = GAMES[gi], saison = enSaison(g), neuf = !saison && estNouveau(g), fav = favs.includes(g.url);
     const aussi = catsDe(g).filter(c => c !== ici).map(c => CATEGORIES.find(k => k.id === c).e).join(" ");
     return `
-      <a class="game r${taille}${saison ? " saison" : neuf ? " neuf" : ""}" style="grid-column: span ${12 / taille}" href="${g.url}"
+      <a class="game r${taille}${saison ? " saison" : neuf ? " neuf" : ""}" style="grid-column: span ${12 / taille}" href="${g.url}${g.url === "bille/" ? "?v=" + VERSION : ""}"
          onclick="clicJeu(event, ${gi})" onpointerdown="debutAppui(${gi})" onpointerup="finAppui()" onpointerleave="finAppui()" onpointercancel="finAppui()" oncontextmenu="return false">
         ${saison ? '<span class="nouveau saison">🎄 DE SAISON</span>' : neuf ? '<span class="ruban">NOUVEAU</span>' : ""}
         ${g.url === "sapin/" ? '<span class="pastille-sapin" id="pastilleSapin" hidden></span>' : ""}
