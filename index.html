@@ -3876,7 +3876,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "199";
+  const VERSION = "200";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4130,6 +4130,46 @@
         <button class="btn" style="width:auto;padding:11px 16px;" onclick="preparerAchat('pack','${p.d.id}',${p.prix},'${p.d.nom.toLowerCase()}')">Acheter</button></div>
       <small style="opacity:.75;">Tu économises ${p.valeur - p.prix} 🪙</small></div>`;
   }
+  // ——— Packs d'aide : se rachètent, de plus en plus chers ; l'objet est consommé dans le jeu ———
+  const JEUX_AIDE_PRETS = []; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
+  const AIDES = [
+    { id: "tresor", jeu: "tresor", e: "🗺️", nom: "Pack Chercheur de trésor", sur: "La Chasse au Trésor", c: "#f4c04e", prix: 120, objets: { indice: 3, pelle: 2, boussole: 1 }, txt: "3 indices · 2 pelles · 1 boussole" },
+    { id: "coffre", jeu: "coffre", e: "🔐", nom: "Pack Crocheteur", sur: "Le Coffre-fort", c: "#8fb8ff", prix: 100, objets: { indice: 3, essai: 1 }, txt: "3 indices · 1 essai en plus" },
+    { id: "ranch", jeu: "ranch", e: "🐄", nom: "Pack Éleveur", sur: "Le Ranch", c: "#7bd88f", prix: 110, objets: { grain: 5, double: 1 }, txt: "5 sacs de grain · 1 récolte doublée" },
+    { id: "quest", jeu: "quest", e: "🔍", nom: "Pack Enquêteur", sur: "Quest — L'enquête", c: "#ff9dd6", prix: 110, objets: { indice: 2, interro: 1 }, txt: "2 indices · 1 interrogatoire gratuit" },
+    { id: "cafe", jeu: "cafe", e: "☕", nom: "Pack Barista", sur: "Ronron Café", c: "#d9a066", prix: 130, objets: { stock: 1, chat: 1 }, txt: "1 stock d'ingrédients · 1 chat porte-bonheur" },
+    { id: "perles", jeu: "perles", e: "🧋", nom: "Pack Pro du thé", sur: "Les Petites Perles", c: "#e7a6ff", prix: 130, objets: { stock: 1, pourboire: 1 }, txt: "1 stock d'ingrédients · pourboires doublés" },
+    { id: "parc", jeu: "parc", e: "🎢", nom: "Pack Bâtisseur", sur: "Hyper Bunger Park", c: "#f4a04e", prix: 150, objets: { manege: 1, nettoyage: 3 }, txt: "1 manège offert · 3 nettoyages" },
+    { id: "ville", jeu: "ville", e: "🏙️", nom: "Pack Défenseur", sur: "Ma Ville", c: "#f08a5d", prix: 150, objets: { bouclier: 1, chantier: 1 }, txt: "1 bouclier · 1 bonus de construction" },
+    { id: "etoile", jeu: "etoile", e: "⭐", nom: "Pack Astronome", sur: "L'Étoile du Shérif", c: "#ffe27a", prix: 90, objets: { indice: 3, retour: 1 }, txt: "3 indices · 1 retour en arrière" },
+    { id: "witch", jeu: "witch", e: "🧹", nom: "Pack Sorcière", sur: "Witch", c: "#b08cff", prix: 90, objets: { bouclier: 1, secondes: 1 }, txt: "1 bouclier · 10 s de vol en plus" }
+  ];
+  const AIDE_HAUSSE = 0.25, AIDE_PALIERS_MAX = 5;
+  // nombre de paliers de hausse : +1 par achat, −1 par semaine sans achat
+  function aidePaliers(id) {
+    const a = ((me.stats || {}).aides_achats || {})[id]; if (!a) return 0;
+    const jours = a.d ? Math.floor((Date.now() - new Date(a.d + "T12:00:00").getTime()) / 86400000) : 0;
+    return Math.max(0, Math.min(AIDE_PALIERS_MAX, (a.n || 0) - Math.floor(jours / 7)));
+  }
+  function aidePrix(d) { return Math.round(d.prix * (1 + AIDE_HAUSSE * aidePaliers(d.id)) / 5) * 5; }
+  function aideVisible(d) { return JEUX_AIDE_PRETS.includes(d.jeu) || estFeatherMoi(); }
+  function estFeatherMoi() { return !!me && String(me.pseudo || "").trim().toLowerCase() === "feather"; }
+  function aideHTML() {
+    const l = AIDES.filter(aideVisible); if (!l.length) return "";
+    const carte = d => {
+      const stock = (((me.stats || {}).bonus || {})[d.jeu]) || {}, pr = aidePrix(d), cher = aidePaliers(d.id) > 0;
+      const mine = Object.keys(d.objets).filter(k => stock[k] > 0).map(k => `${stock[k]} ${k}`).join(" · ");
+      return `<div style="--c:${d.c};flex:0 0 78%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:18px;padding:14px 12px 12px;background:linear-gradient(160deg,#3a2560,#26143f);box-sizing:border-box;">
+        ${JEUX_AIDE_PRETS.includes(d.jeu) ? "" : '<span style="position:absolute;top:-11px;right:12px;background:#555;padding:3px 10px;border-radius:99px;font-size:10px;font-weight:700;">🚧 aperçu Feather</span>'}
+        <h3 style="margin:0;color:var(--c);font-size:16px;">${d.e} ${d.nom}</h3><small style="opacity:.65;">pour ${d.sur}</small>
+        <p style="margin:8px 0;font-size:13px;">${d.txt}</p>
+        ${mine ? `<small style="color:var(--c);">🎒 Tu as : ${mine}</small>` : ""}
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-top:8px;">
+          <div><b style="font-size:22px;color:var(--c);">${pr} 🪙</b>${cher ? `<br><small style="opacity:.6;">${d.prix} 🪙 au départ (+${Math.round(AIDE_HAUSSE * 100 * aidePaliers(d.id))} %)</small>` : ""}</div>
+          <button class="btn" style="width:auto;padding:10px 16px;" onclick="preparerAchat('aide','${d.id}',${pr},'${d.nom.toLowerCase()}')">Acheter</button></div></div>`;
+    };
+    return `<p class="sect" style="margin-top:14px;">🎒 Packs d'aide — se rachètent, mais coûtent plus cher à chaque achat (le prix redescend peu à peu)</p><div style="display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:14px 2px 6px;scrollbar-width:none;">${l.map(carte).join("")}</div>`;
+  }
   function packHTML() {
     const l = PACKS.map(d => packContenu(d.id)).filter(Boolean);
     if (!l.length) return "";
@@ -4146,7 +4186,7 @@
         <button class="${boutiqueTab === "cadres" ? "on" : ""}" onclick="boutiqueOnglet('cadres')">Cadres</button>
         <button class="${boutiqueTab === "fonds" ? "on" : ""}" onclick="boutiqueOnglet('fonds')">Fonds</button>
       </div>`;
-    html += codeBoutiqueHTML() + packHTML();
+    html += codeBoutiqueHTML() + packHTML() + aideHTML();
     if (boutiqueTab === "avatars") html += boutiqueAvatars();
     else if (boutiqueTab === "titres") html += boutiqueTitres();
     else if (boutiqueTab === "fonds") html += boutiqueFonds();
@@ -4333,6 +4373,17 @@
         await updatePlayer(me.id, { coins: nouveauxCoins, avatars: avs, stats: stP });
         me = { ...me, coins: nouveauxCoins, avatars: avs, stats: stP };
         if (ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
+      } else if (p.type === "aide") {
+        const d = AIDES.find(x => x.id === p.id); if (!d) { panier = null; renderBoutique(); return; }
+        const stA = codeConsommer({ ...(me.stats || {}) });
+        const bn = { ...(stA.bonus || {}) }, j = { ...(bn[d.jeu] || {}) };
+        Object.entries(d.objets).forEach(([k, q]) => { j[k] = (j[k] || 0) + q; });
+        bn[d.jeu] = j; stA.bonus = bn;
+        const ac = { ...(stA.aides_achats || {}) };
+        ac[d.id] = { n: Math.min(AIDE_PALIERS_MAX, aidePaliers(d.id) + 1), d: today() };
+        stA.aides_achats = ac;
+        await updatePlayer(me.id, { coins: nouveauxCoins, stats: stA });
+        me = { ...me, coins: nouveauxCoins, stats: stA };
       } else if (p.type === "titre") {
         const stats = codeConsommer({ ...(me.stats || {}), titres: [...new Set([...((me.stats || {}).titres || []), p.id])], titre: p.id });
         await updatePlayer(me.id, { coins: nouveauxCoins, stats });
