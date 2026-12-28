@@ -709,7 +709,7 @@
   body.avecfond.fondblanc { background-image: var(--fond); background-size: 300px; }
   /* image en fond : une couche fixe plein écran (le « background-attachment: fixed » déforme les images sur iPhone) */
   body.avecfond.fondimg { background-image: none; background-attachment: scroll; }
-  body.avecfond.fondimg::before { display: block; background-image: linear-gradient(rgba(20, 8, 36, .55), rgba(20, 8, 36, .55)), var(--fond); background-size: 100% 100%, cover; background-position: center, center; background-repeat: no-repeat; animation: none; }
+  body.avecfond.fondimg::before { display: block; background-image: linear-gradient(rgba(20, 8, 36, .55), rgba(20, 8, 36, .55)), var(--fond), var(--fond); background-size: 100% 100%, 100% auto, cover; background-position: center, center, center; background-repeat: no-repeat; animation: none; }
   .fd-c { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 9px; justify-content: center; }
   .fd-c button { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
   .fd-c .on { border-color: #fff; box-shadow: 0 0 0 3px var(--gold); }
@@ -2180,20 +2180,26 @@
     { id: "chat", nom: "Chat à la fenêtre", e: "🐱", src: "pack", pack: "cosy" },
     { id: "jungle", nom: "Jungle", e: "🌿", src: "pack", pack: "nature" },
     { id: "chocolaterie", nom: "La chocolaterie", e: "🍫", src: "pack" }, // image « libre » : pour les packs Collection d'images et Carte postale
-    { id: "fete", nom: "La fête foraine", e: "🎡", src: "pack" },
-    { id: "dino", nom: "Les dinosaures", e: "🦖", src: "pack" },
-    { id: "pirate", nom: "La pirate", e: "🏴‍☠️", src: "pack" },
-    { id: "volcan", nom: "Le volcan", e: "🌋", src: "pack" },
-    { id: "oeufs", nom: "Les œufs de dino", e: "🥚", src: "pack" },
-    { id: "toboggan", nom: "Toboggan arc-en-ciel", e: "🌈", src: "pack" },
-    { id: "saturne", nom: "Saturne", e: "🪐", src: "pack" },
-    { id: "barbapapa", nom: "Barbe à papa", e: "🍭", src: "pack" },
+    { id: "fete", nom: "La fête foraine", e: "🎡", src: "ancien" },
+    { id: "dino", nom: "Les dinosaures", e: "🦖", src: "ancien" },
+    { id: "pirate", nom: "La pirate", e: "🏴‍☠️", src: "ancien" },
+    { id: "volcan", nom: "Le volcan", e: "🌋", src: "ancien" },
+    { id: "oeufs", nom: "Les œufs de dino", e: "🥚", src: "ancien" },
+    { id: "toboggan", nom: "Toboggan arc-en-ciel", e: "🌈", src: "ancien" },
+    { id: "saturne", nom: "Saturne", e: "🪐", src: "ancien" },
+    { id: "barbapapa", nom: "Barbe à papa", e: "🍭", src: "ancien" },
+    { id: "montagne", nom: "Montagnes au lever du soleil", e: "🏔️", src: "pack" },
+    { id: "panda_fleur", nom: "Panda et fleur", e: "🐼", src: "pack" },
+    { id: "nuages", nom: "Au-dessus des nuages", e: "☁️", src: "pack" },
+    { id: "plage_soleil", nom: "Plage au soleil couchant", e: "🏖️", src: "pack" },
+    { id: "sapin_noel", nom: "Le sapin de Noël", e: "🎄", src: "fete", fete: "noel" },
+    { id: "halloween", nom: "Halloween", e: "🎃", src: "fete", fete: "halloween" },
     { id: "animaux", nom: "Les amis de la forêt", e: "🦊", src: "gagner" }
   ];
   const IMG_PRIX = 30;
   function imagesDe(row) {
     const st = (row || {}).stats || {}, f = feteActive();
-    return IMAGES.filter(i => i.src === "gratuit" || (i.src === "noel" && f && f.id === "noel") || (st.images || []).includes(i.id)).map(i => i.id);
+    return IMAGES.filter(i => i.src === "gratuit" || (i.src === "noel" && f && f.id === "noel") || (i.src === "fete" && f && f.id === i.fete) || (st.images || []).includes(i.id)).map(i => i.id);
   }
   const CARTE_MAX = 60, CARTE_PHRASES = ["Bravo ! 👏", "Merci ! 💛", "Bon courage ! 💪", "Je pense à toi 💌", "À bientôt au saloon ! 🤠"];
   const CARTE_FONDS = [
@@ -4171,7 +4177,7 @@
     { id: "fetes", e: "🎄", nom: "Pack Fêtes", c: "#7ec8e3", fete: true, titreSp: "Fêtard Légendaire", valeur: 240, prix: 139 },
     { id: "cosy", e: "🛋️", nom: "Pack Cosy", c: "#d9a066", imgs: ["chat"], avPref: ["🐈"], avN: 1, cadreId: "bronze", titreSp: "Pantouflard", valeur: 130, prix: 75 },
     { id: "nature", e: "🌳", nom: "Pack Nature", c: "#7bd88f", imgs: ["jungle"], menag: 3, fonds: 1, valeur: 145, prix: 84 },
-    { id: "galerie", e: "🖼️", nom: "Collection d’images", c: "#e7a6ff", imgN: 4, valeur: 120, prix: 86 },
+    { id: "galerie", e: "🖼️", nom: "Collection d’images", c: "#e7a6ff", imgN: 3, valeur: 90, prix: 65 },
     { id: "cartepostale", e: "💌", nom: "Pack Carte postale", c: "#ff9dd6", imgN: 2, titres: 1, valeur: 100, prix: 58 },
     { id: "surprise", repete: true, e: "🎲", nom: "Pack Surprise", c: "#8fb8ff", surprise: true, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 130, prix: 58 },
     { id: "duo", repete: true, e: "👥", nom: "Pack Duo", c: "#ff9dd6", rare: 1, cadeau: 1, cadres: 1, cadreMin: 0, valeur: 140, prix: 81 }
@@ -4228,6 +4234,7 @@
       if (!fe) return null;
       const fa = fe.avatars.find(a => !owned.includes(a)); if (fa) avSp.push(fa);
       if (fe.id === "noel" && !imgPerm.includes("traineau")) imgs.push("traineau");
+      IMAGES.filter(i => i.src === "fete" && i.fete === fe.id && !imgPerm.includes(i.id)).forEach(i => imgs.push(i.id));
     }
     // ce que ce pack prend n'est plus disponible pour les suivants
     [...menag, ...rare, ...leg, ...myth, ...avSp].forEach(a => used.av.add(a)); cadres.forEach(c => used.cad.add(c.id)); [...titres, ...titresSp].forEach(t => used.tit.add(t)); fonds.forEach(m => used.fon.add(m)); imgs.forEach(i => used.img.add(i));
@@ -4617,9 +4624,9 @@
   }
   function imagesGalerieHTML() {
     const mine = imagesDe(me), im = fondImage(me);
-    return `<p class="sect">3. Tes images</p><div class="fd-g">` + IMAGES.map(i => {
+    return `<p class="sect">3. Tes images</p><div class="fd-g">` + IMAGES.filter(i => i.src !== "ancien" || mine.includes(i.id)).map(i => {
       const d = mine.includes(i.id), a = im === i.id, pk = PACKS.find(x => x.id === i.pack);
-      const lock = i.src === "pack" ? "🔒 " + (pk ? esc(pk.nom) : "pack d’images") : i.src === "noel" ? "🔒 à Noël" : "🔒 à gagner au coffre";
+      const lock = i.src === "pack" ? "🔒 " + (pk ? esc(pk.nom) : "pack d’images") : i.src === "noel" ? "🔒 à Noël" : i.src === "fete" ? "🔒 pendant la fête" : "🔒 à gagner au coffre";
       return `<button class="${a ? "on" : ""}" ${d ? `onclick="choisirFond('img:${i.id}')"` : "disabled style=\"opacity:.65;\""}><span class="fd-v" style="background-image:url(postales/t_${i.id}.jpg);${d ? "" : "filter:grayscale(1) brightness(.55);"}"></span>${esc(i.nom)}<small>${a ? "Choisi ✓" : d ? "Choisir" : lock}</small></button>`;
     }).join("") + `</div><p style="color:var(--dim);font-size:12.5px;text-align:center;margin:10px 0 0;">Tes images servent aussi de fond pour tes cartes postales 💌</p>`;
   }
