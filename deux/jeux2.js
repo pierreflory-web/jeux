@@ -31,7 +31,7 @@
   };
   const peutR = (g, r) => g.some((_, i) => retourne(g, i, r).length);
   JEUX.reversi = {
-    nom: 'Reversi', ic: '🌗', sorte: 'réflexion', regle: 'Coince les pions de l\'autre entre deux des tiens : ils prennent ta couleur. À la fin, le plus de pions gagne.', teinte: ['#0d3b66', '#ffffff', '#12508a', '#ffd166'],
+    nom: 'Reversi', ic: '🟢', sorte: 'réflexion', regle: 'Coince les pions de l\'autre entre deux des tiens : ils prennent ta couleur. À la fin, le plus de pions gagne.', teinte: ['#0d3b66', '#ffffff', '#12508a', '#ffd166'],
     options: [{ id: 'pion', titre: 'La couleur de tes pions', unique: true, l: [['rose', 'Rose', '#ff9ccb'], ['jaune', 'Jaune', '#ffd84a'], ['rouge', 'Rouge', '#e3202f'], ['bleu', 'Bleu', '#2f6bff'], ['vert', 'Vert', '#7ee04a']] }],
     /* une partie commencée avant ce choix n'a pas de couleurs : jaune et rose */
     mot: (j, r) => ((j.c || {}).pion || { a: 'jaune', b: 'rose' })[r], teint(j, r) { const m = this.mot(j, r); return this.options[0].l.find(x => x[0] === m)[2]; },
