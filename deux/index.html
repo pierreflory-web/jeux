@@ -53,6 +53,8 @@
   /* ——— la salle de jeu ——— */
   body.p4 { background: #0f2036; } body.morpion { background: #d9efe3; color: #17392b; } body.memory { background: #f4e3b8; color: #3b2508; } body.chat { background: #dcd3f5; color: #2c2050; }
   body.jeu #app { gap: 10px; }
+  .rang { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--or); color: #2a1445; font-weight: bold; font-size: 15px; line-height: 26px; text-align: center; }
+  .fl { flex: none; width: 40px; height: 44px; padding: 0; border: 1px solid var(--bord); border-radius: 12px; background: transparent; color: var(--or); font: bold 17px Georgia, serif; cursor: pointer; } .fl:disabled { opacity: .25; }
   .scores { display: grid; grid-template-columns: minmax(0, 1fr) 52px minmax(0, 1fr); gap: 8px; align-items: center; }
   .sc { position: relative; border: 3px solid transparent; border-radius: 16px; background: #1b3352; color: #eef4ff; padding: 7px 8px; display: flex; align-items: center; gap: 7px; min-width: 0; font-size: 15px; }
   .sc .em { font-size: 28px; } .sc .qui { flex: 1; min-width: 0; } .sc b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .sc .n { font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 7px; line-height: 1.2; }
@@ -118,7 +120,7 @@
 const SB_URL = 'https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1', SB_KEY = 'sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz';
 const D = window.Deux, JEUX = D.JEUX, autre = D.autre, VUES = window.DeuxVues(D); window.DeuxVues3(D, VUES);
 const TOUR = 30000, ATTENTE = 5 * 60000, ABSENT = 60000, PAYEES = 20;       // 30 s par tour, 5 min de retard, 1 min sans nouvelles, 20 parties payées par jour
-const GAINS = { gagne: [10, 10], nul: [7, 7], perdu: [5, 5] };                // [points, pièces]
+const GAINS = { gagne: [5, 10], nul: [0, 7], perdu: [0, 5] };                 // [points, pièces] : 5 points à chaque jeu gagné
 const EMOTES = ['😂', '👏', '😱', '😭', '😎', '🤔'], PHRASES = ['Bien joué !', 'À toi !', 'Oh non !', 'Revanche ?'];
 
 async function sb(path, opt) {
@@ -145,6 +147,7 @@ let onglet = 0, viser = false, bulles = false, quitter = false, vuRev = -1, dern
 
 const role = p => p.a === ME.id ? 'a' : 'b';
 const nom = (p, r) => p['n' + r], ava = (p, r) => p['av' + r];
+const total = (p, r) => (p.scores[r] || 0) * GAINS.gagne[0], enPoints = n => n + (n > 1 ? ' points' : ' point');   // les points gagnés ensemble depuis le début
 const accord = p => p.jeux.filter(g => g.a && g.b).map(g => g.k);
 const attendMoi = p => p.jeux.some(g => g[role(p)] == null);
 const debut = p => Date.parse(p.quand);
@@ -235,7 +238,11 @@ async function veiller() {
     } else if (t > debut(P) + ATTENTE) { const l = await modifier(P, { statut: 'expire' }); if (l) recevoir(l); }
     return;
   }
-  const j = P.jeu; if (P.statut !== 'jeu' || !j || j.phase === 'fin') return;
+  const j = P.jeu; if (P.statut !== 'jeu' || !j) return;
+  if (j.phase === 'fin') {   // entre deux jeux : si l'autre n'est plus là, on arrête, sans gagnant ni perdant
+    if (t - Math.max(Date.parse(P['vu_' + o] || 0), j.t0 || 0, Date.parse(P.created_at)) > ABSENT) { const l = await modifier(P, { statut: 'fini', jeu: Object.assign({}, j, { parti: o, perdu: 1 }) }); if (l) recevoir(l); }
+    return;
+  }
   const passe = t - j.t0;
   if (t - Math.max(Date.parse(P['vu_' + o] || 0), Date.parse(P.created_at)) > ABSENT && t - Date.parse(P['vu_' + o] || 0) > ABSENT) return envoyer(D.abandon(j, o));
   if (j.phase === 'options') { if (passe > D.duree(j) + (r === 'a' ? 0 : 3000)) envoyer(D.lancer(j)); return; }
@@ -257,7 +264,7 @@ function suivre() {
 // ——— Récompenses : chacun met à jour ses propres points, une seule fois par partie ———
 async function recompenser() {
   const j = P.jeu, cle = P.id + ':' + j.num, r = role(P);
-  if (gains[cle]) return; gains[cle] = { attente: true };
+  if (gains[cle]) return; if (j.raison === 'avant') { gains[cle] = { deja: true }; return; } gains[cle] = { attente: true };
   if (j.gagnant === r) feu(true);
   const res = j.gagnant === 'nul' ? 'nul' : j.gagnant === r ? 'gagne' : 'perdu';
   try {
@@ -340,7 +347,8 @@ function vInviter() {
     <div class="joueurs">${l.map(j => `<button class="choix" data-a="qui" data-v="${j.id}" aria-pressed="${F.qui === j.id}"><span class="em">${esc(j.avatar || '🙂')}</span>${esc(j.pseudo)}</button>`).join('') || '<p class="doux">Personne à ce nom.</p>'}</div>
     ${face && face.id === F.qui && face.moi + face.lui ? `<p class="doux" style="text-align:center">Entre vous : toi <b>${face.moi}</b> · ${esc((joueurs.find(j => j.id === F.qui) || {}).pseudo)} <b>${face.lui}</b></p>` : ''}
     <h2>À quels jeux ?</h2>
-    <div class="deuxcol">${F.jeux.map(k => `<button class="choix" data-a="oter" data-v="${k}" aria-label="Enlever ${JEUX[k].nom}" style="padding:5px 5px 7px;display:block">${imageJeu(k)}<span style="display:block;padding-top:4px">${JEUX[k].nom} <b style="color:var(--or)">×</b></span></button>`).join('')}</div>
+    ${F.jeux.length > 1 ? '<p class="doux">Vous jouerez dans cet ordre. Change-le avec les flèches.</p>' : ''}
+    ${F.jeux.map((k, i) => `<div class="ligne" style="gap:7px;padding:7px 8px"><span class="rang">${i + 1}</span>${imageJeu(k, 'display:block;width:62px;flex:none')}<span class="nm">${JEUX[k].nom.replace(' ?', '\u00a0?')}</span>${F.jeux.length > 1 ? `<button class="fl" data-a="bouger" data-v="${i}:-1" ${i ? '' : 'disabled'} aria-label="Jouer à ${JEUX[k].nom} plus tôt">▲</button><button class="fl" data-a="bouger" data-v="${i}:1" ${i < F.jeux.length - 1 ? '' : 'disabled'} aria-label="Jouer à ${JEUX[k].nom} plus tard">▼</button>` : ''}<button class="fl" data-a="oter" data-v="${k}" aria-label="Enlever ${JEUX[k].nom}">×</button></div>`).join('')}
     <button class="b2 plus" data-a="choisir">${F.jeux.length ? '+ Changer les jeux' : '+ Choisir les jeux'}</button>
     <h2>Quand ?</h2>
     <button class="choix" data-a="tout" aria-pressed="${F.now}">⚡ Maintenant</button>
@@ -354,7 +362,7 @@ const dessinJeu = k => k === 'reversi' ? '<i style="display:inline-block;width:1
 /* la petite image du jeu ; un jeu qui n'en a pas garde son emoji */
 const imageJeu = (k, style) => Dessins.image(k, style) || `<span class="em" style="font-size:32px">${JEUX[k].ic}</span>`;
 function vChoisir() {
-  return tete(F.pour === 'plus' ? 'Propose d\'autres jeux' : 'Choisis plusieurs jeux', 'fermerChoix') + `<div class="listejeux">${Object.keys(JEUX).filter(k => F.pour !== 'plus' || !P.jeux.some(g => g.k === k)).map((k, i) => `<button class="choix" style="padding:5px 5px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;grid-column:span ${i % 5 < 3 ? 2 : 3}" data-a="cocher" data-v="${k}" aria-pressed="${F.sel.includes(k)}">${imageJeu(k)}<b style="font-size:15px;color:var(--or)">${JEUX[k].nom.replace(' ?', '\u00a0?')}</b><span class="so">${JEUX[k].sorte}</span></button>`).join('')}</div>
+  return tete(F.pour === 'plus' ? 'Propose d\'autres jeux' : 'Choisis plusieurs jeux', 'fermerChoix') + `<p class="doux" style="text-align:center;font-size:16px">Touche les jeux dans l'ordre où vous allez jouer.</p><div class="listejeux">${Object.keys(JEUX).filter(k => F.pour !== 'plus' || !P.jeux.some(g => g.k === k)).map((k, i) => `<button class="choix" style="position:relative;padding:5px 5px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;grid-column:span ${i % 5 < 3 ? 2 : 3}" data-a="cocher" data-v="${k}" aria-pressed="${F.sel.includes(k)}">${F.sel.includes(k) ? `<span class="rang" style="position:absolute;top:-7px;right:-5px">${F.sel.indexOf(k) + 1 + (F.pour === 'plus' ? P.jeux.length : 0)}</span>` : ''}${imageJeu(k)}<b style="font-size:15px;color:var(--or)">${JEUX[k].nom.replace(' ?', '\u00a0?')}</b><span class="so">${JEUX[k].sorte}</span></button>`).join('')}</div>
     <div class="bas" style="position:sticky;bottom:0;padding:10px 0;background:linear-gradient(transparent,#3b2170 30%)"><button class="b" data-a="valider">${F.sel.length ? 'Valider ' + F.sel.length + (F.sel.length > 1 ? ' jeux' : ' jeu') : 'Retour'}</button></div>`;
 }
 function vInvit() {
@@ -364,10 +372,10 @@ function vInvit() {
     const m = { expire: p['ok_' + r] ? esc(L) + ' n\'est pas venu à temps.' : 'L\'heure est passée : l\'invitation est fermée.', refuse: 'Cette invitation a été refusée.', annule: 'Cette invitation a été annulée.', fini: 'Cette partie est terminée.' }[p.statut] || '';
     return enTete + `<div class="carte" style="text-align:center"><span style="font-size:44px">⏰</span><p style="font-size:18px;line-height:1.4">${m}</p></div><div class="bas"><button class="b" data-a="reproposer">Proposer un autre moment</button><button class="b2" data-a="accueil">Retour</button></div>`;
   }
-  const lignes = p.jeux.concat(R.plus.map(k => ({ k, par: r, [r]: true, [o]: null, neuf: 1 }))).map(g => {
+  const lignes = p.jeux.concat(R.plus.map(k => ({ k, par: r, [r]: true, [o]: null, neuf: 1 }))).map((g, i) => {
     const m = mien(g), s = g.neuf ? 'ton idée' : g.par === r ? 'ton idée' : 'proposé par ' + esc(L), lui = g[o] === true ? '✓ ' + esc(L) + ' est d\'accord' : g[o] === false ? '✕ ' + esc(L) + ' ne veut pas' : g.neuf ? '' : '⏳ pas encore de réponse';
     const boutons = g.par === r || g.neuf ? '' : `<button class="on ${m === true ? 'oui' : ''}" data-a="rep" data-v="${g.k}:1" aria-pressed="${m === true}" aria-label="Oui à ${JEUX[g.k].nom}">Oui</button><button class="on ${m === false ? 'non' : ''}" data-a="rep" data-v="${g.k}:0" aria-pressed="${m === false}" aria-label="Non à ${JEUX[g.k].nom}">Non</button>`;
-    return `<div class="ligne" style="border-color:${m === false || g[o] === false ? '#ff8fa3' : m && g[o] ? 'var(--vert)' : 'var(--bord)'}">${imageJeu(g.k, 'display:block;width:78px;flex:none')}<span class="nm">${JEUX[g.k].nom.replace(' ?', '\u00a0?')}<small>${s}${g.par === r && lui ? ' · ' + lui : ''}</small></span>${boutons}</div>`;
+    return `<div class="ligne" style="border-color:${m === false || g[o] === false ? '#ff8fa3' : m && g[o] ? 'var(--vert)' : 'var(--bord)'}">${p.jeux.length + R.plus.length > 1 ? `<span class="rang">${i + 1}</span>` : ''}${imageJeu(g.k, 'display:block;width:' + (p.jeux.length + R.plus.length > 1 ? 62 : 78) + 'px;flex:none')}<span class="nm">${JEUX[g.k].nom.replace(' ?', '\u00a0?')}<small>${s}${g.par === r && lui ? ' · ' + lui : ''}</small></span>${boutons}</div>`;
   }).join('');
   const manque = p.jeux.filter(g => mien(g) == null).length, change = R.plus.length || p.jeux.some(g => R.rep[g.k] !== undefined && R.rep[g.k] !== g[r]), ac = accord(p), tous = p.jeux.every(g => g.a != null && g.b != null);
   const autreHeure = p.quand2 ? (p.quand2_par === r ? `<p class="doux" style="text-align:center">Tu as proposé <b>${esc(dateDite(p.quand2))}</b>. On attend ${esc(L)}.</p>` : `<div class="carte or" style="text-align:center"><p>${esc(L)} préfère <b style="color:var(--or)">${esc(dateDite(p.quand2))}</b></p><div class="deuxcol"><button class="b" data-a="heureOui">D'accord</button><button class="b2 gris" data-a="heureNon">Garder l'heure</button></div></div>`) : '';
@@ -392,7 +400,7 @@ const coul = (j, q) => { const c = j.c.coul; return c ? JEUX.p4.options[0].l.fin
 function vSalle() {
   const p = P, j = p.jeu, r = role(p), o = autre(r), L = nom(p, o), J = JEUX[j.k], fini = j.phase === 'fin', choixChat = j.e && j.e.choix;
   const bulle = q => { const e = p['emote_' + q]; return e && heure() - e.t < 5000 ? `<span class="bulle">${esc(e.e)}</span>` : ''; };
-  const n = q => j.phase !== 'options' && JEUX[j.k].teinte ? (D.score(j, q) == null ? p.scores[q] || 0 : D.score(j, q)) : j.k === 'morpion' && j.e ? j.e.m[q] + '/' + j.e.but : j.k === 'memory' && j.e ? D.points(j.e)[q] : p.scores[q] || 0;
+  const n = q => j.phase !== 'options' && JEUX[j.k].teinte ? (D.score(j, q) == null ? total(p, q) : D.score(j, q)) : j.k === 'morpion' && j.e ? j.e.m[q] + '/' + j.e.but : j.k === 'memory' && j.e ? D.points(j.e)[q] : total(p, q);
   const pion = q => j.phase === 'options' ? '' : j.k === 'p4' ? `<span class="pion" style="background:${coul(j, q)}"></span>` : j.k === 'morpion' ? `<span style="font-size:20px">${j.c.signe[q]}</span>` : j.k === 'reversi' ? `<span class="pion" style="background:${JEUX.reversi.teint(j, q)}"></span>` : '';
   const sc = q => `<div class="sc ${j.phase === 'joue' && !choixChat && !(j.e && j.e.pause) && !D.libre(j) && j.tour === q ? 'tour' : ''}"><span class="em">${esc(ava(p, q))}</span><span class="qui"><b>${q === r ? 'Toi' : esc(nom(p, q))}</b><span class="n">${pion(q)}${n(q)}</span></span>${bulle(q)}</div>`;
   const barre = `<div class="scores">${sc(r)}<div class="chrono" id="chrono" aria-label="Temps restant"></div>${sc(o)}</div>`;
@@ -401,6 +409,7 @@ function vSalle() {
     const fait = J.options.every(x => j.opt[r][x.id] != null);
     return barre + `<div class="titre"><h1>${dessinJeu(j.k)} ${J.nom}</h1><p>${fait ? 'On attend ' + esc(L) + '…' : 'Avant de commencer, choisis :'}</p></div>` + J.options.map(x => `<h2>${x.titre}</h2><div class="troiscol" ${x.l.length === 10 ? 'style="grid-template-columns:repeat(5,minmax(0,1fr));gap:6px"' : ''}>${x.l.map(v => { const pris = x.unique && j.opt[o][x.id] === v[0]; return `<button class="choix ${pris ? 'pris' : ''}" style="min-height:${x.id === 'coul' ? 66 : x.unique ? 74 : 54}px;padding:4px" data-a="opt" data-v="${x.id}:${v[0]}" ${pris ? 'disabled' : ''} aria-pressed="${j.opt[r][x.id] === v[0]}">${v[2] ? `<span class="rondcoul" style="display:block;width:28px;height:28px;margin:0 auto 3px;border-radius:50%;background:${v[2]}"></span>` : ''}${v[0] === v[1] ? `<span class="em">${v[1]}</span>` : v[1]}${pris ? `<span class="so">pris par ${esc(L)}</span>` : ''}</button>`; }).join('')}</div>${x.unique || x.perso ? '' : '<p class="doux" style="text-align:center">Si vous n\'êtes pas d\'accord, le jeu tire au sort.</p>'}`).join('') + outils();
   }
+  if (!j.e) return barre + `<div class="titre"><h1>${dessinJeu(j.k)} ${J.nom}</h1><p>Le jeu n'avait pas commencé.</p></div>`;   // arrêté pendant les réglages
   if (J.teinte) {
     if (U.cle !== p.id + j.num + VUES.cle(j, r)) U = { cle: p.id + j.num + VUES.cle(j, r) };
     const v = VUES.V[j.k](contexte(p, j)), rate = j.passe && !D.libre(j) && !fini && j.passe !== passeVu;
@@ -497,6 +506,8 @@ async function ranger() {
   try { await sb('/deux_souvenirs?on_conflict=cle', { method: 'POST', headers: { Prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify({ cle, sorte: j.k, a: p.a, b: p.b, na: p.na, nb: p.nb, ava: p.ava, avb: p.avb, contenu: s }) }); }
   catch (e) { setTimeout(() => { ranges[cle] = false; if (P && P.id === p.id && P.jeu && P.jeu.num === j.num) ranger(); }, 4000); }
 }
+/* les jeux déjà faits depuis le début de l'invitation, et le prochain de la liste */
+const dejaFaits = j => [...new Set((j.faits || []).concat(j.raison === 'avant' ? [] : j.k))], prochainJeu = (p, j) => { const f = dejaFaits(j); return accord(p).find(k => !f.includes(k)); };
 const attr = (a, v) => `data-a="${a}" data-v="${esc(JSON.stringify(v))}"`;
 const contexte = (p, j) => { const r = role(p), o = autre(r); return { j, e: j.e, r, o, L: nom(p, o), moi: nom(p, r), fini: j.phase === 'fin', U, avaMoi: esc(ava(p, r)), avaLui: esc(ava(p, o)), esc, act: v => attr('g', v), loc: v => attr('loc', v) }; };
 let vuDer = -1, passeVu = 0;
@@ -507,16 +518,18 @@ function dessus() {
   if (F && F.heure) return `<div class="voile" role="dialog" aria-modal="true"><div><h1>Une autre heure</h1><div class="troiscol">${[0, 1, 2].map(n => `<button class="choix" data-a="jour" data-v="${n}" aria-pressed="${F.jour === n}">${['Aujourd\'hui', 'Demain', 'Après-demain'][n]}</button>`).join('')}</div><input class="champ" type="time" id="hh" aria-label="Heure" value="${F.hh}" style="text-align:center;font-size:24px;font-weight:bold"><p class="msg">${esc(erreur)}</p><button class="b" data-a="heureEnvoi">Proposer cette heure</button><button class="b2 gris" data-a="fermer">Fermer</button></div></div>`;
   if (ecran !== 'salle' || !P || !P.jeu) return '';
   const j = P.jeu, r = role(P), o = autre(r), L = nom(P, o);
-  if (quitter && P.statut === 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><h1>Es-tu sûr de vouloir abandonner ?</h1><p style="font-size:17px;line-height:1.4">${JEUX[j.k].finDit ? 'Si tu abandonnes, la partie s\'arrête là.' : 'Si tu abandonnes, ' + esc(L) + ' va gagner.'}</p><button class="b" data-a="rester">Non, je continue</button><button class="b2 gris" data-a="partir">Oui, j'abandonne</button></div></div>`;
-  if (P.statut !== 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><span style="font-size:50px">👋</span><h1>La partie est finie</h1><p style="font-size:20px">Toi <b>${P.scores[r] || 0}</b> · ${esc(L)} <b>${P.scores[o] || 0}</b></p><button class="b" data-a="sortir">Retour</button></div></div>`;
+  if (quitter && P.statut === 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><h1>Es-tu sûr de vouloir abandonner ?</h1><p style="font-size:17px;line-height:1.4">${j.phase === 'options' ? 'Le jeu n\'a pas encore commencé : personne ne gagne, personne ne perd.' : JEUX[j.k].finDit ? 'Si tu abandonnes, la partie s\'arrête là.' : 'Si tu abandonnes, ' + esc(L) + ' va gagner.'}</p><button class="b" data-a="rester">Non, je continue</button><button class="b2 gris" data-a="partir">Oui, j'abandonne</button></div></div>`;
+  if (P.statut !== 'jeu') return `<div class="voile" role="dialog" aria-modal="true"><div><span style="font-size:50px">👋</span><h1>${j.parti === o ? esc(L) + (j.perdu ? ' n\'est plus là' : ' s\'arrête de jouer') : 'C\'est fini pour cette fois'}</h1>${j.parti === o ? '<p style="font-size:17px;line-height:1.4">Vous étiez entre deux jeux : personne n\'a gagné, personne n\'a perdu.</p>' : ''}<p style="font-size:20px">Toi <b>${enPoints(total(P, r))}</b> · ${esc(L)} <b>${enPoints(total(P, o))}</b></p><button class="b" data-a="sortir">Retour</button></div></div>`;
   if (j.phase !== 'fin' || voirPlateau) return j.phase === 'fin' ? '<div style="position:fixed;left:16px;right:16px;bottom:20px;z-index:25"><button class="b" data-a="plateau">Voir le résultat</button></div>' : '';
-  const g = gains[P.id + ':' + j.num] || {}, s = j.suite || {}, moi = s[r], lui = s[o], ac = accord(P), dit = JEUX[j.k].finDit && j.raison !== 'abandon' ? JEUX[j.k].finDit(j.e) : null, titre = dit ? dit[0] : j.raison === 'abandon' && j.gagnant === 'nul' ? '👋 Partie arrêtée' : j.gagnant === 'nul' ? '🤝 Égalité !' : j.gagnant === r ? '🎆 Tu as gagné !' : esc(L) + ' gagne';
-  const extra = j.raison === 'abandon' && j.gagnant === 'nul' ? 'La partie s\'est arrêtée avant la fin.' : j.raison === 'abandon' ? (j.gagnant === r ? esc(L) + ' a abandonné.' : 'Tu as abandonné.') : dit ? dit[1] : VUES.X[j.k] && j.e ? VUES.X[j.k](contexte(P, j)) : j.k === 'chat' && j.e ? 'Son chat secret était ' + D.CHATS[j.e.s[o]].nom + '.' : j.k === 'memory' && j.e ? D.points(j.e)[r] + ' paires contre ' + D.points(j.e)[o] : '';
+  const suivant = prochainJeu(P, j), ta = total(P, r), tb = total(P, o), bravo = 'Vous avez fait tous vos jeux ! ' + (ta === tb ? 'Vous êtes à égalité 🤝' : ta > tb ? 'C\'est toi qui as le plus de points 🏆' : esc(L) + ' a le plus de points 🏆');
+  const g = gains[P.id + ':' + j.num] || {}, s = j.suite || {}, moi = s[r], lui = s[o], ac = accord(P), dit = JEUX[j.k].finDit && !j.raison ? JEUX[j.k].finDit(j.e) : null, titre = j.raison === 'avant' ? '👋 On n\'a pas joué' : dit ? dit[0] : j.raison === 'abandon' && j.gagnant === 'nul' ? '👋 Partie arrêtée' : j.gagnant === 'nul' ? '🤝 Égalité !' : j.gagnant === r ? '🎆 Tu as gagné !' : esc(L) + ' gagne';
+  const extra = j.raison === 'avant' ? 'Le jeu n\'avait pas commencé : personne n\'a gagné, personne n\'a perdu.' : j.raison === 'abandon' && j.gagnant === 'nul' ? 'La partie s\'est arrêtée avant la fin.' : j.raison === 'abandon' ? (j.gagnant === r ? esc(L) + ' a abandonné.' : 'Tu as abandonné.') : dit ? dit[1] : VUES.X[j.k] && j.e ? VUES.X[j.k](contexte(P, j)) : j.k === 'chat' && j.e ? 'Son chat secret était ' + D.CHATS[j.e.s[o]].nom + '.' : j.k === 'memory' && j.e ? D.points(j.e)[r] + ' paires contre ' + D.points(j.e)[o] : '';
   return `<div class="voile" role="dialog" aria-modal="true"><div><span style="font-size:52px;line-height:1.1">${esc(j.gagnant === 'nul' ? ava(P, 'a') + ava(P, 'b') : ava(P, j.gagnant))}</span><h1 style="font-size:27px">${titre}</h1>${extra ? `<p style="font-size:16px">${extra}</p>` : ''}
-    <p style="font-size:19px">Toi <b>${P.scores[r] || 0}</b> · ${esc(L)} <b>${P.scores[o] || 0}</b></p>
-    <p style="color:var(--or);font-size:17px;line-height:1.4">${g.attente ? '…' : g.pts != null ? (g.paye ? `⭐ +${g.pts} points · 🪙 +${g.pieces} pièces` : 'Tu as déjà joué ' + PAYEES + ' parties aujourd\'hui : pas de pièces en plus.') : ''}${(g.neufs || []).map(b => `<br>🎖️ Badge ${MesJeux.BADGES[b][0]} ${MesJeux.BADGES[b][1]} (+10 🪙)`).join('')}</p>
-    <p class="doux">${lui && lui !== moi ? esc(L) + ' voudrait jouer à ' + JEUX[lui].nom + '.' : moi ? 'On attend ' + esc(L) + '…' : 'On rejoue ? Choisis un jeu :'}</p>
-    <div class="deuxcol">${ac.map(k => `<button class="choix" data-a="suite" data-v="${k}" aria-pressed="${moi === k}" ${lui === k ? 'style="border-color:var(--rose)"' : ''}>${imageJeu(k)}${k === j.k ? 'Revanche' : JEUX[k].nom}</button>`).join('')}</div>
+    <p style="font-size:19px">Toi <b>${enPoints(total(P, r))}</b> · ${esc(L)} <b>${enPoints(total(P, o))}</b></p>
+    <p style="color:var(--or);font-size:17px;line-height:1.4">${g.attente ? '…' : g.pts != null ? (g.paye ? `${g.pts ? `⭐ +${g.pts} points · ` : ''}🪙 +${g.pieces} pièces` : 'Tu as déjà joué ' + PAYEES + ' parties aujourd\'hui : pas de pièces en plus.') : ''}${(g.neufs || []).map(b => `<br>🎖️ Badge ${MesJeux.BADGES[b][0]} ${MesJeux.BADGES[b][1]} (+10 🪙)`).join('')}</p>
+    <p class="doux">${lui && lui !== moi ? esc(L) + ' voudrait jouer à ' + JEUX[lui].nom + '.' : moi ? 'On attend ' + esc(L) + '…' : suivant ? 'Quand vous êtes prêts tous les deux :' : ac.length > 1 ? bravo : 'On rejoue ?'}</p>
+    ${suivant ? `<button class="b" data-a="suite" data-v="${suivant}" aria-pressed="${moi === suivant}" style="display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px;${moi === suivant ? 'opacity:.6' : ''}">${imageJeu(suivant, 'display:block;width:84px;flex:none')}<span><small style="display:block;font-size:14px;font-weight:normal">Jeu suivant (${ac.indexOf(suivant) + 1} sur ${ac.length})</small>${JEUX[suivant].nom}</span></button>${ac.length > 1 ? '<p class="doux">ou bien :</p>' : ''}` : ''}
+    <div class="deuxcol">${ac.filter(k => k !== suivant).map(k => `<button class="choix" data-a="suite" data-v="${k}" aria-pressed="${moi === k}" ${lui === k ? 'style="border-color:var(--rose)"' : ''}>${imageJeu(k)}${k === j.k ? 'Revanche' : JEUX[k].nom}</button>`).join('')}</div>
     ${JEUX[j.k].souvenir && JEUX[j.k].souvenir(j.e || {}) && j.raison !== 'abandon' ? '<a class="b2" href="historique.html' + (j.k === 'histoire' ? '#histoires' : '') + '" style="display:flex;align-items:center;justify-content:center;text-decoration:none">📜 Ouvrir l\'Historique</a>' : ''}<button class="b2" data-a="plateau">Revoir le plateau</button><button class="b2 gris" data-a="terminer">Arrêter de jouer</button></div></div>`;
 }
 let voirPlateau = false, mauvaise = false;
@@ -568,7 +581,9 @@ const A = {
   oter(v) { F.jeux = F.jeux.filter(k => k !== v); dessiner(); },
   choisir() { F.pour = 'invite'; F.sel = F.jeux.slice(); aller('choisir'); },
   cocher(v) { F.sel = F.sel.includes(v) ? F.sel.filter(k => k !== v) : F.sel.concat(v); dessiner(); },
-  valider() { if (F.pour === 'plus') { R.plus = F.sel.slice(); F = null; aller('invit'); } else { F.jeux = Object.keys(JEUX).filter(k => F.sel.includes(k)); aller('inviter'); } },
+  valider() { if (F.pour === 'plus') { R.plus = F.sel.slice(); F = null; aller('invit'); } else { F.jeux = F.sel.slice(); aller('inviter'); } },
+  /* change l'ordre : v = « numéro:+1 » ou « numéro:-1 » */
+  bouger(v) { const [i, d] = v.split(':').map(Number), l = F.jeux.slice(), n = i + d; if (n < 0 || n >= l.length) return; [l[i], l[n]] = [l[n], l[i]]; F.jeux = l; dessiner(); },
   fermerChoix() { if (F.pour === 'plus') { F = null; aller('invit'); } else aller('inviter'); },
   tout() { F.now = !F.now; dessiner(); },
   jour(v) { F.jour = +v; F.now = false; dessiner(); },
@@ -617,9 +632,9 @@ const A = {
   plateau() { voirPlateau = !voirPlateau; if (voirPlateau) feu(false); dessiner(); },
   suite(v) {
     const r = role(P), o = autre(r), num = P.jeu.num; voirPlateau = false;
-    return agir(x => { if (x.phase !== 'fin' || x.num !== num) return null; const j = JSON.parse(JSON.stringify(x)); j.suite = Object.assign({}, j.suite, { [r]: v }); return j.suite[o] === v ? D.creer(v, num + 1, autre(j.premier)) : j; });
+    return agir(x => { if (x.phase !== 'fin' || x.num !== num) return null; const j = JSON.parse(JSON.stringify(x)); j.suite = Object.assign({}, j.suite, { [r]: v }); if (j.suite[o] !== v) return j; const n = D.creer(v, num + 1, autre(j.premier)); n.faits = dejaFaits(x); return n; });
   },
-  async terminer() { await faire({ statut: 'fini' }); A.accueil(); }
+  async terminer() { const r = role(P); await faire(p => ({ statut: 'fini', jeu: Object.assign({}, p.jeu, { parti: r }) })); A.accueil(); }
 };
 function entrer(p) { P = p; R = { rep: {}, plus: [] }; F = null; vuRev = -1; dernierVu = 0; voirPlateau = false; erreur = ''; if (p.statut === 'jeu') suivre(); else aller('invit'); battre(); }
 

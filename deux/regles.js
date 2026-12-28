@@ -183,7 +183,8 @@
     if (n.e.choix) return J.auSort(n) ? n : null;
     if (J.passer && J.passer(n)) return n; n.e.mot = n.k === 'morpion' ? '' : null; suivant(n); n.passe = (n.passe || 0) + 1; return n;
   }
-  function abandon(j, r) { var n = copie(j); fin(n, JEUX[j.k].finDit ? 'nul' : autre(r), 'abandon'); return n; }
+  /* avant le début (les réglages), on est encore entre deux jeux : personne ne gagne, personne ne perd */
+  function abandon(j, r) { var n = copie(j); if (n.phase === 'options') { fin(n, 'nul', 'avant'); return n; } fin(n, JEUX[j.k].finDit ? 'nul' : autre(r), 'abandon'); return n; }
 
   racine.Deux = { JEUX: JEUX, CHATS: CHATS, QUESTIONS: QUESTIONS, question: question, grilleChats: grilleChats, ligneP4: ligneP4, ligneMorpion: ligneMorpion, points: points, autre: autre,
     libre: libre, duree: duree, score: score, outils: { fin: fin, suivant: suivant, hasard: hasard, graine: graine, copie: copie },
