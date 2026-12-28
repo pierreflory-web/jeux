@@ -344,7 +344,7 @@ function chemin(id){const pts=[],ev=[],vu={},tours=[];let c=par(id),di=null,fin=
   if(c.t==='spirale'&&di)ev.push({i:i0,k:'doux',j:i0+70});
   if(['turbo','drapeau','entonnoir'].includes(c.t))ev.push({i:i0+1,k:c.t,id:c.i});
   if(!ok){if(b)msg='Le rail rouge ne tient pas. '+souci(c,b);break}
-  if(di&&c.t==='ascenseur')ev.push({i:i0+6,k:'porte',j:i0+31,v:2.5,s:'ding'});if(c.t==='canon'&&di)ev.push({i:i0,k:'porte',j:i0+12,v:1.9});
+  if(di&&c.t==='ascenseur')ev.push({i:i0+6,k:'porte',j:i0+31,v:2.5,s:'ding'});if(c.t==='canon'&&di)ev.push({i:i0,k:'porte',j:i0+12,v:3});
   const r=relier(c,b),i1=pts.length-1;if(r.trou)ev.push({i:i1,k:'porte',j:i1+r.p.length-2,v:6,s:'glouglou',w:2.6});if(r.req)ev.push({i:i1,k:c.t==='canon'?'tir':'saut',v:r.req,n:r.p.length});
   if(c.t==='xylophone')lames(r.p).forEach((q,k)=>ev.push({i:i1+q,k:'note',n:k}));
   pts.push(...r.p.slice(1));di=out;c=b}
@@ -523,7 +523,8 @@ function neuve(g,p,y,di,out){const a=new T.Group();a.position.y=y;a.rotation.y=M
  if(p.t==='ascenseur'){const h=MONTE*PAS;const v=me(a,new T.CylinderGeometry(.5,.5,h+.9,32,1,true),verre('#8fdcff'),0,h/2+.3,0);v.castShadow=v.receiveShadow=false;for(let i=0;i<4;i++){const b=i*1.571+.785;me(a,cyl(.05,.05,h+1,10),'#ffffff',Math.cos(b)*.52,h/2+.3,Math.sin(b)*.52,.3)}const to=new T.Group();a.add(to);for(const Y of[-.14,h+.78]){me(Y>0?to:a,new T.TorusGeometry(.53,.07,10,36),'#ffc83d',0,Y,0,.3).rotation.x=Math.PI/2}
   me(to,LAT(32,[[.6,0],[.42,.24],[.12,.42],[0,.46]]),'#ff86ab',0,h+.8,0,.4);me(to,sph(.11,14),'#ffc83d',0,h+1.32,0,.3);
   const q=new T.Group();me(q,cyl(.4,.4,.08,28),'#ff86ab',0,-.06,0,.4);me(q,new T.TorusGeometry(.4,.03,8,28),'#ffffff',0,-.03,0,.4).rotation.x=Math.PI/2;a.add(q);plateaux.push({q,i:p.i,y,h,to,x:p.x,z:p.z})}
- if(p.t==='canon'){for(const k of[-1,1]){const r=me(a,cyl(.4,.4,.12,28),'#ffc83d',k*.42,.0,-.05,.4);r.rotation.z=Math.PI/2;const r2=me(a,cyl(.27,.27,.14,28),'#ff86ab',k*.42,.0,-.05,.4);r2.rotation.z=Math.PI/2;me(a,sph(.09,12),'#ffffff',k*.5,.0,-.05,.3)}
+ if(p.t==='canon'){/* la porte de chargement, tournée vers le rail qui arrive ; pas de roue de ce côté-là */const ch=new T.Group(),en=Math.atan2(di.x,di.z)-Math.atan2(out.x,out.z);ch.rotation.y=en;a.add(ch);const tu=me(ch,new T.CylinderGeometry(.33,.36,.62,32,1,true),matE('#5a6be0',.35),0,.17,-.33);tu.rotation.x=Math.PI/2;const tr=me(ch,cyl(.31,.31,.02,30),'#1a1f45',0,.17,-.6,1);tr.rotation.x=Math.PI/2;me(ch,new T.TorusGeometry(.345,.065,12,36),'#ffc83d',0,.17,-.63,.3);me(ch,sph(.36,24),'#5a6be0',0,.17,0,.35);
+  for(const k of[-1,1]){if(-Math.sin(en)*k>.6)continue;const r=me(a,cyl(.4,.4,.12,28),'#ffc83d',k*.42,.0,-.05,.4);r.rotation.z=Math.PI/2;const r2=me(a,cyl(.27,.27,.14,28),'#ff86ab',k*.42,.0,-.05,.4);r2.rotation.z=Math.PI/2;me(a,sph(.09,12),'#ffffff',k*.5,.0,-.05,.3)}
   const f=new T.Group();f.rotation.x=Math.PI/4;f.position.set(0,.06,-.06);a.add(f);me(f,new T.LatheGeometry([[0,-.42],[.24,-.38],[.35,-.2],[.36,.1],[.3,.62],[.29,.78],[.36,.82],[.36,.96],[.27,.96],[.25,.5],[0,.45]].map(q=>new T.Vector2(...q)),36),matE('#5a6be0',.35));for(const Y of[-.02,.5])me(f,new T.TorusGeometry(Y<0?.36:.315,.035,8,36),'#ffc83d',0,Y,0,.3).rotation.x=Math.PI/2;me(f,sph(.1,14),'#ffc83d',0,-.48,0,.3)
   /* une étoile sur chaque côté */}
  if(p.t==='xylophone')COULX.forEach((c,i)=>{const b=i/7*6.283;me(a,sph(.075,12),c,Math.sin(b)*.53,-.16,Math.cos(b)*.53,.3)});
@@ -641,7 +642,7 @@ const formes={};function forme(f,c){const k=f+c;if(formes[k])return formes[k];co
  const t=new T.CanvasTexture(n);t.colorSpace=T.SRGBColorSpace;return formes[k]=t}
 const gT=new T.Group();sc.add(gT);const matT={};let gouttes=[],tT=0,nT=0;
 /* La traînée derrière la bille. Arc-en-ciel : un ruban de six couleurs, à plat sur le rail quand on suit la bille, debout quand on regarde de côté.
-   Les autres : des étoiles, des bulles ou des cœurs qui s'écartent de chaque côté, pour ne pas cacher la bille. */
+   Les autres : des étoiles, des bulles ou des cœurs posés sur le rail, juste derrière la bille. */
 const RUB=34,ruban=(()=>{const g=new T.BufferGeometry(),c=TRAINES.arc.c,n=RUB*2*c.length,k=new Float32Array(n*3),I=[];c.forEach((h,s)=>{const z=new T.Color(h),b=s*RUB*2;for(let i=0;i<RUB*2;i++)k.set([z.r,z.g,z.b],(b+i)*3);for(let i=0;i<RUB-1;i++){const a=b+i*2;I.push(a,a+1,a+2,a+1,a+3,a+2)}});g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('color',new T.BufferAttribute(k,3));g.setIndex(I);const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.95}));m.frustumCulled=false;m.visible=false;gT.add(m);return m})();
 let hist=[],hb=null,hr=false;
 /* Le bruit de la bille, au choix dans le menu : que des sons doux, sans souffle ni claquement.
@@ -669,14 +670,14 @@ function roulis(dt){const on=b1&&b1.etat==='roule'&&niv>=0;
  else if(rl&&rl.g&&pB.on)rl.g.gain.setTargetAtTime(0,ac.currentTime,.06);pB.on=on;
  let k=0;if(on){for(let i=b1.e;i<b1.c.ev.length;i++){const e=b1.c.ev[i];if(e.i-b1.i>34)break;if(e.k==='virage'){k=Math.max(0,Math.min(1,(b1.v/e.m-.84)/.2));break}}}
  rougeT+=((b1&&b1.etat==='tombe'&&/élan : la bille sort/.test(b1.msg)?1:k)-rougeT)*Math.min(1,dt*9);rougeB.visible=!!b1&&rougeT>.03;if(rougeB.visible){rougeB.position.copy(b1.pos).addScaledVector(dessus(b1),.17);rougeB.material.opacity=rougeT*(.55+Math.sin(horloge*22)*.12)}}
-function trainee(dt){roulis(dt);const d=TRAINES[S.traine],roule=b1&&b1.etat==='roule'&&niv>=0&&!(b1.i<b1.tenu&&b1.tv>5);/* dans le tunnel, la traînée s'arrête à l'entrée et repart à la sortie */if(hb!==b1){hb=b1;hist=[];ruban.visible=false}if(roule&&!hr)hist=[];hr=roule;
+function trainee(dt){roulis(dt);const d=TRAINES[S.traine],roule=b1&&b1.etat==='roule'&&niv>=0&&!(b1.i<b1.tenu&&b1.tv>5)&&!dansC(b1);/* dans le tunnel, la traînée s'arrête à l'entrée et repart à la sortie */if(hb!==b1){hb=b1;hist=[];ruban.visible=false}if(roule&&!hr)hist=[];hr=roule;
  if(S.traine==='arc'&&b1&&niv>=0){if(roule){const u=hist[0];if(!u||u.distanceTo(b1.pos)>.075){const q=b1.pos.clone();q.u=dessus(b1);hist.unshift(q);if(hist.length>RUB)hist.pop()}}else if(hist.length)hist.length=Math.max(0,hist.length-2);
   const n=hist.length;ruban.visible=n>3;if(n>3){const q=ruban.geometry.attributes.position,C=6,w=V(),t=V(),plat=suivre;for(let i=0;i<RUB;i++){const k=Math.min(i,n-1),o=k===0&&roule?b1.pos:hist[k],a=hist[Math.max(0,k-1)],b=hist[Math.min(n-1,k+1)],f=1-k/(n-1);t.subVectors(a,b);if(plat){w.set(-t.z,0,t.x);if(w.lengthSq()<1e-6)w.set(1,0,0);w.normalize()}else w.set(0,-1,0);const L=(plat?.3:.42)*Math.pow(f,.6),u=o.u||dessus(b1),hu=plat?.09:.17,x=o.x+u.x*hu,y=o.y+u.y*hu,Z=o.z+u.z*hu;
    for(let s=0;s<C;s++)for(let e=0;e<2;e++){const z=((s+e)/C-.5)*L;q.setXYZ(s*RUB*2+i*2+e,x+w.x*z,y+w.y*z,Z+w.z*z)}}q.needsUpdate=true}}
  else{ruban.visible=false;
-  if(d&&d.f&&roule){tT+=dt;const ec=.05;while(tT>ec){tT-=ec;if(gouttes.length>=60)break;const c=d.c[nT++%d.c.length],k=d.f+c;matT[k]=matT[k]||new T.SpriteMaterial({map:forme(d.f,c),transparent:true,depthWrite:false});const m=new T.Sprite(matT[k]),co=nT%2?1:-1,w=V(-b1.d.z,0,b1.d.x);if(w.lengthSq()<.01)w.set(1,0,0);w.normalize();
-   m.position.copy(b1.pos).addScaledVector(w,co*.2).addScaledVector(dessus(b1),.12+Math.random()*.12).addScaledVector(b1.d,-.12);gT.add(m);gouttes.push({m,t:0,s:.13+Math.random()*.08,v:w.clone().multiplyScalar(co*(.55+Math.random()*.5)).add(V(0,S.traine==='bulles'?.75:.5,0)),g:S.traine==='bulles'?0:1.5})}}}
- gouttes=gouttes.filter(g=>{g.t+=dt;g.v.y-=g.g*dt;g.m.position.addScaledVector(g.v,dt);const u=g.t/.85;g.m.scale.setScalar(Math.max(.001,g.s*Math.min(1,u*6)*(1-u*u)));if(u>=1){gT.remove(g.m);return false}return true})}
+  if(d&&d.f&&roule){tT+=dt;const ec=.05;while(tT>ec){tT-=ec;if(gouttes.length>=60)break;const c=d.c[nT++%d.c.length],k=d.f+c;matT[k]=matT[k]||new T.SpriteMaterial({map:forme(d.f,c),transparent:true,depthWrite:false});const m=new T.Sprite(matT[k]),w=V(-b1.d.z,0,b1.d.x);if(w.lengthSq()<.01)w.set(1,0,0);w.normalize();
+   m.position.copy(b1.pos).addScaledVector(w,(Math.random()-.5)*.16).addScaledVector(dessus(b1),.08+Math.random()*.12).addScaledVector(b1.d,-.3);gT.add(m);gouttes.push({m,t:0,s:.13+Math.random()*.08,v:V(0,S.traine==='bulles'?.3:.06,0),g:0})}}}
+ gouttes=gouttes.filter(g=>{g.t+=dt;g.v.y-=g.g*dt;g.m.position.addScaledVector(g.v,dt);const u=g.t/1.15;g.m.scale.setScalar(Math.max(.001,g.s*Math.min(1,u*6)*(1-u*u)));if(u>=1){gT.remove(g.m);return false}return true})}
 let fus=[];const COUL=['#ff5c8a','#ffc83d','#7db7ff','#ffffff','#7ee0c0','#c58bff'];
 function eclat(o){const st=S.feu,n=st==='geant'?190:st==='pluie'?120:90,p=new Float32Array(n*3),q=new Float32Array(n*3),vs=[],R=V().setFromMatrixColumn(cam.matrixWorld,0),U=V().setFromMatrixColumn(cam.matrixWorld,1),c1=new T.Color(st==='pluie'?'#ffc83d':st==='coeurs'?['#ff2e6e','#ff5c8a','#e0246a'][Math.random()*3|0]:COUL[Math.random()*6|0]);
  for(let i=0;i<n;i++){let u;const a=i/n*6.283;
@@ -687,7 +688,8 @@ function eclat(o){const st=S.feu,n=st==='geant'?190:st==='pluie'?120:90,p=new Fl
  const ge=new T.BufferGeometry();ge.setAttribute('position',new T.BufferAttribute(p,3));ge.setAttribute('color',new T.BufferAttribute(q,3));const m=new T.Points(ge,new T.PointsMaterial({map:forme('lueur','#ffffff'),vertexColors:true,size:st==='geant'?.62:.52,transparent:true,depthWrite:false}));m.frustumCulled=false;gF.add(m);fus.push({m,vs,t:0,d:st==='pluie'?2.9:st==='geant'?2.3:1.8});SON.boum()}
 let salves=[];
 /* La bille est cachée dans le tunnel ; le plateau de l'ascenseur monte avec elle */
-const cache=b=>b.pos.y<-.05||b.i<b.tenu&&b.tv>5&&b.d.y!==0;
+const dansC=b=>{const p=par(b.ici);return!!p&&p.t==='canon'&&b.i<b.fin&&Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<.48};
+const cache=b=>dansC(b)||b.pos.y<-.05||b.i<b.tenu&&b.tv>5&&b.d.y!==0;
 function monteP(dt){for(const o of touchesX){const on=b1&&b1.etat==='roule'&&Math.hypot(b1.pos.x-o.x,b1.pos.z-o.z)<.2&&Math.abs(b1.pos.y-o.y)<.5;/* la bille joue : la lame s'enfonce puis remonte */o.m.position.y+=((on?o.y-.1:o.y)-o.m.position.y)*Math.min(1,dt*(on?30:7))}for(const q of plateaux){q.to.visible=!(suivre&&b1&&Math.hypot(b1.pos.x-q.x,b1.pos.z-q.z)<5&&b1.pos.y>q.y+.8);const on=b1&&b1.etat==='roule'&&b1.ici===q.i&&b1.i<b1.tenu,v=on?Math.max(0,Math.min(q.h,b1.pos.y-q.y)):0;q.q.position.y+=(v-q.q.position.y)*Math.min(1,on?1:dt*2.5)}}
 function artifice(p){for(let i=0;i<(S.feu==='geant'?14:9);i++)salves.push({t:i*.32,p:V(p.x*.5+(Math.random()-.5)*6,p.y+3+Math.random()*4,p.z*.5+(Math.random()-.5)*5)})}
 /* ---------- Boucle ---------- */
