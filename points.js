@@ -152,7 +152,15 @@
         wins[gameId] = today();
       }
       let pieces = Math.max(1, Math.round(total / 10));
-      if (gameId === "boules") pieces = 3; // Sapin à Messages : 3 pièces pour chaque boule accrochée
+      if (gameId === "boules") pieces = 3;
+      // objets d'aide utilisés pendant la partie : −10 % de points par objet (jamais moins de 50 %), les pièces ne changent pas
+      const aidesN = aideCompteurLire(gameId);
+      if (aidesN > 0) {
+        const f = Math.max(0.5, 1 - 0.1 * aidesN);
+        total = Math.max(1, Math.round(total * f));
+        detail.push([0, "🎒 " + aidesN + " objet" + (aidesN > 1 ? "s" : "") + " d'aide utilisé" + (aidesN > 1 ? "s" : "") + " : points −" + Math.round((1 - f) * 100) + " %"]);
+        aideCompteurRaz(gameId);
+      } // Sapin à Messages : 3 pièces pour chaque boule accrochée
 
       // défi du jour
       const defi = defiDuJour();
@@ -476,8 +484,33 @@
     nouveaux.forEach(function (b) { evenement("🎖️", s.pseudo + " a gagné le badge " + BADGES[b][0] + " " + BADGES[b][1] + " !"); });
     return nouveaux;
   }
+  // ——— Objets d'aide (ajout) : achetés dans la boutique, stockés dans row.stats.bonus[jeu][objet] ———
+  function aideCompteurLire(g) { try { return parseInt(localStorage.getItem("mesjeux_aide_n_" + g)) || 0; } catch (e) { return 0; } }
+  function aideCompteurRaz(g) { try { localStorage.removeItem("mesjeux_aide_n_" + g); } catch (e) {} }
+  // quantités possédées pour un jeu : { indice: 3, pelle: 2 } (objet vide si rien ou si hors ligne)
+  async function bonus(gameId) {
+    const s = session(); if (!s) return {};
+    try {
+      const rows = await sb("/players?select=stats&id=eq." + s.id);
+      return (((rows[0] || {}).stats || {}).bonus || {})[gameId] || {};
+    } catch (e) { return {}; }
+  }
+  // consomme 1 objet : renvoie ce qu'il en reste (0, 1, 2…) ou -1 si le joueur n'en a plus / erreur
+  async function utiliser(gameId, objet) {
+    const s = session(); if (!s) return -1;
+    try {
+      const rows = await sb("/players?select=stats&id=eq." + s.id);
+      const st = Object.assign({}, (rows[0] || {}).stats || {});
+      const b = Object.assign({}, st.bonus || {}), j = Object.assign({}, b[gameId] || {});
+      if (!(j[objet] > 0)) return -1;
+      j[objet] -= 1; b[gameId] = j; st.bonus = b;
+      await sb("/players?id=eq." + s.id, { method: "PATCH", body: JSON.stringify({ stats: st }) });
+      try { localStorage.setItem("mesjeux_aide_n_" + gameId, String(aideCompteurLire(gameId) + 1)); } catch (e) {}
+      return j[objet];
+    } catch (e) { return -1; }
+  }
   window.MesJeux = {
     award: award, session: session, villeEnvoi: villeEnvoi, defiDuJour: defiDuJour, evenement: evenement, badges: badges,
-    BADGES: BADGES, nomBadge: nomBadge, genreDe: genreDe, weekId: weekId, daySeed: daySeed, today: today, retour: retourAjouter
+    bonus: bonus, utiliser: utiliser, BADGES: BADGES, nomBadge: nomBadge, genreDe: genreDe, weekId: weekId, daySeed: daySeed, today: today, retour: retourAjouter
   };
 })();
