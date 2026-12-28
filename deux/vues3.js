@@ -95,4 +95,9 @@ window.DeuxVues3 = function (D, VUES) {
   CLE.fusee = () => '';
   V.fusee = c => ({ t: 'La fusée', s: 'Toi <b id="oMoi"></b><br>' + c.esc(c.L) + ' <b id="oLui"></b>', c: '<div id="espace" aria-label="Le ciel : fais bouger ta fusée" style="position:relative;width:100%;aspect-ratio:360/470;border-radius:18px;overflow:hidden;background:#1b1450;touch-action:none;user-select:none;-webkit-user-select:none"></div><p class="petit">Glisse ton doigt pour éviter les étoiles. La bulle bleue te protège une fois. Le premier qui perd ses 3 cœurs a perdu.</p>' });
   X.fusee = c => c.e.n ? 'Toi : ' + c.e.n[c.r] + ' km. ' + c.esc(c.L) + ' : ' + c.e.n[c.o] + ' km.' : '';
+
+  // ——— La course de billes ———
+  CLE.bille = () => '';
+  V.bille = c => ({ t: 'La course de billes', s: 'Toi : <b id="oMoi"></b><br>' + c.esc(c.L) + ' : <b id="oLui"></b>', c: '<div id="billes" style="width:100%;height:max(480px,min(68vh,700px));border-radius:18px;background:#ffd3de"></div><p class="petit">Vous avez le même terrain. La première bille arrivée gagne !</p>' });
+  X.bille = c => { const n = c.e.n; if (!n) return ''; const t = n.a || n.b, m = Math.floor(t / 60); return 'Bille arrivée en ' + (m ? m + ' min ' : '') + (t % 60) + ' s.'; };
 };

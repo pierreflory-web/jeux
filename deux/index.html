@@ -111,6 +111,7 @@
 <script src="peinture.js"></script>
 <script src="oiseau.js"></script>
 <script src="fusee.js"></script>
+<script src="bille.js"></script>
 <script src="vues2.js"></script>
 <script src="vues3.js"></script>
 <script>window.MESJEUX_SANS_RETOUR = true;</script>
@@ -192,7 +193,7 @@ async function signaler(patch) {
   if (!P) return; const r = role(P), t0 = Date.now(); dernierVu = Date.now();
   try { const l = await sb('/deux_parties?id=eq.' + P.id, { method: 'PATCH', headers: RENVOIE, body: JSON.stringify(Object.assign({ ['vu_' + r]: new Date(heure()).toISOString() }, patch || {})) }); if (l && l[0]) { caler(l[0], t0); recevoir(l[0]); } } catch (e) {}
 }
-function recevoir(l) { if (!P || !l || l.id !== P.id || l.rev < P.rev) return; const net = x => JSON.stringify([x.emote_a, x.emote_b].map(e => e && [e.e, e.t]).concat(x.ok_a, x.ok_b)), change = l.rev !== P.rev || net(l) !== net(P); P = l; if (change) suivre(); const vie = P['emote_' + autre(role(P))]; if (vie && vie.p) { Peinture.recevoir(vie.p); Oiseau.recevoir(vie.p); Fusee.recevoir(vie.p); } }
+function recevoir(l) { if (!P || !l || l.id !== P.id || l.rev < P.rev) return; const net = x => JSON.stringify([x.emote_a, x.emote_b].map(e => e && [e.e, e.t]).concat(x.ok_a, x.ok_b)), change = l.rev !== P.rev || net(l) !== net(P); P = l; if (change) suivre(); const vie = P['emote_' + autre(role(P))]; if (vie && vie.p) { Peinture.recevoir(vie.p); Oiseau.recevoir(vie.p); Fusee.recevoir(vie.p); BilleDuo.recevoir(vie.p); } }
 
 /* envoie un nouvel état de jeu ; t0 vide = le chronomètre repart maintenant */
 async function envoyer(j, plus) {
@@ -470,7 +471,7 @@ document.addEventListener('pointerup', leverDoigt); document.addEventListener('p
 let monMot = { e: '', t: 0 }, enVie = false, ouvertsVus = false;
 const enPeinture = () => ecran === 'salle' && P && P.statut === 'jeu' && P.jeu && P.jeu.k === 'peinture' && P.jeu.phase === 'joue' && P.jeu.e.etape === 'jeu';
 /* les jeux où chacun joue sur son téléphone jusqu'au troisième cœur perdu : [le jeu, sa zone à l'écran] */
-const COEURS = { oiseau: [Oiseau, 'perchoir'], fusee: [Fusee, 'espace'] };
+const COEURS = { oiseau: [Oiseau, 'perchoir'], fusee: [Fusee, 'espace'], bille: [BilleDuo, 'billes'] };
 const enCoeurs = () => ecran === 'salle' && P && P.statut === 'jeu' && P.jeu && COEURS[P.jeu.k] && P.jeu.phase === 'joue' ? COEURS[P.jeu.k][0] : null;
 async function avatarsOuverts() { if (ouvertsVus) return; ouvertsVus = true; try { const l = await sb('/players?select=painting&id=eq.' + ME.id), d = l && l[0] && l[0].painting; if (d) { Peinture.ouverts = Avatars.liste(d.stats || {}); Peinture.prefere = d.avatar; dessiner(); } } catch (e) {} }
 async function vivre() {

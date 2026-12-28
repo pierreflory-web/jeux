@@ -121,4 +121,13 @@
 
   // ——— La fusée : même principe que La tour de l'oiseau, avec les mêmes étoiles filantes pour les deux (voir fusee.js) ———
   JEUX.fusee = Object.assign({}, JEUX.oiseau, { nom: 'La fusée', ic: '🚀', regle: 'Évite les étoiles filantes !', teinte: ['#1a1240', '#fff7e8', '#3a2a86', '#ffd27a'] });
+
+  // ——— La course de billes : le même terrain pour les deux, la première bille arrivée gagne (voir bille.js) ———
+  JEUX.bille = {
+    nom: 'La course de billes', ic: '🔮', sorte: 'en même temps', regle: 'Construis ton circuit : la première bille arrivée gagne !', teinte: ['#ffd3de', '#232c63', '#ffffff', '#ffc83d'],
+    sansChrono: true, debut: () => ({ s: graine() }), libre: () => true, duree: () => 900, score: () => '',
+    /* c.perdu : la course est finie pour celui qui l'envoie, sa bille est arrivée ; il donne son temps en secondes */
+    jouer(j, r, c) { const f = c && c.perdu; if (!f || ![f.a, f.b].every(x => Number.isInteger(x) && x >= 0) || !f[r]) return false; j.e.n = { a: f.a, b: f.b }; fin(j, r); return true; },
+    passer(j) { fin(j, 'nul'); return true; }
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

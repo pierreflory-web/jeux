@@ -75,6 +75,7 @@ button:disabled{opacity:.45;cursor:default}
 <style>
 #jeu{gap:8px}
 #msg{align-self:center;background:#fffffff0;border-radius:14px;padding:7px 14px;text-align:center;max-width:460px}
+body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,body.duel #b-ex,body.duel #b-magasin{display:none}
 #jeu>.ligne{position:relative;z-index:2}@media(max-width:480px){#titre{font-size:14px}}#titre{line-height:1.1;flex:0 1 auto;background:#ffffffe0;border-radius:12px;padding:5px 10px}#jeu>.ligne:first-child .sous{margin-left:auto}
 #menu{position:absolute;z-index:3;top:calc(max(12px,env(safe-area-inset-top)) + 52px);right:14px;display:grid;gap:8px;background:var(--nuit);padding:10px;border-radius:20px}
 #jeu .bas{display:grid;gap:8px;width:min(680px,100%);align-self:center}
@@ -207,6 +208,9 @@ const DEMO={n:'',auto:0,d:[-3,-7,10],a:[0,0,0],f:[],o:[[2,3,-4]],c:[],
 let S={or:40,pieces:{virage:1,spirale:1,turbo:1},billes:{rose:1},rails:{rose:1},bille:'rose',rail:'rose',decor:'bois',decors:{bois:1,chambre:1},traines:{non:1},feux:{classique:1},traine:'non',feu:'classique',defis:{},bonus:{},loops:0,badges:{},tuto:0,pts:{},record:0,fait:{},pris:{},plans:{},son:1};
 const CLE=(()=>{try{const q=window.MesJeux&&MesJeux.session&&MesJeux.session();return q&&q.id?'bille-en-tete_'+q.id:'bille-en-tete'}catch(e){return'bille-en-tete'}})();
 try{Object.assign(S,JSON.parse(localStorage.getItem(CLE)||'{}'))}catch(e){}
+/* Course à deux : ../deux/bille.js ouvre le jeu avec ?duel=graine. Même terrain pour les deux, et rien n'est enregistré. */
+const DUEL=window.parent!==window&&+new URLSearchParams(location.search).get('duel')||0;
+const duo=e=>{if(DUEL)window.parent.postMessage({bille:1,p:P.filter(p=>!p.fx).length,e},location.origin)};
 /* Sauvegarde : sur l'appareil, et dans le compte du joueur (colonne « bille » de la table players, voir bille.sql) */
 const SB='https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1',SK='sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz',MOI=(()=>{try{const q=MesJeux.session();return q&&q.id?String(q.id):null}catch(e){return null}})();
 let nuage='attente',minut=0,envoi=false;
@@ -214,7 +218,7 @@ const local=()=>{try{localStorage.setItem(CLE,JSON.stringify(S))}catch(e){}};
 const base=(o={},q='')=>fetch(SB+'/players?'+q+'id=eq.'+encodeURIComponent(MOI),{...o,headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json',...(o.headers||{})}});
 function etatNuage(){const e=$('nuage');if(e)e.textContent=!MOI?'Connecte-toi dans le lanceur pour garder ta progression sur tous tes appareils.':nuage==='ok'?'Ta progression est enregistrée dans ton compte.':nuage==='attente'?'Recherche de ta progression…':'Ta progression est enregistrée sur cet appareil.'}
 async function monte(fin){clearTimeout(minut);minut=0;if(nuage!=='ok')return;envoi=false;try{const x=await base({method:'PATCH',keepalive:!!fin,headers:{Prefer:'return=minimal'},body:JSON.stringify({bille:S})});if(!x.ok)throw 0}catch(e){envoi=true}}
-const garde=()=>{S.t=Date.now();local();envoi=true;if(nuage==='ok'&&!minut)minut=setTimeout(monte,1500)};
+const garde=()=>{if(DUEL)return;S.t=Date.now();local();envoi=true;if(nuage==='ok'&&!minut)minut=setTimeout(monte,1500)};
 addEventListener('pagehide',()=>{if(envoi)monte(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden&&envoi)monte(true)});addEventListener('online',()=>{if(envoi)monte()});
 /* Au démarrage : on réunit ce qui est sur l'appareil et dans le compte, sans jamais perdre un niveau ou un achat */
 async function descend(){if(!MOI){nuage='non';return etatNuage()}
@@ -480,7 +484,7 @@ function tourneMur(){if(!gR.visible)return;const x=Math.sin(or.a),z=Math.cos(or.
 function derriere(b){const p=b.c.pts;let reste=3.5,q=b.pos.clone(),i=Math.min(b.i,p.length-1);while(i>=0&&reste>0){const l=q.distanceTo(p[i]);if(l>=reste){q.lerp(p[i],reste/l);reste=0}else{reste-=l;q.copy(p[i]);i--}}
  if(reste>0){const d=p[1].clone().sub(p[0]).setY(0).normalize();q.addScaledVector(d,-reste)}q.y+=1.9;return q}
 /* De côté, quand on est zoomé : la vue glisse vers la pièce choisie (ou la bille), et les nombres du mur restent au bord */
-let cz=0;function cadre(dt){let but=0;if(vue==='cote'&&niv>=0&&Math.abs(Math.sin(or.a))>.6){const w=or.r*.2456*cam.aspect,m=Math.max(0,7.9-w/2),f=b1?b1.pos:par(sel)||P[0];but=Math.max(-m,Math.min(m,f.z));const g=murs[0].g,sg=Math.sin(or.a)>0?1:1,d=Math.min(8.1,w/2-.5);cz+=(but-cz)*Math.min(1,dt*(b1?6:3.5));for(const o of g.children)if(o.userData.k)o.position.x=-cz*sg+o.userData.k*d;else if(o.userData.titre)o.position.x=-cz}else cz+=(0-cz)*Math.min(1,dt*6)}
+let cz=0;function cadre(dt){let but=0;if(vue==='cote'&&niv>=0&&Math.abs(Math.sin(or.a))>.6){const w=or.r*.2456*cam.aspect,m=Math.max(0,8.8-w/2),f=b1?b1.pos:par(sel)||P[0];but=Math.max(-m,Math.min(m,f.z));const g=murs[0].g,sg=Math.sin(or.a)>0?1:1,d=Math.min(8.1,w/2-.5);cz+=(but-cz)*Math.min(1,dt*(b1?6:3.5));for(const o of g.children)if(o.userData.k)o.position.x=-cz*sg+o.userData.k*d;else if(o.userData.titre)o.position.x=-cz}else cz+=(0-cz)*Math.min(1,dt*6)}
 function camera(dt){tourneMur();cadre(dt);const v=V();
  if(suivre&&b1&&niv>=0){v.copy(derriere(b1));pc.lerp(v,1-Math.exp(-dt*4.5));
   /* jamais trop près de la bille, ni sous le rail */const h=Math.hypot(pc.x-b1.pos.x,pc.z-b1.pos.z);if(h<2.3){const a=h>.05?V(pc.x-b1.pos.x,0,pc.z-b1.pos.z).normalize():V(0,0,-1);pc.x+=a.x*(2.3-h)*Math.min(1,dt*10);pc.z+=a.z*(2.3-h)*Math.min(1,dt*10)}
@@ -518,7 +522,7 @@ function avance(dt){for(const b of battants)b.rotation.y+=((porte?b.userData.k*1
  if(b1){if(b1.etat==='roule'){acc+=dt*.38;while(acc>PH&&b1.etat==='roule'){acc-=PH;pas(b1)}
    for(const s of sousM)if(!s.p&&niv>=0&&(!demo||s.cle)&&Math.hypot(b1.pos.x-s.x,b1.pos.z-s.z)<1.15){s.p=.01;if(s.cle){cles.add(s.k);SON.drapeau();dit('Clé trouvée !');if(cles.size>=L.k.length)porte=1;continue}(S.pris[niv]=S.pris[niv]||[]).push(s.k);S.or+=5;garde();argent();SON.sou()}
    if(b1.drap&&!demo&&relance!==b1.drap){relance=b1.drap;dessine()}
-   if(b1.etat==='gagne')gagne();if(b1&&b1.etat==='tombe'&&niv>=0)dis('Oups ! '+b1.msg)}
+   if(b1.etat==='gagne')gagne();if(b1&&b1.etat==='tombe'&&niv>=0){dis('Oups ! '+b1.msg);duo(2)}}
   else if(b1.etat==='tombe'){b1.t+=dt;b1.vit.y-=14*dt;for(let i=0;i<4;i++){b1.pos.addScaledVector(b1.vit,dt/4);rebond(b1)}if(b1.pos.y<.25){b1.pos.y=.25;b1.vit.y=Math.abs(b1.vit.y)*.45;b1.vit.x*=.7;b1.vit.z*=.7}if(b1.t>1.7)arret()}
   if(b1){for(const n of b1.bruit)SON[n]();b1.bruit=[];bm.visible=true;bm.position.copy(b1.pos).add(V(0,.17,0));const id=S.bille;
    if(BILLES[id].face){bm.rotation.set(0,Math.atan2(b1.d.x,b1.d.z),0);bm.rotateZ(Math.sin(t0+=dt*b1.v*2)*.18);if(b1.etat==='tombe')bm.rotateX(b1.t*7)}
@@ -535,7 +539,7 @@ const dit=m=>{const e=$('mot');e.textContent=m;e.classList.remove('va');void e.o
 const dis=m=>$('msg').textContent=m;
 const argent=()=>document.querySelectorAll('.or-n').forEach(e=>e.textContent=S.or);
 const memo=()=>{histo.push(JSON.stringify(P));if(histo.length>40)histo.shift()};
-const sauve=()=>{if(niv>=0){S.plans[niv]=P;garde()}};
+const sauve=()=>{if(niv>=0){S.plans[niv]=P;if(DUEL)try{sessionStorage.setItem('duel_'+DUEL,JSON.stringify(P))}catch(e){}garde()}};
 function maj(){dessine();if(niv===LIBRE)$('titre').textContent=`Mode libre : ${longueur()} m`;const s=sel&&par(sel),x=$('ctx');x.replaceChildren();
  const bt=(t,f,o={})=>{const b=document.createElement('button');b.textContent=t;b.onclick=f;b.disabled=!!o.off;if(o.on!=null)b.setAttribute('aria-pressed',o.on);x.append(b)};
  if(s&&!b1&&!PIECES[outil]){const n=document.createElement('b');n.textContent=(NOMS[s.t]||PIECES[s.t].n)+' · hauteur '+s.h;x.append(n);
@@ -544,7 +548,7 @@ function maj(){dessine();if(niv===LIBRE)$('titre').textContent=`Mode libre : ${l
   if(s.to)bt('Décrocher',()=>{memo();s.to=null;sauve();dis('Rail décroché.');maj()});
   if(!s.fx)bt('Enlever',()=>{memo();const q=avant(s.i);if(q)q.to=s.to||null;P=P.filter(p=>p!==s);sel=q?q.i:P[0].i;sauve();maj()})}
  $('bac').innerHTML=`<button data-p="rail" aria-pressed="${outil==='rail'}" ${b1?'disabled':''}><svg viewBox="0 0 44 40"><path d="M4 14h36M4 27h36M10 9v23M22 9v23M34 9v23"/></svg>Rail</button>`+Object.entries(PIECES).map(([k,p])=>`<button data-p="${k}" aria-pressed="${outil===k}" ${b1?'disabled':''}><svg viewBox="0 0 44 40">${p.s}</svg>${S.pieces[k]?p.n:p.n+' · '+p.p+' pièces'}</button>`).join('');
- $('bac').hidden=$('b-annule').hidden=$('b-vide').hidden=!!b1;$('b-annule').disabled=!histo.length||!!b1;$('b-vide').disabled=$('b-ex').disabled=$('b-magasin').disabled=!!b1;$('lancer').textContent=b1?'Arrêter':relance?'Repartir du drapeau':'Lancer la bille'}
+ $('bac').hidden=$('b-annule').hidden=$('b-vide').hidden=!!b1;$('b-annule').disabled=!histo.length||!!b1;if(!b1)duo(0);$('b-vide').disabled=$('b-ex').disabled=$('b-magasin').disabled=!!b1;$('lancer').textContent=b1?'Arrêter':relance?'Repartir du drapeau':'Lancer la bille'}
 function haut(k){const s=par(sel);memo();s.h+=k;SON.pose();const q=avant(s.i),e=(q&&souci(q,s))||(s.to&&souci(s,par(s.to)));dis(e||'Un rail plus en pente fait rouler la bille plus vite.');sauve();maj()}
 /* Où poser : le sol, ou le dessus d'un jouet en bois (cubes, arche, anneaux). Jamais sur la peluche, la chaussette ou le chat. */
 const DOUX=['sur la peluche','sur la chaussette','sur le chat qui dort'];
@@ -594,10 +598,10 @@ function touchePiece(i){const s=sel&&par(sel),p=par(i);let o=null;
  else if(s&&s!==p&&!s.to&&s.t!=='arrivee'&&relie(s)&&!relie(p)&&!avant(i)){memo();o=lie(s,p)}
  if(o){if(o.non){histo.pop();dis(o.non);deb=null;return maj()}SON.pose();sauve();dis(conseil(o))}
  deb=null;sel=o&&!o.non&&o.b.t!=='arrivee'?o.b.i:i;outil=null;if(pref!=='haut'&&vue!=='cote')regarde('cote');maj()}
-function lance(){if(b1)return arret();sel=null;outil=null;const id=relance&&par(relance)?relance:P[0].i;b1=nouvelle(id);acc=0;regarde(prefB);if(suivre){/* la caméra part juste derrière la bille */const a=b1.c.pts,d=a[1].clone().sub(a[0]).setY(0).normalize();b1.d.copy(d);pc.copy(derriere(b1));cible.copy(b1.pos)}bm.rotation.set(0,0,0);dis(relance?'La bille repart du drapeau.':'C\'est parti !');maj()}
+function lance(){if(b1)return arret();sel=null;outil=null;const id=relance&&par(relance)?relance:P[0].i;b1=nouvelle(id);acc=0;duo(1);regarde(prefB);if(suivre){/* la caméra part juste derrière la bille */const a=b1.c.pts,d=a[1].clone().sub(a[0]).setY(0).normalize();b1.d.copy(d);pc.copy(derriere(b1));cible.copy(b1.pos)}bm.rotation.set(0,0,0);dis(relance?'La bille repart du drapeau.':'C\'est parti !');maj()}
 let demo=null;
 function arret(){b1=null;if(niv<0)return;const d=demo;if(d){demo=null;P=JSON.parse(d.P);nid=d.n;relance=d.r}regarde(pref);if(!relance&&cles.size){cles.clear();pieces3D()}sel=relance||P[0].i;if(d)dis('À toi maintenant ! Construis ton propre circuit.');maj()}
-function gagne(){if(niv<0){b1=null;return}if(demo){const d=demo;dis('Voilà une solution. Il y en a plein d\'autres !');setTimeout(()=>{if(demo===d)arret()},1800);return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));if(niv===LIBRE){const l=longueur(),mieux=l>(S.record||0);if(mieux){S.record=l;garde()}S.loops=Math.max(S.loops||0,b1.loops);badges();dis(mieux?`Nouveau record : ${l} mètres !`:`Bravo, ${l} mètres ! Ton record : ${S.record} mètres.`);const b=b1;setTimeout(()=>{if(b1===b)arret()},4200);return}
+function gagne(){if(niv<0){b1=null;return}if(DUEL){if(suivre)regarde('haut');const a=P.find(p=>p.t==='arrivee');artifice(V(a.x,yh(a.h),a.z));dis('Ta bille est arrivée !');duo(3);return}if(demo){const d=demo;dis('Voilà une solution. Il y en a plein d\'autres !');setTimeout(()=>{if(demo===d)arret()},1800);return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));if(niv===LIBRE){const l=longueur(),mieux=l>(S.record||0);if(mieux){S.record=l;garde()}S.loops=Math.max(S.loops||0,b1.loops);badges();dis(mieux?`Nouveau record : ${l} mètres !`:`Bravo, ${l} mètres ! Ton record : ${S.record} mètres.`);const b=b1;setTimeout(()=>{if(b1===b)arret()},4200);return}
  const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;const nb=P.filter(p=>!p.fx&&relie(p)).length,D=S.defis[niv]=S.defis[niv]||{},gd=[];if(!D.p&&nb<=maxi(L)){D.p=1;gd.push(10)}if(!D.c&&(S.pris[niv]||[]).length>=L.c.length){D.c=1;gd.push(10)}
  const bo=Math.min(30,(b1.loops+b1.sauts)*5),pb=Math.max(0,bo-(S.bonus[niv]||0));if(pb)S.bonus[niv]=bo;S.loops=Math.max(S.loops||0,b1.loops);const gx=gd.length*10+pb;S.or+=gx;
  if(niv===0)S.tuto=1;S.or+=g;S.pts=S.pts||{};const pl=!S.pts[niv]&&window.MesJeux&&MesJeux.session&&MesJeux.session();if(pl)S.pts[niv]=1;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;if(pl)try{Promise.resolve(MesJeux.award('bille',[[10,'Niveau '+num(n)+' réussi']])).then(x=>{if(!x){S.pts[n]=0;garde()}})}catch(e){}
@@ -695,7 +699,9 @@ bac.addEventListener('pointerup',finGl);bac.addEventListener('pointercancel',fin
 cv.addEventListener('wheel',e=>{e.preventDefault();or.r=Math.max(vue==='cote'?26:9,Math.min(vue==='cote'?200:46,or.r*(1+e.deltaY*.001)))},{passive:false});
 /* ---------- Démarrage ---------- */
 if(window.__stop)window.BET={sansCle:()=>{modele(L);P=P.filter(p=>p.fx||!L.k.some(k=>k[0]===p.x&&k[1]===p.z));let q=P[0];for(const p of P.filter(p=>!p.fx)){q.to=p.i;q=p}q.to=P.find(p=>p.t==='arrivee').i;maj()},cles:()=>[cles.size,porte],poseEx:n=>{modele(L);sel=P[0].i;relance=null;sauve();maj()},pieces:()=>L.c,dessins:()=>rnd.info.render.calls,monte:(k,d,n)=>{const a=P;P=[{i:1,t:'depart',x:0,z:-90,h:1,to:2}];for(let j=0;j<n;j++)P.push({i:j+2,t:'turbo',x:0,z:-88+j*2,h:1,to:j+3});P.push({i:n+2,t:'arrivee',x:0,z:-90+n*2+d,h:1+k});const r=essai(1).etat;P=a;return r},essai:n=>{const a=[P,L,nid];L=n<0?DEMO:N[n];modele(L);const r=[essai(P[0].i)];for(const f of P.filter(p=>p.t==='drapeau'))r.push(essai(f.i));[P,L,nid]=a;return r},avance:s=>{for(let i=0;i<s*60;i++)avance(1/60);rnd.render(sc,cam)},va,ouvre,etat:()=>({niv,P,or:S.or,b:b1&&b1.etat,relance}),ecran:(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}};
-const demarre=d=>{taille();bille(S.bille);son();va('accueil');if(d&&d.niv>=0){va('jeu');ouvre(d.niv)}$('charge').textContent='Construis ton circuit et lance la bille !';etatNuage();descend();requestAnimationFrame(image)};
+const demarre=d=>{taille();bille(S.bille);son();va('accueil');if(d&&d.niv>=0){va('jeu');ouvre(d.niv)}$('charge').textContent='Construis ton circuit et lance la bille !';etatNuage();if(DUEL)duel();else descend();requestAnimationFrame(image)};
+/* Le terrain de la course : tiré de la graine, avec toutes les pièces disponibles */
+function duel(){const h=k=>Math.floor(DUEL/k),pool=[3,5,6,7,9,10,11,12,13,14,15,16,17,18,19],n=pool[h(1)%pool.length];document.body.classList.add('duel');S.decor=Object.keys(DECORS)[h(97)%6];for(const k in PIECES)S.pieces[k]=1;S.pris={};S.plans={};S.vu={[n]:1};S.tuto=1;try{const q=JSON.parse(sessionStorage.getItem('duel_'+DUEL));if(Array.isArray(q))S.plans[n]=q}catch(e){}va('jeu');ouvre(n);$('titre').textContent=L.k?'Clé et porte':'Course !';dis('Relie le départ à l\'arrivée, le plus vite possible !')}
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({niv}));
 if(hot&&hot.ready)hot.ready(demarre);else demarre(hot&&hot.data);
 }
