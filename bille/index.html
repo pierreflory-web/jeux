@@ -88,7 +88,7 @@ button:disabled{opacity:.45;cursor:default}
 </style>
 <section class="ecran" id="jeu" hidden>
   <div class="ligne"><button data-va="niveaux">Retour</button><b id="titre" class="pousse"></b><span class="sous"><i></i><b class="or-n"></b></span><button id="b-menu" aria-expanded="false" aria-controls="menu">Menu</button></div>
-  <div class="cote" id="menu" hidden><button id="b-cam">Vue : circuit</button><button id="b-son" aria-pressed="true">Son : oui</button><button id="b-ex">Exemple</button><button id="b-regles">Règles</button><button id="b-magasin">Boutique</button></div>
+  <div class="cote" id="menu" hidden><button id="b-cam">Vue : circuit</button><button id="b-son" aria-pressed="true">Son : oui</button><button id="b-ex">Voir un exemple</button><button id="b-regles">Règles</button><button id="b-magasin">Boutique</button></div>
   <div id="msg" role="status"></div>
   <span class="pousse" style="pointer-events:none"></span>
   <div class="bas">
@@ -434,8 +434,8 @@ function image(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;avance(dt);rnd.
 function avance(dt){
  for(const s of sousM){s.m.rotation.y+=dt*2.5;if(!s.p&&s.y)s.m.position.y+=(s.y-s.m.position.y)*Math.min(1,dt*6);if(s.p){s.p+=dt*3;s.m.position.lerp(b1?b1.pos:s.m.position,.25);s.m.scale.setScalar(Math.max(.01,1.6-s.p));s.r.visible=false;}}
  if(b1){if(b1.etat==='roule'){acc+=dt*.5;while(acc>PH&&b1.etat==='roule'){acc-=PH;pas(b1)}
-   for(const s of sousM)if(!s.p&&niv>=0&&Math.hypot(b1.pos.x-s.x,b1.pos.z-s.z)<1.15){s.p=.01;(S.pris[niv]=S.pris[niv]||[]).push(s.k);S.or+=5;garde();argent();SON.sou()}
-   if(b1.drap&&relance!==b1.drap){relance=b1.drap;dessine()}
+   for(const s of sousM)if(!s.p&&niv>=0&&!demo&&Math.hypot(b1.pos.x-s.x,b1.pos.z-s.z)<1.15){s.p=.01;(S.pris[niv]=S.pris[niv]||[]).push(s.k);S.or+=5;garde();argent();SON.sou()}
+   if(b1.drap&&!demo&&relance!==b1.drap){relance=b1.drap;dessine()}
    if(b1.etat==='gagne')gagne();if(b1&&b1.etat==='tombe'&&niv>=0)dis('Oups ! '+b1.msg)}
   else if(b1.etat==='tombe'){b1.t+=dt;b1.vit.y-=14*dt;b1.pos.addScaledVector(b1.vit,dt);if(b1.pos.y<.25){b1.pos.y=.25;b1.vit.y=Math.abs(b1.vit.y)*.45;b1.vit.x*=.7;b1.vit.z*=.7}if(b1.t>1.7)arret()}
   if(b1){for(const n of b1.bruit)SON[n]();b1.bruit=[];bm.visible=true;bm.position.copy(b1.pos).add(V(0,.17,0));const id=S.bille;
@@ -508,9 +508,10 @@ function touchePiece(i){const s=sel&&par(sel),p=par(i);let o=null;
  if(o){if(o.non){histo.pop();dis(o.non);deb=null;return maj()}SON.pose();sauve();dis(conseil(o))}
  deb=null;sel=o&&!o.non&&o.b.t!=='arrivee'?o.b.i:i;outil=null;if(pref!=='haut'&&vue!=='cote')regarde('cote');maj()}
 function lance(){if(b1)return arret();sel=null;outil=null;const id=relance&&par(relance)?relance:P[0].i;b1=nouvelle(id);acc=0;regarde(prefB);if(suivre){/* la caméra part juste derrière la bille */const a=b1.c.pts,d=a[1].clone().sub(a[0]).setY(0).normalize();b1.d.copy(d);pc.copy(b1.pos).addScaledVector(d,-4.2);pc.y+=2.7;cible.copy(b1.pos)}bm.rotation.set(0,0,0);dis(relance?'La bille repart du drapeau.':'C\'est parti !');maj()}
-function arret(){b1=null;if(niv<0)return;regarde(pref);sel=relance||P[0].i;maj()}
-function gagne(){if(niv<0){b1=null;return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;S.or+=g;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;$('fin-t').textContent=`Tu gagnes ${g} pièces d'or.`+(n===N.length-1?' Tu as terminé le dernier niveau, chapeau !':'');$('b-suite').textContent=n===N.length-1?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
-function ouvre(n){niv=n;L=n<0?DEMO:N[n];b1=null;sel=null;outil=null;relance=null;histo=[];$('fin').hidden=true;
+let demo=null;
+function arret(){b1=null;if(niv<0)return;const d=demo;if(d){demo=null;P=JSON.parse(d.P);nid=d.n;relance=d.r}regarde(pref);sel=relance||P[0].i;if(d)dis('À toi maintenant ! Construis ton propre circuit.');maj()}
+function gagne(){if(niv<0){b1=null;return}if(demo){const d=demo;dis('Voilà une solution. Il y en a plein d\'autres !');setTimeout(()=>{if(demo===d)arret()},1800);return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;S.or+=g;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;$('fin-t').textContent=`Tu gagnes ${g} pièces d'or.`+(n===N.length-1?' Tu as terminé le dernier niveau, chapeau !':'');$('b-suite').textContent=n===N.length-1?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
+function ouvre(n){niv=n;L=n<0?DEMO:N[n];b1=null;demo=null;sel=null;outil=null;relance=null;histo=[];$('fin').hidden=true;
  if(n<0)modele(DEMO);else{const s=S.plans[n];if(s){P=JSON.parse(JSON.stringify(s));nid=Math.max(...P.map(p=>p.i))+1;/* départ, drapeau et arrivée suivent toujours le niveau */const F=[L.d,...L.f,L.a];P.filter(p=>p.fx).forEach((p,k)=>{if(F[k])[p.x,p.z,p.h]=F[k]})}else vide(L);sel=P[0].i;$('titre').textContent=`${n+1}. ${L.n}`;deb=null;dis(n===2?'Attrape une pièce en bas et glisse-la sur le terrain !':'Attrape « Virage » en bas et glisse-le sur le terrain. Dans un cercle doré, il gagne la pièce !')}
  if(n<0){suivre=false;cam.fov=42;or.a=.55;or.b=.92;gR.visible=false;taille()}else regarde(pref);if(n>=0&&nettoie()){sel=P[0].i;dis('Dans ce décor, on ne pose rien sur certains objets : j\'ai retiré ces pièces.')}decor(S.decor);avantPlan();pieces3D();maj();$('regles').hidden=true;if(n>=0&&!(S.vu&&S.vu[n]))regles()}
 /* ---------- Écrans ---------- */
@@ -544,7 +545,8 @@ $('b-retour').onclick=()=>{if(retour<0)return va('accueil');va('jeu');ouvre(reto
 $('lancer').onclick=lance;$('b-suite').onclick=()=>{if(niv===N.length-1){b1=null;va('niveaux')}else ouvre(niv+1)};$('b-encore').onclick=()=>{$('fin').hidden=true;relance=null;arret();dis('À toi de rejouer !')};
 $('b-annule').onclick=()=>{if(!histo.length)return;P=JSON.parse(histo.pop());if(!par(sel))sel=P[0].i;sauve();maj()};
 $('b-vide').onclick=()=>{memo();vide(L);sel=P[0].i;relance=null;sauve();maj();dis('On repart de zéro. « Annuler » remet ton circuit.')};
-$('b-ex').onclick=()=>{memo();modele(L);sel=P[0].i;relance=null;sauve();maj();dis('Voici un circuit qui marche. Lance la bille !')};
+$('b-ex').onclick=()=>{/* démonstration : on regarde, sans rien gagner, puis on retrouve son circuit */
+ const d={P:JSON.stringify(P),n:nid,r:relance};modele(L);relance=null;demo=d;lance();dis('Regarde bien : c\'est un exemple. Ensuite, ce sera à toi !')};
 function regles(){S.vu=S.vu||{};S.vu[niv]=1;garde();$('r-t').textContent=`Niveau ${niv+1} : ${L.n}`;
  const l=[['Départ','#16805f','#fff','La bille part d\'ici.']];if(L.f.length)l.push(['Drapeau','#d62f68','#fff','Pas obligatoire ! Si tu y passes et que la bille tombe après, elle repart d\'ici.']);l.push(['Arrivée','#ffc83d','#232c63','La bille doit finir ici.']);
  $('r-l').innerHTML=l.map(([a,f,c,t])=>`<li><b style="background:${f};color:${c}">${a}</b><span>${t}</span></li>`).join('')+'<li><b style="background:#232c63">Mur</b><span>Ses nombres montrent la hauteur : 0 par terre, 10 tout en haut.</span></li>';$('regles').hidden=false}
