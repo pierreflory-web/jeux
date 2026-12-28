@@ -3864,7 +3864,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "195";
+  const VERSION = "196";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4527,7 +4527,8 @@
     { v: 192, l: "🗝️ <b>Bille en tête</b> : 10 niveaux avec une clé et une porte, deux défis par niveau, des bonus de looping et 6 badges à gagner" },
     { v: 192, si: () => deuxAnnonce, l: "🔮 Nouveau jeu à deux : <b>La course de billes</b>. Le même terrain pour les deux, et la première bille arrivée gagne !" },
     { v: 193, l: "🔮 <b>Bille en tête</b> : attention, une bille trop rapide sort du rail dans les virages serrés ! Le jeu te prévient au début, puis de moins en moins" },
-    { v: 193, si: () => deuxAnnonce, l: "🏁 <b>La course de billes</b> : on gagne des points pour les pièces et pour la rapidité" }
+    { v: 193, si: () => deuxAnnonce, l: "🏁 <b>La course de billes</b> : on gagne des points pour les pièces et pour la rapidité" },
+    { v: 196, l: "🔮 <b>Bille en tête</b> : 10 nouveaux niveaux avec des rivières à sauter et des loopings, une galerie pour montrer ton circuit et voter, et des packs à la boutique" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
