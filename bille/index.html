@@ -355,7 +355,7 @@ function chemin(id){const pts=[],ev=[],vu={},tours=[];let c=par(id),di=null,fin=
   if(['turbo','drapeau','entonnoir'].includes(c.t))ev.push({i:i0+1,k:c.t,id:c.i});
   if(!ok){if(b)msg='Le rail rouge ne tient pas. '+souci(c,b);break}
   if(di&&c.t==='ascenseur')ev.push({i:i0+6,k:'porte',j:i0+31,v:2.5,s:'ding'});if(c.t==='canon'&&di)ev.push({i:i0,k:'porte',j:i0+12,v:3});
-  const r=relier(c,b),i1=pts.length-1;if(r.trou)ev.push({i:i1,k:'porte',j:i1+r.p.length-2,v:6,s:'glouglou',w:2.6});if(r.req)ev.push({i:i1,k:c.t==='canon'?'tir':'saut',v:r.req,n:r.p.length});
+  const r=relier(c,b),i1=pts.length-1;if(r.trou){/* sous terre : toujours une seconde et demie, que le tunnel soit court ou long */let l=0;for(let q=1;q<r.p.length-1;q++)l+=r.p[q].distanceTo(r.p[q-1]);const u=dir(c,b);ev.push({i:i1,k:'porte',j:i1+r.p.length-2,v:Math.max(6,l/.59),s:'glouglou',w:2.6,x:{S:V(b.x,yh(b.h)+.17,b.z).addScaledVector(u,-.85),u,t:0,f:0}})}if(r.req)ev.push({i:i1,k:c.t==='canon'?'tir':'saut',v:r.req,n:r.p.length});
   if(c.t==='xylophone')lames(r.p).forEach((q,k)=>ev.push({i:i1+q,k:'note',n:k}));
   pts.push(...r.p.slice(1));di=out;c=b}
  return{pts,ev,fin,msg,tours}}
@@ -370,7 +370,7 @@ function pas(b){
   if(e.k==='turbo'){/* un accélérateur = de quoi remonter de 2 hauteurs, même en partant lentement */b.v=Math.sqrt(b.v*b.v+2*G*PAS*2+5.5);b.bruit.push('turbo')}
   if(e.k==='ici'){b.ici=e.id;b.fin=e.j;const q=par(e.id);if(q&&q.t==='entonnoir')b.mur=e.j}
   if(e.k==='porte')b.mur=Math.max(b.mur||0,e.j);if(e.k==='saut'||e.k==='tir')b.mur=e.i+e.n-1;
-  if(e.k==='porte'){b.tenu=e.j;b.tv=e.v;b.tw=e.w||e.v*.7;if(e.s)b.bruit.push(e.s)}/* ascenseur ou tunnel : la bille est transportée, sans élan */
+  if(e.k==='porte'){b.trou=e.x?{...e.x}:null;if(e.x)b.lim=e.j;b.tenu=e.j;b.tv=e.v;b.tw=e.w||e.v*.7;if(e.s)b.bruit.push(e.s)}/* ascenseur ou tunnel : la bille est transportée, sans élan */
   if(e.k==='tir'){b.tenu=0;b.v=e.v;b.vol=e.n+b.i;b.sauts++;b.bruit.push('canon')}
   if(e.k==='note'){b.nx=e.n;b.bruit.push('xylo')}
   if(e.k==='virage'){/* sur la page d'accueil, la bille se promène : elle ne sort jamais */if(niv>=0&&b.v>e.m)return tombe(b,'Trop d\'élan : la bille sort du virage ! Ralentis-la avec une spirale, ou fais un virage moins serré.')}
@@ -382,7 +382,7 @@ function pas(b){
   if(e.k==='saut'){b.bruit.push('boing');if(b.v<e.v*.8){b.d.y=1;b.d.normalize();return tombe(b,'Saut trop court : il faut plus d\'élan !')}b.vol=e.n+b.i;b.v=Math.max(b.v,e.v);b.sauts++;b.bruit.push('saut')}}
  if(b.i>=p.length-1){if(b.c.fin==='arrivee'){if(L.lo&&b.loops<L.lo)return tombe(b,L.lo>1?`La porte est fermée : il faut ${L.lo} loopings pour l'ouvrir.`:'La porte est fermée : il faut faire un looping pour l\'ouvrir.');if(!b.ouvert)return tombe(b,'La porte est fermée : fais d\'abord passer la bille par la clé violette.');b.etat='gagne'}else tombe(b,b.c.msg||'Le circuit s\'arrête ici : accroche un rail !');return}
  let A=p[b.i],B=p[b.i+1],l=A.distanceTo(B)||1e-4,pe=(B.y-A.y)/l;
- if(b.i<b.tenu){b.v=b.tv;pe=0}else{if(b.tenu){b.tenu=0;b.v=b.tw}b.v+=(-G*pe-(b.i<b.vol?0:.25))*PH}if(b.v>13)b.v=13;if(b.i<b.doux&&b.v>4.2)b.v=Math.max(4.2,b.v-22*PH);
+ if(b.i<b.tenu){b.v=b.tv;pe=0}else{if(b.tenu){b.tenu=0;b.v=b.tw}b.v+=(-G*pe-(b.i<b.vol?0:.25))*PH}if(b.v>13&&!(b.i<b.tenu))b.v=13;if(b.i<b.doux&&b.v>4.2)b.v=Math.max(4.2,b.v-22*PH);
  if(pe>.02){if(b.v<.3)return recule(b,'La bille n\'a plus d\'élan pour monter. Un accélérateur la fait remonter de 2 hauteurs !')}else if(b.v<1)b.v=1;
  b.d.subVectors(B,A).divideScalar(l);b.f+=b.v*PH/l;
  while(b.f>=1&&b.i<p.length-1){b.f-=1;b.i++;if(b.i<p.length-1){const l2=p[b.i].distanceTo(p[b.i+1])||1e-4;b.f*=l/l2;l=l2}if(b.c.ev[b.e]&&b.c.ev[b.e].i<=b.i)break}
@@ -776,12 +776,18 @@ let coteMur='';
 function tourneMur(){if(!gR.visible)return;const x=Math.sin(or.a),z=Math.cos(or.a),lat=Math.abs(x)>.6?1:0,k=lat+(lat?x>0:z>0?1:0);for(const m of murs)m.g.visible=m.lat===lat;
  if(k===coteMur)return;coteMur=k;const g=murs.find(m=>m.lat===lat).g;if(lat){g.rotation.y=Math.PI/2;g.position.set(x>0?-LX-.6:LX+.6,0,0)}else{g.rotation.y=0;g.position.set(0,0,z>0?-LZ-.3:LZ+.3)}avantPlan()}
 /* La place de la caméra derrière la bille : on recule le long du rail, puis on se met au-dessus */
-function derriere(b){const p=b.c.pts;let reste=3.5,q=b.pos.clone(),i=Math.min(b.i,p.length-1);while(i>=0&&reste>0){const l=q.distanceTo(p[i]);if(l>=reste){q.lerp(p[i],reste/l);reste=0}else{reste-=l;q.copy(p[i]);i--}}
- if(reste>0){const d=p[1].clone().sub(p[0]).setY(0).normalize();q.addScaledVector(d,-reste)}q.y+=1.9;return q}
+function derriere(b){const p=b.c.pts;let reste=3.5,q=b.pos.clone(),i=Math.min(b.i,p.length-1);const lim=b.lim&&b.i>=b.lim?b.lim:0;/* jamais dans le tunnel */while(i>=lim&&reste>0){const l=q.distanceTo(p[i]);if(l>=reste){q.lerp(p[i],reste/l);reste=0}else{reste-=l;q.copy(p[i]);i--}}
+ if(reste>0){const d=p[lim+1].clone().sub(p[lim]).setY(0).normalize();q.addScaledVector(d,-reste)}q.y+=1.9;return q}
 /* De côté, quand on est zoomé : la vue glisse vers la pièce choisie (ou la bille), et les nombres du mur restent au bord */
 let cz=0;function cadre(dt){let but=0;if(vue==='cote'&&niv>=0&&Math.abs(Math.sin(or.a))>.6){const w=or.r*.2456*cam.aspect,m=Math.max(0,LZ+.8-w/2),f=b1?b1.pos:foc>0&&!g0&&alerte&&par(alerte.id)||par(sel)||P[0];foc-=dt;but=Math.max(-m,Math.min(m,f.z));const g=murs[0].g,sg=Math.sin(or.a)>0?1:1,d=Math.min(LZ+.1,w/2-.5);cz+=(but-cz)*Math.min(1,dt*(b1?6:3.5));for(const o of g.children)if(o.userData.k)o.position.x=-cz*sg+o.userData.k*d;else if(o.userData.titre)o.position.x=-cz}else cz+=(0-cz)*Math.min(1,dt*6)}
+/* Tunnel : on voit la bille tomber dans l'entrée, puis la caméra saute à la sortie et l'attend là */
+function camTunnel(dt){const q=b1.trou;if(!q||b1.etat!=='roule')return false;const dedans=b1.i<b1.tenu;q.t+=dt;if(dedans&&q.t<.32){cible.lerp(b1.pos.y>-.1?b1.pos:cible,1-Math.exp(-dt*5));return true}
+ const c=V(-q.u.z,0,q.u.x);if(!q.pl){q.pl=q.S.clone().addScaledVector(q.u,2.1).addScaledVector(c,(q.S.x*c.x+q.S.z*c.z)>0?-3.1:3.1).add(V(0,1.75,0));q.vu=q.S.clone().addScaledVector(q.u,.35)}
+ if(!dedans)q.f+=dt;if(q.f>.75){b1.trou=null;return false}
+ pc.copy(q.pl);if(dedans)cible.copy(q.vu);else cible.lerp(b1.pos,1-Math.exp(-dt*6));return true}
 function camera(dt){tourneMur();cadre(dt);const v=V();
- if(suivre&&b1&&niv>=0){v.copy(derriere(b1));pc.lerp(v,1-Math.exp(-dt*4.5));
+ if(suivre&&b1&&niv>=0&&camTunnel(dt)){}
+ else if(suivre&&b1&&niv>=0){v.copy(derriere(b1));pc.lerp(v,1-Math.exp(-dt*4.5));
   /* jamais trop près de la bille, ni sous le rail */const h=Math.hypot(pc.x-b1.pos.x,pc.z-b1.pos.z);if(h<2.3){const a=h>.05?V(pc.x-b1.pos.x,0,pc.z-b1.pos.z).normalize():V(0,0,-1);pc.x+=a.x*(2.3-h)*Math.min(1,dt*10);pc.z+=a.z*(2.3-h)*Math.min(1,dt*10)}
   if(pc.y<b1.pos.y+1.5)pc.y+=(b1.pos.y+1.5-pc.y)*Math.min(1,dt*10);const q=b1.pos.clone();if(b1.etat==='roule'){const z=b1.c.pts[Math.min(b1.c.pts.length-1,b1.i+5)];q.lerp(z,.35)}cible.lerp(q,1-Math.exp(-dt*7))}
  else{v.set(Math.sin(or.a)*Math.sin(or.b),Math.cos(or.b),Math.cos(or.a)*Math.sin(or.b)).multiplyScalar(or.r);v.y+=1;v.z+=cz;pc.lerp(v,1-Math.exp(-dt*9));cible.lerp(vue==='cote'&&niv>=0?V(0,2.9,cz):V(0,niv<0?1.6:.4,niv<0?0:.6),1-Math.exp(-dt*6))}
@@ -836,7 +842,7 @@ function roulis(dt){const on=b1&&b1.etat==='roule'&&niv>=0;
   if(ok&&!m.muet){pB.d+=b1.v*dt*.38;/* jamais plus de 8 « toc » par seconde, même quand la bille file */if(pB.d>=.55&&pB.t>=.125){pB.d=Math.min(.3,pB.d-.55);pB.t=0;pasB(m,b1.pos.y,b1.v,pB.k++)}}
   if(S.bruit==='doux'&&S.son)souffle();if(rl&&rl.g){const t=ac.currentTime;rl.g.gain.setTargetAtTime(ok&&S.bruit==='doux'?Math.min(.3,.07+b1.v*.025)*(m.muet?.4:1):0,t,.09);for(const q of[rl.f,rl.f2])q.frequency.setTargetAtTime((330+b1.v*30)*(m.n||1),t,.1)}}
  else if(rl&&rl.g&&pB.on)rl.g.gain.setTargetAtTime(0,ac.currentTime,.06);pB.on=on;
- let k=0;if(on){for(let i=b1.e;i<b1.c.ev.length;i++){const e=b1.c.ev[i];if(e.i-b1.i>34)break;if(e.k==='virage'){k=Math.max(0,Math.min(1,(b1.v/e.m-.84)/.2));break}}}
+ let k=0;if(on&&!(b1.i<b1.tenu)){for(let i=b1.e;i<b1.c.ev.length;i++){const e=b1.c.ev[i];if(e.i-b1.i>34)break;if(e.k==='virage'){k=Math.max(0,Math.min(1,(b1.v/e.m-.84)/.2));break}}}
  rougeT+=((b1&&b1.etat==='tombe'&&/élan : la bille sort/.test(b1.msg)?1:k)-rougeT)*Math.min(1,dt*9);rougeB.visible=!!b1&&rougeT>.03;if(rougeB.visible){rougeB.position.copy(b1.pos).addScaledVector(dessus(b1),.17);rougeB.material.opacity=rougeT*(.55+Math.sin(horloge*22)*.12)}}
 function trainee(dt){roulis(dt);const d=TRAINES[S.traine],roule=b1&&b1.etat==='roule'&&niv>=0&&!(b1.i<b1.tenu&&b1.tv>5)&&!dansC(b1);/* dans le tunnel, la traînée s'arrête à l'entrée et repart à la sortie */if(hb!==b1){hb=b1;hist=[];ruL=0;ruban.visible=false}if(roule&&!hr){hist=[];ruL=0}hr=roule;
  if(d&&d.r&&b1&&niv>=0)deroule(dt,roule);
@@ -863,7 +869,7 @@ function eclat(o){const st=S.feu,fig=FIGURES[st],duoF=DUOS[Math.random()*5|0],n=
 let salves=[];
 /* La bille est cachée dans le tunnel ; le plateau de l'ascenseur monte avec elle */
 const dansC=b=>{const p=par(b.ici);return!!p&&p.t==='canon'&&b.i<b.fin&&Math.hypot(b.pos.x-p.x,b.pos.z-p.z)<.48};
-const cache=b=>dansC(b)||b.pos.y<-.05||b.i<b.tenu&&b.tv>5&&b.d.y!==0;
+const cache=b=>dansC(b)||b.pos.y<-.05;
 function monteP(dt){for(const q of fleches){/* les flèches avancent de l'entrée vers la sortie */const u=(q.u+horloge*.16)%1;q.f.position.lerpVectors(q.A,q.B,u);q.f.scale.setScalar(Math.min(1,u*6,(1-u)*6)+.001)}for(const o of touchesX){const on=b1&&b1.etat==='roule'&&Math.hypot(b1.pos.x-o.x,b1.pos.z-o.z)<.2&&Math.abs(b1.pos.y-o.y)<.5;/* la bille joue : la lame s'enfonce puis remonte */o.m.position.y+=((on?o.y-.1:o.y)-o.m.position.y)*Math.min(1,dt*(on?30:7))}for(const q of plateaux){q.to.visible=!(suivre&&b1&&Math.hypot(b1.pos.x-q.x,b1.pos.z-q.z)<5&&b1.pos.y>q.y+.8);const on=b1&&b1.etat==='roule'&&b1.ici===q.i&&b1.i<b1.tenu,v=on?Math.max(0,Math.min(q.h,b1.pos.y-q.y)):0;q.q.position.y+=(v-q.q.position.y)*Math.min(1,on?1:dt*2.5)}}
 function artifice(p){/* de plus en plus serré, puis un bouquet final */const e=LZ/8,n=S.feu==='geant'?16:13,un=(t,h)=>salves.push({t:t+.35,p:V(p.x*.5+(Math.random()-.5)*7*e,p.y+2.6+Math.random()*h,p.z*.5+(Math.random()-.5)*7*e)});for(let i=0;i<n;i++)un(2.7*Math.pow(i/n,.8),4.4);for(let i=0;i<6;i++)un(3+i*.05,5.4)}
 /* ---------- Boucle ---------- */
