@@ -105,7 +105,11 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
 #jeu .bas{display:grid;gap:8px;width:min(680px,100%);align-self:center}
 #ctx{justify-content:center;flex-wrap:wrap}
 #ctx button{padding:6px 12px}#ctx b{background:var(--nuit);color:#fff;border-radius:12px;padding:10px 12px;line-height:1}
-#bac{display:flex;gap:8px;overflow-x:auto;padding:4px;scrollbar-width:none}
+#bac{display:flex;gap:8px;overflow-x:auto;padding:4px;scrollbar-width:none;scroll-behavior:smooth}
+#bac-l{position:relative;min-width:0}#bac-l>button{position:absolute;top:50%;transform:translateY(-50%);z-index:3;width:44px;height:44px;min-height:0;padding:0;border-radius:50%;background:var(--nuit);color:#fff;font-size:26px;line-height:1}#bac-g{left:-6px}#bac-d{right:-6px}
+.nv{position:absolute;top:-2px;left:50%;transform:translateX(-50%);background:#ff5c8a;color:#fff;font-style:normal;font-size:12px;font-weight:700;padding:1px 8px;border-radius:9px;white-space:nowrap}#bac button,.cartes button{position:relative}
+/* sur un ordinateur ou une tablette : toutes les pièces se voient d'un coup, sur une ou deux lignes */
+@media(min-width:720px) and (min-height:560px){#jeu .bas{width:min(1560px,100%)}#jeu .bas>.ligne{width:min(680px,100%);margin:0 auto}#bac{flex-wrap:wrap;justify-content:center;overflow:visible;gap:12px 8px}#bac button{width:84px}#bac .nv{top:-9px}#bac-l>button{display:none}}
 #bac button{touch-action:pan-x;flex:none;width:92px;display:grid;justify-items:center;padding:6px 2px;font-size:14px;line-height:1.1}
 #bac svg{width:44px;height:38px;fill:none;stroke:var(--nuit);stroke-width:4;stroke-linecap:round;stroke-linejoin:round}
 #bac [aria-pressed=true],#ctx [aria-pressed=true]{background:var(--rose);box-shadow:inset 0 0 0 3px var(--nuit)}
@@ -128,7 +132,7 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
   <span class="pousse" style="pointer-events:none"></span>
   <div class="bas">
     <div class="ligne" id="ctx"></div>
-    <div id="bac"></div>
+    <div id="bac-l"><button id="bac-g" aria-label="Pièces précédentes" hidden>‹</button><div id="bac"></div><button id="bac-d" aria-label="Voir les autres pièces" hidden>›</button></div>
     <div class="ligne"><button id="b-annule">Annuler</button><button class="or" id="lancer">Lancer la bille</button><button id="b-vide">Vider</button><button id="b-vite" aria-pressed="false" hidden>Accélérer</button><button id="b-voter" hidden>Voter</button></div>
   </div>
   <div id="mot" aria-live="polite"></div><div id="doigt" hidden><svg viewBox="0 0 64 72" width="64" height="72"><path d="M22 8c4 0 7 3 7 7v18l3-1c3-1 6 0 7 3 3-2 7-1 8 2 4-1 8 1 8 5v10c0 11-8 18-19 18-9 0-14-4-18-11L8 43c-2-4 3-8 7-5V15c0-4 3-7 7-7z" fill="#fff" stroke="#232c63" stroke-width="4" stroke-linejoin="round"/></svg></div>
@@ -177,7 +181,7 @@ const PIECES={
  ventilateur:{n:'Ventilateur',p:20,s:'<path d="M15 18a3 3 0 1 0 .1 0M15 15q-9-9 0-11q8 4 0 11M18 19q9 9 0 11q-8-4 0-11M13 20q-10 6-11-3q7-6 11 3M30 12h11M30 20h11M30 28h11"/>'},
  balancoire:{n:'Balançoire',p:20,s:'<path d="M5 36L13 5h18l8 31M17 5l-3 20M29 5l-3 20M10 25h20"/>'}
 };
-const MONTE=4,LOIN=14,LE={ascenseur:'l\'ascenseur',canon:'le canon',xylophone:'le xylophone',tunnel:'le tunnel'},NEUVES=['ascenseur','canon','xylophone','tunnel','aiguillage','trampoline','ventilateur','balancoire'],BOND=6.5,SOUFFLE=3;/* l'ascenseur monte de 4 hauteurs ; le canon et le tunnel vont loin */
+const MONTE=4,LOIN=14,RECENT=['aiguillage','trampoline','ventilateur','balancoire'],LE={ascenseur:'l\'ascenseur',canon:'le canon',xylophone:'le xylophone',tunnel:'le tunnel'},NEUVES=['ascenseur','canon','xylophone','tunnel','aiguillage','trampoline','ventilateur','balancoire'],BOND=6.5,SOUFFLE=3;/* l'ascenseur monte de 4 hauteurs ; le canon et le tunnel vont loin */
 const hmax=t=>t==='ascenseur'?10-MONTE:10;
 const NOMS={depart:'Départ',arrivee:'Arrivée',drapeau:'Drapeau'};
 const chute=t=>t==='spirale'?2:t==='entonnoir'?1:t==='ascenseur'?-MONTE:0,sous=t=>Math.max(0,chute(t));
@@ -1022,7 +1026,7 @@ function faitBille(id){const g=new T.Group(),c=BILLES[id].c,r=.25;
  g.visible=false;return g}
 /* ---------- Caméra ---------- */
 let or={a:.55,b:.92,r:24},cible=V(0,1,0),suivre=false,pref='cote',prefB='bille',vue='cote',pc=V(10,12,16);
-function taille(){const w=innerWidth,h=innerHeight;rnd.setSize(w,h,false);cam.aspect=w/h;cam.setViewOffset(w,h,0,niv<0?h*.02:Math.min(60,h*.05),w,h);cam.updateProjectionMatrix();or.r=Math.max(niv<0?23:30,Math.min(niv<0?41:48,(niv<0?19:22.5)/Math.min(1,cam.aspect)))*(LZ>8?1.5:1)}
+function taille(){const w=innerWidth,h=innerHeight;rnd.setSize(w,h,false);cam.aspect=w/h;cam.setViewOffset(w,h,0,niv<0?h*.02:w>=720&&w<1410&&h>=560?Math.min(105,h*.13):Math.min(60,h*.05),w,h);cam.updateProjectionMatrix();or.r=Math.max(niv<0?23:30,Math.min(niv<0?41:48,(niv<0?19:22.5)/Math.min(1,cam.aspect)))*(LZ>8?1.5:1)}
 addEventListener('resize',()=>{taille();if(niv>=0)regarde(vue)});
 /* Vues : de côté pour régler les hauteurs, de haut pour poser, ou derrière la bille */
 const VUES={cote:'Vue : côté',haut:'Vue : dessus',bille:'Vue : bille'};
@@ -1190,7 +1194,7 @@ function maj(){prevoit();dessine();previens();if(niv===LIBRE)$('titre').textCont
   bt('Relier',()=>outilRail(s.i),{on:outil==='rail'});
   if(s.to)bt('Décrocher',()=>{memo();s.to=s.to2=null;sauve();dis('Rail décroché.');maj()});
   if(!s.fx)bt('Enlever',()=>{memo();const q=avant(s.i);remplace(q,s.i,s.to);P=P.filter(p=>p!==s);sel=q?q.i:P[0].i;sauve();maj()})}
- $('bac').innerHTML=`<button data-p="rail" aria-pressed="${outil==='rail'}" ${b1?'disabled':''}><svg viewBox="0 0 44 40"><path d="M4 14h36M4 27h36M10 9v23M22 9v23M34 9v23"/></svg>Rail</button>`+Object.entries(PIECES).map(([k,p])=>`<button data-p="${k}" aria-pressed="${outil===k}" ${b1?'disabled':''}><svg viewBox="0 0 44 40">${p.s}</svg>${DUEL?p.n+' '+VALEUR[k]+' pt'+(VALEUR[k]>1?'s':''):!S.pieces[k]&&dispo(k)?p.n+' (prêté)':S.pieces[k]?p.n:p.n+' · '+p.p+' pièces'}</button>`).join('');
+ $('bac').innerHTML=`<button data-p="rail" aria-pressed="${outil==='rail'}" ${b1?'disabled':''}><svg viewBox="0 0 44 40"><path d="M4 14h36M4 27h36M10 9v23M22 9v23M34 9v23"/></svg>Rail</button>`+Object.entries(PIECES).map(([k,p])=>`<button data-p="${k}" aria-pressed="${outil===k}" ${b1?'disabled':''}><svg viewBox="0 0 44 40">${p.s}</svg>${RECENT.includes(k)&&!S.pieces[k]&&!DUEL?'<i class="nv">Nouveau</i>':''}${DUEL?p.n+' '+VALEUR[k]+' pt'+(VALEUR[k]>1?'s':''):!S.pieces[k]&&dispo(k)?p.n+' (prêté)':S.pieces[k]?p.n:p.n+' · '+p.p+' pièces'}</button>`).join('');
  $('bac').hidden=$('b-annule').hidden=$('b-vide').hidden=!!b1||!!visite;$('b-vite').hidden=!b1||!!DUEL;$('b-voter').hidden=!visite||!!b1||visite.id===MOI;$('b-annule').disabled=!histo.length||!!b1;if(!b1)duo(0);$('b-vide').disabled=$('b-ex').disabled=$('b-magasin').disabled=$('b-or').disabled=!!b1;$('lancer').textContent=b1?'Arrêter':relance?'Repartir du drapeau':'Lancer la bille'}
 function haut(k){const s=par(sel);memo();s.h+=k;SON.pose();const q=avant(s.i),e=(q&&souci(q,s))||suites(s).map(b=>souci(s,b)).find(Boolean);dis(e||'Un rail plus en pente fait rouler la bille plus vite.');sauve();maj()}
 /* Où poser : le sol, ou le dessus d'un jouet en bois (cubes, arche, anneaux). Jamais sur la peluche, la chaussette ou le chat. */
@@ -1343,7 +1347,7 @@ function magasin(){$('s-ongl').innerHTML=Object.entries(RAYONS).map(([k,n])=>`<b
 const et=(o,a,c)=>c?'Choisie':a?'Choisir':o.p+' pièces d\'or',ro=c=>`<span class="rond" style="background:${c}"></span>`,im=u=>`<span class="bande nuit"><img alt="" src="${u}"></span>`;
 function magPacks(){magHab();const rd=resteD();$('s-debut').hidden=!rd.length;if(rd.length)$('s-debut').innerHTML=`<strong>Pack de démarrage</strong><span class="deb">${DEBUT.map(([c,i])=>`<span>${c==='billes'?`<img alt="" width="54" height="54" src="${photo(i)}">`:`<svg width="54" height="49" viewBox="0 0 44 40" fill="none" stroke="#232c63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${PIECES[i].s}</svg>`}<em>${c==='billes'?'Bille chat':PIECES[i].n}</em></span>`).join('')}</span><span><s>${rd.reduce((n,x)=>n+x[2],0)}</s> ${prixD()} pièces d'or</span><small>Pour les débutants : jusqu'au niveau 9 seulement</small>`;$('s-packs').innerHTML=Object.entries(PACKS).map(([k,q])=>{const m=manque(k),t=m.reduce((n,x)=>n+x[2],0);return`<button data-k="${k}"><span class="bande" style="background:${DECORS[q.d].f}"><img alt="" src="${vueD(q.d)}"></span><strong>${q.n}</strong><span class="lot"><span><img alt="" src="${photo(q.b)}"></span><span class="nuit"><img alt="" src="${dessinT(q.t)}"></span><span class="nuit"><img alt="" src="${dessinF(q.f)}"></span><span style="background:url(${FONDS.url(...q.s.split(':'),false)}) 0 0/74px"></span></span><em>${DECORS[q.d].n}, bille ${BILLES[q.b].n.toLowerCase()}, traînée ${TRAINES[q.t].n.toLowerCase()}, feu ${FEUX[q.f].n.toLowerCase()}, fond ${FONDS.matieres[q.s.split(':')[0]].n.toLowerCase()}</em><em class="px">${m.length?`<s>${t}</s> <b>${prixP(k)} pièces d'or</b>`:packMis(q)?'Choisi':'Tout est à toi : mettre le pack'}</em></button>`}).join('');}
 const RENDU={packs:magPacks,fonds:()=>magSols(),decors:()=>{$('s-decors').innerHTML=cartesD()},
- pieces(){$('s-pieces').innerHTML=Object.entries(PIECES).map(([k,p])=>`<button data-k="${k}" ${S.pieces[k]?'disabled':''}><svg width="60" height="54" viewBox="0 0 44 40" fill="none" stroke="#232c63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${p.s}</svg>${p.n}<em>${S.pieces[k]?'Illimité':p.p+' pièces d\'or'}</em></button>`).join('')},
+ pieces(){$('s-pieces').innerHTML=Object.entries(PIECES).sort((a,b)=>RECENT.includes(b[0])-RECENT.includes(a[0])).map(([k,p])=>`<button data-k="${k}" ${S.pieces[k]?'disabled':''}><svg width="60" height="54" viewBox="0 0 44 40" fill="none" stroke="#232c63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">${p.s}</svg>${RECENT.includes(k)?'<i class="nv">Nouveau</i>':''}${p.n}<em>${S.pieces[k]?'Illimité':p.p+' pièces d\'or'}</em></button>`).join('')},
  billes(){$('s-billes').innerHTML=Object.entries(BILLES).map(([k,o])=>carte(k,o,S.bille===k?'pris':'',`<img alt="" width="72" height="72" src="${photo(k)}">`,et(o,S.billes[k],S.bille===k))).join('')},
  rails(){$('s-rails').innerHTML=Object.entries(RAILS).map(([k,o])=>carte(k,o,S.rail===k?'pris':'',ro(o.c),et(o,S.rails[k],S.rail===k))).join('')},
  sons(){const c={bois:'#e2ae74',non:'#d5d8e6',doux:'#a9d8f5',notes:'#ffb3c8',bulles:'#9fe3ee',clochettes:'#ffe08f',boite:'#cdbdf2'};$('s-sons').innerHTML=Object.entries(BRUITS).map(([k,o])=>carte(k,o,S.bruit===k?'pris':'',`<svg width="72" height="60" viewBox="0 0 72 60" fill="none" stroke="#232c63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle cx="36" cy="30" r="28" fill="${c[k]}" stroke="none"/>${k==='non'?'<path d="M22 24h7l9-8v28l-9-8h-7zM46 25l10 10M56 25L46 35"/>':'<path d="M29 42V20l18-4v22"/><circle cx="25" cy="42" r="4" fill="#232c63"/><circle cx="43" cy="38" r="4" fill="#232c63"/>'}</svg>`,S.bruit===k?'Choisi':S.sons[k]?'Choisir':o.p+' pièces d\'or')).join('')},
@@ -1431,6 +1435,10 @@ const leve=e=>{const seul=dg.size===1;dg.delete(e.pointerId);if(!g0||!seul)retur
  if(g.i)return touchePiece(g.i);vise(e);dis(outil==='rail'?'Touche une pièce du circuit.':'Choisis d\'abord une pièce en bas.')};
 cv.onpointerup=cv.onpointercancel=leve;
 const bac=$('bac');let gl=null;
+/* Petit écran : deux flèches montrent qu'il y a d'autres pièces */
+const fleB=()=>{$('bac-g').hidden=bac.hidden||bac.scrollLeft<8;$('bac-d').hidden=bac.hidden||bac.scrollLeft>bac.scrollWidth-bac.clientWidth-8};
+$('bac-g').onclick=()=>bac.scrollBy({left:-bac.clientWidth*.8});$('bac-d').onclick=()=>bac.scrollBy({left:bac.clientWidth*.8});bac.addEventListener('scroll',fleB);addEventListener('resize',fleB);new MutationObserver(fleB).observe(bac,{childList:true,attributes:true,attributeFilter:['hidden']});
+bac.addEventListener('wheel',e=>{if(bac.scrollWidth>bac.clientWidth+4&&Math.abs(e.deltaY)>Math.abs(e.deltaX)){bac.scrollLeft+=e.deltaY;e.preventDefault()}},{passive:false});
 bac.addEventListener('pointerdown',e=>{const k=e.target.closest('button')?.dataset.p;gl=k&&PIECES[k]&&dispo(k)&&!b1?{k,x:e.clientX,y:e.clientY,id:e.pointerId}:null});
 bac.addEventListener('pointermove',e=>{if(!gl||gl.id!==e.pointerId)return;const dx=e.clientX-gl.x,dy=e.clientY-gl.y;
  if(!gl.on){if(dy>-12||Math.abs(dy)<Math.abs(dx))return;gl.on=1;gl.haut=bac.getBoundingClientRect().top;try{bac.setPointerCapture(e.pointerId)}catch(_){}outil=gl.k;deb=null;if(vue!=='haut')regarde('haut');maj()}
