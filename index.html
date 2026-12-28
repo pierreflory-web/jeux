@@ -466,6 +466,7 @@
     cursor: pointer;
   }
   .shop-grid .it button.locked { background: #241335; border-style: dashed; }
+  body:is(.tuile-verre, .tuile-sombre, .tuile-clair, .tuile-sans) .shop-grid .it button.locked { background: var(--bg-card); }
   .shop-grid .it button.sel { border: 2.5px solid var(--gold); background: var(--bg-card-hover); }
   .shop-grid .it small {
     display: block; color: var(--dim); font-size: 11px; margin-top: 3px;
@@ -5021,7 +5022,8 @@
     { v: 222, l: "⚪ Le <b>blanc</b> est vraiment blanc, et les packs d'aide en aperçu passent au fond de la liste" },
     { v: 223, l: "🎫 <b>Les billets remboursent tout</b> (avatars, titres, cadres, fonds) · pack Remboursement · avatars <b>Précieux</b> (500) et <b>Divins</b> (1000) · 8 nouvelles images · le fond transparent marche partout" },
     { v: 225, l: "🛠️ Boutique : l'onglet Avatars s'affiche de nouveau (avatars Précieux et Divins)" },
-    { v: 226, l: "🛠️ Fond transparent : textes nets (plus d'ombres floues) et messages épinglés transparents" }
+    { v: 226, l: "🛠️ Fond transparent : textes nets (plus d'ombres floues) et messages épinglés transparents" },
+    { v: 227, l: "🛠️ Boutique : les avatars pas encore achetés sont aussi transparents (fond transparent)" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
