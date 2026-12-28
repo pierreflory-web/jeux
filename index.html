@@ -3938,7 +3938,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "228";
+  const VERSION = "229";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5023,7 +5023,8 @@
     { v: 223, l: "🎫 <b>Les billets remboursent tout</b> (avatars, titres, cadres, fonds) · pack Remboursement · avatars <b>Précieux</b> (500) et <b>Divins</b> (1000) · 8 nouvelles images · le fond transparent marche partout" },
     { v: 225, l: "🛠️ Boutique : l'onglet Avatars s'affiche de nouveau (avatars Précieux et Divins)" },
     { v: 226, l: "🛠️ Fond transparent : textes nets (plus d'ombres floues) et messages épinglés transparents" },
-    { v: 227, l: "🛠️ Boutique : les avatars pas encore achetés sont aussi transparents (fond transparent)" }
+    { v: 227, l: "🛠️ Boutique : les avatars pas encore achetés sont aussi transparents (fond transparent)" },
+    { v: 229, l: "💎 <b>9 nouveaux avatars Divins</b> à 1000 🪙 : yacht, ours polaire, baleine, rose, jackpot…" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
