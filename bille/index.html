@@ -43,6 +43,8 @@ button:disabled{opacity:.45;cursor:default}
 .page h2{font-size:32px;line-height:1.05;margin:4px auto 0}.page h3{font-size:20px;margin:8px auto 0}.page p{margin:0 auto}
 .grille{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .grille button{aspect-ratio:1;font-size:22px;padding:0;border-radius:18px}
+.grille button{position:relative}.pts{position:absolute;left:0;right:0;bottom:7px;display:flex;gap:5px;justify-content:center}.pts i{width:9px;height:9px;border-radius:50%;background:#232c6326}.pts .ok{background:#e39a00}.fait .pts i{background:#232c6340}.fait .pts .ok{background:#fff;box-shadow:0 0 0 2px #e39a00}
+.cad{position:absolute;top:7px;right:7px;width:12px;height:10px;background:#7a4fd0;border-radius:3px}.cad::before{content:'';position:absolute;left:2px;top:-6px;width:8px;height:8px;border:2px solid #7a4fd0;border-bottom:0;border-radius:6px 6px 0 0;box-sizing:border-box}
 .grille .fait{background:var(--menthe)}.grille .ici{background:var(--or)}
 .cartes{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:10px}
 .cartes button{display:grid;justify-items:center;gap:2px;padding:10px 8px;text-align:center;line-height:1.15;align-content:start}
@@ -56,7 +58,7 @@ button:disabled{opacity:.45;cursor:default}
   <h2>Choisis ton décor</h2><div class="cartes" id="l-decors"></div><p id="d-info" role="status"></p>
   <button class="or" id="b-libre">Mode libre : construis ce que tu veux</button>
   <h2>Choisis ton niveau</h2><div class="grille" id="l-niveaux"></div>
-  <p>Joue-les dans l'ordre que tu veux. Ils sont de plus en plus difficiles !</p>
+  <p>Joue-les dans l'ordre que tu veux. Ils sont de plus en plus difficiles ! Les deux points sous un niveau sont ses défis, et le cadenas veut dire qu'il y a une clé à trouver.</p>
   <p id="nuage" role="status"></p>
 </section>
 <section class="ecran page" id="boutique" hidden>
@@ -84,6 +86,10 @@ button:disabled{opacity:.45;cursor:default}
 #bac [aria-pressed=true],#ctx [aria-pressed=true]{background:var(--rose);box-shadow:inset 0 0 0 3px var(--nuit)}
 #lancer{flex:1;font-size:22px;min-height:54px}
 #fin{position:fixed;inset:auto 0 0;margin:auto;width:min(420px,100%);background:#fff;border-radius:28px 28px 0 0;padding:20px 20px max(20px,env(safe-area-inset-bottom));text-align:center;display:grid;gap:10px}
+#mot{position:fixed;left:0;right:0;top:32%;text-align:center;font-size:34px;font-weight:800;color:#fff;-webkit-text-stroke:7px #232c63;paint-order:stroke fill;pointer-events:none!important;opacity:0}
+#mot.va{animation:mot 1.5s ease-out}@keyframes mot{0%{opacity:0;transform:scale(.4)}18%{opacity:1;transform:scale(1.12)}30%{transform:scale(1)}75%{opacity:1}100%{opacity:0;transform:translateY(-34px)}}
+#doigt{position:fixed;left:0;top:0;pointer-events:none!important;z-index:4;filter:drop-shadow(0 4px 4px #0004)}
+#fin ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}#fin li,#r-d li{display:flex!important;gap:10px;align-items:center}#fin li::before,#r-d li::before{content:'';flex:none;width:22px;height:22px;border-radius:50%;background:#232c6322}#fin .ok::before,#r-d .ok::before{background:#1fae7a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6 11.500l3.500 3.500L16 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #regles{position:fixed;inset:0;z-index:5;margin:auto;width:min(360px,calc(100% - 28px));height:fit-content;max-height:94%;overflow:auto;background:#fff;border-radius:28px;padding:20px;display:grid;gap:12px;box-shadow:0 0 0 100vmax #232c6399}
 #regles h2{margin:0;font-size:28px;line-height:1.05}#regles p{margin:0}#regles ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}#regles li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}
 #regles li b{border-radius:16px;padding:4px 12px;color:#fff;width:112px;text-align:center}#regles li span{line-height:1.25}
@@ -99,8 +105,9 @@ button:disabled{opacity:.45;cursor:default}
     <div id="bac"></div>
     <div class="ligne"><button id="b-annule">Annuler</button><button class="or" id="lancer">Lancer la bille</button><button id="b-vide">Vider</button></div>
   </div>
-  <div id="regles" hidden role="dialog" aria-labelledby="r-t"><h2 id="r-t"></h2><p>Fais rouler la bille du départ jusqu'à l'arrivée. Tu choisis ton chemin : il n'y a pas d'étapes à suivre.</p><ul id="r-l"></ul><p>La bille roule vers le bas. Pour la faire remonter de 2 hauteurs, pose un accélérateur.</p><button class="or" id="b-ok">J'ai compris</button></div>
-  <div id="fin" hidden><h2>Bravo !</h2><p id="fin-t"></p><button class="or" id="b-suite">Niveau suivant</button><button id="b-encore">Rejouer ce niveau</button></div>
+  <div id="mot" aria-live="polite"></div><div id="doigt" hidden><svg viewBox="0 0 64 72" width="64" height="72"><path d="M22 8c4 0 7 3 7 7v18l3-1c3-1 6 0 7 3 3-2 7-1 8 2 4-1 8 1 8 5v10c0 11-8 18-19 18-9 0-14-4-18-11L8 43c-2-4 3-8 7-5V15c0-4 3-7 7-7z" fill="#fff" stroke="#232c63" stroke-width="4" stroke-linejoin="round"/></svg></div>
+  <div id="regles" hidden role="dialog" aria-labelledby="r-t"><h2 id="r-t"></h2><p>Fais rouler la bille du départ jusqu'à l'arrivée. Tu choisis ton chemin : il n'y a pas d'étapes à suivre.</p><ul id="r-l"></ul><div id="r-d"><b>Deux défis, 10 pièces d'or chacun</b><ul id="r-dl"></ul></div><p>La bille roule vers le bas. Pour la faire remonter de 2 hauteurs, pose un accélérateur.</p><button class="or" id="b-ok">J'ai compris</button></div>
+  <div id="fin" hidden><h2>Bravo !</h2><p id="fin-t"></p><ul id="fin-d"></ul><button class="or" id="b-suite">Niveau suivant</button><button id="b-encore">Rejouer ce niveau</button></div>
 </section>
 
 <script>window.MESJEUX_SANS_RETOUR=true; /* le jeu a son propre bouton de retour */</script>
@@ -178,11 +185,26 @@ const N=[
  {n:'Le sommet du monde',auto:1,d:[-4,-5,0],a:[0,7,7],f:[[3,0,8]],o:[[1,-0.0,5],[2,-3,3],[1,-2,-4],[0,-1,1],[1,-4,-3]],c:[[2,-5],[-1,-1],[3,3]],s:[['turbo',3,-7,0],['turbo',2,-4,2],['turbo',2,4,4],['turbo',-2,-1,4],'f0']}
 ];
 const LIBRE=N.length;N.push({n:'Mode libre',auto:1,d:[-3,-6,10],a:[3,6,0],f:[],o:[],c:[],s:[]});
+/* Les niveaux à porte : il faut passer par la clé (k) avant l'arrivée */
+N.push(
+ {n:'La première clé',auto:1,d:[-2,-7,8],a:[1,4,0],f:[],o:[[2,-3,5],[1,-4,-1]],c:[[0,-6],[2,-1],[4,3]],s:[['spirale',3,-4,3]],k:[[3,-4]]},
+ {n:'Clé en main',auto:1,d:[-4,-6,9],a:[-4,4,1],f:[],o:[[2,4,5],[2,0,2],[1,1,-5]],c:[[1,-3],[2,0],[2,4]],s:[['virage',0,-7,4],['spirale',2,0,4]],k:[[0,-7]]},
+ {n:'Le détour',auto:1,d:[-3,-4,8],a:[2,5,2],f:[],o:[[0,2,-3],[0,4,-5],[0,3,1],[1,0,1]],c:[[-3,-1],[-1,6],[-3,-6]],s:[['virage',-3,0,3],['virage',-4,7,7]],k:[[-4,7]]},
+ {n:'Serrure rouillée',auto:1,d:[-4,-4,5],a:[-1,4,5],f:[],o:[[2,-4,4],[1,-2,-4],[1,-1,1]],c:[[0,-4],[2,1],[2,6]],s:[['virage',3,-4,5],['turbo',2,3,1]],k:[[3,-4]]},
+ {n:'Deux clés',auto:1,d:[3,-5,10],a:[-1,6,0],f:[],o:[[0,1,-1],[0,3,4]],c:[[-2,-6],[-1,-0.0],[3,-1]],s:[['virage',1,-7,10],['virage',-5,-6,9],['virage',0,1,7]],k:[[1,-7],[-5,-6]]},
+ {n:'Double tour',auto:1,d:[-4,-4,9],a:[2,4,2],f:[],o:[[1,-3,1],[0,3,0],[0,0,-4]],c:[[-1,-1],[-1,3],[2,-5]],s:[['virage',-4,3,9],['spirale',-1,-1,6],['virage',-1,7,3]],k:[[-4,3],[-1,7]]},
+ {n:'La clé du grenier',auto:1,d:[-3,-4,4],a:[-3,4,6],f:[],o:[[0,-4,-2],[2,3,6],[2,3,-1],[1,0,3]],c:[[-0.0,-6],[3,3],[1,0]],s:[['turbo',-2,-7,2],['turbo',3,-5,0],['virage',3,3,8]],k:[[3,-5]]},
+ {n:'Le trousseau',auto:1,d:[3,-7,8],a:[1,4,1],f:[],o:[[0,-4,-4],[0,-2,-6],[1,1,-6],[2,4,4],[2,-2,-1]],c:[[4,-5],[0,-0.0],[-4,2]],s:[['virage',5,-2,0],['virage',2,-2,4],['virage',0,-4,0]],k:[[5,-2],[0,-4]]},
+ {n:'Le gardien',auto:1,d:[2,-6,6],a:[-1,4,5],f:[],o:[[2,4,-3],[0,-3,-3],[0,0,6],[0,-4,-6]],c:[[-0.0,2],[-5,6],[2,0]],s:[['turbo',-1,-5,5],['virage',-3,1,8],['turbo',1,2,6],['spirale',-5,6,9]],k:[[-1,-5],[-3,1]]},
+ {n:'Le coffre-fort',auto:1,d:[2,-6,3],a:[4,7,7],f:[],o:[[1,-4,2],[1,4,2],[1,-3,-3],[0,-1,6],[2,-2,0]],c:[[-0.0,-1],[3,-0.0],[4,-3]],s:[['turbo',2,-2,1],['turbo',0,2,1],['turbo',-1,-5,6],['spirale',5,-4,9],['virage',3,0,3]],k:[[0,2],[-1,-5]]}
+);
+const num=i=>i<LIBRE?i+1:i,suivantN=i=>i+1===LIBRE?i+2:i+1,DER=N.length-1;
+const maxi=l=>l.s.filter(x=>typeof x!=='string').length;/* défi : autant de pièces que l'exemple, pas plus */
 const fixe=p=>p.fx&&niv!==LIBRE;
 const DEMO={n:'',auto:0,d:[-3,-7,10],a:[0,0,0],f:[],o:[[2,3,-4]],c:[],
   s:[['looping',-3,-3,5],['tremplin',-3,0,5],['turbo',-2,6,4],['spirale',2,6,4],['virage',3,2,1]]};
 /* ---------- Sauvegarde ---------- */
-let S={or:40,pieces:{virage:1,spirale:1,turbo:1},billes:{rose:1},rails:{rose:1},bille:'rose',rail:'rose',decor:'bois',decors:{bois:1,chambre:1},traines:{non:1},feux:{classique:1},traine:'non',feu:'classique',pts:{},record:0,fait:{},pris:{},plans:{},son:1};
+let S={or:40,pieces:{virage:1,spirale:1,turbo:1},billes:{rose:1},rails:{rose:1},bille:'rose',rail:'rose',decor:'bois',decors:{bois:1,chambre:1},traines:{non:1},feux:{classique:1},traine:'non',feu:'classique',defis:{},bonus:{},loops:0,badges:{},tuto:0,pts:{},record:0,fait:{},pris:{},plans:{},son:1};
 const CLE=(()=>{try{const q=window.MesJeux&&MesJeux.session&&MesJeux.session();return q&&q.id?'bille-en-tete_'+q.id:'bille-en-tete'}catch(e){return'bille-en-tete'}})();
 try{Object.assign(S,JSON.parse(localStorage.getItem(CLE)||'{}'))}catch(e){}
 /* Sauvegarde : sur l'appareil, et dans le compte du joueur (colonne « bille » de la table players, voir bille.sql) */
@@ -198,8 +220,8 @@ addEventListener('pagehide',()=>{if(envoi)monte(true)});document.addEventListene
 async function descend(){if(!MOI){nuage='non';return etatNuage()}
  try{const x=await base({cache:'no-store'},'select=bille&');if(!x.ok)throw 0;const l=await x.json();if(!l.length)throw 0;const d=l[0].bille;nuage='ok';
   if(d&&typeof d==='object'){const ici={...S},neuf=(d.t||0)>=(ici.t||0),a=neuf?ici:d,b=neuf?d:ici;Object.assign(S,a,b);
-   for(const k of['pieces','billes','rails','decors','traines','feux','pts','fait','plans','vu'])S[k]={...(a[k]||{}),...(b[k]||{})};
-   const pr={};for(const n of new Set([...Object.keys(a.pris||{}),...Object.keys(b.pris||{})]))pr[n]=[...new Set([...((a.pris||{})[n]||[]),...((b.pris||{})[n]||[])])];S.pris=pr;S.record=Math.max(a.record||0,b.record||0);if(!TRAINES[S.traine])S.traine='non';if(!FEUX[S.feu])S.feu='classique';
+   for(const k of['pieces','billes','rails','decors','traines','feux','pts','defis','bonus','badges','fait','plans','vu'])S[k]={...(a[k]||{}),...(b[k]||{})};
+   const pr={};for(const n of new Set([...Object.keys(a.pris||{}),...Object.keys(b.pris||{})]))pr[n]=[...new Set([...((a.pris||{})[n]||[]),...((b.pris||{})[n]||[])])];S.pris=pr;S.loops=Math.max(a.loops||0,b.loops||0);S.tuto=a.tuto||b.tuto||0;for(const k in S.bonus)S.bonus[k]=Math.max((a.bonus||{})[k]||0,(b.bonus||{})[k]||0);for(const k in S.defis)S.defis[k]={...((a.defis||{})[k]||{}),...((b.defis||{})[k]||{})};S.record=Math.max(a.record||0,b.record||0);if(!TRAINES[S.traine])S.traine='non';if(!FEUX[S.feu])S.feu='classique';
    if(!BILLES[S.bille])S.bille='rose';if(!RAILS[S.rail])S.rail='rose';if(!DECORS[S.decor]||!S.decors[S.decor])S.decor='bois'}
   local();if(JSON.stringify(d)!==JSON.stringify(S))monte();
   argent();son();if(!b1||niv<0)bille(S.bille);if(!$('niveaux').hidden)listes();if(!$('boutique').hidden)magasin();if(niv<0)decor(S.decor)
@@ -254,7 +276,7 @@ function chemin(id){const pts=[],ev=[],vu={};let c=par(id),di=null,fin='bout',ms
  return{pts,ev,fin,msg}}
 /* ---------- Physique : la bille suit le chemin ---------- */
 const PH=1/240;
-function nouvelle(id){const c=chemin(id);return{c,i:0,f:0,v:1.6,e:0,vol:0,pos:c.pts[0].clone(),d:V(0,0,1),etat:'roule',bruit:[],pris:[]}}
+function nouvelle(id){const c=chemin(id);const kk=L.k||[],ok=kk.every((q,j)=>(niv>=0&&cles.has(j))||c.pts.some(p=>Math.hypot(p.x-q[0],p.z-q[1])<1.1));return{ouvert:ok,loops:0,sauts:0,c,i:0,f:0,v:1.6,e:0,vol:0,pos:c.pts[0].clone(),d:V(0,0,1),etat:'roule',bruit:[],pris:[]}}
 function pas(b){
  const p=b.c.pts;if(b.etat!=='roule')return;
  while(b.e<b.c.ev.length&&b.c.ev[b.e].i<=b.i){const e=b.c.ev[b.e++];
@@ -262,9 +284,10 @@ function pas(b){
   if(e.k==='doux')b.doux=e.j;
   if(e.k==='entonnoir')b.v=Math.min(b.v,3);
   if(e.k==='drapeau'){b.drap=e.id;b.bruit.push('drapeau')}
+  if(e.k==='haut'&&b.v*b.v>=G*.75*.5){b.loops++;b.bruit.push('looping')}
   if(e.k==='haut'&&b.v*b.v<G*.75*.5)return tombe(b,'Pas assez d\'élan pour le looping : fais partir la bille de plus haut !');
-  if(e.k==='saut'){b.bruit.push('boing');if(b.v<e.v*.8){b.d.y=1;b.d.normalize();return tombe(b,'Saut trop court : il faut plus d\'élan !')}b.vol=e.n+b.i;b.v=Math.max(b.v,e.v)}}
- if(b.i>=p.length-1){if(b.c.fin==='arrivee'){b.etat='gagne'}else tombe(b,b.c.msg||'Le circuit s\'arrête ici : accroche un rail !');return}
+  if(e.k==='saut'){b.bruit.push('boing');if(b.v<e.v*.8){b.d.y=1;b.d.normalize();return tombe(b,'Saut trop court : il faut plus d\'élan !')}b.vol=e.n+b.i;b.v=Math.max(b.v,e.v);b.sauts++;b.bruit.push('saut')}}
+ if(b.i>=p.length-1){if(b.c.fin==='arrivee'){if(!b.ouvert)return tombe(b,'La porte est fermée : fais d\'abord passer la bille par la clé violette.');b.etat='gagne'}else tombe(b,b.c.msg||'Le circuit s\'arrête ici : accroche un rail !');return}
  let A=p[b.i],B=p[b.i+1],l=A.distanceTo(B)||1e-4,pe=(B.y-A.y)/l;
  b.v+=(-G*pe-(b.i<b.vol?0:.25))*PH;if(b.v>13)b.v=13;if(b.i<b.doux&&b.v>4.2)b.v=Math.max(4.2,b.v-22*PH);
  if(pe>.02){if(b.v<.3)return tombe(b,'La bille n\'a plus d\'élan pour monter. Un accélérateur la fait remonter de 2 hauteurs !')}else if(b.v<1)b.v=1;
@@ -352,7 +375,12 @@ function obstacle(k,dec){const g=new T.Group();g.userData.ob=1;if(TH[dec]){TH[de
   if(k===1){const cv=new T.CatmullRomCurve3([V(-.95,.42,-.35),V(-.2,.42,-.3),V(.3,.4,0),V(.35,.35,.75)]);me(g,new T.TubeGeometry(cv,30,.4,18),'#8fc7ef',0,0,0,.95);me(g,sph(.4),'#ffe08f',.35,.38,.75,.95);const t=me(g,new T.TorusGeometry(.36,.12,10,26),'#ff9dbb',-.95,.42,-.35,.95);t.rotation.y=Math.PI/2}
   if(k===2){vif(g,q=>{for(const x of[-.18,.18]){me(q,sph(.13,16),'#ffffff',.7+x,.6,.98,.3);me(q,sph(.075,12),'#2a2540',.7+x,.6,1.09,.2)}},(q,t,e)=>{q.visible=e>.15;q.scale.y=Math.min(1,e*1.6);q.position.y=.6*(1-q.scale.y)});const c='#f4b26b',b='#fff1de';const m=me(g,sph(1),c,0,.55,0,.95);m.scale.set(1.15,.62,.95);me(g,sph(.5),c,.7,.5,.55,.95);for(const x of[-.22,.22]){const o=me(g,new T.ConeGeometry(.16,.3,14),c,.7+x*1.15,.98,.5)}me(g,sph(.2),b,.7,.4,.96,.95);sourit(g,.7,.56,1.0,.8,1);const q=new T.CatmullRomCurve3([V(-1,.3,.1),V(-.9,.25,.75),V(-.2,.22,1.02),V(.3,.2,1.05)]);me(g,new T.TubeGeometry(q,24,.16,12),c,0,0,0,.95);for(let i=0;i<3;i++){const r=me(g,new T.TorusGeometry(.62,.05,8,24,Math.PI),'#d98a3f',-.5+i*.38,.55,0,.95);r.rotation.y=Math.PI/2}}
  }return g}
-function decor(d){vie=[];vivant=true;try{decor0(d)}finally{vivant=false}}
+function decor(d){vie=[];vivant=true;try{decor0(d)}finally{vivant=false}
+ /* les objets du décor sont solides : une bille qui tombe rebondit dessus */
+ solides=[];gD.updateMatrixWorld(true);const B=new T.Box3();for(const o of gD.children){if(o.userData.ob)continue;B.setFromObject(o);if(B.isEmpty()||(B.min.x<4&&B.max.x>-4&&B.min.z<7&&B.max.z>-7)||B.max.y<.3)continue;const mx=(B.max.x-B.min.x)*.06,mz=(B.max.z-B.min.z)*.06;solides.push([B.min.x+mx,B.max.x-mx,B.min.z+mz,B.max.z-mz,B.max.y])}
+ for(const o of L.o){const k=OBS[o[0]],q=k.r*.8;solides.push([o[1]-q,o[1]+q,o[2]-q,o[2]+q,k.h])}}
+let solides=[];
+function rebond(b){const q=b.pos,e=.24;for(const[a,c,d,f,h]of solides){if(q.y>h+e||q.x<a-e||q.x>c+e||q.z<d-e||q.z>f+e)continue;const t=[[q.x-a+e,'x',-1],[c+e-q.x,'x',1],[q.z-d+e,'z',-1],[f+e-q.z,'z',1],[h+e-q.y,'y',1]].sort((i,j)=>i[0]-j[0])[0];q[t[1]]+=t[0]*t[2];b.vit[t[1]]=t[2]*Math.abs(b.vit[t[1]])*.5;if(t[0]>.03&&!b.toc){b.toc=1;SON.pose()}}}
 function anime(dt){if(calme)return;horloge+=dt;const B=b1&&b1.etat!=='gagne'?b1.pos:null;for(const g of gD.children)if(g.userData.ob){const u=B&&Math.hypot(B.x-g.position.x,B.z-g.position.z)<2.6?1:0,e=g.userData.e=(g.userData.e||0)+(u-(g.userData.e||0))*Math.min(1,dt*(u?9:1.6));if(e>.01||g.scale.y!==1){const pose=P.some(p=>p.x===g.position.x&&p.z===g.position.z),k=pose?0:e;g.scale.y=k>.02?1+Math.sin(horloge*13)*.07*k:1;g.rotation.z=k>.02?Math.sin(horloge*10)*.06*k:0}}for(const f of vie)f(horloge)}
 let horloge=0;
 function decor0(d){videG(gD);const h=TH[d];if(h){sc.background=new T.Color(h.ciel);sc.fog=new T.Fog(sc.background,44,95);hemi.groundColor.set(h.reflet);sol.color.set(h.sol);h.scene();for(const o of L.o){const g=obstacle(o[0],d);g.position.set(o[1],0,o[2]);if(o[0]!==0||d!=='cuisine')g.rotation.y=o[1]>0?-.5:.5;gD.add(g)}for(const o of gD.children)if(o.isGroup)fusionne(o);return}
@@ -370,9 +398,9 @@ function tube(pts,c,larg){/* deux bords et un fond */
  const n=pts.length;if(n<2)return;const pos=[[],[]];for(let i=0;i<n;i++){const t=pts[Math.min(n-1,i+1)].clone().sub(pts[Math.max(0,i-1)]);const w=V(-t.z,0,t.x);if(w.lengthSq()<1e-6)w.set(1,0,0);w.normalize();for(const k of[0,1])pos[k].push(pts[i].clone().addScaledVector(w,(k?1:-1)*larg).add(V(0,-.02,0)))}
  for(const q of pos)me(gP,new T.TubeGeometry(new T.CatmullRomCurve3(q),Math.min(140,n*2),.055,7),c,0,0,0,.4)}
 /* Une pièce d'or dont le cercle est traversé par le circuit monte sur le rail, et son cercle devient vert */
-function surTrajet(){if(niv<0||!sousM.length)return;const pts=chemin(P[0].i).pts;for(const s of sousM){let d=1.1,y=null;for(const p of pts){const e=Math.hypot(p.x-s.x,p.z-s.z);if(e<d){d=e;y=p.y}}s.y=y==null?.55:y+.62;s.r.material.color.set(y==null?'#e39a00':'#1fae7a');s.r.scale.setScalar(1)}}
-let touche=[],sousM=[];
-function dessine(){surTrajet();videG(gP);touche=[];const rc=RAILS[S.rail].c;
+function surTrajet(){if(niv<0||!sousM.length)return;const pts=chemin(P[0].i).pts;for(const s of sousM){let d=1.1,y=null;for(const p of pts){const e=Math.hypot(p.x-s.x,p.z-s.z);if(e<d){d=e;y=p.y}}s.y=y==null?(s.cle?.7:.55):y+.62;s.r.material.color.set(y==null?(s.cle?'#7a4fd0':'#e39a00'):'#1fae7a');s.r.scale.setScalar(1)}}
+let touche=[],sousM=[],battants=[],porte=0;
+function dessine(){surTrajet();videG(gP);battants=[];porte=(L.k||[]).length&&cles.size>=L.k.length?1:0;touche=[];const rc=RAILS[S.rail].c;
  for(const p of P){const y=yh(p.h),g=new T.Group();g.position.set(p.x,0,p.z);gP.add(g);g.userData.i=p.i;touche.push(g);
   const base=p.h-chute(p.t);for(let k=0;k<base;k++)me(g,cyl(.3,.33,PAS-.05,18),PASTEL[(k+p.i)%5],0,k*PAS+PAS/2,0);
   if(base<p.h)me(g,cyl(.12,.12,(p.h-base)*PAS,12),'#ffffff',0,(p.h+base)/2*PAS,0);
@@ -383,6 +411,8 @@ function dessine(){surTrajet();videG(gP);touche=[];const rc=RAILS[S.rail].c;
   if(se){const m=me(g,new T.TorusGeometry(.8,.07,10,40),'#232c63',0,yh(base)-.26,0);m.rotation.x=Math.PI/2}
   if(niv>=0&&!b1&&(p.fx||(se&&vue==='cote'))){const q=p.fx?etiquette(NOMS[p.t],{depart:'#16805f',arrivee:'#ffc83d',drapeau:'#d62f68'}[p.t]):etiquette('Hauteur '+p.h,'#232c63');q.position.set(0,y+(p.t==='looping'?2.2:p.t==='arrivee'?2.3:p.t==='drapeau'?2:p.t==='depart'?1.6:.95),0);g.add(q)}
   if(p.t==='arrivee'){const m=me(g,new T.TorusGeometry(.55,.12,12,36),'#ff86ab',0,y-.05,0);m.rotation.x=Math.PI/2;for(const x of[-.75,.75])me(g,cyl(.05,.05,2,10),'#ffffff',x,y+.6,0);for(let i=0;i<12;i++)me(g,box(.125,.2,.05),(i%2)?'#232c63':'#ffffff',-.69+(i%12)*.125,y+1.5,0),me(g,box(.125,.2,.05),(i%2)?'#ffffff':'#232c63',-.69+i*.125,y+1.3,0)}
+  if(p.t==='arrivee'&&L.k){/* deux battants, tournés vers le rail qui arrive */const q=avant(p.i),u=q?dir(q,p):V(0,0,1),a=new T.Group();a.position.set(-u.x*.62,y,-u.z*.62);a.rotation.y=Math.atan2(u.x,u.z);g.add(a);for(const k of[-1,1])me(a,cyl(.08,.08,1.25,14),'#5b3a9e',k*.6,.4,0,.4);const h=me(a,new T.TorusGeometry(.6,.08,10,26,Math.PI),'#5b3a9e',0,1,0,.4);
+   battants=[-1,1].map(k=>{const b=new T.Group();b.position.set(k*.56,0,0);a.add(b);me(b,box(.54,1.1,.09),'#9b6cf0',-k*.27,.42,0,.5);me(b,sph(.06,12),'#ffc83d',-k*.45,.42,-.08,.3);for(const Y of[.12,.72])me(b,box(.5,.07,.11),'#5b3a9e',-k*.27,Y,0,.5);b.rotation.y=porte?k*1.75:0;b.userData.k=k;return b})}
   if(p.t==='drapeau'){me(g,cyl(.05,.05,1.8,10),'#232c63',.55,y+.6,0);const s=new T.Shape([new T.Vector2(0,0),new T.Vector2(.8,.28),new T.Vector2(0,.56)]);me(g,new T.ExtrudeGeometry(s,{depth:.05,bevelEnabled:false}),relance===p.i?'#4fc3a1':'#ff5c8a',.58,y+.92,0)}
   if(p.t==='depart'){/* tourné vers le premier rail */
    const a=new T.Group();a.position.set(0,y,0);a.rotation.y=Math.atan2(out.x,out.z);g.add(a);
@@ -400,7 +430,8 @@ function dessine(){surTrajet();videG(gP);touche=[];const rc=RAILS[S.rail].c;
  if(PIECES[outil]&&!b1){const q=[];for(let x=-LX;x<=LX;x++)for(let z=-LZ;z<=LZ;z++)q.push(x,.04,z);const ge=new T.BufferGeometry();ge.setAttribute('position',new T.Float32BufferAttribute(q,3));gP.add(new T.Points(ge,new T.PointsMaterial({color:'#232c63',size:.16,transparent:true,opacity:.55})));if(av){const p=par(sel);if(p&&!p.fx){const m=me(gP,new T.TorusGeometry(.95,.09,10,44),'#1fae7a',p.x,socle(p.x,p.z).m*PAS+.05,p.z);m.rotation.x=Math.PI/2}}}
  if(outil==='rail')for(const p of P){const m=me(gP,new T.TorusGeometry(.95,.1,10,40),deb===p.i?'#232c63':'#1fae7a',p.x,yh(p.h-chute(p.t))-.2,p.z);m.rotation.x=Math.PI/2;m.castShadow=false}}
 
-function pieces3D(){videG(gC);sousM=[];L.c.forEach((c,k)=>{if((S.pris[niv]||[]).includes(k))return;const m=new T.Group();const d=me(m,cyl(.34,.34,.1,28),'#ffc83d',0,0,0,.3);d.rotation.x=Math.PI/2;const e=me(m,cyl(.2,.2,.13,28),'#ffe08f',0,0,0,.3);e.rotation.x=Math.PI/2;m.position.set(c[0],.55,c[1]);gC.add(m);const z=new T.Mesh(new T.RingGeometry(1.02,1.15,48),new T.MeshBasicMaterial({color:'#e39a00',transparent:true,opacity:.85}));z.rotation.x=-Math.PI/2;z.position.set(c[0],.03,c[1]);gC.add(z);sousM.push({k,m,r:z,x:c[0],z:c[1],p:0})})}
+let cles=new Set();
+function pieces3D(){videG(gC);sousM=[];const cl=(L.k||[]).map(c=>[...c,1]);[...L.c,...cl].forEach((c,k)=>{if(c[2]){k-=L.c.length;if(cles.has(k)&&niv>=0)return;const m=new T.Group();me(m,new T.TorusGeometry(.2,.07,12,28),'#9b6cf0',0,.24,0,.25);me(m,cyl(.06,.06,.62,14),'#9b6cf0',0,-.2,0,.25);for(const y of[-.32,-.46])me(m,box(.2,.08,.09),'#9b6cf0',.12,y,0,.25);m.position.set(c[0],.7,c[1]);gC.add(m);const z=new T.Mesh(new T.RingGeometry(1,1.17,48),new T.MeshBasicMaterial({color:'#7a4fd0',transparent:true,opacity:.95}));z.rotation.x=-Math.PI/2;z.position.set(c[0],.035,c[1]);gC.add(z);sousM.push({cle:1,k,m,r:z,x:c[0],z:c[1],p:0});return}if((S.pris[niv]||[]).includes(k))return;const m=new T.Group();const d=me(m,cyl(.34,.34,.1,28),'#ffc83d',0,0,0,.3);d.rotation.x=Math.PI/2;const e=me(m,cyl(.2,.2,.13,28),'#ffe08f',0,0,0,.3);e.rotation.x=Math.PI/2;m.position.set(c[0],.55,c[1]);gC.add(m);const z=new T.Mesh(new T.RingGeometry(1.02,1.15,48),new T.MeshBasicMaterial({color:'#e39a00',transparent:true,opacity:.85}));z.rotation.x=-Math.PI/2;z.position.set(c[0],.03,c[1]);gC.add(z);sousM.push({k,m,r:z,x:c[0],z:c[1],p:0})})}
 /* ---------- Billes ---------- */
 /* Matière brillante : les reflets restent en place quand la bille roule */
 const nacres={};function nacre(sombre,moyen,clair){const k=sombre+clair;if(nacres[k])return nacres[k];const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
@@ -459,7 +490,7 @@ function camera(dt){tourneMur();cadre(dt);const v=V();
 /* ---------- Sons ---------- */
 let ac=null;
 function note(f0,f1,d,ty='sine',v=.18,q=0){if(!S.son||niv<0)return;try{ac=ac||new (window.AudioContext||webkitAudioContext)();const t=ac.currentTime+q,o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
-const SON={boing(){for(let i=0;i<4;i++)note(160+i*60,420-i*30,.13,'triangle',.25-i*.05,i*.1)},oups(){note(520,430,.16,'triangle',.25);note(390,150,.45,'triangle',.25,.2)},turbo(){note(220,900,.25,'sawtooth',.06)},drapeau(){note(660,660,.12);note(880,880,.2,'sine',.18,.12)},sou(){note(990,1320,.14,'square',.05)},boum(){note(180,40,.35,'triangle',.3)},pose(){note(300,220,.07,'triangle',.2)}};
+const SON={looping(){if(niv<0)return;dit(niv===LIBRE||demo?'Looping !':'Looping ! + 5');[660,830,990].forEach((f,i)=>note(f,f,.12,'sine',.16,i*.08))},saut(){if(niv>=0)dit(niv===LIBRE||demo?'Quel saut !':'Quel saut ! + 5')},boing(){for(let i=0;i<4;i++)note(160+i*60,420-i*30,.13,'triangle',.25-i*.05,i*.1)},oups(){note(520,430,.16,'triangle',.25);note(390,150,.45,'triangle',.25,.2)},turbo(){note(220,900,.25,'sawtooth',.06)},drapeau(){note(660,660,.12);note(880,880,.2,'sine',.18,.12)},sou(){note(990,1320,.14,'square',.05)},boum(){note(180,40,.35,'triangle',.3)},pose(){note(300,220,.07,'triangle',.2)}};
 /* ---------- Feu d'artifice ---------- */
 const formes={};function forme(f,c){const k=f+c;if(formes[k])return formes[k];const n=document.createElement('canvas');n.width=n.height=64;const x=n.getContext('2d');x.translate(32,32);x.fillStyle=c;x.beginPath();
  if(f==='etoile')for(let i=0;i<10;i++){const a=i*.6283-1.5708,q=i%2?12:29;x.lineTo(Math.cos(a)*q,Math.sin(a)*q)}else if(f==='coeur'){x.moveTo(0,26);x.bezierCurveTo(-42,-4,-20,-32,0,-12);x.bezierCurveTo(20,-32,42,-4,0,26)}else x.arc(0,0,27,0,7);
@@ -482,13 +513,13 @@ function artifice(p){for(let i=0;i<(S.feu==='geant'?14:9);i++)salves.push({t:i*.
 /* ---------- Boucle ---------- */
 let b1=null,last=0,acc=0,roul=0;
 function image(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;avance(dt);rnd.render(sc,cam);if(!window.__stop)requestAnimationFrame(image)}
-function avance(dt){anime(dt);trainee(dt);
+function avance(dt){for(const b of battants)b.rotation.y+=((porte?b.userData.k*1.75:0)-b.rotation.y)*Math.min(1,dt*5);guide(dt);anime(dt);trainee(dt);
  for(const s of sousM){s.m.rotation.y+=dt*2.5;if(!s.p&&s.y)s.m.position.y+=(s.y-s.m.position.y)*Math.min(1,dt*6);if(s.p){s.p+=dt*3;s.m.position.lerp(b1?b1.pos:s.m.position,.25);s.m.scale.setScalar(Math.max(.01,1.6-s.p));s.r.visible=false;}}
  if(b1){if(b1.etat==='roule'){acc+=dt*.38;while(acc>PH&&b1.etat==='roule'){acc-=PH;pas(b1)}
-   for(const s of sousM)if(!s.p&&niv>=0&&!demo&&Math.hypot(b1.pos.x-s.x,b1.pos.z-s.z)<1.15){s.p=.01;(S.pris[niv]=S.pris[niv]||[]).push(s.k);S.or+=5;garde();argent();SON.sou()}
+   for(const s of sousM)if(!s.p&&niv>=0&&(!demo||s.cle)&&Math.hypot(b1.pos.x-s.x,b1.pos.z-s.z)<1.15){s.p=.01;if(s.cle){cles.add(s.k);SON.drapeau();dit('Clé trouvée !');if(cles.size>=L.k.length)porte=1;continue}(S.pris[niv]=S.pris[niv]||[]).push(s.k);S.or+=5;garde();argent();SON.sou()}
    if(b1.drap&&!demo&&relance!==b1.drap){relance=b1.drap;dessine()}
    if(b1.etat==='gagne')gagne();if(b1&&b1.etat==='tombe'&&niv>=0)dis('Oups ! '+b1.msg)}
-  else if(b1.etat==='tombe'){b1.t+=dt;b1.vit.y-=14*dt;b1.pos.addScaledVector(b1.vit,dt);if(b1.pos.y<.25){b1.pos.y=.25;b1.vit.y=Math.abs(b1.vit.y)*.45;b1.vit.x*=.7;b1.vit.z*=.7}if(b1.t>1.7)arret()}
+  else if(b1.etat==='tombe'){b1.t+=dt;b1.vit.y-=14*dt;for(let i=0;i<4;i++){b1.pos.addScaledVector(b1.vit,dt/4);rebond(b1)}if(b1.pos.y<.25){b1.pos.y=.25;b1.vit.y=Math.abs(b1.vit.y)*.45;b1.vit.x*=.7;b1.vit.z*=.7}if(b1.t>1.7)arret()}
   if(b1){for(const n of b1.bruit)SON[n]();b1.bruit=[];bm.visible=true;bm.position.copy(b1.pos).add(V(0,.17,0));const id=S.bille;
    if(BILLES[id].face){bm.rotation.set(0,Math.atan2(b1.d.x,b1.d.z),0);bm.rotateZ(Math.sin(t0+=dt*b1.v*2)*.18);if(b1.etat==='tombe')bm.rotateX(b1.t*7)}
    else{const ax=V(b1.d.z,0,-b1.d.x);if(ax.lengthSq()>.01)bm.rotateOnWorldAxis(ax.normalize(),b1.v*dt/.25)}}}
@@ -499,6 +530,8 @@ function avance(dt){anime(dt);trainee(dt);
  camera(dt)}
 let t0=0;const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 /* ---------- Jeu ---------- */
+/* Petit mot qui saute au milieu de l'écran */
+const dit=m=>{const e=$('mot');e.textContent=m;e.classList.remove('va');void e.offsetWidth;e.classList.add('va')};
 const dis=m=>$('msg').textContent=m;
 const argent=()=>document.querySelectorAll('.or-n').forEach(e=>e.textContent=S.or);
 const memo=()=>{histo.push(JSON.stringify(P));if(histo.length>40)histo.shift()};
@@ -563,12 +596,14 @@ function touchePiece(i){const s=sel&&par(sel),p=par(i);let o=null;
  deb=null;sel=o&&!o.non&&o.b.t!=='arrivee'?o.b.i:i;outil=null;if(pref!=='haut'&&vue!=='cote')regarde('cote');maj()}
 function lance(){if(b1)return arret();sel=null;outil=null;const id=relance&&par(relance)?relance:P[0].i;b1=nouvelle(id);acc=0;regarde(prefB);if(suivre){/* la caméra part juste derrière la bille */const a=b1.c.pts,d=a[1].clone().sub(a[0]).setY(0).normalize();b1.d.copy(d);pc.copy(derriere(b1));cible.copy(b1.pos)}bm.rotation.set(0,0,0);dis(relance?'La bille repart du drapeau.':'C\'est parti !');maj()}
 let demo=null;
-function arret(){b1=null;if(niv<0)return;const d=demo;if(d){demo=null;P=JSON.parse(d.P);nid=d.n;relance=d.r}regarde(pref);sel=relance||P[0].i;if(d)dis('À toi maintenant ! Construis ton propre circuit.');maj()}
-function gagne(){if(niv<0){b1=null;return}if(demo){const d=demo;dis('Voilà une solution. Il y en a plein d\'autres !');setTimeout(()=>{if(demo===d)arret()},1800);return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));if(niv===LIBRE){const l=longueur(),mieux=l>(S.record||0);if(mieux){S.record=l;garde()}dis(mieux?`Nouveau record : ${l} mètres !`:`Bravo, ${l} mètres ! Ton record : ${S.record} mètres.`);const b=b1;setTimeout(()=>{if(b1===b)arret()},4200);return}
- const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;S.or+=g;S.pts=S.pts||{};const pl=!S.pts[niv]&&window.MesJeux&&MesJeux.session&&MesJeux.session();if(pl)S.pts[niv]=1;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;if(pl)try{Promise.resolve(MesJeux.award('bille',[[10,'Niveau '+(n+1)+' réussi']])).then(x=>{if(!x){S.pts[n]=0;garde()}})}catch(e){}
-$('fin-t').textContent=`Tu gagnes ${g} pièces d'or`+(pl?', et 10 points et 1 pièce pour le lanceur !':'.')+(n===LIBRE-1?' Tu as terminé le dernier niveau, chapeau !':'');$('b-suite').textContent=n===LIBRE-1?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
-function ouvre(n){niv=n;L=n<0?DEMO:N[n];b1=null;demo=null;sel=null;outil=null;relance=null;histo=[];$('fin').hidden=true;
- if(n<0)modele(DEMO);else{const s=S.plans[n];if(s){P=JSON.parse(JSON.stringify(s));nid=Math.max(...P.map(p=>p.i))+1;/* départ, drapeau et arrivée suivent toujours le niveau */const F=n===LIBRE?[]:[L.d,...L.f,L.a];P.filter(p=>p.fx).forEach((p,k)=>{if(F[k])[p.x,p.z,p.h]=F[k]})}else vide(L);sel=P[0].i;$('titre').textContent=n===LIBRE?L.n:`${n+1}. ${L.n}`;$('b-ex').hidden=n===LIBRE;deb=null;dis(n===2?'Attrape une pièce en bas et glisse-la sur le terrain !':'Attrape « Virage » en bas et glisse-le sur le terrain. Dans un cercle doré, il gagne la pièce !')}
+function arret(){b1=null;if(niv<0)return;const d=demo;if(d){demo=null;P=JSON.parse(d.P);nid=d.n;relance=d.r}regarde(pref);if(!relance&&cles.size){cles.clear();pieces3D()}sel=relance||P[0].i;if(d)dis('À toi maintenant ! Construis ton propre circuit.');maj()}
+function gagne(){if(niv<0){b1=null;return}if(demo){const d=demo;dis('Voilà une solution. Il y en a plein d\'autres !');setTimeout(()=>{if(demo===d)arret()},1800);return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));if(niv===LIBRE){const l=longueur(),mieux=l>(S.record||0);if(mieux){S.record=l;garde()}S.loops=Math.max(S.loops||0,b1.loops);badges();dis(mieux?`Nouveau record : ${l} mètres !`:`Bravo, ${l} mètres ! Ton record : ${S.record} mètres.`);const b=b1;setTimeout(()=>{if(b1===b)arret()},4200);return}
+ const nv=!S.fait[niv],g=nv?15:3;S.fait[niv]=1;const nb=P.filter(p=>!p.fx&&relie(p)).length,D=S.defis[niv]=S.defis[niv]||{},gd=[];if(!D.p&&nb<=maxi(L)){D.p=1;gd.push(10)}if(!D.c&&(S.pris[niv]||[]).length>=L.c.length){D.c=1;gd.push(10)}
+ const bo=Math.min(30,(b1.loops+b1.sauts)*5),pb=Math.max(0,bo-(S.bonus[niv]||0));if(pb)S.bonus[niv]=bo;S.loops=Math.max(S.loops||0,b1.loops);const gx=gd.length*10+pb;S.or+=gx;
+ if(niv===0)S.tuto=1;S.or+=g;S.pts=S.pts||{};const pl=!S.pts[niv]&&window.MesJeux&&MesJeux.session&&MesJeux.session();if(pl)S.pts[niv]=1;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;if(pl)try{Promise.resolve(MesJeux.award('bille',[[10,'Niveau '+num(n)+' réussi']])).then(x=>{if(!x){S.pts[n]=0;garde()}})}catch(e){}
+badges();$('fin-d').innerHTML=listeD(n);$('fin-t').textContent=`Tu gagnes ${g+gx} pièces d'or`+(pb?`, dont ${pb} pour tes loopings et tes sauts`:'')+(pl?', et 10 points et 1 pièce pour le lanceur !':'.')+(n===DER?' Tu as terminé le dernier niveau, chapeau !':'');$('b-suite').textContent=n===DER?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
+function ouvre(n){niv=n;L=n<0?DEMO:N[n];b1=null;demo=null;sel=null;outil=null;relance=null;cles.clear();porte=0;histo=[];$('fin').hidden=true;
+ if(n<0)modele(DEMO);else{const s=S.plans[n];if(s){P=JSON.parse(JSON.stringify(s));nid=Math.max(...P.map(p=>p.i))+1;/* départ, drapeau et arrivée suivent toujours le niveau */const F=n===LIBRE?[]:[L.d,...L.f,L.a];P.filter(p=>p.fx).forEach((p,k)=>{if(F[k])[p.x,p.z,p.h]=F[k]})}else vide(L);sel=P[0].i;$('titre').textContent=n===LIBRE?L.n:`${num(n)}. ${L.n}`;$('b-ex').hidden=n===LIBRE;deb=null;dis(n===2?'Attrape une pièce en bas et glisse-la sur le terrain !':'Attrape « Virage » en bas et glisse-le sur le terrain. Dans un cercle doré, il gagne la pièce !')}
  if(n<0){suivre=false;cam.fov=42;or.a=.55;or.b=.92;gR.visible=false;taille()}else regarde(pref);if(n>=0&&nettoie()){sel=P[0].i;dis('Dans ce décor, on ne pose rien sur certains objets : j\'ai retiré ces pièces.')}decor(S.decor);avantPlan();pieces3D();maj();$('regles').hidden=true;if(n>=0&&!(S.vu&&S.vu[n]))regles()}
 /* ---------- Écrans ---------- */
 let retour=-1;
@@ -579,7 +614,7 @@ let voulu='';
 function prendD(k,info){const d=DECORS[k];if(!S.decors[k]){if(S.or<d.p)return info.textContent=`Il te manque ${d.p-S.or} pièces d'or pour « ${d.n} ».`;if(voulu!==k){voulu=k;return info.textContent=`« ${d.n} » coûte ${d.p} pièces d'or. Touche encore pour le débloquer.`}S.or-=d.p;S.decors[k]=1;SON.drapeau()}voulu='';S.decor=k;info.textContent=`Décor choisi : ${d.n}.`;garde();argent()}
 const vues={};function vueD(k){if(vues[k])return vues[k];const s=new T.Scene(),c=new T.PerspectiveCamera(24,2.4,.1,60),g=new T.Group();c.position.set(0,3.4,11.5);c.lookAt(0,1.2,0);s.add(new T.HemisphereLight('#fff','#e8b8a0',2.2));const l=new T.DirectionalLight('#fff',2.3);l.position.set(-3,6,6);s.add(l,g);[1,0,2].forEach((o,i)=>{const q=obstacle(o,k);q.position.x=(i-1)*2.7;q.rotation.y=.2;g.add(q)});rp=rp||new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});rp.setSize(384,160);rp.render(s,c);return vues[k]=rp.domElement.toDataURL()}
 function listes(){$('l-decors').innerHTML=cartesD();
- $('l-niveaux').innerHTML=N.slice(0,LIBRE).map((_,i)=>`<button data-n="${i}" class="${S.fait[i]?'fait':i===N.findIndex((_,k)=>!S.fait[k])?'ici':''}" aria-label="Niveau ${i+1}">${i+1}</button>`).join('')}
+ $('l-niveaux').innerHTML=N.map((_,i)=>i===LIBRE?'':`<button data-n="${i}" class="${S.fait[i]?'fait':i===N.findIndex((_,k)=>k!==LIBRE&&!S.fait[k])?'ici':''}" aria-label="Niveau ${num(i)}">${num(i)}${N[i].k?'<i class="cad"></i>':''}<span class="pts">${['c','p'].map(k=>`<i class="${(S.defis[i]||{})[k]?'ok':''}"></i>`).join('')}</span></button>`).join('')}
 $('l-decors').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){prendD(k,$('d-info'));listes()}};
 $('s-decors').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){prendD(k,$('b-info'));magasin();$('b-info').scrollIntoView({block:'nearest'})}};
 $('b-libre').onclick=()=>{va('jeu');ouvre(LIBRE)};
@@ -605,16 +640,28 @@ $('b-jouer').onclick=()=>va('niveaux');$('b-boutique').onclick=()=>{retour=-1;va
 /* Depuis un niveau : on revient au même circuit après les achats */
 $('b-magasin').onclick=()=>{retour=niv;b1=null;va('boutique')};
 $('b-retour').onclick=()=>{if(retour<0)return va('accueil');va('jeu');ouvre(retour)};
-$('lancer').onclick=lance;$('b-suite').onclick=()=>{if(niv===LIBRE-1){b1=null;va('niveaux')}else ouvre(niv+1)};$('b-encore').onclick=()=>{$('fin').hidden=true;relance=null;arret();dis('À toi de rejouer !')};
+$('lancer').onclick=lance;$('b-suite').onclick=()=>{if(niv===DER){b1=null;va('niveaux')}else ouvre(suivantN(niv))};$('b-encore').onclick=()=>{$('fin').hidden=true;relance=null;arret();dis('À toi de rejouer !')};
 $('b-annule').onclick=()=>{if(!histo.length)return;P=JSON.parse(histo.pop());if(!par(sel))sel=P[0].i;sauve();maj()};
 $('b-vide').onclick=()=>{memo();vide(L);sel=P[0].i;relance=null;sauve();maj();dis('On repart de zéro. « Annuler » remet ton circuit.')};
 $('b-ex').onclick=()=>{/* démonstration : on regarde, sans rien gagner, puis on retrouve son circuit */
- const d={P:JSON.stringify(P),n:nid,r:relance};modele(L);relance=null;demo=d;lance();dis('Regarde bien : c\'est un exemple. Ensuite, ce sera à toi !')};
+ const d={P:JSON.stringify(P),n:nid,r:relance};cles.clear();pieces3D();modele(L);relance=null;demo=d;lance();dis('Regarde bien : c\'est un exemple. Ensuite, ce sera à toi !')};
+const listeD=n=>{const D=S.defis[n]||{},l=N[n],k=maxi(l);return`<li class="${D.c?'ok':''}">Attraper les ${l.c.length} pièces d'or (${(S.pris[n]||[]).length} sur ${l.c.length})</li><li class="${D.p?'ok':''}">Réussir avec ${k} pièce${k>1?'s':''} de circuit maximum</li>`};
 /* Mode libre : la longueur du circuit, et le record */
 const longueur=()=>{const q=chemin(P[0].i).pts;let l=0;for(let i=1;i<q.length;i++)l+=q[i].distanceTo(q[i-1]);return Math.round(l)};
-function regles(){if(niv===LIBRE){S.vu=S.vu||{};S.vu[niv]=1;garde();$('r-t').textContent='Mode libre';$('r-l').innerHTML='<li><b style="background:#16805f">Départ</b><span>Tu peux le glisser et changer sa hauteur.</span></li><li><b style="background:#ffc83d;color:#232c63">Arrivée</b><span>Elle se déplace aussi !</span></li><li><b style="background:#232c63">Mètres</b><span>La longueur de ton circuit s\'affiche en haut. Bats ton record en faisant arriver la bille !</span></li>';$('regles').hidden=false;return}
-S.vu=S.vu||{};S.vu[niv]=1;garde();$('r-t').textContent=`Niveau ${niv+1} : ${L.n}`;
+function badges(){if(!window.MesJeux||!MesJeux.badges||!MesJeux.session())return;const n=N.map((_,i)=>i).filter(i=>i!==LIBRE&&S.fait[i]),v=[['bille_10',n.length>=10],['bille_roi',n.length>=N.length-1],['bille_cle',n.filter(i=>N[i].k).length>=5],['bille_loop',(S.loops||0)>=3],['bille_malin',Object.keys(S.defis).filter(i=>S.defis[i].p).length>=10],['bille_archi',(S.record||0)>=100]].filter(([k,o])=>o&&!S.badges[k]).map(x=>x[0]);
+ if(v.length)MesJeux.badges(v).then(l=>{if(!l)return;v.forEach(k=>S.badges[k]=1);garde();if(l.length)setTimeout(()=>dit('Badge : '+l.map(k=>MesJeux.BADGES[k][1]).join(', ')+' !'),900)}).catch(()=>{})}
+/* La main du niveau 1 : elle montre quoi faire, étape par étape */
+let gu=0,etG='';
+function guide(dt){const e=$('doigt');const on=niv===0&&!S.tuto&&!S.fait[0]&&!demo;if(!on||b1||av||gl&&gl.on||!$('regles').hidden||!$('fin').hidden||!$('menu').hidden||$('jeu').hidden){e.hidden=true;if(!on&&etG){etG='';if(pref==='haut'){pref='cote'}}return}
+ const n=P.filter(p=>!p.fx).length,ok=bout().t==='arrivee',ec=(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]},cb=q=>{const b=document.querySelector(q).getBoundingClientRect();return[b.left+b.width/2,b.top+b.height/2]};
+ const et=ok?'lance':n===0?'un':n===1?'deux':'fin';if(et!==etG){etG=et;gu=0;pref='haut';if(vue!=='haut')regarde('haut');dis({un:'Glisse le virage dans le cercle doré.',deux:'Super ! Glisse un autre virage dans ce cercle.',fin:'Touche l\'arrivée pour accrocher le dernier rail.',lance:'Ton circuit est prêt : lance la bille !'}[et])}
+ gu+=dt;let q;if(et==='un'||et==='deux'){const a=cb('[data-p=virage]'),c=L.c[et==='un'?0:1],b=ec(c[0],.1,c[1]),u=(gu%2.6)/2.6,k=u<.15?0:u<.7?(u-.15)/.55:1,m=k*k*(3-2*k);q=[a[0]+(b[0]-a[0])*m,a[1]+(b[1]-a[1])*m,u<.15?1-u*1.2:u>.85?.82+(u-.85)*1.2:.82]}
+ else{q=et==='fin'?ec(L.a[0],yh(L.a[2]),L.a[1]):cb('#lancer');q[2]=.9+Math.abs(Math.sin(gu*3.2))*.2}
+ e.hidden=false;e.style.transform=`translate(${q[0]-20}px,${q[1]-6}px) scale(${q[2]})`;e.style.transformOrigin='20px 6px'}
+function regles(){if(niv===LIBRE){S.vu=S.vu||{};S.vu[niv]=1;garde();$('r-t').textContent='Mode libre';$('r-d').hidden=true;$('r-l').innerHTML='<li><b style="background:#16805f">Départ</b><span>Tu peux le glisser et changer sa hauteur.</span></li><li><b style="background:#ffc83d;color:#232c63">Arrivée</b><span>Elle se déplace aussi !</span></li><li><b style="background:#232c63">Mètres</b><span>La longueur de ton circuit s\'affiche en haut. Bats ton record en faisant arriver la bille !</span></li>';$('regles').hidden=false;return}
+S.vu=S.vu||{};S.vu[niv]=1;garde();$('r-t').textContent=`Niveau ${num(niv)} : ${L.n}`;
  const l=[['Départ','#16805f','#fff','La bille part d\'ici.']];if(L.f.length)l.push(['Drapeau','#d62f68','#fff','Pas obligatoire ! Si tu y passes et que la bille tombe après, elle repart d\'ici.']);l.push(['Arrivée','#ffc83d','#232c63','La bille doit finir ici.']);
+ if(L.k)l.splice(-1,0,[L.k.length>1?'Clés':'Clé','#7a4fd0','#fff',L.k.length>1?'Passe par toutes les clés pour ouvrir la porte de l\'arrivée.':'Passe par la clé pour ouvrir la porte de l\'arrivée.']);$('r-d').hidden=false;$('r-dl').innerHTML=listeD(niv);
  $('r-l').innerHTML=l.map(([a,f,c,t])=>`<li><b style="background:${f};color:${c}">${a}</b><span>${t}</span></li>`).join('')+'<li><b style="background:#232c63">Mur</b><span>Ses nombres montrent la hauteur : 0 par terre, 10 tout en haut.</span></li>';$('regles').hidden=false}
 $('b-ok').onclick=()=>$('regles').hidden=true;$('b-regles').onclick=regles;
 const menu=o=>{$('menu').hidden=!o;$('b-menu').setAttribute('aria-expanded',o);$('b-menu').textContent=o?'Fermer':'Menu'};
@@ -647,7 +694,7 @@ const finGl=e=>{const g=gl;gl=null;if(!g||!g.on)return;if(av)lache(e.type==='poi
 bac.addEventListener('pointerup',finGl);bac.addEventListener('pointercancel',finGl);
 cv.addEventListener('wheel',e=>{e.preventDefault();or.r=Math.max(vue==='cote'?26:9,Math.min(vue==='cote'?200:46,or.r*(1+e.deltaY*.001)))},{passive:false});
 /* ---------- Démarrage ---------- */
-if(window.__stop)window.BET={poseEx:n=>{modele(L);sel=P[0].i;relance=null;sauve();maj()},pieces:()=>L.c,dessins:()=>rnd.info.render.calls,monte:(k,d,n)=>{const a=P;P=[{i:1,t:'depart',x:0,z:-90,h:1,to:2}];for(let j=0;j<n;j++)P.push({i:j+2,t:'turbo',x:0,z:-88+j*2,h:1,to:j+3});P.push({i:n+2,t:'arrivee',x:0,z:-90+n*2+d,h:1+k});const r=essai(1).etat;P=a;return r},essai:n=>{const a=[P,L,nid];L=n<0?DEMO:N[n];modele(L);const r=[essai(P[0].i)];for(const f of P.filter(p=>p.t==='drapeau'))r.push(essai(f.i));[P,L,nid]=a;return r},avance:s=>{for(let i=0;i<s*60;i++)avance(1/60);rnd.render(sc,cam)},va,ouvre,etat:()=>({niv,P,or:S.or,b:b1&&b1.etat,relance}),ecran:(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}};
+if(window.__stop)window.BET={sansCle:()=>{modele(L);P=P.filter(p=>p.fx||!L.k.some(k=>k[0]===p.x&&k[1]===p.z));let q=P[0];for(const p of P.filter(p=>!p.fx)){q.to=p.i;q=p}q.to=P.find(p=>p.t==='arrivee').i;maj()},cles:()=>[cles.size,porte],poseEx:n=>{modele(L);sel=P[0].i;relance=null;sauve();maj()},pieces:()=>L.c,dessins:()=>rnd.info.render.calls,monte:(k,d,n)=>{const a=P;P=[{i:1,t:'depart',x:0,z:-90,h:1,to:2}];for(let j=0;j<n;j++)P.push({i:j+2,t:'turbo',x:0,z:-88+j*2,h:1,to:j+3});P.push({i:n+2,t:'arrivee',x:0,z:-90+n*2+d,h:1+k});const r=essai(1).etat;P=a;return r},essai:n=>{const a=[P,L,nid];L=n<0?DEMO:N[n];modele(L);const r=[essai(P[0].i)];for(const f of P.filter(p=>p.t==='drapeau'))r.push(essai(f.i));[P,L,nid]=a;return r},avance:s=>{for(let i=0;i<s*60;i++)avance(1/60);rnd.render(sc,cam)},va,ouvre,etat:()=>({niv,P,or:S.or,b:b1&&b1.etat,relance}),ecran:(x,y,z)=>{const v=V(x,y,z).project(cam);return[(v.x+1)/2*innerWidth,(1-v.y)/2*innerHeight]}};
 const demarre=d=>{taille();bille(S.bille);son();va('accueil');if(d&&d.niv>=0){va('jeu');ouvre(d.niv)}$('charge').textContent='Construis ton circuit et lance la bille !';etatNuage();descend();requestAnimationFrame(image)};
 const hot=window.claude&&window.claude.hot;if(hot&&hot.snapshot)hot.snapshot(()=>({niv}));
 if(hot&&hot.ready)hot.ready(demarre);else demarre(hot&&hot.data);

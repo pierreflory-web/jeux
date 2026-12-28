@@ -100,7 +100,13 @@
     duo_serie:     ["🔥", "Invincible", "Gagner 5 parties à deux de suite"],
     duo_rival:     ["🤺", "Grand rival", "Gagner 25 parties à deux"],
     duo_touche:    ["🃏", "Touche-à-tout", "Gagner à 4 jeux à deux différents"],
-    duo_limier:    ["🐈", "Fin limier", "Trouver le chat secret en 5 questions ou moins"]
+    duo_limier:    ["🐈", "Fin limier", "Trouver le chat secret en 5 questions ou moins"],
+    bille_10:      ["🔮", "Bille en tête", "Réussir 10 niveaux de Bille en tête"],
+    bille_roi:     ["👑", "Roi de la bille", "Réussir tous les niveaux de Bille en tête"],
+    bille_cle:     ["🗝️", "Maître des clés", "Réussir 5 niveaux à porte de Bille en tête"],
+    bille_loop:    ["🎢", "As du looping", "Faire 3 loopings dans un même circuit de Bille en tête"],
+    bille_malin:   ["🧩", "Petit malin", "Réussir 10 défis « pièces maximum » de Bille en tête"],
+    bille_archi:   ["📐", "Grand architecte", "Construire un circuit de 100 mètres dans le mode libre de Bille en tête"]
   };
 
   // ——— Défi du jour ———
@@ -446,7 +452,7 @@
     collectionneur: "Collectionneuse", genereux: "Généreuse", champion: "Championne", chercheur_or: "Chercheuse d'or",
     grand_terrassier: "Grande Terrassière", fouineur: "Fouineuse", maitre_objectifs: "Maîtresse des objectifs",
     chasseur_noel: "Chasseuse de Noël", citoyen: "Citoyenne du saloon", inventeur: "Inventrice", reactif: "Réactive",
-    facteur_or: "Factrice en or", eleveur_legende: "Éleveuse de légende", duo_rival: "Grande rivale", duo_limier: "Fine limière"
+    facteur_or: "Factrice en or", eleveur_legende: "Éleveuse de légende", duo_rival: "Grande rivale", duo_limier: "Fine limière", bille_roi: "Reine de la bille", bille_cle: "Maîtresse des clés", bille_malin: "Petite maligne", bille_archi: "Grande architecte"
   };
   const BADGES_M = { voltigeuse: "Voltigeur" };
   function nomBadge(id, genre) {
@@ -456,8 +462,22 @@
     return b[1];
   }
   function genreDe(row) { const g = row && row.stats && row.stats.genre; return g === "f" || g === "m" ? g : null; }
+  // ——— Badges donnés en dehors d'une victoire (Bille en tête) : rend la liste des nouveaux ———
+  async function badges(ids) {
+    const s = session();
+    if (!s) return null;
+    const rows = await sb("/players?select=id,badges,coins&id=eq." + s.id);
+    if (!rows[0]) return null;
+    const deja = (rows[0].badges || []).slice();
+    const nouveaux = ids.filter(function (b) { return BADGES[b] && deja.indexOf(b) === -1; });
+    if (!nouveaux.length) return [];
+    // chaque badge gagné rapporte 10 pièces, comme partout dans le lanceur
+    await sb("/players?id=eq." + s.id, { method: "PATCH", body: JSON.stringify({ badges: deja.concat(nouveaux), coins: (rows[0].coins || 0) + nouveaux.length * 10 }) });
+    nouveaux.forEach(function (b) { evenement("🎖️", s.pseudo + " a gagné le badge " + BADGES[b][0] + " " + BADGES[b][1] + " !"); });
+    return nouveaux;
+  }
   window.MesJeux = {
-    award: award, session: session, villeEnvoi: villeEnvoi, defiDuJour: defiDuJour, evenement: evenement,
+    award: award, session: session, villeEnvoi: villeEnvoi, defiDuJour: defiDuJour, evenement: evenement, badges: badges,
     BADGES: BADGES, nomBadge: nomBadge, genreDe: genreDe, weekId: weekId, daySeed: daySeed, today: today, retour: retourAjouter
   };
 })();
