@@ -3,6 +3,9 @@
    act(coup) joue vraiment ; loc({…}) change seulement ce téléphone. Il renvoie { t: titre, s: sous-titre, c: contenu }. */
 window.DeuxVues = function (D) {
   'use strict';
+  /* le dé : des points comme un vrai ; 🎲 tant que personne ne l'a lancé */
+  const PTS = [[4], [0, 8], [0, 4, 8], [0, 2, 6, 8], [0, 2, 4, 6, 8], [0, 2, 3, 5, 6, 8]];
+  const VUES_DE = window.dessinDe = (d, w) => d ? `<svg viewBox="0 0 48 48" role="img" aria-label="Le dé : ${d}" style="width:${w}px;height:${w}px;flex:none"><rect x="1.5" y="1.5" width="45" height="45" rx="11" fill="#fff" stroke="#3a1d08" stroke-width="2"/>${PTS[d - 1].map(k => `<circle cx="${12 + k % 3 * 12}" cy="${12 + Math.floor(k / 3) * 12}" r="4.6" fill="#1b1b1b"/>`).join('')}</svg>` : `<span aria-hidden="true" style="font-size:${Math.round(w * .8)}px;line-height:${w}px">🎲</span>`;
   const J = D.JEUX, V = {}, X = {}, COUP = {}, CLE = {}, ici = (c, x) => c.j.tour === c.r && !c.fini ? x : '';
   const bouton = (attr, txt, off) => `<button class="b" ${attr} ${off ? 'disabled' : ''}>${txt}</button>`;
   const lie = t => t.replace(/ ([?!:»])/g, '&nbsp;$1').replace(/« /g, '«&nbsp;');   // pas de « ? » tout seul à la ligne
@@ -63,7 +66,7 @@ window.DeuxVues = function (D) {
     let num = ''; for (let n = 1; n <= 100; n++) { const [x, y] = casS(n); num += `<text x="${x - 15}" y="${y - 7}">${n}</text>`; }
     const pion = q => { if (!e.p[q]) return ''; const [x, y] = casS(e.p[q]), d = e.p.a === e.p.b ? (q === r ? -6 : 6) : 0; return `<circle cx="${x + d}" cy="${y}" r="15" fill="#fff" stroke="${q === r ? '#d1431f' : '#4a2408'}" stroke-width="3"/><text x="${x + d}" y="${y + 1}" style="font-size:19px" fill="#000" stroke="none" text-anchor="middle" dominant-baseline="central">${q === r ? c.avaMoi : c.avaLui}</text>`; };
     const moi = m && m.r === r, qui = m && (moi ? 'Tu' : c.esc(c.L)), s = !m ? '' : (moi ? 'Tu as fait ' : c.esc(c.L) + ' a fait ') + m.d + '. ' + ({ echelle: '🪜 ' + qui + (moi ? ' montes' : ' monte') + ' à la case ' + m.n + ' !', serpent: '🐍 ' + qui + (moi ? ' glisses' : ' glisse') + ' à la case ' + m.n + '…', trop: 'Il faut tomber pile sur 100 !' }[m.quoi] || '');
-    return { s, c: `<svg viewBox="0 0 360 360" fill="none" stroke-linecap="round" style="display:block;width:100%;border-radius:14px" role="img" aria-label="Plateau de 100 cases">${t}${ech}${ser}<path d="${yeux}" stroke="#1b1b1b" stroke-width="4"/><g style="font:bold 11px Georgia,serif;paint-order:stroke" fill="#4a2408" stroke="#fffaf0" stroke-width="3">${num}</g>${pion(c.o)}${pion(r)}</svg>${c.fini ? '' : `<button class="b" ${ici(c, c.act('de'))} ${c.j.tour === r ? '' : 'disabled'} style="min-height:74px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:21px"><span style="width:48px;height:48px;border-radius:12px;background:#fff;color:#4a2408;font-size:30px;line-height:48px">${e.d || '?'}</span>${c.j.tour === r ? 'Lancer le dé' : attend(c)}</button>`}` };
+    return { s, c: `<svg viewBox="0 0 360 360" fill="none" stroke-linecap="round" style="display:block;width:100%;border-radius:14px" role="img" aria-label="Plateau de 100 cases">${t}${ech}${ser}<path d="${yeux}" stroke="#1b1b1b" stroke-width="4"/><g style="font:bold 11px Georgia,serif;paint-order:stroke" fill="#4a2408" stroke="#fffaf0" stroke-width="3">${num}</g>${pion(c.o)}${pion(r)}</svg>${c.fini ? '' : `<button class="b" ${ici(c, c.act('de'))} ${c.j.tour === r ? '' : 'disabled'} style="min-height:74px;display:flex;align-items:center;justify-content:center;gap:14px;font-size:21px">${VUES_DE(e.d, 48)}${c.j.tour === r ? 'Lancer le dé' : attend(c)}</button>`}` };
   };
 
   // ——— Pierre feuille ciseaux ———
