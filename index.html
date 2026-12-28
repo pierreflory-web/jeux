@@ -3799,7 +3799,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "182";
+  const VERSION = "183";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4449,7 +4449,8 @@
     // si : l'annonce attend que ce soit vraiment jouable (script deux.sql lancé dans Supabase)
     { v: 176, si: () => deuxAnnonce, l: "🎲 <b>Jouer à deux</b> : invite un joueur, maintenant ou à une heure précise ! <b>27 jeux</b> : Dames, Painting Further Away, Quiz, petits chevaux, Dessine et devine… Et vote pour les plus beaux gâteaux dans l'📜 Historique" },
     { v: 177, l: "🧹 <b>Barre du haut</b> plus simple : seul « changer de joueur » est cliquable ; badges, boutique et profil sont dans la barre du bas" },
-    { v: 180, si: () => deuxAnnonce, l: "🐦 Nouveau jeu à deux : <b>La tour de l'oiseau</b>. Envole-toi, pose-toi sur les cubes… Le premier qui perd ses 3 cœurs a perdu !" }
+    { v: 180, si: () => deuxAnnonce, l: "🐦 Nouveau jeu à deux : <b>La tour de l'oiseau</b>. Envole-toi, pose-toi sur les cubes… Le premier qui perd ses 3 cœurs a perdu !" },
+    { v: 183, si: () => deuxAnnonce, l: "🚀 Nouveau jeu à deux : <b>La fusée</b>. Évite les étoiles filantes et attrape les bulles qui protègent. Le premier qui perd ses 3 cœurs a perdu !" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
