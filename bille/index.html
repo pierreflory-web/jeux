@@ -814,8 +814,8 @@ function poseSol(d){const q=!DUEL&&!visite&&solOk();if(!q)return;const B=new T.B
  const lx=2*LX+2.4,lz=2*LZ+1.6,m=me(gD,box(lx,.3,lz),[1,1,0,0,1,1].map(()=>mat(FONDS.couleurs[q[1]].c,.7)));m.material[2]=matSol(q,lx/5,lz/5);m.position.y=-.155;m.castShadow=false;for(const k of[-1,1]){me(gD,box(.22,.36,lz+.4),'#ffffff',k*(lx/2+.1),-.15,0,.5);me(gD,box(lx+.4,.36,.22),'#ffffff',0,-.15,k*(lz/2+.1),.5)}}
 /* Mode libre : le tapis s'agrandit et les objets du décor reculent d'autant */
 function elargit(){const dx=LX-5,dz=LZ-8;if(!dx)return;const B=new T.Box3(),c=V(),t=V(),fx=(LX+1.2)/6.2,fz=(LZ+.9)/8.9;gD.updateMatrixWorld(true);for(const o of gD.children){if(o.userData.ob||o.userData.vif)continue;B.setFromObject(o);if(B.isEmpty())continue;B.getCenter(c);B.getSize(t);if(t.x>60||t.z>60)continue;
- if(o.isMesh&&B.max.y<.3&&Math.abs(c.x)<6.5&&Math.abs(c.z)<9.5){o.position.x*=fx;o.position.z*=fz;o.scale.x*=fx;o.scale.z*=fz;continue}
- if(Math.abs(c.x)>5.5&&t.x<12)o.position.x+=Math.sign(c.x)*dx;if(Math.abs(c.z)>8.3&&t.z<12)o.position.z+=Math.sign(c.z)*dz}}
+ if(o.isMesh&&B.max.y<.3&&Math.abs(c.x)<6.5&&Math.abs(c.z)<9.5){o.position.x*=fx;o.position.z*=fz;/* un rondin couché s'allonge dans son propre sens */if(Math.abs(Math.abs(o.rotation.x)-1.571)<.01)o.scale.y*=fz;else if(Math.abs(Math.abs(o.rotation.z)-1.571)<.01)o.scale.y*=fx;else{o.scale.x*=fx;o.scale.z*=fz}continue}
+ if(Math.abs(c.x)>5.5&&t.x<14)o.position.x+=Math.sign(c.x)*dx;if(Math.abs(c.z)>8.3&&t.z<14)o.position.z+=Math.sign(c.z)*dz}}
 function plateau(g){const x=g?GX:5,z=g?GZ:8;if(x===LX)return;LX=x;LZ=z;murs=faitMurs();coteMur='';const q=sol.shadow.camera,k=z+4;q.left=q.bottom=-k;q.right=q.top=k;q.updateProjectionMatrix()}
 function decor0(d){decor1(d);elargit();poseSol(d);ciel0=sc.background.clone();nuitT=0;eclaire()}
 /* La nuit tombe pendant le feu d'artifice, pour qu'il brille */
