@@ -2528,7 +2528,7 @@
       <p class="vt-sub">S'applique à tout « Mes Jeux » (pas à l'intérieur des jeux). Gardé sur ce téléphone.</p></div>
       <div class="ad-card"><h3>📲 Écran d'accueil</h3>
       <button class="ad-b" style="width:100%;padding:11px;" onclick="guideInstall()">📲 Installer sur l'écran d'accueil</button>
-      <p class="vt-sub">Montre comment mettre « Mes Jeux » comme une vraie app sur ton téléphone (iPhone : bouton Partager de Safari).</p></div>
+      <p class="vt-sub">Montre comment mettre « Mes Jeux » comme une vraie app sur ton téléphone (iPhone, Android, Chrome, Safari…).</p></div>
       <div class="ad-card"><h3>🎞️ Transitions</h3>
       <div style="display:flex;gap:8px;">${ba("1", "Douces ✨")}${ba("0", "Aucune")}</div>
       <p class="vt-sub">Un petit fondu entre les pages et à l'ouverture des fenêtres. Coupé automatiquement si ton téléphone est réglé sur « réduire les animations ».</p></div>`;
@@ -4350,6 +4350,7 @@
     { id: "securite", repete: true, e: "🛟", nom: "Pack Sécurité", c: "#8fe3b0", billets: 3, coffres: 1, tickets: 3, valeur: 210, prix: 115 },
     { id: "prestige", e: "👑", nom: "Pack Prestige", c: "#f4c04e", leg: 1, rare: 2, cadres: 1, cadreMin: 100, titres: 2, billets: 1, valeur: 420, prix: 235 },
     { id: "surprise", repete: true, e: "🎲", nom: "Pack Surprise", c: "#8fb8ff", surprise: true, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 130, prix: 58 },
+    { id: "points", repete: true, ptsSem: 1, e: "⭐", nom: "Pack Points", c: "#ffd04a", pts: 10, valeur: 200, prix: 200 },
     { id: "duo", repete: true, e: "👥", nom: "Pack Duo", c: "#ff9dd6", rare: 1, cadeau: 1, cadres: 1, cadreMin: 0, valeur: 140, prix: 81 }
   ];
   const prixAvatarShop = a => { const t = BOUTIQUE.find(t => t.avatars.includes(a)); if (t) return t.prix; return FETES.some(f => f.avatars.includes(a)) ? FETE_PRIX : 0; };
@@ -4359,7 +4360,7 @@
     while (out.length < n && l.length) out.push(l.splice(packHash(me.id + "|" + tag + "|" + out.length + "|" + liste.length) % l.length, 1)[0]);
     return out;
   }
-  function packDejaPris(id) { const s = me.stats || {}, d = PACKS.find(x => x.id === id) || {}; if (d.max) return ((s.packs_n || {})[id] || 0) >= d.max; if (d.repete) return false; return (s.packs_achetes || []).includes(id) || (id === "demarrage" && s.pack_achete); }
+  function packDejaPris(id) { const s = me.stats || {}, d = PACKS.find(x => x.id === id) || {}; if (d.ptsSem) { const q = s.pts_pack || {}; return q.w === MesJeux.weekId() && (q.n || 0) >= d.ptsSem; } if (d.max) return ((s.packs_n || {})[id] || 0) >= d.max; if (d.repete) return false; return (s.packs_achetes || []).includes(id) || (id === "demarrage" && s.pack_achete); }
   // Un objet ne peut être que dans UN seul pack : les objets cités dans un pack sont réservés, et les tirages au hasard évitent ce qu'un autre pack a déjà pris.
   // pack limité dans le temps : fenetre = ["MM-JJ" début, "MM-JJ" fin] (peut passer le 31 décembre)
   const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -4419,17 +4420,17 @@
     const bil = d.billets ? Math.max(0, Math.min(d.billets, BILLET_MAX - billetsDe(me))) : 0;
     // l'avatar en promo du jour compte à son prix baissé : le pack qui le contient est moins cher aujourd'hui
     const pj = promoPour(me), pv = (a, p) => pj && pj.a === a ? pj.promo : p;
-    const valeur = fonds.reduce((a, m) => a + fondPrix(m), 0) + coffres * COFFRE_PRIX + (tick + tickS) * TOMB_PRIX + cadeau * BOUTIQUE[1].prix + menag.reduce((a, x) => a + pv(x, BOUTIQUE[0].prix), 0) + rare.reduce((a, x) => a + pv(x, BOUTIQUE[1].prix), 0) + leg.reduce((a, x) => a + pv(x, BOUTIQUE[2].prix), 0) + myth.reduce((a, x) => a + pv(x, BOUTIQUE[3].prix), 0)
+    const valeur = fonds.reduce((a, m) => a + fondPrix(m), 0) + coffres * COFFRE_PRIX + (tick + tickS) * TOMB_PRIX + (d.pts || 0) * 20 + cadeau * BOUTIQUE[1].prix + menag.reduce((a, x) => a + pv(x, BOUTIQUE[0].prix), 0) + rare.reduce((a, x) => a + pv(x, BOUTIQUE[1].prix), 0) + leg.reduce((a, x) => a + pv(x, BOUTIQUE[2].prix), 0) + myth.reduce((a, x) => a + pv(x, BOUTIQUE[3].prix), 0)
       + cadres.reduce((a, c) => a + c.prix, 0) + (titres.length + titresSp.length) * TITRE_PRIX + imgs.length * IMG_PRIX + bil * BILLET_PRIX
       + avSp.reduce((a, x) => a + (d.fete && fe && fe.avatars.includes(x) ? FETE_PRIX : pv(x, prixAvatarShop(x))), 0);
     if (!valeur) return null;
-    return { d, menag, rare, leg, myth, cadres, titres: [...titresSp, ...titres], fonds, coffres, tickets: tick, ticketsSuiv: tickS, cadeau, imgs, billets: bil, avSp, avs: [...menag, ...rare, ...leg, ...myth, ...avSp], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
+    return { d, menag, rare, leg, myth, cadres, titres: [...titresSp, ...titres], fonds, coffres, tickets: tick, ticketsSuiv: tickS, cadeau, imgs, billets: bil, pts: d.pts || 0, avSp, avs: [...menag, ...rare, ...leg, ...myth, ...avSp], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
   }
   function packCarteHTML(p) {
     const it = (b, l) => `<div style="flex:1 1 56px;text-align:center;background:rgba(255,255,255,.1);border-radius:14px;padding:8px 2px;font-size:11px;"><div style="font-size:26px;min-height:32px;display:flex;align-items:center;justify-content:center;">${b}</div>${l}</div>`;
     let items = [...p.menag.map(a => it(a, "Ménagerie")), ...p.rare.map(a => it(a, "Rare")), ...p.leg.map(a => it(a, "Légendaire")), ...p.myth.map(a => it(a, "Mythique")),
       ...p.cadres.map(c => it(avatarHTML(me.avatar, c.id, 32, 17, me.stats), "Cadre " + esc(CADRES[c.id].nom))), ...p.titres.map(x => it("«…»", esc(titreAff(x, monGenre())))),
-      ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "", p.billets ? it("💸", p.billets + " billet" + (p.billets > 1 ? "s" : "") + " de remboursement") : "",
+      ...p.fonds.map(m => it("🌄", "Fond " + esc(FONDS.matieres[m].n))), p.pts ? it("⭐", p.pts + " points au classement") : "", p.coffres ? it("🎁", p.coffres + " coffres mystère") : "", p.tickets ? it("🎫", p.tickets + " tickets tombola") : "", p.ticketsSuiv ? it("🎫", p.ticketsSuiv + " tickets (période suivante)") : "", p.cadeau ? it("🎀", "1 avatar rare à offrir") : "", p.billets ? it("💸", p.billets + " billet" + (p.billets > 1 ? "s" : "") + " de remboursement") : "",
       ...p.avSp.map(a => it(a, "Avatar")), ...p.imgs.map(i => it(`<img src="postales/t_${i}.jpg" alt="" width="40" height="40" style="border-radius:8px;object-fit:cover;">`, esc((IMAGES.find(x => x.id === i) || {}).nom || "Image")))].join("");
     if (p.d.surprise) items = ["Avatar rare", "Cadre", "Titre"].map(l => it("❓", l)).join("");
     return `<div style="--c:${p.d.c};flex:0 0 92%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:20px;padding:16px 12px 12px;background:linear-gradient(160deg,#4a2a6e,#2f1750);box-sizing:border-box;">
@@ -4881,8 +4882,15 @@
         if (pk.imgs.length) stP.images = [...new Set([...(stP.images || []), ...pk.imgs])];
         if (pk.cadeau) stP.cadeau_pack = (stP.cadeau_pack || 0) + pk.cadeau;
         if (pk.billets) stP.billets = Math.min(BILLET_MAX, billetsDe(me) + pk.billets);
-        await updatePlayer(me.id, { coins: nouveauxCoins, avatars: avs, stats: stP });
-        me = { ...me, coins: nouveauxCoins, avatars: avs, stats: stP };
+        const patchP = { coins: nouveauxCoins, avatars: avs, stats: stP };
+        if (pk.pts) {
+          const wk = MesJeux.weekId(), q = stP.pts_pack || {};
+          stP.pts_pack = { w: wk, n: (q.w === wk ? q.n || 0 : 0) + 1 };
+          if (me.week_id && me.week_id !== wk) stP.histo = { ...(stP.histo || {}), [me.week_id]: me.week_points || 0 };
+          patchP.points = (me.points || 0) + pk.pts; patchP.week_id = wk; patchP.week_points = (me.week_id === wk ? me.week_points || 0 : 0) + pk.pts;
+        }
+        await updatePlayer(me.id, patchP);
+        me = { ...me, ...patchP };
         if (ownedAvatars(me).length >= 10) accorderBadge("collectionneur");
         if (pk.cadeau) setTimeout(offrirPackOuvrir, 300);
         if (pk.d.surprise) setTimeout(() => packRevele(pk), 350);
@@ -5572,22 +5580,32 @@
   })();
 </script>
 <script>
-/* App sur l'écran d'accueil : mode hors-ligne + guide d'installation (auto une seule fois sur iPhone, ou à la demande dans les Réglages) */
+/* App sur l'écran d'accueil : mode hors-ligne + guide d'installation adapté au navigateur (auto une seule fois sur mobile, ou à la demande dans les Réglages) */
 (function () {
   if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  var ua = navigator.userAgent, evt = null;
+  addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); evt = e; });
+  var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var android = /android/i.test(ua);
+  var app = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  function etapes() {
+    if (ios && /crios|fxios|edgios|opios/i.test(ua)) return '1. Touche <b>Partager</b> <span style="font-size:17px">⬆️</span> (à côté de la barre d’adresse, ou dans le menu <b>⋯</b>)<br>2. Choisis <b>« Sur l’écran d’accueil »</b><br>3. Touche <b>Ajouter</b> 🎉';
+    if (ios) return '1. Touche <b>Partager</b> <span style="font-size:17px">⬆️</span> en bas de Safari<br>2. Choisis <b>« Sur l’écran d’accueil »</b><br>3. Touche <b>Ajouter</b> 🎉';
+    if (android) return '1. Touche le menu <b>⋮</b> de ton navigateur<br>2. Choisis <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b><br>3. Confirme 🎉';
+    return 'Sur ordinateur : clique sur l’icône <b>⊕ Installer</b> au bout de la barre d’adresse (Chrome ou Edge), ou ouvre le menu du navigateur et choisis <b>« Installer Mes Jeux »</b>.<br>Sur téléphone, ouvre ce lien et suis le guide 📲';
+  }
   function guide() {
     if (document.getElementById("guideInstall")) return;
     var d = document.createElement("div"); d.id = "guideInstall";
     d.style.cssText = "position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;max-width:440px;margin:0 auto;background:#2a1445;color:#fff;border:2px solid #f4c04e;border-radius:16px;padding:14px 16px;font:600 14px/1.45 -apple-system,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)";
-    d.innerHTML = '<div style="font-size:16px;font-weight:800;margin-bottom:6px">📲 Garde Mes Jeux sur ton écran !</div>1. Touche <b>Partager</b> <span style="font-size:17px">⬆️</span> en bas de Safari<br>2. Choisis <b>« Sur l’écran d’accueil »</b><br>3. Touche <b>Ajouter</b> 🎉<div style="text-align:right;margin-top:10px"><button style="background:#f4c04e;color:#2a1445;border:0;border-radius:10px;padding:8px 16px;font:800 14px -apple-system,sans-serif">J’ai compris</button></div>';
-    d.querySelector("button").onclick = function () { try { localStorage.setItem("mesjeux_a2hs", "1"); } catch (e) {} d.remove(); };
+    d.innerHTML = '<div style="font-size:16px;font-weight:800;margin-bottom:6px">📲 Garde Mes Jeux sur ton écran !</div>' + etapes() + '<div style="text-align:right;margin-top:10px">' + (evt ? '<button data-i style="background:#7bd88f;color:#2a1445;border:0;border-radius:10px;padding:8px 14px;margin-right:8px;font:800 14px -apple-system,sans-serif">Installer</button>' : '') + '<button data-ok style="background:#f4c04e;color:#2a1445;border:0;border-radius:10px;padding:8px 16px;font:800 14px -apple-system,sans-serif">J’ai compris</button></div>';
+    d.querySelector("[data-ok]").onclick = function () { try { localStorage.setItem("mesjeux_a2hs", "1"); } catch (e) {} d.remove(); };
+    var bi = d.querySelector("[data-i]"); if (bi) bi.onclick = function () { evt.prompt(); evt = null; d.remove(); };
     document.body.appendChild(d);
   }
   window.guideInstall = guide;
   try {
-    var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-    var app = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
-    if (!ios || app || localStorage.getItem("mesjeux_a2hs")) return;
+    if (!(ios || android) || app || localStorage.getItem("mesjeux_a2hs")) return;
     setTimeout(guide, 4000);
   } catch (e) {}
 })();
