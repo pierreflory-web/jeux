@@ -4105,7 +4105,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "270";
+  const VERSION = "271";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
