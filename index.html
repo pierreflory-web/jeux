@@ -2322,6 +2322,8 @@
     { id: "chat", nom: "Chat à la fenêtre", e: "🐱", src: "pack", pack: "chats" },
     { id: "doudou_nuage", nom: "Boule de poil bleue", e: "☁️", src: "pack", pack: "imaginaire" },
     { id: "doudou_licorne", nom: "Boule de poil rose", e: "🦄", src: "pack", pack: "imaginaire" },
+    { id: "chiot_peluche", nom: "Le chiot en peluche", e: "🐶", src: "achat", prix: 40 },
+    { id: "elfe_cabane", nom: "L’elfe de la cabane", e: "🧝", src: "achat", prix: 40 },
     { id: "foret_dragonnets", nom: "Les dragonnets de la forêt", e: "🐲", src: "pack", pack: "imaginaire" },
     { id: "fees_prairie", nom: "Les fées de la prairie", e: "🧚", src: "pack", pack: "imaginaire" },
     { id: "dragons_chateau", nom: "Les dragons du château", e: "🏰", src: "pack", pack: "imaginaire" },
@@ -4103,7 +4105,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "268";
+  const VERSION = "270";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -4340,6 +4342,10 @@
     { id: "jackpot", repete: true, e: "🎰", nom: "Pack Jackpot", c: "#ffd04a", coffres: 3, tickets: 10, ticketsSuiv: 5, billets: 1, valeur: 225, prix: 125 },
     { id: "chats", e: "🐱", nom: "Pack Chat", c: "#ff9dd6", imgs: ["chat", "chaton_coussin"], avPref: ["🐅", "🐆"], avN: 2, cadreId: "coeurs", titreSp: "Charmeur de Chats", coffres: 1, valeur: 540, prix: 297 },
     { id: "imaginaire", e: "🦄", nom: "Pack Imaginaire", c: "#b08cff", imgs: ["doudou_nuage", "doudou_licorne", "foret_dragonnets", "fees_prairie", "dragons_chateau"], avPref: ["🐉"], avN: 1, cadreId: "licorne", titreSp: "Maître de l’Imaginaire", coffres: 1, valeur: 530, prix: 292 },
+    { id: "malin", e: "🧰", nom: "Pack Malin", c: "#6ee0e0", rare: 1, fonds: 2, cadres: 1, cadreMin: 0, titres: 1, billets: 2, coffres: 2, tickets: 3, valeur: 400, prix: 220 },
+    { id: "relooking", e: "💅", nom: "Pack Relooking", c: "#ff9dd6", fonds: 2, cadres: 2, cadreMin: 0, titres: 2, valeur: 300, prix: 165 },
+    { id: "securite", repete: true, e: "🛟", nom: "Pack Sécurité", c: "#8fe3b0", billets: 3, coffres: 1, tickets: 3, valeur: 210, prix: 115 },
+    { id: "prestige", e: "👑", nom: "Pack Prestige", c: "#f4c04e", leg: 1, rare: 2, cadres: 1, cadreMin: 100, titres: 2, billets: 1, valeur: 420, prix: 235 },
     { id: "surprise", repete: true, e: "🎲", nom: "Pack Surprise", c: "#8fb8ff", surprise: true, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 130, prix: 58 },
     { id: "duo", repete: true, e: "👥", nom: "Pack Duo", c: "#ff9dd6", rare: 1, cadeau: 1, cadres: 1, cadreMin: 0, valeur: 140, prix: 81 }
   ];
@@ -5146,6 +5152,8 @@
   // ——— Quoi de neuf : une fenêtre, une seule fois, après une mise à jour ———
   // (à compléter à chaque nouvelle version importante : { v: numéro, l: "une ligne" })
   const NOUVEAUTES = [
+    { v: 270, l: "Nouvelle image : le chiot en peluche 🐶 (40 🪙)" },
+    { v: 269, l: "Nouveaux packs : Malin (refait), Relooking, Sécurité et Prestige 🧰💅🛟👑 + l’elfe de la cabane à 40 🪙" },
     { v: 61, l: "⚔️ <b>Défis</b> entre joueurs, 🐷 <b>cagnotte</b> de famille et 🏛️ <b>podium du mois</b>" },
     { v: 62, l: "🍀 Les <b>codes promo</b> de Feather (ils se cumulent !)" },
     { v: 64, l: "🐉 <b>75 nouveaux avatars</b> dans la boutique" },
