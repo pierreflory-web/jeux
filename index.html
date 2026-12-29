@@ -4108,7 +4108,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "272";
+  const VERSION = "273";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5155,6 +5155,7 @@
   // ——— Quoi de neuf : une fenêtre, une seule fois, après une mise à jour ———
   // (à compléter à chaque nouvelle version importante : { v: numéro, l: "une ligne" })
   const NOUVEAUTES = [
+    { v: 273, l: "Réglages : bouton « Installer sur l’écran d’accueil » 📲" },
     { v: 272, l: "Mes Jeux fonctionne mieux sur l’écran d’accueil : mode hors-ligne, nouvelles icônes et petit guide d’installation 📲" },
     { v: 270, l: "Nouvelle image : le chiot en peluche 🐶 (40 🪙)" },
     { v: 269, l: "Nouveaux packs : Malin (refait), Relooking, Sécurité et Prestige 🧰💅🛟👑 + l’elfe de la cabane à 40 🪙" },
