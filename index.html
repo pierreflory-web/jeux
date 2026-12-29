@@ -4105,7 +4105,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "269";
+  const VERSION = "270";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5152,6 +5152,7 @@
   // ——— Quoi de neuf : une fenêtre, une seule fois, après une mise à jour ———
   // (à compléter à chaque nouvelle version importante : { v: numéro, l: "une ligne" })
   const NOUVEAUTES = [
+    { v: 270, l: "Nouvelle image : le chiot en peluche 🐶 (40 🪙)" },
     { v: 269, l: "Nouveaux packs : Malin (refait), Relooking, Sécurité et Prestige 🧰💅🛟👑 + l’elfe de la cabane à 40 🪙" },
     { v: 61, l: "⚔️ <b>Défis</b> entre joueurs, 🐷 <b>cagnotte</b> de famille et 🏛️ <b>podium du mois</b>" },
     { v: 62, l: "🍀 Les <b>codes promo</b> de Feather (ils se cumulent !)" },
