@@ -112,6 +112,7 @@
 <script src="oiseau.js"></script>
 <script src="fusee.js"></script>
 <script src="bille.js"></script>
+<script src="aides.js"></script>
 <script src="vues2.js"></script>
 <script src="vues3.js"></script>
 <script>window.MESJEUX_SANS_RETOUR = true;</script>
@@ -415,7 +416,7 @@ function vSalle() {
   if (J.teinte) {
     if (U.cle !== p.id + j.num + VUES.cle(j, r)) U = { cle: p.id + j.num + VUES.cle(j, r) };
     const v = VUES.V[j.k](contexte(p, j)), rate = j.passe && !D.libre(j) && !fini && j.passe !== passeVu;
-    return barre + `<div class="titre" aria-live="polite"><h1>${fini ? 'Partie terminée' : v.t || titre}</h1><p>${rate ? (j.tour === r ? 'Temps écoulé pour ' + esc(L) + ' : à toi !' : 'Temps écoulé !') : v.s === undefined ? sous : v.s}</p></div>` + v.c + (fini ? '' : `<p class="msg" id="mauvais" style="color:inherit;font-weight:bold">${esc(U.dit || '')}</p>` + outils());
+    return barre + `<div class="titre" aria-live="polite"><h1>${fini ? 'Partie terminée' : v.t || titre}</h1><p>${rate ? (j.tour === r ? 'Temps écoulé pour ' + esc(L) + ' : à toi !' : 'Temps écoulé !') : v.s === undefined ? sous : v.s}</p></div>` + v.c + (fini ? '' : `<p class="msg" id="mauvais" style="color:inherit;font-weight:bold">${esc(U.dit || '')}</p>` + aidesHTML() + outils());
   }
   if (j.passe && j.phase === 'joue' && !choixChat && P.jeu.passe !== passeVu) sous = j.tour === r ? 'Temps écoulé pour ' + esc(L) + ' : c\'est à toi.' : 'Temps écoulé ! C\'est à ' + esc(L) + '.';
   if (j.k === 'p4') {
@@ -449,7 +450,7 @@ function vSalle() {
 `);
     }
   }
-  return barre + `<div class="titre" aria-live="polite"><h1>${fini ? 'Partie terminée' : titre}</h1><p>${sous}</p></div>` + corps + (fini ? '' : outils(j.k === 'chat' && !choixChat && !viser && j.tour === r && !j.e.att));
+  return barre + `<div class="titre" aria-live="polite"><h1>${fini ? 'Partie terminée' : titre}</h1><p>${sous}</p></div>` + corps + (fini ? '' : aidesHTML() + outils(j.k === 'chat' && !choixChat && !viser && j.tour === r && !j.e.att));
 }
 let U = {};
 // ——— Dessine et devine : le doigt sur la feuille ———
@@ -517,6 +518,18 @@ const dejaFaits = j => [...new Set((j.faits || []).concat(j.raison === 'avant' ?
 const attr = (a, v) => `data-a="${a}" data-v="${esc(JSON.stringify(v))}"`;
 const contexte = (p, j) => { const r = role(p), o = autre(r); return { j, e: j.e, r, o, L: nom(p, o), moi: nom(p, r), fini: j.phase === 'fin', U, avaMoi: esc(ava(p, r)), avaLui: esc(ava(p, o)), esc, act: v => attr('g', v), loc: v => attr('loc', v) }; };
 let vuDer = -1, passeVu = 0;
+/* ——— Pack Équipe : 💡 indice et 🃏 joker, achetés dans le lanceur ——— */
+let BON = {}, bonusVu = 0;
+async function chargerBonus() { bonusVu = Date.now(); try { if (window.MesJeux && MesJeux.bonus) BON = (await MesJeux.bonus('deux')) || {}; } catch (e) { BON = {}; } if (ecran === 'salle') dessiner(); }
+function aidesHTML() {
+  const j = P && P.jeu; if (!j || j.phase !== 'joue' || !j.e || !D.aides) return '';
+  if (Date.now() - bonusVu > 20000) chargerBonus();
+  const r = role(P), o = autre(r), L = nom(P, o), u = (q, k) => D.aides.utilise(j, q, k), dit = [];
+  if (u(o, 'indice')) dit.push('💡 ' + u(o, 'indice')); if (u(o, 'joker')) dit.push('🃏 ' + u(o, 'joker'));
+  const b = (k, ic, nom) => (BON[k] > 0 && D.aides[k === 'indice' ? 'INDICE_JEUX' : 'JOKER_JEUX'].includes(j.k)) ? `<button data-a="aide" data-v="${k}" ${D.aides.peut(j, r, k) ? '' : 'disabled style="opacity:.45"'}>${ic} ${nom} (${BON[k]})</button>` : '';
+  const bt = b('indice', '💡', 'Indice') + b('joker', '🃏', 'Joker : annuler mon coup');
+  return (bt ? `<div class="outils" style="margin-top:8px">${bt}</div>` : '') + (dit.length ? `<p class="doux" style="text-align:center;margin:6px 0 0">🤝 ${esc(L)} a utilisé ${dit.join(' · ')}</p>` : '');
+}
 const outils = devine => `${bulles ? `<div class="emotes">${EMOTES.map(e => `<button data-a="emote" data-v="${e}">${e}</button>`).join('')}${PHRASES.map(e => `<button class="ph" data-a="emote" data-v="${e}">${e}</button>`).join('')}</div>` : ''}<p class="msg" id="absent" style="color:inherit">${esc(erreur)}</p><div class="outils" style="margin-top:auto">${devine ? '<button data-a="viser" style="flex:1.7;background:#2c2050;color:#fff;font-weight:bold">Je sais qui c\'est !</button>' : ''}<button data-a="bulles">💬 ${bulles ? 'Fermer' : devine ? 'Mot' : 'Envoyer un petit mot'}</button><button data-a="quitter">🏳️ Abandonner</button></div>`;
 
 function dessus() {
@@ -620,6 +633,11 @@ const A = {
   async heureEnvoi() { const q = momentDe(F); if (isNaN(q) || q <= Date.now()) { erreur = 'Cette heure est déjà passée !'; return dessiner(); } if (await faire({ quand2: q.toISOString(), quand2_par: role(P) })) { F = null; erreur = ''; dessiner(); } },
   heureOui() { faire(p => p.quand2 ? { quand: p.quand2, quand2: null, quand2_par: null, ok_a: false, ok_b: false } : {}); }, heureNon() { faire({ quand2: null, quand2_par: null }); },
   opt(v) { const i = v.indexOf(':'), id = v.slice(0, i), x = v.slice(i + 1), o = JEUX[P.jeu.k].options.find(q => q.id === id).l.find(q => String(q[0]) === x); agir(j => { const n = D.choisir(j, role(P), id, o[0]); if (n && n.phase === 'options') n.t0 = j.t0; return n; }); },
+  async aide(v) {
+    if (!P || !P.jeu || !D.aides || !D.aides.peut(P.jeu, role(P), v) || !(BON[v] > 0) || !window.MesJeux || !MesJeux.utiliser) return;
+    const r = await MesJeux.utiliser('deux', v); if (r < 0) { BON[v] = 0; return dessiner(); }
+    BON[v] = Math.max(0, BON[v] - 1); await agir(j => D.aides.aider(j, role(P), v)); chargerBonus();
+  },
   coup(v) { passeVu = P.jeu.passe || 0; const n = D.jouer(P.jeu, role(P), +v); if (n) envoyer(n); },
   /* les autres jeux : g = jouer un coup, loc = préparer sur ce téléphone, envoie = envoyer ce qu'on a écrit */
   g(v) { passeVu = P.jeu.passe || 0; const c = JSON.parse(v), num = P.jeu.num; U.dit = ''; agir(j => { if (j.num !== num) return null; const n = D.jouer(j, role(P), c); if (n && n.t0 === undefined) n.t0 = j.t0; return n; }); },

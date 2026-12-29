@@ -88,7 +88,7 @@ window.DeuxVues = function (D) {
     if (e.prep) return e.k[r] ? { t: attend(c), s: c.esc(c.L) + ' choisit son code.', c: mien } : { t: 'Invente ton code', s: '4 couleurs. Tu peux mettre deux fois la même.', c: `<div style="display:flex;justify-content:center;gap:12px;padding:26px 0">${[0, 1, 2, 3].map(i => bille(l[i], 62)).join('')}</div>${clavier}` };
     const n = e.l[r].length, attente = n > e.l[o].length;
     const g = Array.from({ length: 10 }, (_, i) => { const x = e.l[r][i], v = x || (i === n && !c.fini ? l : []), k = x && J.code.noter(e.k[o], x); return `<div style="display:flex;align-items:center;gap:8px;opacity:${i <= n ? 1 : .4}"><span style="width:20px;font-size:15px">${i + 1}</span>${[0, 1, 2, 3].map(q => bille(v[q], 29)).join('')}<span style="margin-left:auto;font-size:16px;white-space:nowrap">${k ? '✅ ' + k[0] + ' &nbsp;🔄 ' + k[1] : i < n ? 'temps écoulé' : ''}</span></div>`; }).join('');
-    return { t: attente ? attend(c) : 'Trouve le code de ' + c.esc(c.L), s: '✅ bien placé · 🔄 bonne couleur, mal placée', c: `<div style="border-radius:18px;background:#323b7d;padding:9px 12px;display:flex;flex-direction:column;gap:4px">${g}</div>${c.fini ? '' : attente ? mien : clavier}` };
+    return { t: attente ? attend(c) : 'Trouve le code de ' + c.esc(c.L), s: '✅ bien placé · 🔄 bonne couleur, mal placée', c: `<div style="border-radius:18px;background:#323b7d;padding:9px 12px;display:flex;flex-direction:column;gap:4px">${g}</div>${((e.ind || {})[r] || []).map(x => `<div class="note" style="display:flex;align-items:center;justify-content:center;gap:7px">💡 La couleur n°${x[0] + 1} : ${bille(x[1], 22)} ${COUL[x[1]][0].toLowerCase()}</div>`).join('')}${c.fini ? '' : attente ? mien : clavier}` };
   };
   X.code = c => 'Le code de ' + c.esc(c.L) + ' : ' + (c.e.k[c.o] ? c.e.k[c.o].map(k => COUL[k][0].toLowerCase()).join(', ') : 'jamais choisi') + '.';
 
@@ -202,7 +202,8 @@ window.DeuxVues = function (D) {
   ];
   V.differences = c => {
     const { e, r, U } = c, S = SC[e.n], reste = 7 - Object.keys(e.d).length, scene = k => S.fond + S.d.map((d, i) => d[4] && i < 99 ? d[2 + (e.l.includes(i) && k ? 1 : 0)] : '').join('') + S.milieu + S.d.map((d, i) => d[4] ? '' : d[2 + (e.l.includes(i) && k ? 1 : 0)]).join('');
-    const ronds = e.l.filter(i => e.d[i] || c.fini).map(i => `<circle cx="${S.d[i][0]}" cy="${S.d[i][1]}" r="24" fill="none" stroke="${e.d[i] ? e.d[i] === r ? '#ffd23f' : '#ff2f55' : '#fff'}" stroke-width="5" ${e.d[i] ? '' : 'stroke-dasharray="6 6"'}/>`).join('');
+    const mesInd = ((e.ind || {})[r] || []).filter(i => !e.d[i]).map(i => `<circle cx="${S.d[i][0]}" cy="${S.d[i][1]}" r="26" fill="none" stroke="#7ee0ff" stroke-width="4" stroke-dasharray="3 7"/>`).join('');
+    const ronds = mesInd + e.l.filter(i => e.d[i] || c.fini).map(i => `<circle cx="${S.d[i][0]}" cy="${S.d[i][1]}" r="24" fill="none" stroke="${e.d[i] ? e.d[i] === r ? '#ffd23f' : '#ff2f55' : '#fff'}" stroke-width="5" ${e.d[i] ? '' : 'stroke-dasharray="6 6"'}/>`).join('');
     const img = k => `<svg viewBox="0 0 360 222" data-a="diff" role="img" aria-label="Image ${k + 1}" text-anchor="middle" dominant-baseline="central" stroke-linecap="round" stroke-linejoin="round" style="display:block;width:100%;border-radius:16px;cursor:pointer;touch-action:manipulation">${scene((k + e.sens) % 2)}${ronds}</svg>`;
     return { t: 'Trouve les 7 différences', s: 'Encore ' + reste + ' · vous cherchez en même temps.', c: img(0) + img(1) + `<div class="note">${U.rate ? '❌ Pas là… regarde bien !' : 'Tes ronds sont jaunes, ceux de ' + c.esc(c.L) + ' sont rouges.'}</div>` };
   };

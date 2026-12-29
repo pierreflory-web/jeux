@@ -1425,7 +1425,7 @@
   const AVF_COULEURS = { jaune: ["Jaune", "#ffd54a"], orange: ["Orange", "#ff9f43"], rose: ["Rose", "#ff9dd6"], rouge: ["Rouge", "#ff6b6b"], violet: ["Violet", "#b48cff"], bleu: ["Bleu", "#6fb1ff"], turquoise: ["Turquoise", "#4fd1c5"], vert: ["Vert", "#7bd88f"], blanc: ["Blanc", "#ffffff"], noir: ["Noir", "#2b2b36"] };
   const AVF_FORMES = { rond: ["Rond", ""], carre: ["Carré", "border-radius:24%;"], etoile: ["Étoile", "clip-path:polygon(50% 0%,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);border-radius:0;"], hexa: ["Hexagone", "clip-path:polygon(25% 5%,75% 5%,100% 50%,75% 95%,25% 95%,0 50%);border-radius:0;"], losange: ["Losange", "clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);border-radius:0;"] };
   const AVF_SVG = { rond: '<circle cx="50" cy="50" r="46"/>', carre: '<rect x="5" y="5" width="90" height="90" rx="22"/>', etoile: '<polygon points="50,2 61,36 97,36 68,57 79,90 50,70 21,90 32,57 3,36 39,36"/>', hexa: '<polygon points="26,6 74,6 98,50 74,94 26,94 2,50"/>', losange: '<polygon points="50,2 98,50 50,98 2,50"/>' };
-  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; if (v === "cadre") return { c: "transparent", f: "", k: "jaune", forme: "rond", mode: "cadre", svg: "" }; const [c, f, m] = v.split(":"), ok = AVF_COULEURS[c] && AVF_FORMES[f], k = ok ? c : "jaune", forme = ok ? f : "rond", contour = m === "contour"; return { c: contour ? "var(--bg-card)" : AVF_COULEURS[k][1], f: contour ? "" : AVF_FORMES[forme][1], k, forme, mode: contour ? "contour" : "plein", svg: contour ? `<svg viewBox="-3 -3 106 106" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;" fill="none" stroke="${AVF_COULEURS[k][1]}" stroke-width="5" stroke-linejoin="round">${AVF_SVG[forme]}</svg>` : "" }; };
+  const avFondDe = st => { const v = String((st || {}).avfond || "jaune:rond"); if (v === "aucun") return null; if (v === "cadre") return { c: "transparent", f: "", k: "jaune", forme: "rond", mode: "cadre", svg: "" }; const [c, f, m] = v.split(":"), ok = AVF_COULEURS[c], k = ok ? c : "jaune", forme = "rond", /* les formes (étoile, hexagone…) sont retirées : toujours rond */ contour = m === "contour"; return { c: contour ? "var(--bg-card)" : AVF_COULEURS[k][1], f: contour ? "" : AVF_FORMES[forme][1], k, forme, mode: contour ? "contour" : "plein", svg: contour ? `<svg viewBox="-3 -3 106 106" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible;" fill="none" stroke="${AVF_COULEURS[k][1]}" stroke-width="5" stroke-linejoin="round">${AVF_SVG[forme]}</svg>` : "" }; };
   function avatarHTML(avatar, cadreId, taille, fontPx, st) {
     const c = CADRES[cadreId], fd = avFondDe(st);
     const ring = c ? c.ring : "transparent";
@@ -4316,7 +4316,7 @@
     { id: "remb", repete: true, e: "🎫", nom: "Pack Remboursement", c: "#8fe3b0", billets: 5, valeur: 150, prix: 110 },
     { id: "nouvelan", e: "🎆", nom: "Pack Nouvel An", c: "#ffd27a", fenetre: ["12-31", "01-15"], avPref: ["🥂", "🍾", "🕛"], avN: 2, imgs: ["nouvelan"], titreSp: "Bonne Résolution", coffres: 2, valeur: 490, prix: 290 },
     { id: "hiver", e: "⛷️", nom: "Pack Jeux d’Hiver", c: "#a8d8f0", fenetre: ["01-16", "01-31"], avPref: ["⛷️", "🏂", "⛸️"], avN: 2, titreSp: "Champion d’Hiver", coffres: 2, valeur: 460, prix: 270 },
-    { id: "tombola", repete: true, e: "🎟️", nom: "Tombola XXL", c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
+    { id: "tombola", repete: true, e: "🎟️", nom: "Tombola XXL", max: 2, c: "#f4c04e", tickets: 10, ticketsSuiv: 10, valeur: 100, prix: 58 },
     { id: "anniversaire", e: "🎂", nom: "Pack Anniversaire", c: "#ff9dd6", cadreId: "fete", titreSp: "Star de la Fête", billets: 2, valeur: 250, prix: 110 },
     { id: "cosmos", e: "🚀", nom: "Pack Cosmos", c: "#8fb8ff", imgs: ["cosmos"], avPref: ["🚀", "🛸"], avN: 2, titreSp: "Astronaute Intrépide", valeur: 220, prix: 128 },
     { id: "western", e: "🤠", nom: "Pack Western", c: "#d9a066", imgs: ["saloon"], avPref: ["🤠", "🐴"], avN: 1, cadreId: "cowboy", titreSp: "Shérif Honoraire", valeur: 220, prix: 128 },
@@ -4336,7 +4336,7 @@
     while (out.length < n && l.length) out.push(l.splice(packHash(me.id + "|" + tag + "|" + out.length + "|" + liste.length) % l.length, 1)[0]);
     return out;
   }
-  function packDejaPris(id) { const s = me.stats || {}; if ((PACKS.find(x => x.id === id) || {}).repete) return false; return (s.packs_achetes || []).includes(id) || (id === "demarrage" && s.pack_achete); }
+  function packDejaPris(id) { const s = me.stats || {}, d = PACKS.find(x => x.id === id) || {}; if (d.max) return ((s.packs_n || {})[id] || 0) >= d.max; if (d.repete) return false; return (s.packs_achetes || []).includes(id) || (id === "demarrage" && s.pack_achete); }
   // Un objet ne peut être que dans UN seul pack : les objets cités dans un pack sont réservés, et les tirages au hasard évitent ce qu'un autre pack a déjà pris.
   // pack limité dans le temps : fenetre = ["MM-JJ" début, "MM-JJ" fin] (peut passer le 31 décembre)
   const MOIS_FR = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
@@ -4409,7 +4409,7 @@
     if (p.d.surprise) items = ["Avatar rare", "Cadre", "Titre"].map(l => it("❓", l)).join("");
     return `<div style="--c:${p.d.c};flex:0 0 92%;scroll-snap-align:center;position:relative;border:2px solid var(--c);border-radius:20px;padding:16px 12px 12px;background:linear-gradient(160deg,#4a2a6e,#2f1750);box-sizing:border-box;">
       <span style="position:absolute;top:-12px;left:14px;background:#e0443e;padding:3px 12px;border-radius:99px;font-size:11px;font-weight:700;">PACK${p.d.fenetre ? " · ⏳ jusqu’au " + packFenFin(p.d) : ""}</span>
-      <h3 style="margin:2px 0 8px;color:var(--c);">${p.d.e} ${p.d.nom}${p.d.repete ? ' <small style="font-size:11px;opacity:.75;font-weight:400;">↻ rachetable</small>' : ""}</h3>
+      <h3 style="margin:2px 0 8px;color:var(--c);">${p.d.e} ${p.d.nom}${p.d.max ? ` <small style="font-size:11px;opacity:.75;font-weight:400;">↻ ${((me.stats || {}).packs_n || {})[p.d.id] || 0}/${p.d.max} achats</small>` : p.d.repete ? ' <small style="font-size:11px;opacity:.75;font-weight:400;">↻ rachetable</small>' : ""}</h3>
       <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">${items}</div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
         <div><span style="text-decoration:line-through;opacity:.55;">${p.valeur} 🪙</span><br><b style="font-size:24px;color:var(--c);">${p.prix} 🪙</b></div>
@@ -4417,7 +4417,7 @@
       <small style="opacity:.75;">Tu économises ${p.valeur - p.prix} 🪙</small></div>`;
   }
   // ——— Packs d'aide : se rachètent, de plus en plus chers ; l'objet est consommé dans le jeu ———
-  const JEUX_AIDE_PRETS = ["coffre", "etoile", "tresor", "perles", "ronrons", "parc", "atelier", "bille"]; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
+  const JEUX_AIDE_PRETS = ["coffre", "etoile", "tresor", "perles", "ronrons", "parc", "atelier", "bille", "deux"]; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
   const AIDES = [
     { id: "tresor", jeu: "tresor", e: "🗺️", nom: "Pack Chercheur de trésor", sur: "La Chasse au Trésor", c: "#f4c04e", prix: 120, objets: { longue: 3, pelle: 2, boussole: 1 }, noms: { longue: "longue-vue", pelle: "pelle en or", boussole: "boussole" }, txt: "3 longues-vues · 2 pelles en or · 1 boussole" },
     { id: "coffre", jeu: "coffre", e: "🔐", nom: "Pack Crocheteur", sur: "Le Coffre-fort", c: "#8fb8ff", prix: 100, objets: { indice: 3, essai: 1 }, txt: "3 indices · 1 essai en plus" },
@@ -4430,7 +4430,7 @@
     { id: "parc", jeu: "parc", e: "🎢", nom: "Pack Bâtisseur", sur: "Hyper Bunger Park", c: "#f4a04e", prix: 150, objets: { amelio: 1, nettoyage: 3 }, noms: { amelio: "amélioration offerte", nettoyage: "nettoyages" }, txt: "1 amélioration de manège offerte · 3 nettoyages du parc" },
     { id: "ville", jeu: "ville", e: "🏙️", nom: "Pack Défenseur", sur: "Ma Ville", c: "#f08a5d", prix: 150, objets: { bouclier: 1, chantier: 1 }, txt: "1 bouclier · 1 bonus de construction" },
     { id: "etoile", jeu: "etoile", e: "⭐", nom: "Pack Astronome", sur: "L'Étoile du Shérif", c: "#ffe27a", prix: 90, objets: { indice: 3, retour: 1 }, txt: "3 indices · 1 retour en arrière" },
-    { id: "equipe", jeu: "deux", e: "🤝", nom: "Pack Équipe", sur: "Les jeux à 2", c: "#ff9dd6", prix: 130, objets: { indice: 2, joker: 1 }, txt: "2 indices · 1 joker pour le duo" },
+    { id: "equipe", jeu: "deux", e: "🤝", nom: "Pack Équipe", sur: "Les jeux à 2", c: "#ff9dd6", prix: 130, objets: { indice: 2, joker: 1 }, noms: { indice: "indice", joker: "joker" }, txt: "2 indices 💡 (jeux à chercher) · 1 joker 🃏 (annule ton dernier coup)" },
     { id: "witch", jeu: "witch", e: "🧹", nom: "Pack Sorcière", sur: "Witch", c: "#b08cff", prix: 90, objets: { bouclier: 1, secondes: 1 }, txt: "1 bouclier · 10 s de vol en plus" }
   ];
   const AIDE_HAUSSE = 0.25, AIDE_PALIERS_MAX = 5;
@@ -4846,6 +4846,7 @@
         const avs = [...new Set([...(me.avatars || []), ...pk.avs])];
         const stP = codeConsommer({ ...(me.stats || {}) });
         stP.packs_achetes = [...new Set([...(stP.packs_achetes || []), p.id])];
+        stP.packs_n = { ...(stP.packs_n || {}), [p.id]: ((stP.packs_n || {})[p.id] || 0) + 1 };
         if (p.id === "demarrage") stP.pack_achete = true;
         stP.cadres = [...new Set([...(stP.cadres || []), ...pk.cadres.map(c => c.id)])];
         stP.titres = [...new Set([...(stP.titres || []), ...pk.titres])];
