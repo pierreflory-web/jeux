@@ -4094,7 +4094,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "261";
+  const VERSION = "262";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5237,7 +5237,8 @@
     { v: 256, l: "🤝 Pack Équipe dans « Jouer à deux » : indices 💡 et joker 🃏 · Tombola XXL : 2 achats max · avatars tout ronds · « On a fini » dans l'histoire à deux" },
     { v: 257, l: "🛠️ Avatar « Cadre seul » : juste l'anneau du cadre, intérieur transparent" },
     { v: 258, l: "🎁 Packs plus généreux (Ménagerie, Styliste, Chance, Cadeau, Cosy, images) · un pack contenant l'avatar en promo du jour est moins cher ce jour-là" },
-    { v: 259, l: "🛠️ Avatar en haut de l'accueil : plus de rond blanc en « cadre seul » ni sans cadre" }
+    { v: 259, l: "🛠️ Avatar en haut de l'accueil : plus de rond blanc en « cadre seul » ni sans cadre" },
+    { v: 262, l: "🛠️ Avatar : fond « Rempli » toujours jaune, plus de rond blanc resté d'un ancien choix" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
