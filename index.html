@@ -417,7 +417,7 @@
   .brow.me .rk, .brow.me .nm, .brow.me .pt { color: var(--gold); font-weight: bold; }
   body[class*="tuile-"] .brow.me { background: var(--bg-card); }
   body[class*="tuile-"] .pod.p1 .blk { background: var(--bg-card); }
-  body[class*="tuile-"] :is(#feteCard, #nyBanner > *, .noel-c) { background: var(--bg-card) !important; }
+  body[class*="tuile-"] :is(#feteCard, #nyBanner, .noel-c, .fete-card.anniv) { background: var(--bg-card) !important; }
   body[class*="tuile-"] .noel-c { border-color: var(--gold); }
   body[class*="tuile-"] :is(.ad-b.g, .pf-s, .fid-hint, input.ad-in, select.ad-in) { background: var(--bg-card); }
   body[class*="tuile-"] :is(.ad-b.g, .pf-s, .fid-hint, input.ad-in, select.ad-in):is(.ad-b, .pf-s) { border-color: var(--border); }
@@ -807,6 +807,7 @@
     display: flex; align-items: center; gap: 14px; cursor: pointer;
   }
   .fete-card .em { font-size: 32px; flex: none; }
+  #nyBanner { width: 100%; max-width: 460px; box-sizing: border-box; }
   .fete-card b { display: block; font-size: 16px; }
   .fete-card span.sx { display: block; font-size: 13.5px; margin-top: 3px; }
 
@@ -3597,7 +3598,7 @@
         if (d === 0) lignes.push(moi ? `🎂 <b>Joyeux anniversaire ${esc(p.pseudo)} !</b>` : `🎂 <b>C'est l'anniversaire de ${esc(p.pseudo)} !</b> Souhaite-lui une belle journée 🎉`);
         else if (d <= 3 && !moi) lignes.push(`🎈 Plus que ${d} jour${d > 1 ? "s" : ""} avant l'anniversaire de ${esc(p.pseudo)} !`);
       }
-      z.innerHTML = lignes.length ? `<div class="fete-card" style="background:linear-gradient(135deg,#4a1a5a,#7a2a6a);border:2px solid #ff9dd6;margin-top:14px;display:block;">${lignes.map(l => `<div style="color:#f5cde8;font-size:14.5px;margin:3px 0;">${l}</div>`).join("")}</div>` : "";
+      z.innerHTML = lignes.length ? `<div class="fete-card anniv" style="background:linear-gradient(135deg,#4a1a5a,#7a2a6a);border:2px solid #ff9dd6;margin-top:14px;display:block;">${lignes.map(l => `<div style="color:#f5cde8;font-size:14.5px;margin:3px 0;">${l}</div>`).join("")}</div>` : "";
       // cadeau pour le joueur du jour, une fois par an
       const st = me.stats || {};
       if (st.anniv && joursAvant(st.anniv) === 0 && st.anniv_ok !== annee && !annivPropose) {
