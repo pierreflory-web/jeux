@@ -4094,7 +4094,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "254";
+  const VERSION = "255";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5229,7 +5229,8 @@
     { v: 247, l: "🛠️ Classement : le 1er et ta ligne suivent ton style de tuile (transparent…)" },
     { v: 250, l: "🛠️ Cartes de fête et « Noël au saloon » : transparentes avec ton style de tuile" },
     { v: 252, l: "🛠️ Style de tuile : tout est transparent (stats, boutons, champs, astuces)" },
-    { v: 253, l: "🛠️ Fond sous l'avatar : simple choix entre « Rempli » et « Cadre seul »" }
+    { v: 253, l: "🛠️ Fond sous l'avatar : simple choix entre « Rempli » et « Cadre seul »" },
+    { v: 255, l: "🛠️ Bannière « BIENTÔT » et carte d'anniversaire : transparentes avec ton style de tuile" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
