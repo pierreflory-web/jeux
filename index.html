@@ -4303,13 +4303,13 @@
   // ——— Packs : le contenu est tiré (de façon stable) parmi ce que le joueur n'a pas encore ———
   const PACKS = [
     { id: "demarrage", e: "🎁", nom: "Pack de démarrage", c: "#f4c04e", menag: 2, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 170, prix: 99 },
-    { id: "menagerie", e: "🐾", nom: "Pack Ménagerie", c: "#7bd88f", menag: 5, valeur: 100, prix: 59 },
-    { id: "styliste", e: "🎨", nom: "Pack Styliste", c: "#ff9dd6", cadres: 2, cadreMin: 0, titres: 2, valeur: 180, prix: 104 },
+    { id: "menagerie", e: "🐾", nom: "Pack Ménagerie", c: "#7bd88f", menag: 3, rare: 1, titres: 1, coffres: 1, valeur: 190, prix: 85 },
+    { id: "styliste", e: "🎨", nom: "Pack Styliste", c: "#ff9dd6", cadres: 2, cadreMin: 0, titres: 2, fonds: 1, billets: 1, valeur: 300, prix: 135 },
     { id: "champion", repete: true, e: "🏆", nom: "Pack Champion", c: "#f4a04e", leg: 1, rare: 1, cadres: 1, cadreMin: 100, titres: 1, valeur: 290, prix: 168 },
-    { id: "chance", repete: true, e: "🍀", nom: "Pack Chance", c: "#7bd88f", coffres: 2, tickets: 5, valeur: 105, prix: 59 },
+    { id: "chance", repete: true, e: "🍀", nom: "Pack Chance", c: "#7bd88f", coffres: 2, tickets: 5, rare: 1, valeur: 155, prix: 70 },
     { id: "decor", e: "🌄", nom: "Pack Décor", c: "#6ee0e0", fonds: 2, cadres: 1, cadreMin: 0, titres: 1, valeur: 180, prix: 104 },
     { id: "collection", e: "🎖️", nom: "Pack Collectionneur", c: "#e7a6ff", myth: 1, leg: 1, rare: 3, valeur: 450, prix: 260 },
-    { id: "cadeau", repete: true, e: "🎀", nom: "Pack Cadeau", c: "#ff9dd6", cadeau: 1, titres: 1, valeur: 90, prix: 52 },
+    { id: "cadeau", repete: true, e: "🎀", nom: "Pack Cadeau", c: "#ff9dd6", cadeau: 1, titres: 1, billets: 1, valeur: 120, prix: 62 },
     { id: "mythique", e: "💎", nom: "Pack Mythique", c: "#8fb8ff", myth: 1, leg: 1, cadres: 1, cadreMin: 200, valeur: 500, prix: 290 },
     { id: "gourmand", e: "🍜", nom: "Pack Gourmand", c: "#ffb36b", imgs: ["panda"], avPref: ["🍕", "🍩", "🍦"], avN: 1, titreSp: "Chef Étoilé", billets: 1, valeur: 150, prix: 70 },
     { id: "magique", e: "🦄", nom: "Pack Magique", c: "#e7a6ff", imgs: ["licorne"], avPref: ["🔮", "🧚"], avN: 1, cadreId: "amethyste", titreSp: "Enchanteur", valeur: 230, prix: 133 },
@@ -4322,10 +4322,10 @@
     { id: "western", e: "🤠", nom: "Pack Western", c: "#d9a066", imgs: ["saloon"], avPref: ["🤠", "🐴"], avN: 1, cadreId: "cowboy", titreSp: "Shérif Honoraire", valeur: 220, prix: 128 },
     { id: "nuit", e: "🌌", nom: "Pack Nuit étoilée", c: "#7ec8e3", imgs: ["nuit_neige"], cadreId: "glace", titreSp: "Veilleur de Nuit", valeur: 220, prix: 128 },
     { id: "fetes", e: "🎄", nom: "Pack Fêtes", c: "#7ec8e3", fete: true, titreSp: "Fêtard Légendaire", valeur: 240, prix: 139 },
-    { id: "cosy", e: "🛋️", nom: "Pack Cosy", c: "#d9a066", imgs: ["chat"], avPref: ["🐈"], avN: 1, cadreId: "bronze", titreSp: "Pantouflard", valeur: 130, prix: 75 },
+    { id: "cosy", e: "🛋️", nom: "Pack Cosy", c: "#d9a066", imgs: ["chat"], avPref: ["🐈"], avN: 1, cadreId: "bronze", titreSp: "Pantouflard", fonds: 1, valeur: 220, prix: 100 },
     { id: "nature", e: "🌳", nom: "Pack Nature", c: "#7bd88f", imgs: ["jungle"], menag: 3, fonds: 1, valeur: 145, prix: 84 },
-    { id: "galerie", e: "🖼️", nom: "Collection d’images", c: "#e7a6ff", imgN: 3, valeur: 90, prix: 65 },
-    { id: "cartepostale", e: "💌", nom: "Pack Carte postale", c: "#ff9dd6", imgN: 2, titres: 1, valeur: 100, prix: 58 },
+    { id: "galerie", e: "🖼️", nom: "Collection d’images", c: "#e7a6ff", imgN: 3, titres: 1, valeur: 130, prix: 85 },
+    { id: "cartepostale", e: "💌", nom: "Pack Carte postale", c: "#ff9dd6", imgN: 2, titres: 1, coffres: 1, valeur: 140, prix: 80 },
     { id: "surprise", repete: true, e: "🎲", nom: "Pack Surprise", c: "#8fb8ff", surprise: true, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 130, prix: 58 },
     { id: "duo", repete: true, e: "👥", nom: "Pack Duo", c: "#ff9dd6", rare: 1, cadeau: 1, cadres: 1, cadreMin: 0, valeur: 140, prix: 81 }
   ];
@@ -4394,9 +4394,11 @@
     // ce que ce pack prend n'est plus disponible pour les suivants
     [...menag, ...rare, ...leg, ...myth, ...avSp].forEach(a => used.av.add(a)); cadres.forEach(c => used.cad.add(c.id)); [...titres, ...titresSp].forEach(t => used.tit.add(t)); fonds.forEach(m => used.fon.add(m)); imgs.forEach(i => used.img.add(i));
     const bil = d.billets ? Math.max(0, Math.min(d.billets, BILLET_MAX - billetsDe(me))) : 0;
-    const valeur = fonds.reduce((a, m) => a + fondPrix(m), 0) + coffres * COFFRE_PRIX + (tick + tickS) * TOMB_PRIX + cadeau * BOUTIQUE[1].prix + menag.length * BOUTIQUE[0].prix + rare.length * BOUTIQUE[1].prix + leg.length * BOUTIQUE[2].prix + myth.length * BOUTIQUE[3].prix
+    // l'avatar en promo du jour compte à son prix baissé : le pack qui le contient est moins cher aujourd'hui
+    const pj = promoPour(me), pv = (a, p) => pj && pj.a === a ? pj.promo : p;
+    const valeur = fonds.reduce((a, m) => a + fondPrix(m), 0) + coffres * COFFRE_PRIX + (tick + tickS) * TOMB_PRIX + cadeau * BOUTIQUE[1].prix + menag.reduce((a, x) => a + pv(x, BOUTIQUE[0].prix), 0) + rare.reduce((a, x) => a + pv(x, BOUTIQUE[1].prix), 0) + leg.reduce((a, x) => a + pv(x, BOUTIQUE[2].prix), 0) + myth.reduce((a, x) => a + pv(x, BOUTIQUE[3].prix), 0)
       + cadres.reduce((a, c) => a + c.prix, 0) + (titres.length + titresSp.length) * TITRE_PRIX + imgs.length * IMG_PRIX + bil * BILLET_PRIX
-      + avSp.reduce((a, x) => a + (d.fete && fe && fe.avatars.includes(x) ? FETE_PRIX : prixAvatarShop(x)), 0);
+      + avSp.reduce((a, x) => a + (d.fete && fe && fe.avatars.includes(x) ? FETE_PRIX : pv(x, prixAvatarShop(x))), 0);
     if (!valeur) return null;
     return { d, menag, rare, leg, myth, cadres, titres: [...titresSp, ...titres], fonds, coffres, tickets: tick, ticketsSuiv: tickS, cadeau, imgs, billets: bil, avSp, avs: [...menag, ...rare, ...leg, ...myth, ...avSp], valeur, prix: Math.round(valeur * d.prix / d.valeur) };
   }
