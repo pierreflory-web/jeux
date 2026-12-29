@@ -136,7 +136,7 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
     <div class="ligne"><button id="b-annule">Annuler</button><button class="or" id="lancer">Lancer la bille</button><button id="b-vide">Vider</button><button id="b-vite" aria-pressed="false" hidden>Accélérer</button><button id="b-voter" hidden>Voter</button></div>
   </div>
   <div id="mot" aria-live="polite"></div><div id="doigt" hidden><svg viewBox="0 0 64 72" width="64" height="72"><path d="M22 8c4 0 7 3 7 7v18l3-1c3-1 6 0 7 3 3-2 7-1 8 2 4-1 8 1 8 5v10c0 11-8 18-19 18-9 0-14-4-18-11L8 43c-2-4 3-8 7-5V15c0-4 3-7 7-7z" fill="#fff" stroke="#232c63" stroke-width="4" stroke-linejoin="round"/></svg></div>
-  <div id="regles" hidden role="dialog" aria-labelledby="r-t"><h2 id="r-t"></h2><p>Fais rouler la bille du départ jusqu'à l'arrivée. Tu choisis ton chemin : il n'y a pas d'étapes à suivre.</p><ul id="r-l"></ul><div id="r-d"><b>Deux défis, 10 pièces d'or chacun</b><ul id="r-dl"></ul></div><p>La bille roule vers le bas. Pour la faire remonter de 2 hauteurs, pose un accélérateur. Mais attention : trop vite dans un virage serré, elle sort du rail !</p><button class="or" id="b-ok">J'ai compris</button></div>
+  <div id="regles" hidden role="dialog" aria-labelledby="r-t"><h2 id="r-t"></h2><p>Fais rouler la bille du départ jusqu'à l'arrivée. Tu choisis ton chemin : il n'y a pas d'étapes à suivre.</p><ul id="r-l"></ul><div id="r-d"><b>Deux bonus, si tu veux : 10 pièces d'or chacun</b><ul id="r-dl"></ul></div><p>La bille roule vers le bas. Pour la faire remonter de 2 hauteurs, pose un accélérateur. Mais attention : trop vite dans un virage serré, elle sort du rail !</p><button class="or" id="b-ok">J'ai compris</button></div>
   <div id="photo" hidden role="dialog" aria-label="Photo du circuit"><img id="p-img" alt="Photo de ton circuit"><p id="p-dit" role="status"></p><div class="ligne"><button class="or" id="p-garde">Enregistrer</button><button id="p-envoie" hidden>Envoyer</button><button id="p-ferme">Fermer</button></div></div>
   <div id="fin" hidden><h2>Bravo !</h2><p id="fin-t"></p><ul id="fin-d"></ul><button class="or" id="b-suite">Niveau suivant</button><button id="b-encore">Rejouer ce niveau</button></div>
 </section>
@@ -356,12 +356,12 @@ const DEFIS=[
  {d:[-3,-5,9],a:[-1,4,3],o:[[0,5,6],[2,-4,3],[0,2,6]],c:[[4,1],[-1,-4],[-0.0,-1]],s:[['looping',3,-1,5],['ascenseur',5,2,2],['virage',0,-2,5]],lo:1,q:['ascenseur']},
  {d:[2,-6,10],a:[1,7,1],o:[[1,-2,-1],[0,-4,-6],[2,1,-1]],c:[[0,-5],[-3,-3],[-5,-1]],s:[['looping',-4,-2,6],['tremplin',-5,0,6],['virage',-4,6,3]],r:[1,3.5],lo:1}
 ];
-let DEFI=0;const jourN=()=>{let d='';try{d=MesJeux.today()}catch(e){}if(!/^\d{4}-\d\d-\d\d$/.test(d)){const t=new Date();return Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)}return Math.floor(Date.parse(d+'T00:00:00Z')/864e5)};
-function defiDuJour(){const j=jourN(),n=1000+j;if(n!==DEFI){if(DEFI)delete N[DEFI];DEFI=n;N[n]={n:'Défi du jour',auto:1,f:[],...DEFIS[j%DEFIS.length]}}for(const c of['plans','pris','defis','bonus','vu','fait'])for(const k in S[c]||{})if(+k>999&&+k!==n)delete S[c][k]}
+let DEFI=-99;const jourN=()=>{let d='';try{d=MesJeux.today()}catch(e){}if(!/^\d{4}-\d\d-\d\d$/.test(d)){const t=new Date();return Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)}return Math.floor(Date.parse(d+'T00:00:00Z')/864e5)};
+function defiDuJour(){const j=jourN(),n=1000+j;if(n!==DEFI){if(DEFI>0)delete N[DEFI];DEFI=n;N[n]={n:'Défi du jour',auto:1,plus:2,f:[],...DEFIS[j%DEFIS.length]}}for(const c of['plans','pris','defis','bonus','vu','fait'])for(const k in S[c]||{})if(+k>999&&+k!==n)delete S[c][k]}
 const nomN=n=>n===DEFI?'Défi du jour':`${num(n)}. ${N[n].n}`,serie=()=>{const q=S.serie||{d:0,n:0},j=DEFI-1000;return q.d===j||q.d===j-1?q.n:0},prime=()=>30+5*Math.min(6,serie());
 const dispo=k=>!!(S.pieces[k]||niv>=0&&L.q&&L.q.includes(k)||niv===DEFI&&L.s.some(x=>x[0]===k));
 const ouvert=i=>{const k=ordre.indexOf(i),v=ordre[k-1];return k<1||!!(S.fait[i]||S.passe[i]||S.fait[v]||S.passe[v]||(S.plans[i]||[]).some(p=>!p.fx))};
-const maxi=l=>l.s.filter(x=>typeof x!=='string').length;/* défi : autant de pièces que l'exemple, pas plus */
+const maxi=l=>l.s.filter(x=>typeof x!=='string').length+(l.plus||0);/* défi : autant de pièces que l'exemple ; deux de plus pour le défi du jour */
 const fixe=p=>p.fx&&niv!==LIBRE;
 const DEMO={n:'',auto:0,d:[-3,-7,10],a:[0,0,0],f:[],o:[[2,3,-4]],c:[],
   s:[['looping',-3,-3,5],['tremplin',-3,0,5],['turbo',-2,6,4],['spirale',2,6,4],['virage',3,2,1]]};
@@ -1123,7 +1123,7 @@ const BRUITS={bois:{n:'Bois doux',p:0},non:{n:'Aucun bruit',p:0},doux:{n:'Roulem
 /* La boîte à musique joue deux comptines, une note à chaque traverse : Au clair de la lune, puis Frère Jacques */
 const AIR=[0,0,0,2,4,-9,2,-9,0,4,2,2,0,-9,-9,0,2,4,0,0,2,4,0,4,5,7,-9,4,5,7,-9,7,9,7,5,4,0,7,9,7,5,4,0,0,-5,0,-9,0,-5,0,-9,-9];
 function sonsOk(){S.sons={bois:1,non:1,...S.sons};if(!S.sonsV){/* celui qu'on utilisait déjà reste à soi */S.sonsV=1;if(BRUITS[S.bruit])S.sons[S.bruit]=1}if(!S.sons[S.bruit])S.bruit='bois'}
-sonsOk();
+sonsOk();defiDuJour();
 /* hauteur du « toc » selon l'endroit, et e : écho */
 const TERRAIN={rail:{n:1},virage:{n:1.12},drapeau:{n:1.12},spirale:{n:.88},looping:{n:1.25},turbo:{n:1.4},entonnoir:{n:.75},tunnel:{n:.6,e:1},canon:{n:.7},tremplin:{n:1.05},ascenseur:{muet:1},balancoire:{muet:1},trampoline:{n:.8},ventilateur:{n:1.2},aiguillage:{n:1.05},xylophone:{muet:1},lames:{muet:1}};
 function lieu(b){const p=par(b.ici),t=p?p.t:'rail';if(b.i<b.fin)return t;return t==='tunnel'&&b.i<b.tenu?t:t==='xylophone'?'lames':'rail'}
@@ -1408,7 +1408,7 @@ $('b-annule').onclick=()=>{if(!histo.length)return;P=JSON.parse(histo.pop());if(
 $('b-vide').onclick=()=>{memo();vide(L);sel=P[0].i;relance=null;sauve();maj();dis('On repart de zéro. « Annuler » remet ton circuit.')};
 $('b-ex').onclick=()=>{/* démonstration : on regarde, sans rien gagner, puis on retrouve son circuit */
  const d={P:JSON.stringify(P),n:nid,r:relance};cles.clear();pieces3D();modele(L);relance=null;demo=d;lance();dis('Regarde bien : c\'est un exemple. Ensuite, ce sera à toi !')};
-const listeD=n=>{const D=S.defis[n]||{},l=N[n],k=maxi(l);return`<li class="${D.c?'ok':''}">Attraper les ${l.c.length} pièces d'or (${(S.pris[n]||[]).length} sur ${l.c.length})</li><li class="${D.p?'ok':''}">Réussir avec ${k} pièce${k>1?'s':''} de circuit maximum</li>`};
+const listeD=n=>{const D=S.defis[n]||{},l=N[n],k=maxi(l);return`<li class="${D.c?'ok':''}">Attraper les ${l.c.length} pièces d'or, en un ou plusieurs lancers (${(S.pris[n]||[]).length} sur ${l.c.length})</li><li class="${D.p?'ok':''}">Réussir avec ${k} pièce${k>1?'s':''} de circuit maximum</li>`};
 /* Mode libre : la longueur du circuit, et le record */
 const longueur=()=>{const m=k=>{const q=chemin(P[0].i,k).pts;let l=0;for(let i=1;i<q.length;i++)l+=q[i].distanceTo(q[i-1]);return Math.round(l)};return aigs()?Math.max(m(0),m(1),m(2),m(3)):m(0)};
 function badges(){if(!window.MesJeux||!MesJeux.badges||!MesJeux.session())return;const n=ordre.filter(i=>S.fait[i]),v=[['bille_10',n.length>=10],['bille_roi',n.length>=ordre.length],['bille_cle',n.filter(i=>N[i].k).length>=5],['bille_loop',(S.loops||0)>=3],['bille_malin',Object.keys(S.defis).filter(i=>S.defis[i].p).length>=10],['bille_archi',(S.record||0)>=100]].filter(([k,o])=>o&&!S.badges[k]).map(x=>x[0]);
