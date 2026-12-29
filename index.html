@@ -4093,7 +4093,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "252";
+  const VERSION = "253";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5227,7 +5227,8 @@
     { v: 245, l: "🔮 <b>Bille en tête</b> : un <b>défi du jour</b> avec des pièces d'or, 10 nouveaux niveaux, 4 nouvelles pièces (aiguillage, trampoline, ventilateur, balançoire), jusqu'à 5 billes à la suite la photo de ton circuit et un décor <b>Nature</b>, et plein de détails et de petites bêtes qui bougent dans tous les décors (papillons, dauphins, lanternes…), des <b>sons de bille</b> et un <b>sol lunaire</b> à la boutique" },
     { v: 247, l: "🛠️ Classement : le 1er et ta ligne suivent ton style de tuile (transparent…)" },
     { v: 250, l: "🛠️ Cartes de fête et « Noël au saloon » : transparentes avec ton style de tuile" },
-    { v: 252, l: "🛠️ Style de tuile : tout est transparent (stats, boutons, champs, astuces)" }
+    { v: 252, l: "🛠️ Style de tuile : tout est transparent (stats, boutons, champs, astuces)" },
+    { v: 253, l: "🛠️ Fond sous l'avatar : simple choix entre « Rempli » et « Cadre seul »" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
