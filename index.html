@@ -4094,7 +4094,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "256";
+  const VERSION = "257";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5232,7 +5232,8 @@
     { v: 252, l: "🛠️ Style de tuile : tout est transparent (stats, boutons, champs, astuces)" },
     { v: 253, l: "🛠️ Fond sous l'avatar : simple choix entre « Rempli » et « Cadre seul »" },
     { v: 255, l: "🛠️ Bannière « BIENTÔT » et carte d'anniversaire : transparentes avec ton style de tuile" },
-    { v: 256, l: "🤝 Pack Équipe dans « Jouer à deux » : indices 💡 et joker 🃏 · Tombola XXL : 2 achats max · avatars tout ronds · « On a fini » dans l'histoire à deux" }
+    { v: 256, l: "🤝 Pack Équipe dans « Jouer à deux » : indices 💡 et joker 🃏 · Tombola XXL : 2 achats max · avatars tout ronds · « On a fini » dans l'histoire à deux" },
+    { v: 257, l: "🛠️ Avatar « Cadre seul » : juste l'anneau du cadre, intérieur transparent" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
