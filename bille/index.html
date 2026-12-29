@@ -65,7 +65,7 @@ button:disabled{opacity:.45;cursor:default}#b-or:disabled{opacity:1}#b-or:disabl
 </style>
 <section class="ecran page" id="niveaux" hidden>
   <div class="ligne"><button data-va="accueil">Retour</button><span class="pousse"></span><button id="b-bn">Boutique</button><span class="sous"><i></i><b class="or-n"></b></span></div>
-  <button class="or" id="b-defi"></button><p id="defi-info"></p>
+  <h2>Défis du jour</h2><div id="l-defi"></div><p id="defi-info"></p>
   <h2>Choisis ton décor</h2><div class="cartes" id="l-decors"></div><p id="d-info" role="status"></p>
   <button id="b-galerie">Galerie : les circuits de tout le monde</button>
   <button class="or" id="b-libre">Mode libre : construis ce que tu veux</button>
@@ -121,9 +121,10 @@ body.duel #lancer{font-size:18px}body.duel #jeu [data-va],body.duel #jeu .sous,b
 #fin ul{list-style:none;margin:0;padding:0;display:grid;gap:6px;text-align:left}#fin li,#r-d li{display:flex!important;gap:10px;align-items:center}#fin li::before,#r-d li::before{content:'';flex:none;width:22px;height:22px;border-radius:50%;background:#232c6322}#fin .ok::before,#r-d .ok::before{background:#1fae7a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M6 11.500l3.500 3.500L16 8' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 #photo{position:fixed;inset:0;z-index:6;margin:auto;width:min(720px,calc(100% - 24px));height:fit-content;max-height:96%;overflow:auto;background:#fff;border-radius:24px;padding:12px;display:grid;gap:10px;box-shadow:0 0 0 100vmax #232c6399}#photo img{width:100%;border-radius:14px;display:block;-webkit-touch-callout:default;user-select:auto}#photo p{margin:0;text-align:center}#photo p:empty{display:none}#photo .ligne{justify-content:center;flex-wrap:wrap}
 #regles{position:fixed;inset:0;z-index:5;margin:auto;width:min(360px,calc(100% - 28px));height:fit-content;max-height:94%;overflow:auto;background:#fff;border-radius:28px;padding:20px;display:grid;gap:12px;box-shadow:0 0 0 100vmax #232c6399}
-#b-ok{position:sticky;bottom:0;z-index:1}#regles h2{margin:0;font-size:28px;line-height:1.05}#regles p{margin:0}#regles ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}#regles li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}
+#regles #b-ok{position:sticky;bottom:0;z-index:1;box-shadow:0 5px 0 #d9980f,0 8px 0 20px #fff}#regles h2{margin:0;font-size:28px;line-height:1.05}#regles p{margin:0}#regles ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}#regles li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center}
 #regles li b{border-radius:16px;padding:4px 12px;color:#fff;width:112px;text-align:center}#regles li span{line-height:1.25}
 #fin h2{margin:0;font-size:36px;line-height:1}#fin p{margin:0}
+#l-defi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}#l-defi button{display:grid;gap:2px;justify-items:center;padding:12px 6px;background:#ffc83d;color:#232c63}#l-defi button:nth-child(1){background:#a9e5c8}#l-defi button:nth-child(3){background:#ffb0c4}#l-defi b{font-size:20px}#l-defi em{font-style:normal;font-size:15px;line-height:1.15;text-align:center}#l-defi button[aria-pressed=true]:nth-child(n){background:#1fae7a;color:#fff}
 </style>
 <section class="ecran" id="jeu" hidden>
   <div class="ligne"><button data-va="niveaux">Retour</button><b id="titre" class="pousse"></b><button class="sous" id="b-or" aria-label="Ouvrir la boutique"><i></i><b class="or-n"></b><span class="plus" aria-hidden="true">+</span></button><button id="b-menu" aria-expanded="false" aria-controls="menu">Menu</button></div>
@@ -356,10 +357,97 @@ const DEFIS=[
  {d:[-3,-5,9],a:[-1,4,3],o:[[0,5,6],[2,-4,3],[0,2,6]],c:[[4,1],[-1,-4],[-0.0,-1]],s:[['looping',3,-1,5],['ascenseur',5,2,2],['virage',0,-2,5]],lo:1,q:['ascenseur']},
  {d:[2,-6,10],a:[1,7,1],o:[[1,-2,-1],[0,-4,-6],[2,1,-1]],c:[[0,-5],[-3,-3],[-5,-1]],s:[['looping',-4,-2,6],['tremplin',-5,0,6],['virage',-4,6,3]],r:[1,3.5],lo:1}
 ];
+/* Le défi facile : une ou deux pièces suffisent */
+const DEFIS_F=[
+ {d:[0,-6,5],a:[1,4,1],o:[[0,-1,5]],c:[[3,-5],[2,1],[4,-1]],s:[['virage',5,-4,2]]},
+ {d:[3,-5,6],a:[3,4,1],o:[[0,3,-2],[1,-2,2]],c:[[1,-4],[1,6],[-2,-2]],s:[['virage',-3,-1,3],['virage',0,7,3]]},
+ {d:[2,-5,7],a:[4,4,1],o:[[2,-5,-5],[2,2,-1]],c:[[5,-1],[4,-4],[4,2]],s:[['spirale',5,-4,5]]},
+ {d:[1,-6,7],a:[2,7,2],o:[[1,1,3],[2,4,4]],c:[[-5,2],[-4,-1],[-2,6]],s:[['virage',-5,0,5],['virage',-5,5,4]]},
+ {d:[-4,-5,4],a:[-1,4,4],o:[[0,4,-5]],c:[[1,1],[3,-1],[-2,-4]],s:[['turbo',3,-1,2]]},
+ {d:[3,-7,8],a:[-1,5,1],o:[[2,2,6],[1,-4,-6]],c:[[0,3],[2,1],[2,-3]],s:[['xylophone',2,1,6]],q:['xylophone']},
+ {d:[-4,-5,5],a:[-1,5,4],o:[[1,3,2]],c:[[-1,0],[-3,-3],[0,3]],s:[['ascenseur',0,1,3]],q:['ascenseur']},
+ {d:[-1,-6,6],a:[4,7,1],o:[[0,-1,5],[1,-2,-4]],c:[[2,4],[-1,-2],[0,2]],s:[['canon',-1,0,2]],q:['canon']},
+ {d:[-1,-7,7],a:[3,5,1],o:[[1,-5,1],[2,-5,-2]],c:[[2,-3],[0,-5],[4,0]],s:[['tunnel',4,0,5]],q:['tunnel']},
+ {d:[0,-7,7],a:[-4,5,1],o:[[1,2,-6]],c:[[1,6],[4,1],[3,-2]],s:[['virage',4,0,3],['virage',3,6,3]],k:[[3,6]]},
+ {d:[1,-5,5],a:[-3,6,1],o:[[2,4,0]],c:[[0,-3],[-2,1],[-3,4]],s:[['virage',-3,2,2]]},
+ {d:[-3,-6,6],a:[-3,7,1],o:[[1,-1,-4],[0,1,-2]],c:[[-3,0],[-4,-3],[-3,4]],s:[['virage',-5,-4,5],['virage',-2,1,3]]},
+ {d:[-3,-6,7],a:[1,4,1],o:[[1,-1,1],[1,-2,6]],c:[[1,-2],[2,2],[4,0]],s:[['spirale',3,0,5]]},
+ {d:[0,-6,7],a:[1,7,2],o:[[1,-1,6],[0,5,-1]],c:[[-1,-4],[-2,4],[-3,1]],s:[['virage',-3,1,4],['virage',-4,3,4]]},
+ {d:[-1,-6,4],a:[-4,4,4],o:[[1,4,0]],c:[[-1,-4],[-1,0],[-3,2]],s:[['turbo',0,-1,3]]},
+ {d:[2,-6,8],a:[1,5,1],o:[[1,-4,-4],[2,5,4]],c:[[2,0],[2,-3],[1,3]],s:[['xylophone',2,-2,5]],q:['xylophone']},
+ {d:[-4,-6,5],a:[-3,6,4],o:[[2,-5,1]],c:[[-2,1],[-2,4],[-3,-4]],s:[['ascenseur',-1,-1,3]],q:['ascenseur']},
+ {d:[-4,-6,6],a:[-1,7,1],o:[[2,5,2],[1,4,-6]],c:[[-3,-4],[0,0],[0,4]],s:[['canon',0,1,3]],q:['canon']},
+ {d:[1,-7,7],a:[-4,4,1],o:[[2,-3,-5],[2,4,-3]],c:[[1,-2],[1,1],[1,-5]],s:[['tunnel',1,1,3]],q:['tunnel']},
+ {d:[-4,-6,7],a:[2,6,1],o:[[1,-4,-3]],c:[[-1,2],[-2,-5],[3,-2]],s:[['virage',3,-2,4],['virage',-3,0,4]],k:[[-3,0]]},
+ {d:[-4,-6,5],a:[-4,7,1],o:[[2,0,-4]],c:[[-2,-3],[-3,4],[-2,1]],s:[['virage',-1,-1,2]]},
+ {d:[4,-6,6],a:[-4,5,1],o:[[2,-5,-2],[0,4,3]],c:[[4,-3],[-1,2],[3,1]],s:[['virage',5,0,3],['virage',-1,2,2]]},
+ {d:[4,-6,7],a:[-3,7,1],o:[[0,2,-1],[1,-4,-2]],c:[[-1,3],[3,-4],[-1,0]],s:[['spirale',0,0,4]]},
+ {d:[-2,-6,7],a:[-3,7,2],o:[[1,4,-6],[2,3,1]],c:[[-4,3],[-4,-1],[-3,-4]],s:[['virage',-5,0,6],['virage',-4,4,4]]},
+ {d:[-4,-5,4],a:[-3,4,4],o:[[2,5,0]],c:[[-1,1],[-2,-4],[1,-2]],s:[['turbo',1,-2,1]]},
+ {d:[1,-7,8],a:[2,5,1],o:[[0,-2,4],[2,2,-2]],c:[[-1,-5],[0,3],[-3,-2]],s:[['xylophone',-4,-1,6]],q:['xylophone']},
+ {d:[4,-5,5],a:[-2,4,4],o:[[0,-5,1]],c:[[2,0],[3,-3],[0,3]],s:[['ascenseur',1,3,3]],q:['ascenseur']},
+ {d:[4,-6,6],a:[0,6,1],o:[[1,-5,-5],[1,1,0]],c:[[4,-4],[1,3],[3,0]],s:[['canon',4,-3,4]],q:['canon']},
+ {d:[-1,-7,7],a:[3,5,1],o:[[2,5,0],[0,-1,3]],c:[[-3,-2],[-4,1],[-2,-5]],s:[['tunnel',-4,1,5]],q:['tunnel']},
+ {d:[-1,-7,7],a:[4,5,1],o:[[1,0,4]],c:[[-4,-3],[-3,-6],[2,3]],s:[['virage',-5,-4,3],['virage',-1,1,3]],k:[[-1,1]]},
+ {d:[-1,-7,5],a:[0,5,1],o:[[2,3,-1]],c:[[-3,-5],[-4,-2],[-2,1]],s:[['virage',-4,-3,3]]},
+ {d:[3,-5,6],a:[-2,4,1],o:[[0,-4,6],[0,3,3]],c:[[0,-7],[0,-3],[-1,2]],s:[['virage',0,-7,5],['virage',0,-1,3]]},
+ {d:[1,-6,7],a:[1,5,1],o:[[1,-2,6],[0,5,0]],c:[[-1,-4],[0,3],[-3,0]],s:[['spirale',-3,-1,6]]},
+ {d:[-3,-5,7],a:[1,7,2],o:[[0,2,-1],[0,3,3]],c:[[-5,0],[-1,5],[-4,-3]],s:[['virage',-5,0,5],['virage',-3,3,3]]},
+ {d:[-4,-7,4],a:[1,4,4],o:[[1,3,-4]],c:[[-3,-4],[0,2],[-2,-1]],s:[['turbo',-3,-2,2]]},
+ {d:[-2,-5,8],a:[3,7,1],o:[[1,-5,5],[1,-5,-1]],c:[[-2,-3],[1,6],[-1,4]],s:[['xylophone',-2,3,6]],q:['xylophone']},
+ {d:[-1,-6,5],a:[0,6,4],o:[[1,0,-4]],c:[[-1,-2],[-1,1],[0,4]],s:[['ascenseur',-1,1,3]],q:['ascenseur']},
+ {d:[2,-6,6],a:[4,4,1],o:[[1,-2,-4],[0,-1,4]],c:[[3,-1],[3,2],[2,-4]],s:[['canon',2,-3,4]],q:['canon']},
+ {d:[1,-7,7],a:[3,6,1],o:[[2,1,0],[2,-3,6]],c:[[-3,-3],[-5,-1],[-1,-5]],s:[['tunnel',-5,-1,3]],q:['tunnel']},
+ {d:[1,-7,7],a:[1,6,1],o:[[1,3,-5]],c:[[0,3],[0,-5],[-2,-3]],s:[['virage',-3,-2,3],['virage',0,0,3]],k:[[0,0]]}
+];
+/* Le défi difficile : quatre ou cinq pièces, des portes, des clés et des rivières */
+const DEFIS_H=[
+ {d:[-1,-5,10],a:[2,6,2],o:[[2,-4,0],[1,-1,3],[0,4,2]],c:[[-4,5],[2,3],[1,-4]],s:[['virage',-3,-7,8],['canon',2,-6,6],['ascenseur',-4,6,1],['virage',2,1,4]],q:['canon','ascenseur'],k:[[-3,-7]]},
+ {d:[2,-6,10],a:[-1,7,0],o:[[2,2,2],[0,-1,4],[1,-5,1]],c:[[-1,-6],[-4,-7],[2,4]],s:[['xylophone',-5,-7,7],['virage',-3,-4,7],['tunnel',-2,-7,4],['virage',2,5,2]],r:[-3,-0.5],q:['tunnel','xylophone'],k:[[-3,-4]]},
+ {d:[-3,-7,9],a:[3,7,1],o:[[1,1,-4],[0,-1,6],[1,-3,-3]],c:[[4,3],[5,-2],[-1,-6]],s:[['looping',3,-3,5],['virage',5,-3,4],['canon',5,-5,4],['virage',4,3,4]],r:[-1,2],lo:1,q:['canon']},
+ {d:[-3,-7,8],a:[2,7,6],o:[[1,-5,5],[2,5,3],[1,2,0]],c:[[0,0],[2,-4],[-1,-4]],s:[['virage',-5,-4,6],['ascenseur',4,-4,1],['xylophone',2,-3,5],['trampoline',-3,3,3],['virage',1,4,6]],q:['ascenseur','xylophone'],k:[[4,-4]]},
+ {d:[2,-6,10],a:[2,6,1],o:[[1,4,-4],[0,0,-1],[0,-5,1]],c:[[-2,1],[1,4],[-3,6]],s:[['looping',-2,0,6],['balancoire',-3,6,6],['virage',4,4,3],['virage',1,2,3]],lo:1,k:[[4,4]]},
+ {d:[-3,-6,9],a:[0,6,3],o:[[2,3,5],[0,3,2],[0,-4,3]],c:[[-1,4],[1,-5],[1,2]],s:[['virage',1,-5,7],['tunnel',-1,-7,6],['ascenseur',5,3,2],['virage',-1,2,5]],r:[-3,-0.5],q:['tunnel','ascenseur']},
+ {d:[3,-5,10],a:[-3,7,1],o:[[0,5,0],[2,0,1],[1,5,-3]],c:[[-4,-6],[2,5],[-2,5]],s:[['xylophone',1,-7,8],['canon',-4,-6,5],['tunnel',3,6,4],['virage',-2,3,3]],q:['canon','tunnel','xylophone']},
+ {d:[-1,-7,10],a:[1,6,2],o:[[2,5,-1],[0,-5,-6],[0,4,3]],c:[[-2,-2],[-2,2],[-2,-5]],s:[['virage',-4,-1,7],['canon',0,-3,4],['ascenseur',-3,6,2],['virage',2,1,5]],q:['canon','ascenseur'],k:[[2,1]]},
+ {d:[4,-6,10],a:[-2,6,0],o:[[1,3,2],[1,1,3],[0,2,6]],c:[[-3,-5],[-2,3],[1,-6]],s:[['xylophone',-4,-5,8],['virage',-2,-7,6],['tunnel',1,-7,5],['virage',-2,3,1]],r:[-3,-0.5],q:['tunnel','xylophone'],k:[[-2,-7]]},
+ {d:[-3,-7,10],a:[-4,7,1],o:[[0,1,-6],[0,-5,-6],[1,2,-1]],c:[[1,7],[3,-3],[5,5]],s:[['looping',3,-3,6],['tremplin',5,0,6],['virage',5,5,3],['virage',3,7,2]],r:[1,3.5],lo:1,k:[[3,7]]},
+ {d:[4,-7,9],a:[4,5,1],o:[[1,-5,5],[1,5,-5],[1,-2,-6]],c:[[2,-6],[0,3],[-5,-3]],s:[['looping',-2,-3,5],['virage',-4,-2,4],['canon',-5,-4,4],['virage',0,3,3]],r:[-1,2],lo:1,q:['canon']},
+ {d:[4,-7,8],a:[-2,5,6],o:[[0,1,-4],[1,-3,-2],[2,-3,-6]],c:[[3,3],[-2,7],[3,7]],s:[['virage',5,-3,5],['ascenseur',2,0,1],['xylophone',5,7,5],['trampoline',-2,7,3],['virage',-4,7,6]],q:['ascenseur','xylophone'],k:[[2,0]]},
+ {d:[3,-5,10],a:[2,7,1],o:[[1,0,1],[0,-2,-6],[1,-2,-3]],c:[[1,-4],[-1,4],[-4,1]],s:[['looping',-3,-1,6],['balancoire',-5,3,5],['virage',-3,2,4],['virage',0,5,2]],lo:1,k:[[-5,3]]},
+ {d:[-2,-6,9],a:[1,6,3],o:[[1,0,2],[2,-5,3],[0,4,3]],c:[[-3,7],[4,-5],[-2,4]],s:[['virage',3,-7,6],['tunnel',4,-5,6],['ascenseur',-2,3,2],['virage',-3,7,5]],r:[-3,-0.5],q:['tunnel','ascenseur']},
+ {d:[0,-5,10],a:[3,7,1],o:[[0,1,-1],[1,4,-2],[0,5,3]],c:[[-1,-2],[0,5],[4,-4]],s:[['xylophone',-1,0,7],['canon',0,5,5],['tunnel',5,-5,4],['virage',2,1,2]],q:['canon','tunnel','xylophone']},
+ {d:[-3,-6,10],a:[4,5,2],o:[[0,1,-4],[1,0,6],[0,-4,0]],c:[[-4,-3],[1,-2],[0,3]],s:[['virage',-4,-3,7],['canon',2,-7,6],['ascenseur',0,2,1],['virage',1,4,5]],q:['canon','ascenseur'],k:[[2,-7]]},
+ {d:[1,-5,10],a:[-4,4,0],o:[[2,5,3],[1,0,3],[2,3,6]],c:[[2,-7],[-4,2],[-5,-7]],s:[['xylophone',4,-7,8],['virage',1,-7,7],['tunnel',-5,-7,5],['virage',-4,2,2]],r:[-2,0.5],q:['tunnel','xylophone'],k:[[4,-7]]},
+ {d:[-2,-6,10],a:[-4,6,1],o:[[1,0,-1],[2,-5,-2],[1,-1,5]],c:[[-2,7],[4,-1],[3,7]],s:[['looping',4,-2,6],['tremplin',5,0,6],['virage',3,7,4],['virage',0,7,3]],r:[1,3.5],lo:1,k:[[0,7]]},
+ {d:[-4,-7,9],a:[-4,7,1],o:[[1,-1,4],[0,-2,-4],[1,3,3]],c:[[5,-7],[0,2],[-2,-6]],s:[['looping',2,-3,5],['virage',5,-3,5],['canon',5,-7,2],['virage',0,2,3]],r:[-2,1],lo:1,q:['canon']},
+ {d:[4,-6,8],a:[-3,7,6],o:[[1,3,2],[2,-1,-6],[0,3,-3]],c:[[-5,4],[4,0],[1,-1]],s:[['virage',0,1,7],['ascenseur',5,-1,3],['xylophone',1,5,6],['trampoline',-4,2,4],['virage',-5,5,7]],q:['ascenseur','xylophone'],k:[[1,5]]},
+ {d:[-3,-7,10],a:[0,7,1],o:[[1,4,4],[1,-3,-3],[1,-2,-5]],c:[[-1,4],[-3,1],[1,-4]],s:[['looping',3,-3,6],['balancoire',5,-2,5],['virage',5,2,5],['virage',-3,0,4]],lo:1,k:[[5,2]]},
+ {d:[1,-7,9],a:[0,4,3],o:[[1,1,-4],[1,-5,-4],[1,3,5]],c:[[5,-4],[-1,6],[-2,-3]],s:[['virage',-3,-1,7],['tunnel',5,-4,6],['ascenseur',0,7,1],['virage',-2,7,4]],r:[1,3.5],q:['tunnel','ascenseur']},
+ {d:[0,-5,10],a:[0,6,1],o:[[2,5,-4],[2,3,-6],[0,-4,6]],c:[[3,0],[-2,-3],[-1,4]],s:[['xylophone',-5,0,8],['canon',-1,0,4],['tunnel',3,0,5],['virage',-1,2,2]],q:['canon','tunnel','xylophone']},
+ {d:[3,-7,10],a:[1,7,2],o:[[0,-4,-6],[0,4,-4],[2,-2,0]],c:[[1,5],[0,2],[4,2]],s:[['virage',0,-2,9],['canon',-5,1,6],['ascenseur',4,2,3],['virage',2,3,5]],q:['canon','ascenseur'],k:[[2,3]]},
+ {d:[-1,-5,10],a:[4,7,0],o:[[0,2,-5],[2,-3,5],[0,-5,2]],c:[[5,4],[-1,-7],[2,-7]],s:[['xylophone',-5,-5,7],['virage',-3,-7,6],['tunnel',4,-7,5],['virage',5,3,3]],r:[-3,-0.5],q:['tunnel','xylophone'],k:[[-3,-7]]},
+ {d:[2,-6,10],a:[2,7,1],o:[[1,1,-1],[2,5,-4],[0,1,-4]],c:[[-5,-1],[-4,5],[0,6]],s:[['looping',-4,-2,6],['tremplin',-5,0,6],['virage',-4,5,5],['virage',-2,5,3]],r:[1,3.5],lo:1,k:[[-2,5]]},
+ {d:[4,-7,9],a:[4,6,1],o:[[0,-4,-6],[0,5,-5],[2,2,-4]],c:[[2,6],[-5,-2],[-1,6]],s:[['looping',-2,-3,5],['virage',-5,-3,5],['canon',-5,-1,3],['virage',-4,6,4]],r:[0,3],lo:1,q:['canon']},
+ {d:[2,-6,8],a:[3,4,6],o:[[0,-2,1],[2,-2,6],[2,1,1]],c:[[-4,-7],[0,-4],[4,-1]],s:[['virage',-4,-2,5],['ascenseur',-5,-7,2],['xylophone',-3,-7,5],['trampoline',1,-2,3],['virage',5,-3,6]],q:['ascenseur','xylophone'],k:[[1,-2]]},
+ {d:[0,-6,10],a:[-2,5,1],o:[[1,3,-2],[2,-3,-6],[1,0,-1]],c:[[1,-4],[4,0],[1,4]],s:[['looping',4,0,6],['balancoire',5,2,5],['virage',3,6,3],['virage',0,2,4]],lo:1,k:[[3,6]]},
+ {d:[4,-7,9],a:[3,6,3],o:[[1,5,-4],[0,-4,-4],[1,-1,-6]],c:[[-4,4],[0,7],[3,-2]],s:[['virage',3,-2,7],['tunnel',0,-3,4],['ascenseur',-4,5,1],['virage',-2,7,4]],r:[-1,1.5],q:['tunnel','ascenseur']},
+ {d:[4,-5,10],a:[0,5,1],o:[[0,3,6],[0,2,-6],[0,4,1]],c:[[-4,-4],[-3,-7],[0,-6]],s:[['xylophone',-4,-7,8],['canon',-5,1,5],['tunnel',-1,-7,5],['virage',0,1,2]],q:['canon','tunnel','xylophone']},
+ {d:[0,-5,10],a:[-2,4,2],o:[[0,-5,3],[1,5,5],[2,3,3]],c:[[4,-3],[-1,2],[2,-1]],s:[['virage',-2,2,8],['canon',4,-1,5],['ascenseur',4,-5,1],['virage',1,1,5]],q:['canon','ascenseur'],k:[[4,-5]]},
+ {d:[-2,-7,10],a:[0,4,0],o:[[2,5,6],[2,-5,5],[0,4,3]],c:[[-3,-3],[3,-7],[0,-3]],s:[['xylophone',4,-7,7],['virage',4,-3,7],['tunnel',-5,-3,3],['virage',2,2,2]],r:[-2,0.5],q:['tunnel','xylophone'],k:[[4,-3]]},
+ {d:[-2,-6,10],a:[-2,6,1],o:[[1,-4,-3],[0,2,-5],[1,-5,-5]],c:[[2,7],[4,-2],[4,5]],s:[['looping',4,-2,6],['tremplin',5,0,6],['virage',5,5,4],['virage',1,7,3]],r:[1,3.5],lo:1,k:[[5,0]]},
+ {d:[-4,-7,9],a:[0,7,1],o:[[0,-2,-3],[1,5,-6],[1,5,4]],c:[[3,-7],[-1,-5],[0,3]],s:[['looping',2,-3,5],['virage',4,-3,5],['canon',3,-7,3],['virage',0,4,2]],r:[-1,2],lo:1,q:['canon']},
+ {d:[-2,-6,8],a:[-1,4,6],o:[[2,-2,-2],[0,4,-4],[0,4,2]],c:[[0,7],[2,5],[1,-1]],s:[['virage',-5,0,7],['ascenseur',1,-1,2],['xylophone',4,-1,6],['trampoline',3,5,4],['virage',-1,7,7]],q:['ascenseur','xylophone'],k:[[-5,0]]},
+ {d:[-1,-7,10],a:[4,7,1],o:[[2,2,-5],[0,0,-1],[1,5,0]],c:[[4,2],[2,-2],[2,4]],s:[['looping',3,-1,6],['balancoire',5,3,5],['virage',0,2,3],['virage',2,4,3]],lo:1,k:[[0,2]]},
+ {d:[4,-7,9],a:[4,7,3],o:[[2,-5,6],[0,4,-2],[1,-3,-3]],c:[[-1,5],[2,6],[4,-5]],s:[['virage',5,-5,8],['tunnel',0,-6,6],['ascenseur',0,4,2],['virage',-2,5,4]],r:[0,2.5],q:['tunnel','ascenseur']},
+ {d:[-2,-7,10],a:[-2,6,1],o:[[0,5,2],[1,-4,-2],[1,0,-1]],c:[[1,-3],[1,5],[4,-2]],s:[['xylophone',-4,-5,8],['canon',-1,-4,6],['tunnel',5,-1,3],['virage',2,5,3]],q:['canon','tunnel','xylophone']}
+];
 let DEFI=-99;const jourN=()=>{let d='';try{d=MesJeux.today()}catch(e){}if(!/^\d{4}-\d\d-\d\d$/.test(d)){const t=new Date();return Math.floor(Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/864e5)}return Math.floor(Date.parse(d+'T00:00:00Z')/864e5)};
-function defiDuJour(){const j=jourN(),n=1000+j;if(n!==DEFI){if(DEFI>0)delete N[DEFI];DEFI=n;N[n]={n:'Défi du jour',auto:1,plus:2,f:[],...DEFIS[j%DEFIS.length]}}for(const c of['plans','pris','defis','bonus','vu','fait'])for(const k in S[c]||{})if(+k>999&&+k!==n)delete S[c][k]}
-const nomN=n=>n===DEFI?'Défi du jour':`${num(n)}. ${N[n].n}`,serie=()=>{const q=S.serie||{d:0,n:0},j=DEFI-1000;return q.d===j||q.d===j-1?q.n:0},prime=()=>30+5*Math.min(6,serie());
-const dispo=k=>!!(S.pieces[k]||niv>=0&&L.q&&L.q.includes(k)||niv===DEFI&&L.s.some(x=>x[0]===k)||CP&&CP.n===niv&&CP.t===k);
+/* Trois défis par jour. Le moyen porte le numéro 1000 + jour, le facile 100000 + jour, le difficile 200000 + jour. */
+const NIVD=[{n:'facile',b:100000,or:20,plus:3,l:DEFIS_F},{n:'moyen',b:1000,or:30,plus:2,l:DEFIS},{n:'difficile',b:200000,or:50,plus:1,l:DEFIS_H}],defiN=k=>NIVD[k].b+DEFI-1000,quelD=n=>NIVD.find(q=>q.b+DEFI-1000===n),estD=n=>!!quelD(n);
+function defiDuJour(){const j=jourN();if(1000+j!==DEFI){if(DEFI>0)for(const k of[0,1,2])delete N[defiN(k)];DEFI=1000+j;for(const q of NIVD)N[q.b+j]={n:'Défi '+q.n,auto:1,plus:q.plus,f:[],...q.l[j%q.l.length]}}for(const c of['plans','pris','defis','bonus','vu','fait'])for(const k in S[c]||{})if(+k>999&&!estD(+k))delete S[c][k]}
+const nomN=n=>estD(n)?'Défi '+quelD(n).n:`${num(n)}. ${N[n].n}`,serie=()=>{const q=S.serie||{d:0,n:0},j=DEFI-1000;return q.d===j||q.d===j-1?q.n:0},prime=n=>quelD(n).or+(S.serie&&S.serie.d===DEFI-1000?0:5*Math.min(6,serie()));/* le bonus de série se gagne une fois par jour */
+const dispo=k=>!!(S.pieces[k]||niv>=0&&L.q&&L.q.includes(k)||estD(niv)&&L.s.some(x=>x[0]===k)||CP&&CP.n===niv&&CP.t===k);
 const ouvert=i=>{const k=ordre.indexOf(i),v=ordre[k-1];return k<1||!!(S.fait[i]||S.passe[i]||S.fait[v]||S.passe[v]||(S.plans[i]||[]).some(p=>!p.fx))};
 const maxi=l=>l.s.filter(x=>typeof x!=='string').length+(l.plus||0);/* défi : autant de pièces que l'exemple ; deux de plus pour le défi du jour */
 const fixe=p=>p.fx&&niv!==LIBRE;
@@ -1230,7 +1318,7 @@ const memo=()=>{histo.push(JSON.stringify(P));if(histo.length>40)histo.shift()};
 const sauve=()=>{if(niv>=0&&!visite){S.plans[niv]=P;if(DUEL)try{sessionStorage.setItem('duel_'+DUEL,JSON.stringify(P))}catch(e){}garde()}};
 /* Prévenir avant de lancer : précis au début, puis de moins en moins (1 à 10 tout, 11 à 20 l'endroit, 21 à 30 un doute, ensuite rien) */
 let alerte=null,vuA='',foc=0;
-const aide=()=>niv===LIBRE?1:typeof DUEL!=='undefined'&&DUEL||niv===DEFI?2:niv<10?1:niv<20?2:niv<30?3:niv>40&&niv<46?2:4;
+const aide=()=>niv===LIBRE?1:typeof DUEL!=='undefined'&&DUEL||estD(niv)?2:niv<10?1:niv<20?2:niv<30?3:niv>40&&niv<46?2:4;
 function prevoit(){alerte=null;if(niv<0||b1||demo||aide()>3||!P[0].to)return;let b=null;for(const k of aigs()?[0,1,2,3]:[0]){b=nouvelle(P[0].i,k);let n=0;while(b.etat==='roule'&&n++<20000)pas(b);if(b.etat!=='gagne')break}
  if(b.etat!=='tombe'&&b.etat!=='recul'||b.i>=b.c.pts.length-1)return;const q=par(b.ici);if(!q)return;alerte={id:q.i,msg:b.msg}}
 function previens(){const c=alerte?alerte.id+alerte.msg+(par(alerte.id)||{}).h:'';if(c===vuA)return;vuA=c;if(!alerte)return;const a=aide();if(a<3)foc=2.8;dis(a===1?'Attention ! '+alerte.msg:a===2?'Attention, regarde bien le point d\'exclamation…':'Hum… je ne suis pas sûr que la bille arrive au bout.')}
@@ -1325,10 +1413,10 @@ function arret(){const roulait=!!b1;b1=null;if(suite.length&&aigs())tour+=suite.
 function finit(ms,t=0){const b=b1;setTimeout(()=>{if(b1!==b)return;if(suite.some(q=>!q.fini)&&t<14000)return finit(500,t+500);arret()},ms)}
 function gagne(){if(niv<0){b1=null;return}if(!demo){rates[niv]=0;CP=null}emotion('joie');if(DUEL){if(suivre)regarde('haut');const a=P.find(p=>p.t==='arrivee');artifice(V(a.x,yh(a.h),a.z));dis('Ta bille est arrivée ! Regarde tes points en haut.');duo(3);return}if(demo){const d=demo;dis('Voilà une solution. Il y en a plein d\'autres !');setTimeout(()=>{if(demo===d)arret()},1800);return}if(suivre)regarde('haut');/* pour voir le feu d'artifice */const ar=P.find(p=>p.t==='arrivee');artifice(V(ar.x,yh(ar.h),ar.z));if(visite){dis(`Bravo ${visite.nom} !`);finit(4200);return}
  if(niv===LIBRE){S.okLibre=empreinte(P);garde();const l=longueur(),mieux=l>(S.record||0);if(mieux){S.record=l;garde()}S.loops=Math.max(S.loops||0,b1.loops);badges();dis(mieux?`Nouveau record : ${l} mètres !`:`Bravo, ${l} mètres ! Ton record : ${S.record} mètres.`);finit(4200);return}
- const nv=!S.fait[niv],jd=niv===DEFI,g=jd?nv?prime():0:nv?15:3;if(jd&&nv)S.serie={d:DEFI-1000,n:serie()+1};S.fait[niv]=1;const nb=P.filter(p=>!p.fx&&relie(p)).length,D=S.defis[niv]=S.defis[niv]||{},gd=[];if(!D.p&&nb<=maxi(L)){D.p=1;gd.push(10)}if(!D.c&&(S.pris[niv]||[]).length>=L.c.length){D.c=1;gd.push(10)}
+ const nv=!S.fait[niv],jd=estD(niv),g=jd?nv?prime(niv):0:nv?15:3,j1=jd&&nv&&!(S.serie&&S.serie.d===DEFI-1000);if(j1)S.serie={d:DEFI-1000,n:serie()+1};S.fait[niv]=1;const nb=P.filter(p=>!p.fx&&relie(p)).length,D=S.defis[niv]=S.defis[niv]||{},gd=[];if(!D.p&&nb<=maxi(L)){D.p=1;gd.push(10)}if(!D.c&&(S.pris[niv]||[]).length>=L.c.length){D.c=1;gd.push(10)}
  const bo=Math.min(30,(b1.loops+b1.sauts)*5),pb=Math.max(0,bo-(S.bonus[niv]||0));if(pb)S.bonus[niv]=bo;S.loops=Math.max(S.loops||0,b1.loops);const gx=gd.length*10+pb;S.or+=gx;
  if(niv===0)S.tuto=1;S.or+=g;S.pts=S.pts||{};const pl=!jd&&!S.pts[niv]&&window.MesJeux&&MesJeux.session&&MesJeux.session();if(pl)S.pts[niv]=1;garde();argent();dis('Arrivée !');const n=niv;setTimeout(()=>{if(niv!==n||$('jeu').hidden||!b1||b1.etat!=='gagne')return;if(pl)try{Promise.resolve(MesJeux.award('bille',[[10,'Niveau '+num(n)+' réussi']])).then(x=>{if(!x){S.pts[n]=0;garde()}})}catch(e){}
-badges();$('fin-d').innerHTML=listeD(n);$('fin-t').textContent=(jd&&!(g+gx)?'Tu avais déjà réussi ce défi aujourd\'hui':`Tu gagnes ${g+gx} pièces d'or`)+(pb?`, dont ${pb} pour tes loopings et tes sauts`:'')+(pl?', et 10 points et 1 pièce pour le lanceur !':'.')+(jd?S.serie.n>1?` ${S.serie.n} jours de suite, bravo ! Reviens demain.`:' Reviens demain pour un nouveau défi !':'')+(n===DER?' Tu as terminé le dernier niveau, chapeau !':'');$('b-suite').textContent=n===DER||jd?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
+badges();$('fin-d').innerHTML=listeD(n);$('fin-t').textContent=(jd&&!(g+gx)?'Tu avais déjà réussi ce défi':`Tu gagnes ${g+gx} pièces d'or`)+(pb?`, dont ${pb} pour tes loopings et tes sauts`:'')+(pl?', et 10 points et 1 pièce pour le lanceur !':'.')+(jd?(j1&&S.serie.n>1?` ${S.serie.n} jours de suite, bravo !`:'')+(NIVD.every((q,k)=>S.fait[defiN(k)])?' Reviens demain pour de nouveaux défis !':' Essaie aussi un autre défi du jour !'):'')+(n===DER?' Tu as terminé le dernier niveau, chapeau !':'');$('b-suite').textContent=n===DER||jd?'Voir les niveaux':'Niveau suivant';$('fin').hidden=false},1500)}
 /* ---------- Galerie : chacun peut montrer son circuit du mode libre ; tout est dans la colonne « bille » de chaque joueur ---------- */
 let visite=null,gJ=0,gens=[];
 const serre=q=>q.map(p=>{const k=i=>i?q.findIndex(o=>o.i===i):-1,c=[p.t,p.x,p.z,p.h,k(p.to)];if(p.to2)c.push(k(p.to2));return c});
@@ -1339,7 +1427,7 @@ function ouvreCircuit(g){if(!g||typeof g!=='object'||!Array.isArray(g.p)||g.p.le
  if(q[0].t!=='depart'||q.filter(p=>p.t==='depart').length!==1||q.filter(p=>p.t==='arrivee').length!==1)return null;{/* jamais de boucle sans fin */const et={},tourne=p=>{if(et[p.i]===2)return false;if(et[p.i])return true;et[p.i]=1;for(const i of[p.to,p.to2])if(i&&tourne(q[i-1]))return true;et[p.i]=2;return false};if(q.some(tourne))return null}return{P:q,d:g.d,t:g.t,m:en(g.m,0,2000)?g.m:0}}
 function vignette(c){const m=[P,L,niv,sel,b1,vue,outil];let u='';try{P=c.P;L=N[LIBRE];niv=-1;sel=null;b1=null;outil=null;vue='haut';plateau(true);decor(c.d);videG(gC);sousM=[];dessine();gR.visible=false;const vb=bm.visible;bm.visible=false;gD.children.forEach(o=>o.visible=true);const f=sc.fog;sc.fog=null;rnd.setPixelRatio(1);rnd.setSize(480,300,false);cam.clearViewOffset();cam.aspect=1.6;cam.fov=30;cam.updateProjectionMatrix();cam.position.set(21,24,33);cam.lookAt(0,1.6,0);rnd.render(sc,cam);u=$('vue').toDataURL('image/jpeg',.84);bm.visible=vb;sc.fog=f}finally{[P,L,niv,sel,b1,vue,outil]=m;plateau(niv===LIBRE);rnd.setPixelRatio(finesse())}return u}
 /* Photo du circuit : la scène sans les boutons, avec une légende */
-function prendPhoto(){const g=[niv,sel,b1,vue,outil],W=1600,H=1200,e=LZ/8,o=document.createElement('canvas'),nom=(()=>{try{const q=MesJeux.session();return q&&q.pseudo||''}catch(x){return''}})(),m=longueur(),titre=visite?'Circuit de '+visite.nom:niv===LIBRE?'Mon circuit':niv===DEFI?'Défi du jour':`Niveau ${num(niv)} : ${L.n}`;o.width=W;o.height=H+130;
+function prendPhoto(){const g=[niv,sel,b1,vue,outil],W=1600,H=1200,e=LZ/8,o=document.createElement('canvas'),nom=(()=>{try{const q=MesJeux.session();return q&&q.pseudo||''}catch(x){return''}})(),m=longueur(),titre=visite?'Circuit de '+visite.nom:niv===LIBRE?'Mon circuit':estD(niv)?nomN(niv)+' du jour':`Niveau ${num(niv)} : ${L.n}`;o.width=W;o.height=H+130;
  const cv=cam.clone(),f=sc.fog,vb=bm&&bm.visible;try{niv=-1;sel=null;b1=null;outil=null;vue='haut';dessine();gR.visible=false;if(bm)bm.visible=false;gD.children.forEach(x=>x.visible=true);sc.fog=null;rnd.setPixelRatio(1);rnd.setSize(W,H,false);cam.clearViewOffset();cam.aspect=W/H;cam.fov=30;cam.updateProjectionMatrix();cam.position.set(14.5*e,15*e,21.5*e);cam.lookAt(0,1.9,0);rnd.render(sc,cam);const x=o.getContext('2d');x.drawImage($('vue'),0,0);
   x.fillStyle='#ffd3de';x.fillRect(0,H,W,130);x.fillStyle='#232c63';x.textBaseline='middle';x.font='800 58px "Baloo 2","Trebuchet MS",sans-serif';x.fillText('Bille en tête',44,H+70);x.font='700 40px "Baloo 2","Trebuchet MS",sans-serif';x.textAlign='right';x.fillText([titre,m+' mètres',!visite&&nom?'par '+nom:''].filter(Boolean).join('  ·  '),W-44,H+70,1050)
  }finally{[niv,sel,b1,vue,outil]=g;sc.fog=f;if(bm)bm.visible=vb;rnd.setPixelRatio(finesse());const v=vue,r=[or.a,or.b,or.r];regarde(v);[or.a,or.b,or.r]=r;gR.visible=v==='cote'&&niv>=0;maj()}return o}
@@ -1376,12 +1464,12 @@ const cartesD=()=>Object.entries(DECORS).map(([k,d])=>carte(k,d,S.decor===k?'pri
 let voulu='';
 function prendD(k,info){const d=DECORS[k];if(!S.decors[k]){if(S.or<d.p)return info.textContent=`Il te manque ${d.p-S.or} pièces d'or pour « ${d.n} ».`;if(voulu!==k){voulu=k;return info.textContent=`« ${d.n} » coûte ${d.p} pièces d'or. Touche encore pour le débloquer.`}S.or-=d.p;S.decors[k]=1;SON.drapeau()}voulu='';S.decor=k;info.textContent=`Décor choisi : ${d.n}.`;garde();argent()}
 const vues={};function vueD(k){if(vues[k])return vues[k];const s=new T.Scene(),c=new T.PerspectiveCamera(24,2.4,.1,60),g=new T.Group();c.position.set(0,3.4,11.5);c.lookAt(0,1.2,0);s.add(new T.HemisphereLight('#fff','#e8b8a0',2.2));const l=new T.DirectionalLight('#fff',2.3);l.position.set(-3,6,6);s.add(l,g);[1,0,2].forEach((o,i)=>{const q=obstacle(o,k);q.position.x=(i-1)*2.7;q.rotation.y=.2;g.add(q)});rp=rp||new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});rp.setSize(384,160);rp.render(s,c);return vues[k]=rp.domElement.toDataURL()}
-function listes(){defiDuJour();{const f=S.fait[DEFI],n=serie();$('b-defi').textContent=f?'Défi du jour : réussi !':`Défi du jour : ${prime()} pièces d'or`;$('defi-info').textContent=f?`${n>1?n+' jours de suite ! ':''}Un nouveau défi t'attend demain, avec ${prime()} pièces d'or à gagner.`:`Un circuit différent chaque jour, le même pour toute la famille. ${n?n+(n>1?' jours':' jour')+' de suite : réussis aujourd\'hui pour continuer ta série !':'Reviens plusieurs jours de suite pour gagner plus.'}`}
+function listes(){defiDuJour();{const n=serie(),fait=NIVD.filter((q,k)=>S.fait[defiN(k)]).length;$('l-defi').innerHTML=NIVD.map((q,k)=>{const f=S.fait[defiN(k)];return`<button data-k="${k}" ${f?'aria-pressed="true"':''}><b>${q.n[0].toUpperCase()+q.n.slice(1)}</b><em>${f?'Réussi !':prime(defiN(k))+' pièces d\'or'}</em></button>`}).join('');$('defi-info').textContent=fait===3?`Les trois réussis, bravo ! ${n>1?n+' jours de suite. ':''}Trois nouveaux défis t'attendent demain.`:`Trois circuits différents chaque jour, les mêmes pour toute la famille. ${n?n+(n>1?' jours':' jour')+' de suite'+(S.serie.d===DEFI-1000?' !':' : réussis-en un aujourd\'hui pour continuer ta série !'):'Reviens plusieurs jours de suite pour gagner plus.'}`}
  const l=ordre,f=l.filter(i=>S.fait[i]).length,q=l.reduce((n,i)=>n+['c','p'].filter(k=>(S.defis[i]||{})[k]).length,0);$('compte').firstElementChild.textContent=`${f} niveau${f>1?'x':''} sur ${l.length}, ${q} défi${q>1?'s':''} sur ${l.length*2}`;$('compte').querySelector('i').style.width=100*f/l.length+'%';$('l-decors').innerHTML=cartesD();
  $('l-niveaux').innerHTML=ordre.map(i=>`<button data-n="${i}" class="${S.fait[i]?'fait':S.passe[i]?'saute':i===ordre.find(k=>!S.fait[k]&&!S.passe[k])?'ici':ouvert(i)?'':'ferme'}" aria-label="Niveau ${num(i)}${S.fait[i]?', réussi':S.passe[i]?', passé':ouvert(i)?'':', fermé'}">${num(i)}${PORTE(N[i])?'<i class="cad"></i>':''}${N[i].r?'<i class="eau"></i>':''}<span class="pts">${['c','p'].map(k=>`<i class="${(S.defis[i]||{})[k]?'ok':''}"></i>`).join('')}</span></button>`).join('')}
 $('l-decors').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){prendD(k,$('d-info'));listes()}};
 $('s-decors').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(k){prendD(k,$('b-info'));magasin();$('b-info').scrollIntoView({block:'nearest'})}};
-$('b-defi').onclick=()=>{defiDuJour();va('jeu');ouvre(DEFI)};
+$('l-defi').onclick=e=>{const b=e.target.closest('button');if(!b)return;defiDuJour();va('jeu');ouvre(defiN(+b.dataset.k))};
 $('b-libre').onclick=()=>{va('jeu');ouvre(LIBRE)};
 $('l-niveaux').onclick=e=>{const n=e.target.closest('button')?.dataset.n;if(n!=null){if(!ouvert(+n)){$('n-info').textContent=`Le niveau ${num(+n)} est encore fermé. Réussis le niveau d'avant, ou passe-le pour ${PASSE} pièces d'or : le bouton est dans son menu.`;$('n-info').scrollIntoView({block:'center'});return}va('jeu');ouvre(+n)}};
 const manque=k=>{const q=PACKS[k];return[[DECORS,'decors',q.d],[FEUX,'feux',q.f],[BILLES,'billes',q.b],[TRAINES,'traines',q.t],[FONDS.matieres,'sols',q.s.split(':')[0]]].filter(([,c,i])=>!S[c][i]).map(([l,c,i])=>[c,i,l[i].p])},prixP=k=>Math.round(manque(k).reduce((n,x)=>n+x[2],0)*.65/5)*5,packMis=q=>S.decor===q.d&&S.feu===q.f&&S.bille===q.b&&S.traine===q.t&&S.sol===q.s;
@@ -1430,7 +1518,7 @@ $('b-jouer').onclick=()=>va('niveaux');$('b-boutique').onclick=()=>{retour=-1;va
 $('b-magasin').onclick=$('b-or').onclick=()=>{if(b1)return;retour=niv;va('boutique')};
 $('b-bn').onclick=()=>{retour='niveaux';va('boutique')};
 $('b-retour').onclick=()=>{if(retour==='niveaux')return va('niveaux');if(retour<0)return va('accueil');va('jeu');ouvre(retour)};
-$('lancer').onclick=lance;$('b-vite').onclick=()=>{vite=!vite;$('b-vite').textContent=vite?'Normal':'Accélérer';$('b-vite').setAttribute('aria-pressed',vite)};$('b-suite').onclick=()=>{if(niv===DER||niv===DEFI){b1=null;va('niveaux')}else ouvre(suivantN(niv))};$('b-encore').onclick=()=>{$('fin').hidden=true;relance=null;arret();dis('À toi de rejouer !')};
+$('lancer').onclick=lance;$('b-vite').onclick=()=>{vite=!vite;$('b-vite').textContent=vite?'Normal':'Accélérer';$('b-vite').setAttribute('aria-pressed',vite)};$('b-suite').onclick=()=>{if(niv===DER||estD(niv)){b1=null;va('niveaux')}else ouvre(suivantN(niv))};$('b-encore').onclick=()=>{$('fin').hidden=true;relance=null;arret();dis('À toi de rejouer !')};
 $('b-annule').onclick=()=>{if(!histo.length)return;P=JSON.parse(histo.pop());if(!par(sel))sel=P[0].i;sauve();maj()};
 $('b-vide').onclick=()=>{memo();vide(L);sel=P[0].i;relance=null;sauve();maj();dis('On repart de zéro. « Annuler » remet ton circuit.')};
 $('b-ex').onclick=()=>{/* démonstration : on regarde, sans rien gagner, puis on retrouve son circuit */
@@ -1459,14 +1547,14 @@ const AIDES={aiguillage:['L\'aiguillage','<path d="M8 78h110M150 70Q190 60 220 3
  xylophone:['Le xylophone','<path d="M10 60l300 44M10 92l300 44" stroke="#ff86ab"/>'+['#ff5c6c','#ff9d42','#ffd83d','#5fcf80','#4ac3e0','#5a8bff','#a77bf0'].map((c,i)=>`<path d="M${40+i*38} ${50+i*6}v${64-i*4}" stroke="${c}" stroke-width="20" stroke-linecap="butt"/>`).join('')+'<circle cx="60" cy="50" r="11" fill="#ff5c8a" stroke="none"/>',['Il pose des lames de couleur sur le rail qui le suit.','La bille joue une note sur chaque lame.','Plus ce rail est long, plus la mélodie est longue !']]};
 function aideP(k){S.vuP=S.vuP||{};S.vuP[k]=1;garde();const[t,d,l]=AIDES[k];$('r-t').textContent=t;$('r-d').hidden=true;$('regles').classList.add('piece');$('r-l').innerHTML=`<li class="croq"><svg viewBox="0 0 320 150" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">${d}</svg></li>`+l.map((x,i)=>`<li><b style="background:#232c63">${i+1}</b><span>${x}</span></li>`).join('');$('regles').hidden=false}
 function regles(){$('regles').classList.remove('piece');if(niv===LIBRE){S.vu=S.vu||{};S.vu[niv]=1;garde();$('r-t').textContent='Mode libre';$('r-d').hidden=true;$('r-l').innerHTML='<li><b style="background:#16805f">Départ</b><span>Tu peux le glisser et changer sa hauteur.</span></li><li><b style="background:#ffc83d;color:#232c63">Arrivée</b><span>Elle se déplace aussi !</span></li><li><b style="background:#232c63">Mètres</b><span>La longueur de ton circuit s\'affiche en haut. Bats ton record en faisant arriver la bille !</span></li>';$('regles').hidden=false;return}
-S.vu=S.vu||{};S.vu[niv]=1;garde();$('r-t').textContent=niv===DEFI?'Défi du jour':`Niveau ${num(niv)} : ${L.n}`;
+S.vu=S.vu||{};S.vu[niv]=1;garde();$('r-t').textContent=estD(niv)?nomN(niv)+' du jour':`Niveau ${num(niv)} : ${L.n}`;
  const l=[['Départ','#16805f','#fff','La bille part d\'ici.']];if(L.f.length)l.push(['Drapeau','#d62f68','#fff','Pas obligatoire ! Si tu y passes et que la bille tombe après, elle repart d\'ici.']);l.push(['Arrivée','#ffc83d','#232c63','La bille doit finir ici.']);
- if(L.k)l.splice(-1,0,[L.k.length>1?'Clés':'Clé','#7a4fd0','#fff',L.k.length>1?'Passe par toutes les clés pour ouvrir la porte de l\'arrivée.':'Passe par la clé pour ouvrir la porte de l\'arrivée.']);if(L.r)l.splice(1,0,['Rivière','#1c8fc9','#fff',(L.q&&L.q.includes('canon')?'Un rail ne peut pas la traverser. Le canon, si !':L.q&&L.q.includes('tunnel')?'Un rail ne peut pas la traverser. Passe dessous avec le tunnel !':'Un rail ne peut pas la traverser. Saute par-dessus avec un tremplin !')]);if(L.lo)l.splice(-1,0,['Porte','#7a4fd0','#fff',L.lo>1?`Elle s'ouvre quand la bille a fait ${L.lo} loopings.`:'Elle s\'ouvre quand la bille a fait un looping.']);if(L.q)l.splice(-1,0,['Porte','#7a4fd0','#fff',`Elle s'ouvre quand la bille est passée par ${L.q.map(k=>LE[k]).join(' et ')}.`]);{const pr=(niv===DEFI?[...new Set(L.s.map(x=>x[0]))]:L.q||[]).filter(k=>k!=='virage'&&!S.pieces[k]);if(pr.length)l.push(['Prêté','#16805f','#fff',`Ici, tu peux utiliser gratuitement : ${pr.map(k=>PIECES[k].n.toLowerCase()).join(', ')}.`])}const mq=[L.r&&!(L.q||[]).some(k=>k==='canon'||k==='tunnel')&&'tremplin',L.lo&&'looping'].filter(k=>k&&!dispo(k));if(mq.length)l.push(['À acheter','#c2370f','#fff',`Il te faut : ${mq.map(k=>PIECES[k].n.toLowerCase()+' ('+PIECES[k].p+' pièces d\'or)').join(' et ')}. Touche ton compteur de pièces d'or pour aller à la boutique.`]);
+ if(L.k)l.splice(-1,0,[L.k.length>1?'Clés':'Clé','#7a4fd0','#fff',L.k.length>1?'Passe par toutes les clés pour ouvrir la porte de l\'arrivée.':'Passe par la clé pour ouvrir la porte de l\'arrivée.']);if(L.r)l.splice(1,0,['Rivière','#1c8fc9','#fff',(L.q&&L.q.includes('canon')?'Un rail ne peut pas la traverser. Le canon, si !':L.q&&L.q.includes('tunnel')?'Un rail ne peut pas la traverser. Passe dessous avec le tunnel !':'Un rail ne peut pas la traverser. Saute par-dessus avec un tremplin !')]);if(L.lo)l.splice(-1,0,['Porte','#7a4fd0','#fff',L.lo>1?`Elle s'ouvre quand la bille a fait ${L.lo} loopings.`:'Elle s\'ouvre quand la bille a fait un looping.']);if(L.q)l.splice(-1,0,['Porte','#7a4fd0','#fff',`Elle s'ouvre quand la bille est passée par ${L.q.map(k=>LE[k]).join(' et ')}.`]);{const pr=(estD(niv)?[...new Set(L.s.map(x=>x[0]))]:L.q||[]).filter(k=>k!=='virage'&&!S.pieces[k]);if(pr.length)l.push(['Prêté','#16805f','#fff',`Ici, tu peux utiliser gratuitement : ${pr.map(k=>PIECES[k].n.toLowerCase()).join(', ')}.`])}const mq=[L.r&&!(L.q||[]).some(k=>k==='canon'||k==='tunnel')&&'tremplin',L.lo&&'looping'].filter(k=>k&&!dispo(k));if(mq.length)l.push(['À acheter','#c2370f','#fff',`Il te faut : ${mq.map(k=>PIECES[k].n.toLowerCase()+' ('+PIECES[k].p+' pièces d\'or)').join(' et ')}. Touche ton compteur de pièces d'or pour aller à la boutique.`]);
  $('r-d').hidden=false;$('r-dl').innerHTML=listeD(niv);
  $('r-l').innerHTML=l.map(([a,f,c,t])=>`<li><b style="background:${f};color:${c}">${a}</b><span>${t}</span></li>`).join('')+'<li><b style="background:#232c63">Mur</b><span>Ses nombres montrent la hauteur : 0 par terre, 10 tout en haut.</span></li>';$('regles').hidden=false}
 $('b-ok').onclick=()=>$('regles').hidden=true;$('b-regles').onclick=regles;
 const menu=o=>{$('menu').hidden=!o;$('b-menu').setAttribute('aria-expanded',o);$('b-menu').textContent=o?'Fermer':'Menu'};
-let sur=0;const boutonP=()=>{const o=niv>=0&&niv!==LIBRE&&!visite&&!DUEL&&!S.fait[niv]&&!S.passe[niv]&&niv!==DER&&niv!==DEFI,b=$('b-passe');b.hidden=!o;b.textContent=sur?`Oui, passer : ${PASSE} pièces`:`Passer : ${PASSE} pièces`};
+let sur=0;const boutonP=()=>{const o=niv>=0&&niv!==LIBRE&&!visite&&!DUEL&&!S.fait[niv]&&!S.passe[niv]&&niv!==DER&&!estD(niv),b=$('b-passe');b.hidden=!o;b.textContent=sur?`Oui, passer : ${PASSE} pièces`:`Passer : ${PASSE} pièces`};
 $('b-passe').onclick=e=>{if(S.or<PASSE){sur=0;dis(`Il te manque ${PASSE-S.or} pièces d'or pour passer ce niveau.`);return}if(!sur){sur=1;e.stopPropagation();boutonP();return dis(`Passer ce niveau coûte ${PASSE} pièces d'or. Il ne donne pas de points, mais tu pourras y revenir. Touche encore pour confirmer.`)}sur=0;if(b1)arret();S.or-=PASSE;S.passe[niv]=1;garde();argent();SON.drapeau();const n=num(niv);ouvre(suivantN(niv));dis(`Niveau ${n} passé ! Voici le suivant.`)};
 $('b-menu').onclick=()=>{sur=0;boutonP();menu($('menu').hidden)};$('menu').addEventListener('click',()=>menu(false));$('vue').addEventListener('pointerdown',()=>menu(false));
 $('b-cam').onclick=()=>{const l=Object.keys(VUES);if(b1){prefB=l[(l.indexOf(prefB)+1)%3];regarde(prefB)}else{pref=pref==='cote'?'haut':'cote';outil=null;regarde(pref);maj()}};
