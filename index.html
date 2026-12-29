@@ -2526,6 +2526,9 @@
       <div class="ad-card"><h3>🔠 Taille du texte</h3>
       <div style="display:flex;gap:8px;">${bt("p", "Petit", 13)}${bt("n", "Normal", 15)}${bt("g", "Grand", 18)}</div>
       <p class="vt-sub">S'applique à tout « Mes Jeux » (pas à l'intérieur des jeux). Gardé sur ce téléphone.</p></div>
+      <div class="ad-card"><h3>📲 Écran d'accueil</h3>
+      <button class="ad-b" style="width:100%;padding:11px;" onclick="guideInstall()">📲 Installer sur l'écran d'accueil</button>
+      <p class="vt-sub">Montre comment mettre « Mes Jeux » comme une vraie app sur ton téléphone (iPhone : bouton Partager de Safari).</p></div>
       <div class="ad-card"><h3>🎞️ Transitions</h3>
       <div style="display:flex;gap:8px;">${ba("1", "Douces ✨")}${ba("0", "Aucune")}</div>
       <p class="vt-sub">Un petit fondu entre les pages et à l'ouverture des fenêtres. Coupé automatiquement si ton téléphone est réglé sur « réduire les animations ».</p></div>`;
@@ -5568,20 +5571,23 @@
   })();
 </script>
 <script>
-/* App sur l'écran d'accueil : mode hors-ligne + petit guide d'installation (une seule fois) */
+/* App sur l'écran d'accueil : mode hors-ligne + guide d'installation (auto une seule fois sur iPhone, ou à la demande dans les Réglages) */
 (function () {
   if ("serviceWorker" in navigator) addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+  function guide() {
+    if (document.getElementById("guideInstall")) return;
+    var d = document.createElement("div"); d.id = "guideInstall";
+    d.style.cssText = "position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;max-width:440px;margin:0 auto;background:#2a1445;color:#fff;border:2px solid #f4c04e;border-radius:16px;padding:14px 16px;font:600 14px/1.45 -apple-system,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)";
+    d.innerHTML = '<div style="font-size:16px;font-weight:800;margin-bottom:6px">📲 Garde Mes Jeux sur ton écran !</div>1. Touche <b>Partager</b> <span style="font-size:17px">⬆️</span> en bas de Safari<br>2. Choisis <b>« Sur l’écran d’accueil »</b><br>3. Touche <b>Ajouter</b> 🎉<div style="text-align:right;margin-top:10px"><button style="background:#f4c04e;color:#2a1445;border:0;border-radius:10px;padding:8px 16px;font:800 14px -apple-system,sans-serif">J’ai compris</button></div>';
+    d.querySelector("button").onclick = function () { try { localStorage.setItem("mesjeux_a2hs", "1"); } catch (e) {} d.remove(); };
+    document.body.appendChild(d);
+  }
+  window.guideInstall = guide;
   try {
     var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     var app = navigator.standalone || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
     if (!ios || app || localStorage.getItem("mesjeux_a2hs")) return;
-    setTimeout(function () {
-      var d = document.createElement("div");
-      d.style.cssText = "position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:900;max-width:440px;margin:0 auto;background:#2a1445;color:#fff;border:2px solid #f4c04e;border-radius:16px;padding:14px 16px;font:600 14px/1.45 -apple-system,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.5)";
-      d.innerHTML = '<div style="font-size:16px;font-weight:800;margin-bottom:6px">📲 Garde Mes Jeux sur ton écran !</div>1. Touche <b>Partager</b> <span style="font-size:17px">⬆️</span> en bas de Safari<br>2. Choisis <b>« Sur l’écran d’accueil »</b><br>3. Touche <b>Ajouter</b> 🎉<div style="text-align:right;margin-top:10px"><button style="background:#f4c04e;color:#2a1445;border:0;border-radius:10px;padding:8px 16px;font:800 14px -apple-system,sans-serif">J’ai compris</button></div>';
-      d.querySelector("button").onclick = function () { try { localStorage.setItem("mesjeux_a2hs", "1"); } catch (e) {} d.remove(); };
-      document.body.appendChild(d);
-    }, 4000);
+    setTimeout(guide, 4000);
   } catch (e) {}
 })();
 </script>
