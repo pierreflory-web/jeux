@@ -4103,7 +4103,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "263";
+  const VERSION = "264";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5253,7 +5253,8 @@
     { v: 258, l: "🎁 Packs plus généreux (Ménagerie, Styliste, Chance, Cadeau, Cosy, images) · un pack contenant l'avatar en promo du jour est moins cher ce jour-là" },
     { v: 259, l: "🛠️ Avatar en haut de l'accueil : plus de rond blanc en « cadre seul » ni sans cadre" },
     { v: 262, l: "🛠️ Avatar : fond « Rempli » toujours jaune, plus de rond blanc resté d'un ancien choix" },
-    { v: 263, l: "🛠️ Avatar : « Rempli » prolonge la couleur du cadre ; « Cadre seul » ne garde que l'anneau" }
+    { v: 263, l: "🛠️ Avatar : « Rempli » prolonge la couleur du cadre ; « Cadre seul » ne garde que l'anneau" },
+    { v: 264, l: "🎁 5 nouveaux packs : Printemps 🌸, Aventurier 🧭, Jackpot 🎰, Chat 🐱 et Imaginaire 🦄 · 3 nouvelles images à 40 🪙 · nouvelle image du Nouvel An" }
   ];
   const nouvPretes = () => NOUVEAUTES.filter(n => !n.si || n.si());
   const nouvV = () => Math.max(...nouvPretes().map(n => n.v));
