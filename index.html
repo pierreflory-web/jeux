@@ -2508,9 +2508,20 @@
     if (!$("scr-main").hidden) showMain();
     if (!$("scr-profil").hidden && $("profilTitre").textContent.includes("Réglages")) renderReglages();
   }
-  function demanderGenre() {
+  // Ne redemande JAMAIS un choix déjà fait : on le retrouve dans le profil, sinon dans la mémoire de l'appareil (et on le remet alors dans le profil).
+  async function demanderGenre() {
     if (!me || ((me.stats || {}).genre)) return;
-    try { const g = localStorage.getItem("mesjeux_genre_" + me.id); if (g) { me = { ...me, stats: { ...(me.stats || {}), genre: g } }; return; } } catch {}
+    let loc = ""; try { loc = localStorage.getItem("mesjeux_genre_" + me.id) || ""; } catch {}
+    if (loc) {
+      me = { ...me, stats: { ...(me.stats || {}), genre: loc } };
+      try { const row = await fetchPlayer(me.id); if (row && !(row.stats || {}).genre) await updatePlayer(me.id, { stats: { ...(row.stats || {}), genre: loc } }); } catch {}
+      return;
+    }
+    // avant de demander, on vérifie sur le serveur que le choix n'y est pas déjà (cas d'une version de profil un peu ancienne)
+    try {
+      const row = await fetchPlayer(me.id), g = row && (row.stats || {}).genre;
+      if (g) { me = { ...me, stats: { ...(me.stats || {}), genre: g } }; try { localStorage.setItem("mesjeux_genre_" + me.id, g); } catch {} return; }
+    } catch { return; /* pas de réseau : on ne dérange pas */ }
     if (!$("revealModal").hidden) return;
     $("genreModal").hidden = false;
   }
