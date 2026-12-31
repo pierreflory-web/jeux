@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<link rel="icon" href="../ecole.svg">
+<title>Mes dialogues</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcb3d,#0e1f5c);--ink:light-dark(#10246b,#fff3cf);--card:light-dark(#fff,#1a2f7a);--btn:light-dark(#1b3fb5,#ffcb3d);--on:light-dark(#fff,#10246b);--me:light-dark(#d8324a,#c92c45);--bad:light-dark(#d8324a,#ff8fa0);--en:light-dark(#1b3fb5,#2f57d6);--line:color-mix(in srgb,var(--ink) 22%,transparent)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1040px;margin:auto;padding:20px 16px 48px}
+h1{font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0}h2{font-size:24px;line-height:1.2;margin:0 0 8px}h3{font-size:19px;line-height:1.25;margin:0}p{margin:0 0 10px}
+button,input,select,textarea{font:inherit;color:inherit;max-width:100%}
+button{min-height:44px;padding:8px 16px;border:0;border-radius:12px;background:var(--btn);color:var(--on);font-weight:500;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.alt{background:none;color:var(--ink);border:2px solid var(--ink)}button.lk{background:none;color:inherit;text-decoration:underline;padding:4px 8px}
+input[type=text],textarea,select{border:2px solid var(--ink);border-radius:12px;background:var(--card);padding:9px 12px;min-height:44px}input[type=text],textarea{width:100%}
+:focus-visible{outline:3px solid var(--me);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}.box{background:var(--card);border-radius:18px;padding:18px 20px;margin-top:16px}.c{display:flex;align-items:center;gap:8px;min-height:44px}.c input{width:20px;height:20px;flex:none}small{font-size:14px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.conf{display:none}}
+</style></head><body><main>
+<style>
+header{display:flex;flex-wrap:wrap;gap:12px 20px;justify-content:space-between;align-items:center}nav{display:flex;flex-wrap:wrap;gap:6px}nav button{background:none;color:var(--ink)}nav button[aria-current]{background:var(--ink);color:var(--bg)}
+.today{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}.big{font-size:56px;font-weight:700;line-height:1}
+.langs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}.lang{border-radius:18px;overflow:hidden;background:var(--card)}.lang h2{margin:0;padding:14px 20px;color:#fff;background:var(--me)}.lang.en h2{background:var(--en)}.lang>p{padding:14px 20px;margin:0}
+.les{padding:14px 20px;border-top:1px solid var(--line)}.les:first-of-type{border:0}.les p{margin:2px 0 8px}
+</style>
+<p><a href="../" style="color:inherit;display:inline-block;padding:10px 0">← Mes Jeux</a></p>
+<header><h1>Mes dialogues</h1><nav><button data-a="home" data-v="home">Mes leçons</button><button data-a="add" data-v="add">Ajouter</button></nav></header>
+<p id="note" class="box" role="status" hidden></p>
+<div id="view"><p class="box">Je cherche tes leçons…</p></div>
+<style>
+#duo{border-radius:18px;margin-top:12px;background:linear-gradient(var(--ink),var(--ink)) 60% 0/2px 100% no-repeat,var(--card);overflow:hidden}
+.r{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr)}.r>*{padding:10px 16px 0}.r.same>*{padding-top:3px}.same .who{display:none}.head{border-bottom:2px solid var(--ink)}.head h2{font-size:19px;margin:0;padding-block:10px}
+#log{height:400px;overflow-y:auto;padding:4px 0 12px}.m{display:flex;flex-direction:column}.who{font-size:14px;font-weight:700;line-height:1.3;margin:0 4px 3px}.moi{align-self:flex-end;color:var(--bad)}
+.b{max-width:88%;padding:10px 14px;border-radius:16px;background:var(--bg);align-self:flex-start;overflow-wrap:anywhere}.b small{display:block}.nofr .b small{display:none}.b.me{align-self:flex-end;background:var(--me);color:#fff}.b.me.no{background:none;color:var(--ink);border:2px dashed var(--bad)}
+.k{align-self:center;display:flex;align-items:center;gap:4px}.k>div{flex:1;overflow-wrap:anywhere}.k p{margin:0}
+.play{flex:none;width:44px;height:44px;padding:0;background:none}.play::before{content:"";display:block;margin:auto;width:0;border:8px solid transparent;border-left:13px solid var(--btn);border-right:0}
+.bad{text-decoration:underline wavy var(--bad) 2px;text-underline-offset:4px}.cut{text-decoration:line-through var(--bad) 2px}.me:not(.no) .bad,.me:not(.no) .cut{text-decoration-color:#fff}.good{font-weight:700;background:var(--bg);border-radius:5px;padding:0 4px}
+.dots{display:flex;gap:5px;padding:16px}.dots i{width:8px;height:8px;border-radius:50%;background:var(--ink);animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.2s}.dots i:nth-child(3){animation-delay:.4s}@keyframes dot{0%,60%,100%{opacity:.25}30%{opacity:1}}
+#line{display:flex;gap:12px;justify-content:space-between;align-items:baseline;margin-top:12px}#tip{margin:0;font-weight:500;min-height:1.5em}.stars{flex:none;margin:0;font-size:24px;line-height:1;white-space:nowrap}
+form.say{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}form.say input{flex:1 1 200px;width:auto}.mic{background:var(--me);color:#fff}
+.list{list-style:none;margin:8px 0 14px;padding:0}.list li{display:flex;flex-wrap:wrap;gap:2px 14px;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line)}
+.flip{display:grid;place-content:center;width:100%;min-height:220px;font-size:32px;line-height:1.2;text-align:center;background:var(--bg);color:var(--ink);margin:12px 0;overflow-wrap:anywhere}.flip small{font-size:15px;font-weight:400;margin-top:10px}
+.ed{display:grid;grid-template-columns:110px minmax(0,1fr) minmax(0,1fr) 44px;gap:8px;padding:8px 0;border-top:1px solid var(--line);align-items:center}.ed button{padding:0}.fld{display:grid;gap:4px;margin-bottom:12px}
+.ask{font-size:24px;line-height:1.3;font-weight:500;margin:8px 0}
+.conf{position:fixed;top:-20px;width:10px;height:16px;z-index:9;pointer-events:none;animation:fall linear forwards}@keyframes fall{to{transform:translate(var(--x),110vh) rotate(var(--a))}}
+@media(max-width:560px){#duo{background:var(--card)}#duo .r{grid-template-columns:minmax(0,1fr)}.head h2:last-child{display:none}.k:has(.f){display:none}.k{justify-content:flex-end;text-align:right}.k>div{flex:0 1 auto}.ed{grid-template-columns:minmax(0,1fr) 44px}.ed input{grid-column:1/-1}.ed>span{grid-row:1}.ed>button{grid-row:1;grid-column:2}.stars{font-size:19px}}
+</style>
+</main>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),wait=t=>new Promise(r=>setTimeout(r,t));
+// rangement par joueur du lanceur, sur cet appareil
+const joueur=(()=>{try{return JSON.parse(localStorage.getItem('mesjeux_session'))?.id??'invite'}catch{return'invite'}})(),cle=k=>'ecole-'+joueur+'-'+k;
+const local={get(k,d){try{return JSON.parse(localStorage.getItem(cle(k)))??d}catch{return d}},set(k,v){try{localStorage.setItem(cle(k),JSON.stringify(v));return true}catch{return false}}};
+const LANG={es:"espagnol",en:"anglais"},NIV=['','Facile','Moyen','Difficile'],WAIT={normal:2200,faute:4200,suite:1600};
+const pref=Object.assign({classe:'',lvl:1,oral:false,sens:'fr'},local.get('pref',{}));pref.oral=false;
+const save=()=>local.set('pref',pref);
+const day=(n=0)=>{const d=new Date();d.setDate(d.getDate()+n);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const note=t=>{$('note').textContent=t||'';$('note').hidden=!t};
+
+/* ---------- comparer deux phrases ---------- */
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/['’]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/ +/g,' ').trim();
+const low=w=>w.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]/gu,'');
+const dist=(a,b)=>{let p=[...Array(b.length+1).keys()];for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}return p[b.length]};
+const words=s=>s.normalize('NFC').replace(/\s+([?!.,:;…]+)/g,'$1').replace(/([.…,!?])(?=[\p{L}¿¡])/gu,'$1 ').split(/\s+/).filter(low);
+const align=(s,ref)=>{const a=words(s),b=words(ref),D=[],sub=(x,y)=>{x=low(x);y=low(y);if(x===y)return 0;const g=dist(norm(x),norm(y))/Math.max(x.length,y.length);return g<=.5?.1+g:3};
+  for(let i=0;i<=a.length;i++){D[i]=[];for(let j=0;j<=b.length;j++)D[i][j]=!i?j:!j?i:Math.min(D[i-1][j]+1,D[i][j-1]+1,D[i-1][j-1]+sub(a[i-1],b[j-1]))}
+  const o=[];let i=a.length,j=b.length;while(i||j){if(i&&j&&Math.abs(D[i][j]-D[i-1][j-1]-sub(a[i-1],b[j-1]))<1e-9){i--;j--;o.unshift([a[i],b[j],low(a[i])===low(b[j])])}else if(i&&Math.abs(D[i][j]-D[i-1][j]-1)<1e-9){i--;o.unshift([a[i],'',false])}else{j--;o.unshift(['',b[j],false])}}return o};
+const missing=(s,line)=>{const a=norm(s),b=norm(line),w=a.split(' '),A=a.replace(/ /g,''),B=b.replace(/ /g,'');if(w.length>=b.split(' ').length&&dist(A,B)<=1||dist(A,B)/B.length<=.12)return 0;
+  return b.split(' ').filter(x=>{const m=x.length<4?0:Math.floor(x.length/3),k=w.findIndex(y=>dist(x,y)<=m);if(k<0)return true;w.splice(k,1)}).length};
+const count=s=>norm(s).split(' ').length;
+const left=o=>o.filter(x=>x[0]).map(([a,b,k])=>k?esc(a):`<span class="${b?'bad':'cut'}">${esc(a)}</span>`).join(' ');
+const right=(o,hide)=>o.filter(x=>x[1]).map(([a,b,k])=>k?esc(b):hide&&!a?'<span class="good">____</span>':`<span class="good">${esc(b)}</span>`).join(' ');
+
+/* ---------- services : garder, demander à Claude, parler, dicter ---------- */
+let dic=null,lessons=[],ready=false;
+const clone=x=>JSON.parse(JSON.stringify(x));
+const keep=async l=>{const i=lessons.findIndex(x=>x.id===l.id);i<0?lessons.push(clone(l)):lessons[i]=clone(l);if(local.set('lecons',lessons))return true;note('Ta leçon n\'a pas pu être enregistrée sur cet appareil.');return false};
+const drop=async id=>{lessons=lessons.filter(l=>l.id!==id);local.set('lecons',lessons)};
+// deux dialogues de départ, écrits pour le lanceur
+const L=(id,titre,langue,perso,t,v,cree)=>({id,titre,langue,perso,cree,lignes:t.map(([qui,texte,fr])=>({qui,texte,fr})),vocab:v.map(([m,fr])=>({m,fr})),prog:{l:{},v:{},won:[]}});
+const DEPART=()=>[L('resto','En el restaurante','es','Hugo',[['Camarera','¡Buenas tardes! ¿Qué va a tomar?','Bonjour ! Qu\'est-ce que vous allez prendre ?'],['Hugo','Buenas tardes. Quiero una tortilla, por favor.','Bonjour. Je veux une tortilla, s\'il vous plaît.'],['Camarera','¿Y para beber?','Et comme boisson ?'],['Hugo','Un zumo de naranja, gracias.','Un jus d\'orange, merci.'],['Camarera','¿Algo más?','Autre chose ?'],['Hugo','No, nada más. ¿Cuánto es?','Non, rien d\'autre. C\'est combien ?'],['Camarera','Son nueve euros.','Ça fait neuf euros.'],['Hugo','Aquí tiene. ¡Hasta luego!','Tenez. Au revoir !']],[['la camarera','la serveuse'],['tomar','prendre'],['por favor','s\'il vous plaît'],['beber','boire'],['el zumo','le jus'],['la naranja','l\'orange'],['nada más','rien d\'autre'],['¿Cuánto es?','C\'est combien ?'],['nueve','neuf']],2),
+L('ecole','New at school','en','Sam',[['Emma','Hi! Are you new here?','Salut ! Tu es nouveau ici ?'],['Sam','Yes, I am. My name\'s Sam.','Oui. Je m\'appelle Sam.'],['Emma','Nice to meet you, Sam. Where are you from?','Enchantée, Sam. Tu viens d\'où ?'],['Sam','I\'m from France. I live near the park.','Je viens de France. J\'habite près du parc.'],['Emma','Do you like sports?','Tu aimes le sport ?'],['Sam','Yes, I love swimming. What about you?','Oui, j\'adore nager. Et toi ?'],['Emma','I play tennis. See you at lunch!','Je joue au tennis. On se voit au déjeuner !'],['Sam','Great! See you later.','Super ! À plus tard.']],[['new','nouveau'],['near','près de'],['to live','habiter'],['to love','adorer'],['swimming','la natation'],['What about you?','Et toi ?'],['lunch','le déjeuner'],['See you later','À plus tard']],1)];
+const boot=()=>{lessons=local.get('lecons',null)||DEPART();ready=true;if(V==='home')home()};
+const speak=async(t,lang)=>{try{const Y=speechSynthesis,all=Y.getVoices(),v=all.find(v=>v.lang.startsWith(lang));if(all.length&&!v)return false;Y.cancel();const u=new SpeechSynthesisUtterance(t);if(v)u.voice=v;u.lang=v?.lang||(lang==='es'?'es-ES':'en-GB');u.rate=.88;
+    return await new Promise(r=>{u.onend=()=>r(true);u.onerror=e=>r(/interrupted|canceled/.test(e.error));Y.speak(u)})}catch{return false}};
+const hush=()=>{try{speechSynthesis.cancel()}catch{}};
+const tell=t=>{const e=$('tip');if(e)e.textContent=t};
+// micro partagé par tous les champs : un clic pour parler, un clic pour finir, puis on envoie soi-même
+let spoken=false,mic={state:'idle',said:''};
+const micLabel=()=>{for(const b of document.querySelectorAll('.mic')){b.hidden=!dic;b.disabled=mic.state==='finishing';b.textContent={idle:'Dicter',starting:'Un instant…',listening:'J\'ai fini',finishing:'J\'écris…'}[mic.state]}};
+const Reco=window.SpeechRecognition||window.webkitSpeechRecognition;
+const recoNav=()=>{let r=null,H={},st='idle',fin=null;const set=(s,reason)=>{st=s;H.s({state:s,reason});if(s==='idle'&&fin){fin();fin=null}};
+  return{onPartial:f=>H.p=f,onFinal:f=>H.f=f,onState:f=>H.s=f,start:({language})=>new Promise((ok,no)=>{r=new Reco();r.lang=language==='es'?'es-ES':'en-GB';r.interimResults=true;r.continuous=true;let err='';
+    r.onstart=()=>{set('listening');ok()};r.onresult=e=>{let live='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript;e.results[i].isFinal?H.f({text:(mic.said&&!/^\s/.test(t)?' ':'')+t}):live+=t}if(live)H.p({text:live})};
+    r.onerror=e=>{err=e.error==='not-allowed'||e.error==='service-not-allowed'?'not_granted':e.error;no({code:err})};r.onend=()=>{set('idle',err);no({code:'stopped'})};set('starting');r.start()}),stop:()=>new Promise(ok=>{if(st==='idle')return ok();fin=ok;set('finishing');r.stop()})}};
+if(Reco){const d=dic=recoNav(),put=x=>{const i=$('say');if(i)i.value=(mic.said+x).trim()};
+  d.onPartial(e=>put((mic.said&&e.text?' ':'')+e.text));d.onFinal(e=>{mic.said+=e.text;put('')});d.onState(e=>{mic.state=e.state;if(e.state==='listening')tell('Je t\'écoute. Clique sur « J\'ai fini » quand tu as terminé.');micLabel()})}
+
+/* ---------- navigation ---------- */
+let V='home',cur=null;
+const page=(v,html)=>{V=v;C.run++;hush();$('view').innerHTML=html;for(const b of document.querySelectorAll('nav button'))b.toggleAttribute('aria-current',b.dataset.v===v);micLabel()};
+const mine=l=>l.lignes.map((x,i)=>({...x,i})).filter(x=>x.qui===l.perso&&!x.libre);
+const P=l=>l.prog??={l:{},v:{},won:[]};
+const due=()=>{const t=day(),o=[];for(const l of lessons){const p=P(l);for(const x of mine(l)){const q=p.l[x.i];if(q&&q.d<=t)o.push({l,k:'l',i:x.i,b:q.b})}(l.vocab||[]).forEach((w,i)=>{const q=p.v[i];if(!q||q.d<=t)o.push({l,k:'v',i,b:q?q.b:.5})})}return o.sort((a,b)=>a.b-b.b)};
+const STEP=[0,1,2,4,8,16,30],mark=(l,k,i,ok)=>{const s=P(l)[k],b=ok?Math.min((s[i]?.b??0)+1,6):0;s[i]={b,d:day(ok?STEP[b]:1)}};
+const starTxt=(n,t)=>'★'.repeat(n)+'☆'.repeat(t-n);
+const home=()=>{const n=Math.min(due().length,12);
+  page('home',`<section class="box today">${!ready?'<p>Je cherche tes leçons…</p>':lessons.length?n?`<div class="row"><span class="big">${n}</span><span>${n>1?'choses':'chose'} à revoir aujourd'hui,<br>environ 5 minutes</span></div><button data-a="review">Commencer</button>`:'<p>Tout est revu pour aujourd\'hui. Tu peux jouer une scène ou ajouter une leçon.</p>':'<div><h2>Ajoute ta première leçon</h2><p>Écris ou colle un dialogue de ton cours.</p></div><button data-a="add">Ajouter une leçon</button>'}</section>
+  <div class="langs">${['es','en'].map(g=>{const L=lessons.filter(l=>l.langue===g).sort((a,b)=>b.cree-a.cree);return `<section class="lang ${g}"><h2>${g==='es'?'Espagnol':'Anglais'}</h2>${L.length?L.map(l=>{const m=mine(l),s=m.filter(x=>P(l).l[x.i]?.b>0).length;return `<div class="les"><h3>${esc(l.titre)}</h3><p>${m.length>0&&m.length<13?`<span class="stars">${starTxt(s,m.length)}</span>`:`${s} répliques sues sur ${m.length}`}${P(l).won.length?` <small>${P(l).won.slice().sort().map(x=>NIV[x]).join(', ')}</small>`:''}</p><div class="row"><button data-a="play" data-id="${esc(l.id)}">Jouer</button>${l.vocab?.length?`<button class="alt" data-a="cards" data-id="${esc(l.id)}">Vocabulaire</button>`:''}<button class="lk" data-a="edit" data-id="${esc(l.id)}">Modifier</button></div></div>`}).join(''):'<p>Pas encore de leçon.</p>'}</section>`}).join('')}</div><p style="margin-top:20px"><small>Tes leçons sont gardées sur cet appareil. <a href="https://claude.ai/artifact/Qn6rGsTLQu3WU3eaQnui8d" style="color:inherit">Version avec Claude</a>, réservée au compte qui l\'a créée.</small></p>`)};
+
+/* ---------- ajouter et modifier une leçon ---------- */
+let draft={langue:'es',texte:'',titre:''};
+const langue=v=>`<label class="fld">Langue<select id="lg">${Object.keys(LANG).map(g=>`<option value="${g}" ${g===v?'selected':''}>${LANG[g][0].toUpperCase()+LANG[g].slice(1)}</option>`).join('')}</select></label>`;
+const addView=()=>page('add',`<form class="box" id="addf"><h2>Ajouter une leçon</h2><div class="row">${langue(draft.langue)}</div>
+  <label class="fld">Le texte à apprendre<textarea id="txt" rows="9" placeholder="Anna: Hi! What's your name? = Salut ! Comment tu t'appelles ?&#10;Tom: I'm Tom. And you? = Je m'appelle Tom. Et toi ?">${esc(draft.texte)}</textarea></label>
+  <p><small>Une réplique par ligne : prénom, deux-points, phrase. Pour ajouter la traduction, écris = puis la phrase en français.</small></p>
+  <div class="row"><button id="go">Continuer</button><p id="tip" role="status"></p></div></form>`);
+const parse=t=>t.split('\n').map(x=>x.trim()).filter(Boolean).map(x=>{const m=x.match(/^([^:]{1,24}?)\s*:\s*(.+)$/);const [t,...f]=(m?m[2]:x).split('=');return{qui:m?m[1]:'Moi',texte:t.trim(),fr:f.join('=').trim()}});
+const tidy=(o,g)=>{const S=(x,n)=>String(x??'').trim().slice(0,n),lignes=(Array.isArray(o.lignes)?o.lignes:[]).slice(0,80).map(x=>({qui:S(x.qui,24)||'Moi',texte:S(x.texte,400),fr:S(x.fr,400),...(x.libre?{libre:true,consigne:S(x.consigne,160)||'Dis une phrase de ton choix.'}:{}),...(x.indice?{indice:S(x.indice,160)}:{})})).filter(x=>x.texte||x.libre);
+  const who=[...new Set(lignes.map(x=>x.qui))];return{id:'l'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),titre:S(o.titre,60)||'Ma leçon',langue:o.langue in LANG?o.langue:g,perso:who.includes(o.role)?o.role:who[who.length-1],lignes,vocab:(Array.isArray(o.vocab)?o.vocab:[]).slice(0,20).map(w=>({m:S(w.m,60),fr:S(w.fr,80)})).filter(w=>w.m&&w.fr),cree:Date.now(),prog:{l:{},v:{},won:[]}}};
+const prepare=()=>{draft.langue=$('lg').value;draft.texte=$('txt').value.trim();if(!draft.texte)return tell('Écris ou colle un texte.');const l=tidy({lignes:parse(draft.texte)},draft.langue);if(!l.lignes.length)return tell('Je n\'ai pas trouvé de réplique.');draft.texte='';editView(l,true)};
+const editView=(l,neuf)=>{cur=clone(l);const who=[...new Set(cur.lignes.map(x=>x.qui))];
+  page(neuf?'add':'edit',`<form class="box" id="edf"><h2>${neuf?'Vérifie ta leçon':'Modifier la leçon'}</h2>${neuf?'<p>Choisis ton personnage, et ajoute les traductions et le vocabulaire si tu veux.</p>':''}
+  <label class="fld">Titre<input type="text" id="ti" maxlength="60" value="${esc(cur.titre)}"></label>
+  <label class="fld">Je joue<select id="ro">${who.map(w=>`<option ${w===cur.perso?'selected':''}>${esc(w)}</option>`).join('')}</select></label>
+  <h3>Les répliques</h3>${cur.lignes.map((x,i)=>`<div class="ed"><span>${esc(x.qui)}${x.libre?' ★':''}</span><input type="text" data-i="${i}" data-k="${x.libre?'consigne':'texte'}" value="${esc(x.libre?x.consigne:x.texte)}" aria-label="Réplique ${i+1}">${x.libre?'<span>Moment libre</span>':`<input type="text" data-i="${i}" data-k="fr" value="${esc(x.fr)}" placeholder="Traduction" aria-label="Traduction ${i+1}">`}<button type="button" class="alt" data-a="cutline" data-i="${i}" aria-label="Enlever la réplique ${i+1}">×</button></div>`).join('')}
+  <h3 style="margin-top:20px">Le vocabulaire</h3><label class="fld"><small>Un mot par ligne : mot = traduction</small><textarea id="vo" rows="8">${esc((cur.vocab||[]).map(w=>w.m+' = '+w.fr).join('\n'))}</textarea></label>
+  <div class="row"><button>${neuf?'Enregistrer et commencer':'Enregistrer'}</button>${neuf?'':'<button type="button" class="lk" data-a="del">Supprimer la leçon</button>'}</div></form>`);cur.neuf=neuf};
+const readEdit=()=>{cur.titre=$('ti').value.trim()||'Ma leçon';cur.perso=$('ro').value;for(const e of document.querySelectorAll('.ed input'))cur.lignes[e.dataset.i][e.dataset.k]=e.value.trim();
+  const v=$('vo').value.split('\n').map(x=>x.split('=')).filter(x=>x.length>1&&x[0].trim()&&x[1].trim()).map(x=>({m:x[0].trim(),fr:x.slice(1).join('=').trim()}));
+  if(JSON.stringify(v)!==JSON.stringify(cur.vocab||[])){const old=cur.vocab||[],pv=P(cur).v,nv={};v.forEach((w,i)=>{const j=old.findIndex(o=>o.m===w.m);if(j>=0&&pv[j])nv[i]=pv[j]});P(cur).v=nv;cur.vocab=v}};
+
+/* ---------- la scène et la conversation : même messagerie ---------- */
+const C={run:0,log:[],busy:false,typing:'',step:0,L:[],stat:{},help:0,mode:'',l:null,low:1,slow:false,lang:'es',me:'',weak:null};
+const chatView=(v,title,extra)=>page(v,`<div class="box row"><h2 style="margin:0">${esc(title)}</h2><label class="c"><input type="checkbox" data-c="oral" ${pref.oral?'checked':''}>Mode oral</label><label class="c">Niveau <select data-c="lvl">${[1,2,3].map(n=>`<option value="${n}" ${n==pref.lvl?'selected':''}>${NIV[n]}${v==='play'?[' : traduction et indices',' : sans traduction',' : sans aide'][n-1]:''}</option>`).join('')}</select></label></div>
+  <div id="duo"><div class="r head"><h2>Conversation</h2><h2>Tes corrections</h2></div><div id="log" aria-live="polite"></div></div><div id="bilan" class="box" hidden></div>
+  <div id="line"><p id="tip" aria-live="polite"></p><p id="stars" class="stars"></p></div>
+  <form class="say" id="sayf"><input type="text" id="say" autocomplete="off" lang="${C.lang}" aria-label="Ta phrase" placeholder="Ta phrase"><button type="button" class="mic" data-a="mic" hidden>Dicter</button><button>Envoyer</button></form><div class="row">${extra}</div>`);
+const paint=stay=>{const box=$('log');if(!box)return;const end=C.mode==='play'&&C.step>=C.L.length&&!C.busy;box.className=pref.lvl>1?'nofr':'';
+  const row=(who,me,l,k,i)=>`<div class="r" data-w="${me?1:0}"><div class="m"><span class="who${me?' moi':''}">${esc(who)}${me&&who!=='Toi'&&who!=='Moi'?' (toi)':''}</span>${l}</div><div class="k">${k?`<div>${k}</div>`:''}${i>=0?`<button type="button" class="play" data-a="hear" data-i="${i}" aria-label="Écouter la phrase"></button>`:''}</div></div>`;
+  box.innerHTML=C.log.map((m,i)=>{const fr=m.fr?`<small>${esc(m.fr)}</small>`:'';
+    if(m.no)return row(C.me,1,`<div class="b me no">${esc(m.raw)}</div>`,m.msg?`<p><b>${esc(m.msg)}</b></p>`:`<p>${right(align(m.raw,m.ref),true)}</p>`,-1);
+    if(m.me){const o=m.spoken||m.st?null:align(m.raw,m.txt);return row(C.me,1,`<div class="b me"><span lang="${C.lang}">${o?left(o):esc(m.raw)}</span>${fr}</div>`,m.st==='wait'?'<p>Je corrige…</p>':`<p lang="${C.lang}">${o?right(o):esc(m.txt)}</p>${m.st==='non'?'<small>Phrase non vérifiée</small>':m.why?`<small>${esc(m.why)}</small>`:''}`,m.st==='wait'?-1:i)}
+    if(pref.oral&&!m.open&&!end)return row(m.who,0,`<div class="b"><button type="button" class="lk" data-a="hear" data-i="${i}">Réécouter</button><button type="button" class="lk" data-a="open" data-i="${i}">Voir le texte</button></div>`,'',-1);
+    return row(m.who,0,`<div class="b"><span lang="${C.lang}">${esc(m.txt)}</span>${fr}</div>`,`<p class="f" lang="${C.lang}">${esc(m.txt)}</p>`,i)}).join('')+(C.typing?row(C.typing,0,'<div class="b dots"><i></i><i></i><i></i></div>','',-1):'');
+  let last='';for(const e of box.children){const w=e.dataset.w+e.querySelector('.who').textContent;e.classList.toggle('same',w===last);last=w}
+  if(!stay)box.scrollTop=1e6;
+  const T=C.L.filter(x=>x.i!==undefined&&x.qui===C.me&&!x.libre);$('stars').textContent=C.mode==='play'&&T.length<13?starTxt(T.filter(first).length,T.length):'';
+  const h=$('helpb');if(h){h.hidden=pref.lvl>2;h.textContent=!C.help?'Aide-moi':C.help<3?'Encore un indice':'Voir la réponse'}};
+const first=x=>{const s=C.stat[x.i];return !!s?.ok&&!s.t&&!s.h};
+const says=async(who,txt,fr)=>{const r=C.run;C.busy=true;C.typing=who;paint();if(!C.praise)tell(who+' réfléchit… Profites-en pour te relire.');else tell(C.praise);
+  await wait(C.slow?WAIT.faute:C.log.length&&!C.log[C.log.length-1].me?WAIT.suite:C.log.length?WAIT.normal:600);C.slow=false;if(r!==C.run)return false;C.typing='';C.log.push({who,txt,fr});paint();
+  if(pref.oral){const ok=await Promise.race([speak(txt,C.lang),wait(20000).then(()=>true)]);if(r!==C.run)return false;if(!ok){pref.oral=false;for(const e of document.querySelectorAll('[data-c=oral]'))e.checked=false;paint();note('Je ne trouve pas de voix pour cette langue ici. Le texte reste affiché.')}}return true};
+const next=async()=>{const r=C.run;C.help=0;while(C.step<C.L.length&&C.L[C.step].qui!==C.me){const x=C.L[C.step];let t=x.texte,f=x.fr;C.busy=true;
+    if(t&&!await says(x.qui,t,f))return;if(r!==C.run)return;C.step++}
+  C.busy=false;C.typing='';C.praise='';const x=C.L[C.step];paint();if(!x)return finish();tell(x.libre?'★ '+x.consigne:'À toi : dis ta réplique.')};
+const send=s=>{const x=C.L[C.step];if(!x)return;const back=(msg,ref)=>{C.log.push({me:1,no:1,raw:s,msg,ref});$('say').value=s;paint()},H=pref.lvl>2?'':', ou clique sur Aide-moi';
+  const q=C.stat[x.i]??={t:0,h:0},n=missing(s,x.texte);
+  if(n){q.t++;const autre=C.l.lignes.some((y,i)=>y.qui===C.me&&!y.libre&&i!==x.i&&!missing(s,y.texte)&&count(s)<=count(y.texte)+1);
+    if(autre||(count(x.texte)-n)*2<count(s)){back('Tu te trompes de réplique.');return tell('Tu te trompes de réplique. Réessaie'+H+'.')}
+    back('',x.texte);return tell(`Pas tout à fait : il manque ${n} mot${n>1?'s':''}. Réessaie${H}.`)}
+  q.ok=1;C.slow=!spoken&&align(s,x.texte).some(o=>!o[2]);C.praise=first(x)?(C.lang==='es'?'¡Muy bien!':'Well done!')+' Du premier coup.':'';C.log.push({me:1,raw:s,txt:x.texte,fr:x.fr,spoken});C.step++;next()};
+const veil=(t,f)=>t.replace(/\p{L}+/gu,w=>{const n=f(w.length);return w.slice(0,n)+'_'.repeat(w.length-n)});
+const play=(l,weak)=>{C.l=l;C.lang=l.langue;C.me=l.perso;C.mode='play';C.weak=weak||null;C.low=pref.lvl;Object.assign(C,{log:[],step:0,stat:{},help:0,slow:false,praise:''});const A=l.lignes.map((x,i)=>({...x,i}));
+  C.L=weak?A.flatMap((x,i)=>{if(!weak.includes(i))return[];const c=A.slice(0,i).findLast(y=>y.qui!==C.me&&!y.libre);return c?[c,x]:[x]}):A;
+  chatView('play',l.titre,'<button type="button" class="alt" id="helpb" data-a="help">Aide-moi</button><button type="button" class="alt" data-a="again">Recommencer</button>');next()};
+const confetti=()=>{const K=['#d8324a','#1b3fb5','#ffffff','#2fa36b','#ff8a2b'];for(let i=0;i<110;i++){const e=document.createElement('i');e.className='conf';e.style.cssText=`left:${Math.random()*100}vw;background:${K[i%5]};--x:${Math.random()*160-80}px;--a:${Math.random()*1400-700}deg;animation-duration:${2.2+Math.random()*2.3}s;animation-delay:${Math.random()*.9}s`;document.body.append(e);setTimeout(()=>e.remove(),6000)}};
+const finish=()=>{const T=C.L.filter(x=>x.qui===C.me&&!x.libre),n=T.filter(first).length,all=T.length>0&&n===T.length,l=lessons.find(x=>x.id===C.l.id)||C.l,bad=T.filter(x=>!first(x)).map(x=>x.i);
+  for(const x of T)mark(l,'l',x.i,first(x));if(all&&!C.weak&&!P(l).won.includes(C.low))P(l).won.push(C.low);keep(l);C.bad=bad;if(all)confetti();
+  const how=x=>{const s=C.stat[x.i]||{t:0,h:0};return first(x)?'<b>Du premier coup</b>':[s.t?s.t+1+' essais':'',s.h?s.h>3?'réponse affichée':s.h+' indice'+(s.h>1?'s':''):''].filter(Boolean).join(', ')};
+  $('bilan').hidden=false;$('bilan').innerHTML=`<h2>${all?C.weak?'Tes erreurs sont corrigées !':'Parfait ! Tu connais toute la scène.':`${n} réplique${n>1?'s':''} sur ${T.length} du premier coup`}</h2><ul class="list">${T.map(x=>`<li><span lang="${C.lang}">${esc(x.texte)}</span><span>${how(x)}</span></li>`).join('')}</ul><p>${P(l).won.length?'Niveaux réussis : '+P(l).won.slice().sort().map(x=>NIV[x]).join(', ')+'.':'Réussis tout du premier coup, sans indice, pour gagner le niveau.'}</p><div class="row">${bad.length?`<button data-a="weak">Revoir mes erreurs (${bad.length})</button>`:''}<button class="alt" data-a="again">Rejouer la scène</button></div>`;tell('C\'est fini ! Regarde ton bilan.')};
+
+/* ---------- vocabulaire et révision du jour ---------- */
+const W={l:null,q:[],i:0,back:false};
+const cards=l=>{W.l=l;W.q=l.vocab.map((w,i)=>i).sort((a,b)=>(P(l).v[a]?.b??0)-(P(l).v[b]?.b??0)||Math.random()-.5);W.i=0;W.back=false;W.n=W.q.length;W.ok=0;W.seen={};card()};
+const card=()=>{const l=W.l,i=W.q[W.i];if(i===undefined){keep(l);page('cards',`<div class="box"><h2>${W.ok} mot${W.ok>1?'s':''} su${W.ok>1?'s':''} du premier coup sur ${W.n}</h2><div class="row"><button data-a="cards" data-id="${esc(l.id)}">Recommencer</button><button class="alt" data-a="home">Mes leçons</button></div></div>`);if(W.ok===W.n)confetti();return}
+  const w=l.vocab[i],f=pref.sens==='fr'?[w.fr,w.m]:[w.m,w.fr];page('cards',`<div class="box"><div class="row"><h2 style="margin:0">${esc(l.titre)}</h2><span>${W.i+1} sur ${W.q.length}</span><button class="lk" data-a="turn">${pref.sens==='fr'?'Français vers '+LANG[l.langue]:LANG[l.langue][0].toUpperCase()+LANG[l.langue].slice(1)+' vers français'}</button></div>
+  <button class="flip" data-a="flip" id="flip">${esc(W.back?f[1]:f[0])}<small>${W.back?'Le savais-tu ?':'Dis la réponse, puis clique pour vérifier'}</small></button><div class="row">${W.back?'<button data-a="knew" data-ok="1">Je savais</button><button class="alt" data-a="knew">À revoir</button>':''}<button class="alt" data-a="word">Écouter</button></div></div>`);$('flip').focus()};
+const R={q:[],i:0,ok:0,done:false};
+const review=()=>{R.q=due().slice(0,12);R.i=0;R.ok=0;R.n=R.q.length;quiz()};
+const quiz=()=>{const x=R.q[R.i];if(!x){page('review',`<div class="box"><h2>Révision finie : ${R.ok} sur ${R.n} du premier coup</h2><p>Ce que tu as raté reviendra demain. Le reste reviendra plus tard.</p><button data-a="home">Mes leçons</button></div>`);if(R.n&&R.ok===R.n)confetti();return}
+  const l=x.l,g=l.langue;R.done=false;let q,sub;if(x.k==='v'){const w=l.vocab[x.i];R.ref=w.m;q=w.fr;sub='Écris ce mot en '+LANG[g]}else{const c=l.lignes.slice(0,x.i).findLast(y=>y.qui!==l.perso&&!y.libre),y=l.lignes[x.i];R.ref=y.texte;q=c?`${c.qui} : ${c.texte}`:y.fr||'Première phrase';sub='Dis ta réplique'+(y.fr?' : « '+(y.indice||y.fr)+' »':'')}
+  page('review',`<div class="box"><p><small>${esc(l.titre)}, ${R.i+1} sur ${R.q.length}</small></p><p class="ask">${esc(q)}</p><p>${esc(sub)}</p><form class="say" id="quizf"><input type="text" id="say" autocomplete="off" lang="${g}" aria-label="Ta réponse"><button type="button" class="mic" data-a="mic" hidden>Dicter</button><button id="ver">Vérifier</button></form><div id="res" aria-live="polite"></div><p id="tip"></p></div>`);C.lang=g;$('say').focus()};
+const verify=()=>{const x=R.q[R.i];if(R.done){R.i++;return quiz()}const s=$('say').value.trim(),ok=!!s&&!missing(s,R.ref),o=align(s,R.ref);R.done=true;const l=lessons.find(y=>y.id===x.l.id)||x.l;if(!x.re){mark(l,x.k,x.i,ok);keep(l);if(ok)R.ok++}if(!ok&&!x.re)R.q.push({...x,re:1});
+  $('res').innerHTML=`<p class="ask">${ok?'Juste !':'Pas encore.'} <span lang="${x.l.langue}">${right(o)}</span></p>`;$('ver').textContent='Continuer';$('ver').focus()};
+
+/* ---------- actions ---------- */
+const get=e=>lessons.find(l=>l.id===e.dataset.id);
+const A={home,add:addView,review,play:e=>{const l=get(e);if(l)play(l)},cards:e=>{const l=get(e);if(l)cards(l)},edit:e=>{const l=get(e);if(l)editView(l)},
+  cutline:e=>{readEdit();if(cur.lignes.length<2)return;const i=+e.dataset.i;cur.lignes.splice(i,1);const o=P(cur).l,n={};for(const k in o)if(+k!==i)n[+k>i?k-1:k]=o[k];cur.prog.l=n;editView(cur,cur.neuf)},
+  del:async e=>{if(!e.dataset.sure){e.dataset.sure=1;e.textContent='Clique encore pour supprimer pour toujours';return}await drop(cur.id);home()},
+  hear:async e=>{if(!await speak(C.log[e.dataset.i].txt,C.lang))note('Je ne trouve pas de voix pour cette langue ici.')},open:e=>{C.log[e.dataset.i].open=1;paint(true)},
+  again:()=>play(lessons.find(l=>l.id===C.l.id)||C.l),weak:()=>play(lessons.find(l=>l.id===C.l.id)||C.l,C.bad),
+  help:()=>{const x=C.L[C.step];if(C.busy||!x)return;if(x.libre)return tell('★ '+x.consigne+' Fais une phrase courte avec des mots que tu connais.');const n=++C.help,q=C.stat[x.i]??={t:0,h:0};q.h=Math.max(q.h,n);paint(true);tell(n===1?x.indice?'Indice 1 : '+x.indice:x.fr?`Indice 1 : ta réplique veut dire « ${x.fr} »`:'Indice 1 : ta réplique a '+count(x.texte)+' mots.':n===2?'Indice 2 : '+veil(x.texte,()=>1):n===3?'Indice 3 : '+veil(x.texte,k=>Math.ceil(k/2)):'Réponse : '+x.texte);$('say').focus()},
+  mic:()=>{if(!dic)return;if(mic.state==='idle'){if(C.busy&&(V==='play'||V==='chat'))return;hush();mic.said='';$('say').value='';dic.start({language:C.lang}).catch(e=>{if(e?.code!=='stopped')tell(e?.code==='not_granted'?'Le micro est bloqué. Tu peux écrire ta phrase.':e?.code==='unavailable'?'La dictée n\'est pas disponible ici.':'Le micro n\'a pas marché. Réessaie.')})}
+    else dic.stop().then(()=>{if($('say')?.value.trim()){spoken=true;tell('Relis-toi, puis envoie.');$('say').focus()}else tell('Je n\'ai rien entendu. Réessaie.')}).catch(()=>{})},
+  flip:()=>{W.back=!W.back;card()},turn:()=>{pref.sens=pref.sens==='fr'?'xx':'fr';save();W.back=false;card()},word:async()=>{if(!await speak(W.l.vocab[W.q[W.i]].m,W.l.langue))note('Je ne trouve pas de voix pour cette langue ici.')},
+  knew:e=>{const i=W.q[W.i],ok=!!e.dataset.ok;if(!W.seen[i]){W.seen[i]=1;mark(W.l,'v',i,ok);if(ok)W.ok++}if(!ok)W.q.push(i);W.i++;W.back=false;card()}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(b.closest('nav'))note('');A[b.dataset.a](b)}});
+document.addEventListener('input',e=>{if(e.target.id==='say')spoken=false;if(e.target.id==='txt')draft.texte=e.target.value});
+document.addEventListener('change',e=>{const k=e.target.dataset.c;if(e.target.id==='lg')draft.langue=e.target.value;if(!k)return;if(k==='oral'){pref.oral=e.target.checked;if(!pref.oral)hush();else if(V==='play'&&!C.log.some(m=>m.me))return A.again();paint(true)}else if(k==='lvl'){pref.lvl=+e.target.value;C.low=C.log.some(m=>m.me)?Math.min(C.low,pref.lvl):pref.lvl;save();paint(true)}else{pref[k]=e.target.value;save()}});
+document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target.id;if(f==='addf')prepare();else if(f==='quizf')verify();
+  else if(f==='edf'){readEdit();const {neuf,...l}=cur;if(!l.lignes.some(x=>x.texte||x.libre))return;l.lignes=l.lignes.filter(x=>x.texte||x.libre);if(await keep(l))neuf?play(l):home()}
+  else if(f==='sayf'){if(C.busy)return;const s=$('say').value.trim();if(!s)return;$('say').value='';send(s);spoken=false;$('say')?.focus()}});
+home();boot();
+}</script></body></html>

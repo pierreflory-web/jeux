@@ -1325,8 +1325,8 @@
       title: "Mes dialogues",
       icon: "ecole.svg",
       tag: "Langues",
-      description: "Apprends un dialogue d'espagnol ou d'anglais, révise le vocabulaire et discute. S'ouvre dans Claude, avec le compte qui a créé la page.",
-      url: "https://claude.ai/artifact/Qn6rGsTLQu3WU3eaQnui8d",
+      description: "Apprends un dialogue d'espagnol ou d'anglais, révise le vocabulaire et gagne tes étoiles.",
+      url: "ecole/",
       cats: ["ecole"]
     }
   ];
@@ -4127,7 +4127,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "277";
+  const VERSION = "278";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
