@@ -1017,8 +1017,21 @@
   <button class="nv" id="navClass" onclick="showBoard()"><span class="ic">🏆</span>Classement<span class="cgp" data-k="0"></span></button>
   <button class="nv" id="navBout" onclick="showBoutique()"><span class="ic">🛒</span>Boutique</button>
   <button class="nv" id="newsBtn" onclick="showNews()"><span class="ic">📰</span>Nouvelles</button>
+  <button class="nv" id="navEcole" onclick="show('scr-ecole')"><span class="ic">🎒</span>École</button>
   <button class="nv" id="navMoi" onclick="showProfil()"><span class="ic">🙂</span>Moi<span class="cgp" data-k="2"></span></button>
 </nav>
+
+<!-- École : outils pour travailler -->
+<div id="scr-ecole" class="screen" hidden>
+  <div class="board-head"><h1>🎒 École</h1></div>
+  <main class="games" style="margin-top:14px;">
+    <a class="game r1" style="grid-column: span 12" href="https://claude.ai/artifact/Qn6rGsTLQu3WU3eaQnui8d" target="_blank" rel="noopener">
+      <img class="icon" src="ecole.svg" alt="">
+      <span class="une"><h2>Mes dialogues</h2><span class="tag">Langues</span><span class="desc">Espagnol et anglais : apprendre un dialogue, réviser le vocabulaire et discuter</span></span>
+    </a>
+  </main>
+  <p class="subtitle" style="max-width:460px;text-align:center;margin-top:14px;">S'ouvre dans Claude, avec le compte qui a créé la page.</p>
+</div>
 
 <!-- Nouvelles du saloon -->
 <div id="scr-news" class="screen" hidden>
@@ -1569,13 +1582,13 @@
   const hashAnswer = (pseudo, a) => sha256("rep:" + pseudo.toLowerCase() + ":" + normAnswer(a));
 
   const $ = id => document.getElementById(id);
-  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil","scr-news","scr-boutique"];
+  const SCREENS = ["scr-load","scr-who","scr-pin","scr-new","scr-forgot","scr-main","scr-board","scr-mini","scr-badges","scr-stats","scr-admin","scr-vote","scr-profil","scr-news","scr-boutique","scr-ecole"];
   function show(id) { try { appliquerFond(); } catch {}
     SCREENS.forEach(s => $(s).hidden = (s !== id)); window.scrollTo(0, 0);
     const el = $(id); if (el) { el.classList.remove("entre"); void el.offsetWidth; el.classList.add("entre"); }
     majNav(id); try { majCachettes(); } catch {}
   }
-  const NAV_ECRANS = { "scr-main": "navJeux", "scr-board": "navClass", "scr-news": "newsBtn", "scr-boutique": "navBout", "scr-vote": "newsBtn", "scr-profil": "navMoi", "scr-badges": "navMoi", "scr-stats": "navMoi", "scr-admin": "" };
+  const NAV_ECRANS = { "scr-main": "navJeux", "scr-board": "navClass", "scr-news": "newsBtn", "scr-ecole": "navEcole", "scr-boutique": "navBout", "scr-vote": "newsBtn", "scr-profil": "navMoi", "scr-badges": "navMoi", "scr-stats": "navMoi", "scr-admin": "" };
   function majNav(id) {
     const nb = $("navBar"); if (!nb) return;
     const visible = id in NAV_ECRANS && !!me;
@@ -4119,7 +4132,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "275";
+  const VERSION = "276";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
