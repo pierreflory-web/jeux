@@ -9,6 +9,7 @@
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
 .mj-back{display:inline-flex;align-items:center;gap:4px;font:600 .85rem var(--body,system-ui);color:var(--muted,#625f86);text-decoration:none;background:var(--paper,#fff);border:1px solid var(--line,#dcd7f2);border-radius:99px;padding:4px 12px;margin-bottom:8px}
 .welcome{background:var(--paper,#fff);border:2px dashed var(--accent,#5b3fe0);border-radius:16px;padding:12px 14px;margin-top:10px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.welcome{position:relative}.welcome .wx{position:absolute;top:6px;right:8px;border:0;background:none;font-size:1.4rem;line-height:1;color:var(--muted,#625f86);cursor:pointer;width:32px;height:32px}
 .welcome b{font-family:var(--display);font-size:1.05rem}
 .welcome p{margin:0!important;color:var(--ink,#1d1b3a)!important}</style>
 </head>
@@ -276,7 +277,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
     <a class="mj-back" href="https://pierreflory-web.github.io/jeux/">← Mes Jeux</a>
     <h1><span id="avatar" class="avatar" aria-hidden="true"></span><span id="pret">Prête</span> pour le <mark>collège</mark></h1>
     <p><span id="hello"></span>Le soir, tu prépares. Le matin, tu vérifies. Et tu pars tranquille.</p>
-    <div class="welcome" id="welcome" hidden><b>👋 Bienvenue dans ton sac de collège !</b><p>Chacun a le sien : mets ton emploi du temps, tes matières et la couleur de tes cahiers dans l'onglet 🌱 Moi. Pour l'instant, c'est un exemple.</p><p>Tu avais déjà ta page dans Claude ? Copie ton code dans 🔐 Sauvegarde là-bas, puis colle-le ici dans 🌱 Moi › 🔐 Sauvegarde.</p><button type="button" class="btn" id="welcome-go">🌱 Personnaliser mon sac</button></div>
+    <div class="welcome" id="welcome" hidden><button type="button" class="wx" id="welcome-x" aria-label="Fermer le message">×</button><b>👋 Bienvenue dans ton sac de collège !</b><p>Chacun a le sien : mets ton emploi du temps, tes matières et la couleur de tes cahiers dans l'onglet 🌱 Moi. Pour l'instant, c'est un exemple.</p><p>Tu avais déjà ta page dans Claude ? Copie ton code dans 🔐 Sauvegarde là-bas, puis colle-le ici dans 🌱 Moi › 🔐 Sauvegarde.</p><button type="button" class="btn" id="welcome-go">🌱 Personnaliser mon sac</button></div>
     <p class="cheer" id="cheer" role="button" tabindex="0" title="Touche pour une autre phrase"><span class="ce" aria-hidden="true">💬</span><span id="cheer-txt"></span><span class="hintx">↻</span></p>
   </header>
 
@@ -2299,9 +2300,10 @@ function renderApprendre(){
   else renderCartes();
 }
 
+let WELCOME_NOW=null;
 function render(){
   dailyReset();
-  const wl=document.getElementById("welcome");if(wl)wl.hidden=!state.example||state.mode==="moi";
+  const wl=document.getElementById("welcome");if(wl){if(WELCOME_NOW===null)WELCOME_NOW=!state.welcomed&&!!state.example;wl.hidden=!WELCOME_NOW||state.mode==="moi";if(WELCOME_NOW&&!state.welcomed){state.welcomed=true;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}}
   const av=document.getElementById("avatar");if(av)av.textContent=state.look.avatar||"";
   document.documentElement.classList.toggle("hidedone",!!state.look.hide);
   applyWall();
@@ -2338,7 +2340,8 @@ document.getElementById("reset").addEventListener("click",()=>{const m=state.mod
 document.getElementById("hide").addEventListener("click",()=>{state.look.hide=!state.look.hide;save();render();});
 save();render();startBg();
 document.getElementById("cheer").addEventListener("click",()=>{cheerShift++;showCheer();});
-document.getElementById("welcome-go").addEventListener("click",()=>{state.mode="moi";state.sub=state.sub||{};state.sub.moi="cours";save();render();scrollTo({top:0,behavior:"smooth"});});
+document.getElementById("welcome-x").addEventListener("click",()=>{WELCOME_NOW=false;render();});
+document.getElementById("welcome-go").addEventListener("click",()=>{WELCOME_NOW=false;state.mode="moi";state.sub=state.sub||{};state.sub.moi="cours";save();render();scrollTo({top:0,behavior:"smooth"});});
 /* au démarrage : on prend la version la plus récente entre cet appareil et le compte en ligne */
 if(MJ&&MJ.id){fetch(SB+"/players?select=college&id=eq."+encodeURIComponent(MJ.id),{headers:sbh}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(rows=>{
     const on=rows[0]&&rows[0].college;CLOUD.ready=true;CLOUD.ok=true;
