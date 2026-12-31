@@ -1334,8 +1334,8 @@
       ajoute: "2026-12-31", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "ecole.svg",
       tag: "Mon cartable",
-      description: "Ma check-list du soir et du matin pour préparer mon sac, mes cours de la semaine A et B, des astuces pour me concentrer et réviser. S'ouvre dans Claude, avec le compte qui a créé la page.",
-      url: "https://claude.ai/artifact/4DMBXx9JZ5qgYQ1wcVv7Ak",
+      description: "Ta check-list du soir et du matin pour préparer ton sac. Chacun met ses cahiers, ses couleurs, son emploi du temps (semaines A et B) et fait pousser sa plante.",
+      url: "college/",
       cats: ["ecole"]
     }
   ];
@@ -4136,7 +4136,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "282";
+  const VERSION = "283";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
