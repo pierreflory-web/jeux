@@ -4144,7 +4144,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "289";
+  const VERSION = "290";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5199,6 +5199,7 @@
   // ——— Quoi de neuf : une fenêtre, une seule fois, après une mise à jour ———
   // (à compléter à chaque nouvelle version importante : { v: numéro, l: "une ligne" })
   const NOUVEAUTES = [
+    { v: 290, l: "Les packs d’aide marchent maintenant dans Ranch, Quest, Witch et Ma Ville 🌾🔍🧹🏙️" },
     { v: 275, l: "Le lanceur ne redemande plus « fille ou garçon » une fois le choix fait 🙂" },
     { v: 274, l: "Nouveau Pack Points ⭐ (10 pts au classement, 1 fois par semaine) + guide d’installation pour tous les navigateurs 📲" },
     { v: 273, l: "Réglages : bouton « Installer sur l’écran d’accueil » 📲" },
