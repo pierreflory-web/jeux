@@ -10,7 +10,7 @@ const K={eau:['Eau',1,''],fruits:['Eau aux fruits',.99,'Parfaite quand on n\'aim
 K.fruit=['Fruit',1,''];
 const G=[[1000,'Pour commencer : 5 verres','La première semaine, si le reste te paraît beaucoup'],[1200,'Ensuite : 6 verres','Quand ta forêt pousse facilement'],[1500,'L\'objectif : 7 verres et demi','Toutes boissons comprises']];
 const F=[['Eau fraise et menthe','Quatre fraises coupées et quelques feuilles de menthe dans 1 L d\'eau. Une heure au frigo, à boire dans la journée.'],['Eau orange et framboise','Deux rondelles d\'orange et dix framboises dans 1 L d\'eau. Écrase un peu les framboises pour plus de goût.'],['Eau pastèque ou concombre','Une poignée de cubes dans 1 L d\'eau. Deux heures au frigo.'],['Glaçons aux fruits','Un petit fruit rouge par case, de l\'eau, une nuit au congélateur. Mets-les dans ton verre.'],['Sirop tout léger','Une cuillère à soupe de sirop dans un grand verre d\'eau bien fraîche. Ajoute une rondelle de citron : ça paraît plus sucré !'],['Smoothie banane et fraise','Une demi-banane, six fraises, un petit verre de lait. Mixer 30 secondes. Pour un goûter de temps en temps.'],['Jus coupé à l\'eau','Un tiers de jus, deux tiers d\'eau bien fraîche ou pétillante : du goût et moins de sucre.']];
-const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(self.JOUEUR+k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(self.JOUEUR+k,JSON.stringify(v))}catch{}};
 const SZ=[30,100,200,250,500];
 // du plus petit au plus grand : taille, eau nécessaire, côté d'arrivée, place x, profondeur, couleur de départ
 const PETS=['papillon','ecureuil','lapin','marmotte','hibou','renard','biche'];
@@ -224,7 +224,7 @@ async function flush(){
   for(const i of Object.keys(pend)){const e=pend[i];if(!gone[i]){await col.doc(i).set(e);remote[i]=e}if(pend[i]===e)delete pend[i];keep()}
   for(const i of Object.keys(gone)){await col.doc(i).delete();delete remote[i];delete gone[i];keep()}
   if(setDirty&&lu){const j=JSON.stringify(S);await col.doc('reglages-foret').set(JSON.parse(j));if(j===JSON.stringify(S))setDirty=false;keep()}
-  say('Enregistré dans ton espace privé.');
+  say('Enregistré avec ton joueur.');
  }catch(e){say('Pas encore enregistré en ligne. C\'est gardé sur cet appareil, nouvel essai dans une minute.')}
  busy=false;if(col&&Object.keys(pend).length+Object.keys(gone).length&&!$('etat').textContent.startsWith('Pas'))flush();
 }
@@ -275,8 +275,8 @@ const wait=setTimeout(()=>say('Suivi gardé sur cet appareil pour le moment.'),1
   if(!db||!id)throw 0;
   const c=db.collection('data/users/'+id);
   const bad=()=>{clearTimeout(wait);say('Le suivi en ligne ne répond pas. Tes ajouts sont gardés sur cet appareil.')};
-  c.where('day','>=',day(ago(7))).onSnapshot(q=>{clearTimeout(wait);remote={};q.docs.forEach(d=>remote[d.id]=d.data());if(!col){setTimeout(fruit);col=c;say('Enregistré dans ton espace privé.');flush()}draw()},bad);
+  c.where('day','>=',day(ago(7))).onSnapshot(q=>{clearTimeout(wait);remote={};q.docs.forEach(d=>remote[d.id]=d.data());if(!col){setTimeout(fruit);col=c;say('Enregistré avec ton joueur.');flush()}draw()},bad);
   c.doc('reglages-foret').onSnapshot(s=>{if(!s.exists&&s.metadata?.fromCache)return;const v=s.exists?s.data():{};if(!setDirty){if(s.exists)S=net(v)}else if(!lu)S=net({...v,...S,days:Object.fromEntries([...new Set([...Object.keys(v.days||{}),...Object.keys(S.days)])].map(d=>[d,Math.max(+v.days?.[d]||1,+S.days[d]||1)])),own:{...v.own,...S.own},love:{...v.love,...S.love},tried:{...v.tried,...S.tried}});lu=true;kind=S.k;size=S.m;keep();draw();fruit();flush()},bad);
- }catch(e){clearTimeout(wait);say('Suivi gardé sur cet appareil seulement.')}
+ }catch(e){clearTimeout(wait);say(self.JOUEUR?'Pas encore relié au lanceur : gardé sur cet appareil.':'Choisis ton joueur dans Mes Jeux pour tout enregistrer.')}
 })();
 }

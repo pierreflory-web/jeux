@@ -28,14 +28,15 @@ h1{font:600 clamp(28px,6vw,44px)/1.1 Fredoka,sans-serif;text-align:center;margin
 <button id="m-aquarium" data-m="aquarium"><img src="aquarium.webp" alt="" width="720" height="720"><b>L'aquarium</b><span>L'eau monte, et les animaux de la mer arrivent.</span></button>
 <button id="m-foret" data-m="foret"><img src="foret.webp" alt="" width="720" height="774"><b>La forêt magique</b><span>Un verre d'eau fait pousser un arbre.</span></button>
 </div><p id="note" role="status">Tu pourras changer quand tu veux, tes boissons restent.</p></main>
+<script src="nuage.js?v=2"></script>
 <script>
 {
-const lis=()=>{try{return localStorage.getItem('monde')}catch{return null}},ecris=v=>{try{v?localStorage.setItem('monde',v):localStorage.removeItem('monde')}catch{}};
+const lis=()=>{try{return localStorage.getItem(self.JOUEUR+'monde')}catch{return null}},ecris=v=>{try{v?localStorage.setItem(self.JOUEUR+'monde',v):localStorage.removeItem(self.JOUEUR+'monde')}catch{}};
 const autre={aquarium:['Changer pour la forêt ou l\'aquarium','<path d="M30 6L45 27H38L52 46H34v9h-8v-9H8L22 27H15z" fill="#3f9552"/>'],foret:['Changer pour l\'aquarium ou la forêt','<path d="M20 30L5 17v26z" fill="#ff8a3d"/><ellipse cx="35" cy="30" rx="21" ry="15" fill="#ff9f45"/><path d="M31 16q6 14 0 28h8q5-14 0-28z" fill="#fff"/><circle cx="47" cy="26" r="3" fill="#0a2a57"/>']};
 async function entre(m){
  const note=document.getElementById('note');note.textContent='Un instant…';
  try{
-  const rep=await fetch(m+'.html?v=1');if(!rep.ok)throw 0;
+  const rep=await fetch(m+'.html?v=2');if(!rep.ok)throw 0;
   const d=new DOMParser().parseFromString(await rep.text(),'text/html');
   document.getElementById('s-choix').remove();
   document.head.append(...d.head.querySelectorAll('style'));document.body.replaceChildren(...d.body.childNodes);
@@ -43,7 +44,7 @@ async function entre(m){
   b.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true">'+autre[m][1]+'</svg>';
   b.addEventListener('click',e=>{e.stopPropagation();ecris(null);history.replaceState(null,'','#');location.reload()});
   document.getElementById('haut').prepend(b);document.getElementById('h1').style.flex='1';
-  const s=document.createElement('script');s.src=m+'.js?v=1';document.body.append(s);ecris(m);
+  const s=document.createElement('script');s.src=m+'.js?v=2';document.body.append(s);ecris(m);
  }catch{if(document.getElementById('note'))note.textContent='Ce monde n\'a pas pu s\'ouvrir. Touche-le encore une fois.'}
 }
 document.getElementById('mondes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)entre(b.dataset.m)});
