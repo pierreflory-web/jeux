@@ -4479,21 +4479,21 @@
       <small style="opacity:.75;">Tu économises ${p.valeur - p.prix} 🪙</small></div>`;
   }
   // ——— Packs d'aide : se rachètent, de plus en plus chers ; l'objet est consommé dans le jeu ———
-  const JEUX_AIDE_PRETS = ["coffre", "etoile", "tresor", "perles", "ronrons", "parc", "atelier", "bille", "deux"]; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
+  const JEUX_AIDE_PRETS = ["coffre", "etoile", "tresor", "perles", "ronrons", "parc", "atelier", "bille", "deux", "ranch", "quest", "witch", "ville"]; // ids de jeux dont la conversation a branché MesJeux.bonus / MesJeux.utiliser
   const AIDES = [
     { id: "tresor", jeu: "tresor", e: "🗺️", nom: "Pack Chercheur de trésor", sur: "La Chasse au Trésor", c: "#f4c04e", prix: 120, objets: { longue: 3, pelle: 2, boussole: 1 }, noms: { longue: "longue-vue", pelle: "pelle en or", boussole: "boussole" }, txt: "3 longues-vues · 2 pelles en or · 1 boussole" },
     { id: "coffre", jeu: "coffre", e: "🔐", nom: "Pack Crocheteur", sur: "Le Coffre-fort", c: "#8fb8ff", prix: 100, objets: { indice: 3, essai: 1 }, txt: "3 indices · 1 essai en plus" },
-    { id: "ranch", jeu: "ranch", e: "🐄", nom: "Pack Éleveur", sur: "Le Ranch", c: "#7bd88f", prix: 110, objets: { grain: 5, double: 1 }, txt: "5 sacs de grain · 1 récolte doublée" },
-    { id: "quest", jeu: "quest", e: "🔍", nom: "Pack Enquêteur", sur: "Quest — L'enquête", c: "#ff9dd6", prix: 110, objets: { indice: 2, interro: 1 }, txt: "2 indices · 1 interrogatoire gratuit" },
+    { id: "ranch", jeu: "ranch", e: "🐄", nom: "Pack Éleveur", sur: "Le Ranch", c: "#7bd88f", prix: 110, objets: { grain: 5, double: 1 }, txt: "5 grains dorés 🌾 (+3 🪙 sur la récolte) · 1 récolte doublée ✌️" },
+    { id: "quest", jeu: "quest", e: "🔍", nom: "Pack Enquêteur", sur: "Quest — L'enquête", c: "#ff9dd6", prix: 110, objets: { indice: 2, interro: 1 }, txt: "2 indices précis 💡 · 1 seconde chance ❓ (efface une erreur d’accusation)" },
     { id: "cafe", jeu: "ronrons", e: "☕", nom: "Pack Barista", sur: "Ronron Café", c: "#d9a066", prix: 130, objets: { stock: 1, chat: 1 }, noms: { stock: "vitrine garnie", chat: "chat porte-bonheur" }, txt: "1 vitrine garnie (un plat de chaque recette) · 1 chat porte-bonheur" },
     { id: "perles", jeu: "perles", e: "🧋", nom: "Pack Pro du thé", sur: "Les Petites Perles", c: "#e7a6ff", prix: 130, objets: { patience: 2, pourboire: 1 }, noms: { patience: "pause des clients", pourboire: "pourboires doublés" }, txt: "2 pauses de 20 s (clients patients) · pourboires doublés pendant 1 journée" },
     { id: "bille", jeu: "bille", e: "🪙", nom: "Pack d’or", sur: "Bille en tête", c: "#ffd04a", prix: 100, fixe: true, objets: { sac: 1 }, noms: { sac: "sac de 99 pièces d’or" }, txt: "99 pièces d’or pour Bille en tête, ajoutées dès que tu ouvres le jeu" },
     { id: "atelier", jeu: "atelier", e: "🎁", nom: "Pack Lutin", sur: "L'Atelier du Père Noël", c: "#ff7a7a", prix: 90, objets: { pardon: 3, ralenti: 2 }, noms: { pardon: "pardon (erreur offerte)", ralenti: "tapis lent" }, txt: "3 pardons (une erreur ne compte pas) · 2 tapis lents (le tapis repart doucement)" },
     { id: "parc", jeu: "parc", e: "🎢", nom: "Pack Bâtisseur", sur: "Hyper Bunger Park", c: "#f4a04e", prix: 150, objets: { amelio: 1, nettoyage: 3 }, noms: { amelio: "amélioration offerte", nettoyage: "nettoyages" }, txt: "1 amélioration de manège offerte · 3 nettoyages du parc" },
-    { id: "ville", jeu: "ville", e: "🏙️", nom: "Pack Défenseur", sur: "Ma Ville", c: "#f08a5d", prix: 150, objets: { bouclier: 1, chantier: 1 }, txt: "1 bouclier · 1 bonus de construction" },
+    { id: "ville", jeu: "ville", e: "🏙️", nom: "Pack Défenseur", sur: "Ma Ville", c: "#f08a5d", prix: 150, objets: { bouclier: 1, chantier: 1 }, txt: "1 bouclier 🛡️ (repousse une attaque) · 1 chantier express 🏗️ (répare un bâtiment gratuitement)" },
     { id: "etoile", jeu: "etoile", e: "⭐", nom: "Pack Astronome", sur: "L'Étoile du Shérif", c: "#ffe27a", prix: 90, objets: { indice: 3, retour: 1 }, txt: "3 indices · 1 retour en arrière" },
     { id: "equipe", jeu: "deux", e: "🤝", nom: "Pack Équipe", sur: "Les jeux à 2", c: "#ff9dd6", prix: 130, objets: { indice: 2, joker: 1 }, noms: { indice: "indice", joker: "joker" }, txt: "2 indices 💡 (jeux à chercher) · 1 joker 🃏 (annule ton dernier coup)" },
-    { id: "witch", jeu: "witch", e: "🧹", nom: "Pack Sorcière", sur: "Witch", c: "#b08cff", prix: 90, objets: { bouclier: 1, secondes: 1 }, txt: "1 bouclier · 10 s de vol en plus" }
+    { id: "witch", jeu: "witch", e: "🧹", nom: "Pack Sorcière", sur: "Witch", c: "#b08cff", prix: 90, objets: { bouclier: 1, secondes: 1 }, txt: "1 bouclier 🛡️ (absorbe un choc) · 10 s de vol en plus ⏱️" }
   ];
   const AIDE_HAUSSE = 0.25, AIDE_PALIERS_MAX = 5;
   // nombre de paliers de hausse : +1 par achat, −1 par semaine sans achat

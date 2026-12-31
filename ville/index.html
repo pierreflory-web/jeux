@@ -720,6 +720,7 @@ function bldSheet(i){
   h+=`<div class="btns">`;
   if(r&&r.n>=1)h+=`<button class="btn green" data-act="collect" data-i="${i}">Récolter +${r.n}</button>`;
   if(p.c<100)h+=`<button class="btn" data-act="repair" data-i="${i}">Réparer ${costHTML(repairCost(p))}</button>`;
+  if(p.c<100&&(AIDE_V.chantier||0)>0)h+=`<button class="btn primary" data-act="chantier" data-i="${i}">🏗️ Chantier express (×${AIDE_V.chantier}) : réparer gratuitement</button>`;
   if(nx)h+=`<button class="btn primary" data-act="upgrade" data-i="${i}">Améliorer</button>`;
   h+=`</div><div class="btns"><button class="btn small" style="margin-left:auto;flex:none" data-act="demolish" data-i="${i}">Démolir</button></div>`;
   if(p.t==='magasin')h+=exchangeHTML();
@@ -734,6 +735,23 @@ function demolishAsk(i){const p=S.plots[i];openModal(`<h2>Démolir ${bName(p)} ?
 function demolish(i){const p=S.plots[i];if(!p)return;const r=refundOf(p),n=bName(p);Object.entries(r).forEach(([k,v])=>S.res[k]+=v);S.plots[i]=null;flashRes(Object.keys(r),'flash');save();closeModal();closeSheet();renderAll();toast(`${n} démoli. Le terrain est libre.`)}
 function upgrade(i){const p=S.plots[i],nx=BUILD[p.t].levels[p.l];if(!nx)return;if(S.level<nx.min)return toast(`Il faut être ${LEVEL_NAMES[nx.min]} (niveau ${nx.min}).`);if(!canPay(nx.cost))return toast('Pas assez de ressources.');
   const r=ready(p);if(r&&r.n)gain(r.r,r.n);pay(nx.cost);p.l++;p.last=now();p.born=now();p.c=100;save();renderAll();openSheet(bName(p),()=>bldSheet(i));toast(`${bName(p)} : niveau ${p.l} !`);setTimeout(()=>{delete p.born;computeLevel()},1600)}
+/* ---------- Aides du pack Défenseur (Mes Jeux) : 🛡️ bouclier, 🏗️ chantier express ---------- */
+let AIDE_V={};
+async function chargerAidesVille(){try{AIDE_V=(window.MesJeux&&MesJeux.bonus)?(await MesJeux.bonus('ville'))||{}:{}}catch(e){AIDE_V={}}}
+async function chantierExpress(i){
+  const p=S.plots[i];if(!p||p.c>=100||!(AIDE_V.chantier>0))return;
+  let reste=-1;try{reste=await MesJeux.utiliser('ville','chantier')}catch(e){reste=-1}
+  if(reste<0){AIDE_V.chantier=0;refreshSheet();return toast('Plus de chantier express.')}
+  AIDE_V.chantier=reste;p.c=100;S.daily.miss.repair++;save();renderAll();refreshSheet();toast(`🏗️ ${bName(p)} est comme neuf, sans magie !`)
+}
+async function raidShield(){
+  if(!(AIDE_V.bouclier>0)||!window._raid)return;
+  let reste=-1;try{reste=await MesJeux.utiliser('ville','bouclier')}catch(e){reste=-1}
+  if(reste<0){AIDE_V.bouclier=0;return toast('Plus de bouclier.')}
+  AIDE_V.bouclier=reste;closeModal();
+  S.gazette.ev.push({ic:'🛡️',h:'Bouclier !',t:'Ton bouclier a repoussé les bandits : rien n’a été volé cette nuit.'});
+  save();renderAll();showGazette()
+}
 function repair(i){const p=S.plots[i],c=repairCost(p);if(!canPay(c))return toast('Il te faut de la magie pour réparer. Joue à Witch pour en gagner !');pay(c);p.c=100;S.daily.miss.repair++;save();renderAll();toast(`${bName(p)} est comme neuf !`)}
 function collect(i){const p=S.plots[i],r=ready(p);if(!r||r.n<1)return;gain(r.r,r.n);p.last=now();S.collected=true;S.daily.miss.collect++;save();renderAll();toast(`+${r.n} ${RES_NAME[r.r]}`)}
 function exchangeHTML(){return `<h3>Échange</h3><p class="muted">Donne 3, reçois 1.</p><div class="row"><select class="field" id="exFrom">${['p','b','pi','f'].map(r=>`<option value="${r}">3 ${RES_NAME[r]}</option>`).join('')}</select><span style="font-size:20px">→</span><select class="field" id="exTo">${['b','pi','f','p'].map(r=>`<option value="${r}">1 ${RES_NAME[r]}</option>`).join('')}</select></div><div class="err" id="exErr"></div><button class="btn full primary" style="margin-top:8px" data-act="exchange">Échanger</button>`}
@@ -1070,7 +1088,7 @@ function raidPrompt(){
   window._raid=r;
   const auto=sheriffLvl()?.3+.15*sheriffLvl():.2;
   openModal(`<div style="background:#26215C;border-radius:12px;padding:12px;color:#FAEEDA;text-align:center"><div class="west" style="font-size:24px;color:#FAC775">Les bandits attaquent !</div><svg viewBox="0 0 120 110" style="width:120px;margin:8px auto;display:block;border-radius:10px">${face(randomFace(true))}</svg>Ils visent ton stock de <b>${RES_NAME[r.r]}</b> : jusqu’à <b>${r.amt}</b> !</div>
-  <div class="btns" style="flex-direction:column"><button class="btn red full" data-act="raidPlay">Défendre la ville (20 s)</button><button class="btn full" data-act="raidAuto" data-v="${auto}">Laisser faire le shérif (sauve ${Math.round(auto*100)} %)</button></div>`);
+  <div class="btns" style="flex-direction:column"><button class="btn red full" data-act="raidPlay">Défendre la ville (20 s)</button>${(AIDE_V.bouclier||0)>0?`<button class="btn primary full" data-act="raidShield">🛡️ Bouclier (×${AIDE_V.bouclier}) : repousser l’attaque</button>`:''}<button class="btn full" data-act="raidAuto" data-v="${auto}">Laisser faire le shérif (sauve ${Math.round(auto*100)} %)</button></div>`);
 }
 function computeRaid(){const c=[['p',S.res.p-protectedP()],['b',S.res.b-5],['pi',S.res.pi-5],['f',S.res.f-5]].map(([r,u])=>[r,Math.max(0,u)]).sort((a,b)=>b[1]-a[1]);const [r,u]=c[0];return {r,amt:u>0?Math.max(1,Math.round(u*(.1+Math.random()*.1))):0}}
 function resolveRaid(saved){
@@ -1155,6 +1173,8 @@ const ACT={
   collect:d=>collect(+d.i),
   upgrade:d=>upgrade(+d.i),demolish:d=>demolishAsk(+d.i),demolishOk:d=>demolish(+d.i),
   repair:d=>repair(+d.i),
+  chantier:d=>chantierExpress(+d.i),
+  raidShield:()=>raidShield(),
   exchange:()=>{const f=document.getElementById('exFrom').value,t=document.getElementById('exTo').value;const e=document.getElementById('exErr');if(f===t){e.textContent='Choisis deux ressources différentes.';return}if(S.res[f]<3){e.textContent=`Il te faut 3 ${RES_NAME[f]}.`;return}S.res[f]-=3;gain(t,1);flashRes([f],'lose');save();renderHUD();toast(`+1 ${RES_NAME[t]}`)},
   cauldron:()=>{if(S.daily.cauldron>=3)return toast('Le chaudron doit refroidir jusqu’à demain.');if(S.res.f<5)return toast('Il faut 5 foin.');S.res.f-=5;S.daily.cauldron++;gain('m',1);save();renderHUD();refreshSheet();toast('Blop ! +1 magie')},
   claim:d=>{const n={collect:3,repair:1,poster:1}[d.k];if(S.daily.miss[d.k]<n)return toast('Mission pas encore terminée.');S.daily.claimed[d.k]=true;gain('p',20);save();renderHUD();refreshSheet()},
@@ -1221,7 +1241,8 @@ fixClock();
 renderAll();
 tick();
 loadRemote().then(()=>{renderAll();tick(true)});
-document.addEventListener('visibilitychange',()=>{if(document.hidden)pushRemote(true);else{checkGains();checkVersion()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pushRemote(true);else{checkGains();checkVersion();chargerAidesVille()}});
+chargerAidesVille();
 checkVersion();setInterval(checkVersion,300000);
 window.addEventListener('pagehide',()=>pushRemote(true));
 setInterval(tick,3000);
