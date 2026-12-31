@@ -1337,6 +1337,14 @@
       description: "Ta check-list du soir et du matin pour préparer ton sac. Chacun met ses cahiers, ses couleurs, son emploi du temps (semaines A et B) et fait pousser sa plante.",
       url: "college/",
       cats: ["ecole"]
+    },
+    {
+      title: "Mon monde d'eau",
+      ajoute: "2026-12-31", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
+      icon: "eau/icon.png",
+      tag: "Boire en s'amusant",
+      description: "Choisis ton monde, aquarium ou forêt magique, et note ce que tu bois : l'eau monte, les arbres poussent et les animaux arrivent. Change de monde quand tu veux !",
+      url: "eau/"
     }
   ];
 
@@ -4136,7 +4144,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "287";
+  const VERSION = "288";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());

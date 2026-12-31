@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>La forêt magique</title>
+<meta name="claude:search" content="Suivi d'hydratation en français : chaque verre bu fait pousser un arbre dans une forêt magique. Les arbres attirent papillons, écureuil, lapin, marmotte, hibou, renard et biche, à nommer et colorier. Le ciel suit l'heure. Perles et décors à gagner, eaux aux fruits, questions du jour. Couleurs violet, rose et bleu. Water tracker, forest.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#efe6ff,#1d1440);--ink:light-dark(#38195c,#f6ecff);--card:light-dark(#fff,#3f3079);--lilac:light-dark(#d9c8ff,#30245f);--water:light-dark(#62b86c,#3f9552);--water2:light-dark(#b5e6a4,#2f6f42);--hot:light-dark(#b3246f,#ffa6cf);--onhot:light-dark(#fff,#2a1040)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Nunito Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:Fredoka,"Nunito Sans",sans-serif;font-weight:600;line-height:1.1;margin:0}
+[hidden]{display:none!important}body{padding-bottom:calc(78px + env(safe-area-inset-bottom,0px))}
+h2{font-size:clamp(26px,4vw,36px);margin-bottom:18px}h3{font-size:19px}p{margin:0 0 10px;max-width:68ch}
+.band{padding:clamp(28px,5vw,56px) max(5vw,16px)}.band>*{max-width:1080px;margin-inline:auto}
+.lilac{background:var(--lilac)}
+button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:0;border-radius:22px;padding:8px 16px;background:var(--card)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.main{background:var(--hot);color:var(--onhot);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#home{min-height:calc(100dvh - 80px);display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px max(5vw,16px) 18px;text-align:center}
+#haut{width:100%;max-width:560px;display:flex;justify-content:space-between;align-items:center;gap:12px}#haut h1{font-size:clamp(20px,5.6vw,25px);text-align:left}
+#cercle{width:min(100%,44dvh,500px);min-width:240px;display:block;margin:auto 0 4px;cursor:pointer}
+#etat{font-size:14px;margin:0}#msg{font-size:17px;line-height:1.4;margin:0}#chiffres{margin:0}#pct{font:600 34px/1 Fredoka,sans-serif;margin-right:6px}
+#vite{width:92px;height:92px;border-radius:50%;padding:0;font:500 58px/1 Fredoka,sans-serif;margin-top:auto;transition:transform .15s}#vite:active{transform:scale(.92)}#annule{background:none;text-decoration:underline;min-height:44px}
+.nage{animation:n 7s ease-in-out infinite alternate}@keyframes n{0%{transform:translate(-22px,8px)}50%{transform:translate(0,-10px)}100%{transform:translate(22px,6px)}}
+.flotte{animation:f 2.6s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-10px)}}.sc{animation:sc 2.4s ease-in-out infinite alternate}@keyframes sc{from{opacity:.35}}
+#actions{display:grid;grid-template-columns:52px auto 52px;gap:26px;align-items:center;margin-top:auto}#son{width:52px;height:52px;border-radius:50%;padding:12px}#actions #vite{margin:0}.an{cursor:pointer}.nuit #ami{filter:brightness(.86)}
+.fer,.zz{display:none}.dort .ouv{display:none}.dort .fer,.dort .zz{display:inline}.zz text{font:600 17px Fredoka,sans-serif;fill:#fff}.zz text{animation:z 3s ease-in-out infinite}.zz text+text{animation-delay:-1.2s;font-size:13px}@keyframes z{50%{transform:translateY(-6px);opacity:.4}}
+.ouv,.vie,.coeur{transform-box:fill-box;transform-origin:center}.ouv{animation:cl 4.6s infinite}@keyframes cl{0%,94%,100%{transform:none}97%{transform:scaleY(.08)}}
+.vie{transform-origin:50% 100%}.v-lapin{animation:vl 6s ease-in-out infinite}@keyframes vl{0%,60%,100%{transform:none}66%{transform:translate(9px,-20px)}72%{transform:translate(18px,0)}84%{transform:translate(9px,-18px)}90%{transform:none}}.v-ecureuil{animation:ve 13s ease-in-out infinite}@keyframes ve{0%,25%,100%{transform:none}45%,62%{transform:translate(-26px,-58px) rotate(-8deg)}82%{transform:none}}.v-marmotte{animation:vm 9s ease-in-out infinite}@keyframes vm{0%,70%,100%{transform:none}76%,82%{transform:scale(1.06,.72)}88%{transform:scale(.97,1.06)}}.v-hibou{animation:vh 8s ease-in-out infinite}@keyframes vh{0%,40%,100%{transform:none}48%,62%{transform:rotate(9deg)}72%,86%{transform:rotate(-9deg)}}.v-renard{animation:vr 4s ease-in-out infinite alternate}@keyframes vr{to{transform:rotate(3deg) scale(1.02,.98)}}.v-biche{animation:vb 7s ease-in-out infinite}@keyframes vb{0%,50%,100%{transform:none}62%,80%{transform:rotate(-5deg) translateY(2px)}}.dort .vie{animation:r 3.4s ease-in-out infinite alternate}
+.vol{transform-origin:0 0}.v1{animation:p1 17s ease-in-out infinite}.v2{animation:p2 21s ease-in-out infinite}.v3{animation:p3 14s ease-in-out infinite}@keyframes p1{0%,100%{transform:translate(-130px,-10px)}30%{transform:translate(-30px,-70px)}60%{transform:translate(120px,-30px)}80%{transform:translate(30px,30px)}}@keyframes p2{0%,100%{transform:translate(120px,40px)}25%{transform:translate(60px,-50px)}55%{transform:translate(-90px,20px)}78%{transform:translate(-20px,70px)}}@keyframes p3{0%,100%{transform:translate(0,-40px)}33%{transform:translate(70px,60px)}66%{transform:translate(-60px,90px)}}.dort .vol,.dort .aile{animation-play-state:paused}
+.flam{transform-origin:0 0;animation:fl 1.5s ease-out both}@keyframes fl{0%{transform:scale(0)}25%{transform:scale(1.1)}40%{transform:scale(.95)}60%{transform:scale(1.12);opacity:1}100%{transform:scale(.5);opacity:0}}
+.coeur{animation:co 1.5s ease-out both}@keyframes co{0%{transform:scale(0);opacity:1}35%{transform:translateY(-14px) scale(1.15);opacity:1}100%{transform:translateY(-60px) scale(.8);opacity:0}}
+.vit{animation:r 3s ease-in-out infinite alternate}@keyframes r{to{transform:scale(1.02,.965)}}.aile{animation:a .5s ease-in-out infinite alternate}@keyframes a{to{transform:scaleX(.62)}}.swing{animation:w 2.4s ease-in-out infinite alternate}@keyframes w{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+.nage,.flotte,.aile,.corps,.b{transform-box:fill-box;transform-origin:center}.vit{transform-box:fill-box;transform-origin:50% 100%}.swing{transform-box:fill-box;transform-origin:50% 0}
+.ar{transition:transform 1.5s cubic-bezier(.3,1.4,.6,1);transform-origin:0 0}.an{transition:transform 2.2s ease-out;transform-origin:0 0}
+.chute{animation:c 1.2s linear infinite}@keyframes c{from{transform:translateY(70px)}to{transform:translateY(440px)}}.derive{animation:d 9s ease-in-out infinite alternate}@keyframes d{to{transform:translateX(18px)}}.saute{animation:s .8s ease-out}@keyframes s{30%{transform:translateY(-22px) rotate(-6deg)}60%{transform:translateY(0) rotate(5deg)}}
+.b{animation:b 1.3s ease-out both}@keyframes b{0%{transform:scale(0)}40%{transform:scale(1.2);opacity:1}100%{transform:translateY(-22px) scale(.3);opacity:0}}
+#boutons{flex:none;display:flex;gap:6px}#boutons button{font-weight:700;padding:4px 14px}#boutons #perles{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 6px;font-size:18px}#perles svg{width:30px}
+nav{position:fixed;inset:auto 0 0;z-index:5;background:var(--card);display:flex;justify-content:center;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));box-shadow:0 -2px 14px #0a2a5733}
+nav a{flex:1 1 0;max-width:200px;min-height:54px;display:grid;place-items:center;text-align:center;border-radius:20px;color:var(--ink);text-decoration:none;font:500 17px/1.15 Fredoka,sans-serif}nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+</style>
+<nav aria-label="Parties du site"><a href="#foret" id="n-rond">Ma forêt</a><a href="#journee" id="n-journee">Ma journée</a><a href="#fruits" id="n-fruits">Mes fruits</a></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="gp" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset=".5" stop-color="#f6eefc"/><stop offset="1" stop-color="#c3b2e6"/></radialGradient><linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe3d3"/><stop offset="1" stop-color="#ff9d8c"/></linearGradient><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9c8ff"/><stop offset="1" stop-color="#8d6fd6"/></linearGradient></defs></svg>
+<header id="home" data-tab="rond"><div id="haut"><h1 id="h1">La forêt magique</h1><div id="boutons"><button id="perles"></button><button id="solde">Décorer</button></div></div>
+<svg id="cercle" viewBox="0 0 400 430" role="img" aria-label="Ma forêt">
+<defs><clipPath id="c"><rect x="6" y="6" width="388" height="418" rx="44"/></clipPath></defs><rect width="400" height="430" rx="50" fill="var(--card)"/>
+<g clip-path="url(#c)"><g id="ciel"></g><g id="arc"></g>
+<path id="sol0" d="M0 214q70-44 150-18t130-10t120 14V430H0z"/><path id="sol1" d="M0 246q100-34 200-8t200-8V430H0z"/><path id="sol2" d="M0 330q110-40 210-12t190-14V430H0z"/><path id="sol3" d="M0 330q110-40 210-12t190-14v8q-90-12-190 14T0 340z" opacity=".7"/>
+<g id="arbres"></g><g id="pre"></g><g id="amis"></g><g id="chutes"></g><rect id="voile" width="400" height="430" fill="#17124a" opacity="0" pointer-events="none"/><g id="lune"></g><g id="lum"></g><g id="ami"></g><g id="bulles"></g></g></svg>
+<p id="chiffres"><b id="pct">0 %</b> <span id="bu"></span></p><p id="msg" aria-live="polite"></p>
+<div id="actions"><span></span><button class="main" id="vite" aria-label="J'ai bu">+</button><button id="son"></button></div><button id="annule">Annuler</button><p id="etat" role="status"></p></header>
+
+<style>
+.ch{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}.ch button{background:var(--card)}.ch button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+#carte{background:var(--card);border-radius:26px;padding:20px;margin-bottom:16px}#carte h3{font-size:23px;margin:4px 0 16px}#carte .ch{margin:0}#carte .ch button{background:var(--lilac);min-height:50px;padding:10px 20px}#carte .ch [aria-pressed=true]{background:var(--ink)}
+#conseil p{background:var(--card);border-radius:20px;padding:12px 18px;margin:0 0 10px;max-width:none}
+#mes{margin-top:18px}#mes h3{margin-bottom:10px}.bas{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:10px}.bas button{background:none;text-decoration:underline;padding:8px 0}#jour{display:flex;flex-wrap:wrap;gap:8px}#jour button{background:var(--lilac);font-size:15px;text-align:left}
+</style>
+<section class="band" data-tab="journee"><h2>Ma journée</h2><div id="carte"></div><div id="conseil" aria-live="polite"></div><div id="mes"><h3>Mes réponses</h3><div id="jour"></div></div></section>
+<style>#log{list-style:none;padding:0;margin:0 auto}#log li{display:flex;align-items:center;gap:12px;padding:8px 0}#log li+li{border-top:1px solid var(--bg)}#log svg{width:38px;flex:none}#log span{flex:1}
+#week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;text-align:center;font-size:14px}#week div div{aspect-ratio:1;max-width:80px;margin:0 auto 6px;border-radius:50%;border:3px solid var(--water)}</style>
+<section class="band lilac" data-tab="journee"><h2>Ce que j'ai bu</h2><ul id="log"></ul></section>
+<style>.goal{display:flex;align-items:center;gap:14px;margin:10px 0 16px}.goal .big{font-size:27px}.goal button{width:48px;font-size:24px;padding:0}
+#presets button{text-align:left;border-radius:18px;width:100%}#presets{display:grid;gap:8px;margin-bottom:14px}#presets [aria-pressed=true]{outline:3px solid var(--hot)}
+details{background:var(--card);border-radius:22px;padding:0 18px;margin-top:12px}summary{min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;font:600 18px/1.2 Fredoka,sans-serif;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:"+";font-size:26px}details[open] summary::after{content:"−"}details>p:last-child,details>div:last-child{padding-bottom:16px;margin:0}details button{background:var(--lilac)}</style>
+<section class="band" data-tab="journee"><h2>Ma semaine</h2><div id="week"></div><p id="nfl" style="margin-top:16px;font-weight:700"></p>
+<details style="margin-top:26px"><summary>Mon objectif</summary><div><div class="goal"><button id="moins" aria-label="Baisser l'objectif">−</button><span class="big" id="goal"></span><button id="plus" aria-label="Augmenter l'objectif">+</button></div><p id="litres"></p><div id="presets"></div><p>Si ton médecin te donne une autre quantité, c'est la sienne qui compte.</p></div></details></section>
+
+<style>.choix{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px;margin-bottom:20px}.choix button{border-radius:22px;padding:10px 6px;display:grid;justify-items:center;align-content:start;font-size:14px;line-height:1.25}.choix svg{width:62px;height:62px}.choix [aria-pressed=true]{outline:3px solid var(--hot)}.choix button:disabled{opacity:.55;cursor:default}.choix b{font-size:15px}
+#recette{background:var(--card);border-radius:24px;padding:18px 20px;margin-bottom:16px;display:flex;gap:18px;align-items:center}#recette>svg{width:92px;flex:none}#recette p{margin:6px 0 0}#surprise{margin-bottom:6px}#choix h3{grid-column:1/-1;margin:18px 0 2px;font-size:21px}</style>
+<section class="band lilac" data-tab="fruits"><h2>Mes fruits</h2><p id="nb"></p><div id="recette" aria-live="polite"></div><div><button class="main" id="surprise">Surprends-moi</button></div>
+<div class="choix" id="choix" role="group" aria-label="Fruit"></div></section>
+<section class="band" data-tab="fruits"><h2>Mes recettes</h2><p>Avec un adulte pour le couteau et le mixeur.</p><div id="fiches"></div><p style="font-size:14px;margin-top:20px">Repère : <a style="color:inherit" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC4473081/table/Tab1">EFSA</a>. Cette page ne remplace pas un avis médical.</p></section>
+
+<style>
+dialog{border:0;padding:0;width:min(100%,600px);max-width:none;margin:auto auto 0;border-radius:30px 30px 0 0;background:var(--lilac);color:var(--ink);max-height:86dvh;overflow:auto;box-shadow:0 -6px 40px #0a2a5755}dialog::backdrop{background:#0a2a5744}dialog[open]{animation:mo .25s ease-out}@keyframes mo{from{transform:translateY(60px);opacity:.3}}
+.pan{padding:18px max(4vw,16px) calc(22px + env(safe-area-inset-bottom,0px))}.tete{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.tete h2{margin:0;font-size:25px}.x{width:44px;padding:0;font-size:24px;border-radius:50%;flex:none}
+#d-decor{max-height:47dvh}#d-decor::backdrop{background:none}
+#encore{width:100%;display:flex;align-items:center;gap:14px;border-radius:24px;padding:10px 18px;margin-bottom:16px;text-align:left;font-weight:700}#encore svg{width:44px;flex:none}
+#d-boire .choix{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));margin-bottom:12px}
+.onglets{display:flex;gap:6px;margin-bottom:16px}.onglets button{flex:1;padding:8px 4px}.onglets [aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.pastilles{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}.pastilles button{display:flex;align-items:center;gap:8px;padding:6px 14px 6px 8px}.pastilles i{width:30px;height:30px;border-radius:50%}.pastilles [aria-pressed=true]{outline:3px solid var(--hot)}dialog h3{margin-bottom:10px}
+dialog label{font-weight:700;display:block;margin-bottom:18px}dialog input{display:block;width:100%;min-height:46px;margin-top:4px;border:0;border-radius:18px;padding:8px 16px;background:var(--card);font-size:16px}#place{width:100%;margin-bottom:18px}</style>
+<dialog id="d-boire" aria-labelledby="b-titre"><div class="pan"><div class="tete"><h2 id="b-titre">Qu'as-tu bu ?</h2><button class="x" data-ferme="1" aria-label="Fermer">×</button></div><div id="b-corps"></div></div></dialog>
+<dialog id="d-decor" aria-label="Décorer ma forêt"><div class="pan"><div class="tete"><div class="onglets" style="flex:1;margin:0"><button id="o-ani" data-vue="ani">Animaux</button><button id="o-dec" data-vue="dec">Décors</button><button id="o-cou" data-vue="cou">Couleurs</button></div><button class="x" data-ferme="1" aria-label="Fermer">×</button></div>
+<div id="v-ani"><div class="choix" id="c-ami"></div><button class="main" id="place"></button><label><span id="l-nom">Son nom</span><input id="nom" maxlength="16" autocomplete="off" placeholder="Choisis un nom"></label><h3>Sa couleur</h3><div class="pastilles" id="c-coul"></div><h3>Son accessoire</h3><div class="choix" id="c-acc"></div></div>
+<div id="v-dec"><p id="gagne"></p><div class="choix" id="c-dec"></div></div>
+<div id="v-cou"><label>Le nom de ma forêt<input id="titre" maxlength="24" autocomplete="off" placeholder="La forêt magique"></label><h3>Le moment</h3><div class="pastilles" id="c-fond"></div><h3>Le site</h3><div class="pastilles" id="c-site"></div></div></div></dialog>
+
+</body></html>
