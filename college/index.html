@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Prête pour le collège</title>
-<link rel="icon" type="image/svg+xml" href="../ecole.svg">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
 <script src="https://pierreflory-web.github.io/jeux/points.js"></script>
 <style>:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0}img{max-width:100%}[hidden]{display:none!important}
 .mj-back{display:inline-flex;align-items:center;gap:4px;font:600 .85rem var(--body,system-ui);color:var(--muted,#625f86);text-decoration:none;background:var(--paper,#fff);border:1px solid var(--line,#dcd7f2);border-radius:99px;padding:4px 12px;margin-bottom:8px}
@@ -298,6 +298,7 @@ footer{color:var(--muted);font-size:.85rem;text-align:center}
 
   <main id="sections"></main>
 
+  <p class="cloud" id="cloud" style="color:var(--muted);font-size:.8rem;text-align:center;margin:0"></p>
   <footer>Tes cases cochées, tes matières et ton emploi du temps restent enregistrés sur cet appareil, rien que pour toi.</footer>
 </div>
 
@@ -334,7 +335,14 @@ function build(){
   return o;
 }
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.soir&&s.subjects)return s;}catch(e){}return build();}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+/* sauvegarde en ligne (colonne players.college de Mes Jeux) : le même sac sur tous les appareils */
+const SB="https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1",SBK="sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz";
+const sbh={apikey:SBK,Authorization:"Bearer "+SBK,"Content-Type":"application/json"};
+let CLOUD={t:null,ok:null,ready:false};
+function cloudMsg(){const f=document.getElementById("cloud");if(!f)return;f.textContent=!MJ||!MJ.id?"":CLOUD.ok===true?"☁️ Ton sac est aussi enregistré en ligne : tu le retrouves sur tes autres appareils.":CLOUD.ok===false?"☁️ Pas de connexion au lanceur : ton sac est gardé sur cet appareil.":"";}
+function cloudPush(){if(!MJ||!MJ.id||!CLOUD.ready)return;clearTimeout(CLOUD.t);CLOUD.t=setTimeout(()=>{
+  fetch(SB+"/players?id=eq."+encodeURIComponent(MJ.id),{method:"PATCH",headers:sbh,body:JSON.stringify({college:state})}).then(r=>{CLOUD.ok=r.ok;cloudMsg();}).catch(()=>{CLOUD.ok=false;cloudMsg();});},1500);}
+function save(){state.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}cloudPush();}
 let state=load();
 if(!state.v4){const f=state.subjects.find(s=>s.id==="fr");if(f)f.color="bleu foncé";state.v4=true;}
 if(!state.v5){const m=state.subjects.find(s=>s.id==="mu");if(m)m.color="blanc";state.v5=true;}
@@ -360,7 +368,7 @@ const pad=n=>String(n).padStart(2,"0");
 function ymd(d){return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());}
 function noon(d){const x=new Date(d);x.setHours(12,0,0,0);return x;}
 function addDays(d,n){const x=noon(d);x.setDate(x.getDate()+n);return x;}
-function targetDate(mode){let d=noon(new Date());if(mode==="soir")d=addDays(d,1);while(d.getDay()===0||d.getDay()===6)d=addDays(d,1);return d;}
+function targetDate(mode){let d=noon(new Date());if(mode==="soir")d=addDays(d,1);while(d.getDay()===0||d.getDay()===6||(typeof vacOf==="function"&&vacOf(d)))d=addDays(d,1);return d;}
 function mondayOf(d){const x=noon(d);return addDays(x,-((x.getDay()+6)%7));}
 function weekLetter(d){
   if(!state.ab.on||!state.ab.ref)return "A";
@@ -678,9 +686,26 @@ const CHEERS=[
 "Tu comptes, tes idées comptent, ta voix compte."
 ];
 let cheerShift=0;
+/* vacances scolaires de la zone A (Lyon) : premier et dernier jour sans cours */
+const VACANCES=[["2026-10-17","2026-11-01","de la Toussaint"],["2026-12-19","2027-01-03","de Noël"],["2027-02-13","2027-02-28","d'hiver"],["2027-04-10","2027-04-25","de printemps"],["2027-05-06","2027-05-09","du pont de l'Ascension"],["2027-07-03","2027-09-01","d'été"]];
+function vacOf(d){const k=ymd(d);return VACANCES.find(v=>k>=v[0]&&k<=v[1])||null;}
+const VAC_CHEERS=["Bonnes vacances ! Profite pour te reposer, tu l'as bien mérité.","Les vacances, c'est fait pour recharger les batteries 🔋","Pas de sac à préparer aujourd'hui : profite !","Lis un livre qui te plaît, juste pour le plaisir.","Pendant les vacances, une petite révision de 10 minutes suffit.","Fais une activité que tu n'as jamais le temps de faire.","Dors bien, joue, rigole : c'est aussi ça, les vacances.","Profite de ta famille et de tes amis.","Les vacances, c'est le moment de faire pousser tes idées.","Prends l'air : une balade, ça fait du bien à la tête."];
+const WE_CHEERS=["Bon week-end ! Repose-toi bien.","C'est le week-end : un peu de repos, et un petit coup d'œil aux devoirs.","Fais tes devoirs tôt, et ton dimanche soir sera tranquille.","Le week-end, c'est fait pour souffler. Profite !","Pense à vérifier ton agenda pour lundi."];
+const SCHOOLY=/classe|collège|sac|contrôle|prof|cours|copie|week-end/i;
 function showCheer(){
   const d=new Date(), n=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(d.getFullYear(),0,0))/864e5);
-  const t=document.getElementById("cheer-txt"); if(t) t.textContent=CHEERS[((n+cheerShift)*7)%CHEERS.length];
+  const t=document.getElementById("cheer-txt"); if(!t)return;
+  const v=vacOf(d), g=d.getDay();
+  let list;
+  if(v){const fin=new Date(v[1]+"T12:00:00"),left=Math.round((fin-noon(d))/864e5);
+    list=[`Bonnes vacances ${v[2]} ! 🎉`,...VAC_CHEERS];
+    if(left<=1)list=["La rentrée approche : prépare ton sac la veille au soir, et tout ira bien.","Demain ou après-demain, c'est la rentrée. Tu vas retrouver tes copains !",...VAC_CHEERS.slice(4)];
+    if(d.getMonth()===0&&d.getDate()===1)list=["Bonne année ! 🎆 Plein de belles choses pour toi cette année.",...list];
+    if(d.getMonth()===11&&d.getDate()===31)list=["Dernier jour de l'année ! Bon réveillon 🎆",...list];}
+  else if(g===0||g===6)list=WE_CHEERS.concat(CHEERS.filter(x=>!SCHOOLY.test(x)));
+  else list=CHEERS.filter(x=>!/week-end/i.test(x)||g>=4);
+  const special=v&&((Math.round((new Date(v[1]+"T12:00:00")-noon(d))/864e5)<=1)||(d.getMonth()===0&&d.getDate()===1)||(d.getMonth()===11&&d.getDate()===31));
+  t.textContent=special&&cheerShift===0?list[0]:list[((n+cheerShift)*7)%list.length];
 }
 /* --- onglet Astuces --- */
 const TIPS=[
@@ -2314,6 +2339,11 @@ document.getElementById("hide").addEventListener("click",()=>{state.look.hide=!s
 save();render();startBg();
 document.getElementById("cheer").addEventListener("click",()=>{cheerShift++;showCheer();});
 document.getElementById("welcome-go").addEventListener("click",()=>{state.mode="moi";state.sub=state.sub||{};state.sub.moi="cours";save();render();scrollTo({top:0,behavior:"smooth"});});
+/* au démarrage : on prend la version la plus récente entre cet appareil et le compte en ligne */
+if(MJ&&MJ.id){fetch(SB+"/players?select=college&id=eq."+encodeURIComponent(MJ.id),{headers:sbh}).then(r=>{if(!r.ok)throw 0;return r.json();}).then(rows=>{
+    const on=rows[0]&&rows[0].college;CLOUD.ready=true;CLOUD.ok=true;
+    if(on&&on.subjects&&on.soir&&(on.at||0)>(state.at||0)){state=on;try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}render();}
+    else cloudPush();cloudMsg();}).catch(()=>{CLOUD.ok=false;cloudMsg();});}
 /* joueur de Mes Jeux : prénom et accord de « Prêt / Prête » */
 if(MJ&&MJ.pseudo){document.getElementById("hello").textContent="Salut "+MJ.pseudo+" ! ";
   fetch("https://xmuohrglecqtpoyzssfj.supabase.co/rest/v1/players?select=stats&id=eq."+encodeURIComponent(MJ.id),{headers:{apikey:"sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz",Authorization:"Bearer sb_publishable_Y9EMQFz64Vt0n1GAs9wv1A_ciDRgNVz"}})

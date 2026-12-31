@@ -1332,7 +1332,7 @@
     {
       title: "Prête pour le collège",
       ajoute: "2026-12-31", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
-      icon: "ecole.svg",
+      icon: "college/icon.svg",
       tag: "Mon cartable",
       description: "Ta check-list du soir et du matin pour préparer ton sac. Chacun met ses cahiers, ses couleurs, son emploi du temps (semaines A et B) et fait pousser sa plante.",
       url: "college/",
@@ -4136,7 +4136,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "284";
+  const VERSION = "285";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
