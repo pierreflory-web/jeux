@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Mes devoirs</title>
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap">
+<style>
+:root{--ink:#43305c}*{box-sizing:border-box;min-width:0}
+body{margin:0;color-scheme:light;background:#fbd9e5;color:var(--ink);font:18px/1.45 Fredoka,system-ui,sans-serif;overflow-x:clip}
+main{max-width:720px;margin:auto;padding:22px 16px 40px;text-align:center}
+h1{font-size:clamp(34px,8vw,48px);line-height:1.05;font-weight:600;margin:0 0 14px}p{margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer}:focus-visible{outline:4px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.cf{display:none}}
+svg{display:block;width:100%;border-radius:26px}
+#tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:14px}#tabs button{min-height:62px;border-radius:20px;padding:6px 4px;font-weight:600;line-height:1.2;background:#fff}#tabs small{display:block;font-weight:400;font-size:15px}#tabs [aria-pressed=true]{background:var(--ink);color:#fff}#now .aide{max-width:460px;margin:-4px auto 16px}#lien{display:inline-flex;align-items:center;min-height:44px;color:inherit;margin-top:6px}#now b.t{font-size:clamp(27px,7vw,38px)}#now{background:#fff;border-radius:26px;padding:20px;margin:16px 0}#now b{display:block;font-size:clamp(34px,10vw,52px);line-height:1.1;font-weight:600;margin:4px 0 14px}
+#ok{background:#7c4fc4;color:#fff;font-weight:600;font-size:21px;min-height:58px;padding:10px 28px;border-radius:29px}
+.j{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.d{border-radius:22px;padding:14px 10px}.d h2{font-size:21px;font-weight:600;margin:0 0 10px}.d p{font-size:15px;margin-top:10px}
+.s{display:block;width:100%;min-height:50px;margin-top:8px;border-radius:16px;background:#fff;font-weight:600;line-height:1.2;padding:8px}.s.x{background:#4f9d69;color:#fff}.s.n{outline:4px solid #7c4fc4}
+.cf{position:fixed;top:-20px;width:11px;height:16px;pointer-events:none;animation:f 3.5s linear forwards}@keyframes f{to{transform:translateY(110vh) rotate(700deg)}}
+@media(max-width:560px){#tabs{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:480px){.j{grid-template-columns:minmax(0,1fr)}.d{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}.d h2,.d p{width:100%;margin:0}.s{width:auto;flex:1 1 40%;margin:0}}
+
+[hidden]{display:none!important}button,input,select,textarea{max-width:100%}
+#tabs{display:flex;flex-wrap:wrap;justify-content:center}#tabs button{flex:1 1 130px;max-width:220px;padding:6px 10px;overflow-wrap:anywhere}#tabs .plus{background:#7c4fc4;color:#fff}
+.j{grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}.d h2 small{font-weight:400;font-size:15px}.s{overflow-wrap:anywhere}
+.t li{list-style:none;margin:0 0 10px}.t{padding:0;margin:0}.t button{width:100%;min-height:60px;border-radius:18px;padding:10px 16px;text-align:left;font-weight:600;line-height:1.25}.t small{display:block;font-weight:400;font-size:15px}.t .x{background:#4f9d69!important;color:#fff}
+.box{background:#fff;border-radius:26px;padding:20px;margin:16px 0;text-align:left}.box h2{font-size:27px;font-weight:600;line-height:1.15;margin:0 0 12px}.box label{display:block;margin-bottom:12px}
+.box input,.box select,.box textarea{display:block;width:100%;font:inherit;color:inherit;background:#fff;border:3px solid #cdbde9;border-radius:14px;min-height:48px;padding:8px 12px}
+.pri{background:#7c4fc4;color:#fff;font-weight:600;min-height:52px;padding:10px 22px;border-radius:26px}.sec{background:#eee6fa;font-weight:600;min-height:52px;padding:10px 20px;border-radius:26px}.lk{background:none;text-decoration:underline;min-height:44px;padding:8px}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.e{display:grid;grid-template-columns:minmax(0,1fr) 165px 48px;gap:8px;padding:10px 0;border-top:3px solid #eee6fa}.e button{background:#fbd9e5;border-radius:14px;font-weight:600}.msg{min-height:1.5em;font-weight:600}
+@media(max-width:480px){.e{grid-template-columns:minmax(0,1fr) 48px}.e input:first-child{grid-column:1/-1}}
+.box input,.box select,.box textarea{margin-top:8px}.e input{margin-top:0}:focus-visible{outline-offset:0}</style></head><body><main>
+<p style="text-align:left;margin:0"><a href="../" style="color:inherit;display:inline-block;padding:10px 0">← Mes Jeux</a></p>
+<h1>Mes devoirs</h1><div id="tabs"></div><p id="note" class="box" role="status" hidden></p><div id="v"><p class="box">Je cherche tes devoirs…</p></div>
+</main><script>{
+const FOND=`<rect width="700" height="300" fill="#cfe6ff"/><circle cx="330" cy="62" r="34" fill="#ffe08a"/><path d="M0 190q180-90 350-30t350-50v190H0z" fill="#c9ecc4"/><path d="M0 240q200-60 380-10t320-30v100H0z" fill="#a9dba6"/>
+`,DECOR={chateau:`<g fill="#5faa73"><path d="M30 170l34-90 34 90z"/><path d="M85 190l30-80 30 80z"/><path d="M0 205l28-74 28 74z"/></g><g fill="#8a6a55"><path d="M60 170h8v16h-8zM111 190h8v14h-8zM24 205h8v14h-8z"/></g>
+<g fill="#d9c8f2"><path d="M560 80h110v95H560z"/><path d="M545 60h34v115h-34zM651 60h34v115h-34z"/></g><g fill="#9c78d6"><path d="M540 60l22-36 22 36zM646 60l22-36 22 36z"/><path d="M600 175v-32a16 16 0 0 1 32 0v32z"/></g>
+`,
+arbre:`<g fill="none" stroke="#4f9d69" stroke-width="7" stroke-linecap="round"><path d="M40 205v-32M95 200v-46"/></g><g fill="#7cc36a"><path d="M40 176q-26-4-26-26 26 0 26 26zM40 176q24-6 24-26-24 2-24 26zM95 158q-32-4-32-32 32 0 32 32zM95 158q30-6 30-32-30 2-30 32z"/></g><path d="M598 180q12-50 2-80h34q-8 40 6 80z" fill="#8a6a55"/><g fill="#5faa73"><circle cx="575" cy="85" r="42"/><circle cx="655" cy="88" r="40"/><circle cx="615" cy="55" r="46"/></g><g fill="#ef5b7b"><circle cx="570" cy="80" r="7"/><circle cx="612" cy="48" r="7"/><circle cx="655" cy="92" r="7"/><circle cx="628" cy="92" r="7"/></g>`,
+bar:`<g fill="#fff"><path d="M14 95h120v110H14z"/></g><path d="M6 98l68-42 68 42z" fill="#ef8f6b"/><path d="M60 205v-44h28v44zM28 120h22v22H28zM98 120h22v22H98z" fill="#8fb7e8"/><path d="M532 82h146v96H532z" fill="#fff"/><path d="M524 82h162v30q-10 14-20 0-10 14-20 0-10 14-20 0-10 14-21 0-10 14-20 0-10 14-20 0-10 14-20 0-10 14-21 0z" fill="#ef5b7b"/><path d="M596 178v-44h32v44z" fill="#9c78d6"/><path d="M546 134h34v24h-34zM644 134h24v24h-24z" fill="#ffe08a"/><text x="605" y="70" text-anchor="middle" font-size="34" font-weight="600" fill="#43305c">BAR</text>`,
+tableau:`<path d="M22 130h62l-7 76H29z" fill="#fff"/><ellipse cx="53" cy="130" rx="31" ry="9" fill="#ef5b7b"/><path d="M66 128l34-66" stroke="#8a6a55" stroke-width="8" stroke-linecap="round"/><path d="M96 68l12-34 10 30-10 12z" fill="#7c4fc4"/><path d="M530 40h150v138H530z" fill="#e7b96b"/><path d="M544 54h122v110H544z" fill="#fff"/><g fill="#eceaf3" stroke="#b9b2cc" stroke-width="3"><circle cx="575" cy="85" r="17"/><path d="M606 66h44v32h-44zM562 118l20 32h-40zM596 150q14-34 28 0t28 0"/></g>`,
+montagne:`<g fill="#ffffff"><path d="M14 205V120h100v85z" fill="#ffe9a8"/><path d="M6 124l58-44 58 44z" fill="#7c4fc4"/><path d="M52 205v-44h26v44z" fill="#8a6a55"/></g><path d="M500 180L608 30l100 150z" fill="#a99bd0"/><path d="M576 74l32-44 30 45-16 12-14-12-16 14z" fill="#fff"/>`};
+const SCENE=`<svg viewBox="0 0 700 300" role="img" aria-label="Un chemin illustré, avec un drapeau qui montre où tu en es"><g id="decor"></g><path id="way" d="M70 250C150 290 190 215 265 235S370 290 430 245S530 250 612 180" fill="none" stroke="#fff3d6" stroke-width="20" stroke-linecap="round"/><g id="pts"></g>
+<g id="flag" style="transition:transform .8s"><path d="M0 0v-52" stroke="#43305c" stroke-width="5" stroke-linecap="round"/><path d="M2-52l36 12L2-26z" fill="#ef5b7b"/></g></svg>`;
+const $=i=>document.getElementById(i),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),C=['#ffe9a8','#cfe6ff','#d5f0cf','#e5d8fa','#ffd9c2'];
+const NOMS={chateau:'Un château',arbre:'Un arbre',bar:'Un café',tableau:'Un tableau',montagne:'Une montagne'};
+const lit=(k,d)=>{try{return localStorage.getItem(k)??d}catch{return d}},ecrit=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,jour=s=>new Date(s+'T12:00'),auj=()=>iso(new Date()),plus=(s,n)=>{const d=jour(s);d.setDate(d.getDate()+n);return iso(d)},ecart=s=>Math.round((jour(s)-jour(auj()))/864e5);
+const dit=s=>{const n=ecart(s);if(n===0)return'Aujourd\'hui';if(n===1)return'Demain';if(n===-1)return'Hier';const t=jour(s).toLocaleDateString('fr-FR',n>1&&n<7?{weekday:'long'}:{weekday:'short',day:'numeric',month:'long'});return t[0].toUpperCase()+t.slice(1)};
+const note=t=>{$('note').textContent=t||'';$('note').hidden=!t};
+/* enregistrement : base de la page, sinon le navigateur */
+const MJ=(()=>{try{return JSON.parse(localStorage.getItem('mesjeux_session'))||{}}catch{return{}}})(),CLE='devoirs-'+(MJ.id||'invite');
+let L=[],pret=false,db=null,base='',ai=null,vue='auj',brouillon={nom:'',date:'',txt:'',decor:'montagne'},cur=null;
+const cap=n=>window.claude?.use?Promise.resolve(window.claude.use(n)).catch(()=>null):Promise.resolve(null),clone=x=>JSON.parse(JSON.stringify(x));
+const garde=async d=>{const i=L.findIndex(x=>x.id===d.id);i<0?L.push(d):L[i]=d;const {id,...r}=clone(d);if(db)try{await db.doc(base+'/'+id).set(r);return true}catch{note('Je n\'ai pas pu enregistrer. Vérifie ta connexion et réessaie.');return false}ecrit(CLE,JSON.stringify(L));return true};
+const jette=async id=>{if(db)try{await db.doc(base+'/'+id).delete()}catch{note('Je n\'ai pas pu supprimer. Réessaie.');return}L=L.filter(x=>x.id!==id);if(!db)ecrit(CLE,JSON.stringify(L))};
+const aiPret=cap('sample').then(x=>ai=x);
+const recoit=s=>{L=s.docs.map(d=>({...clone(d.data()),id:d.id})).filter(d=>Array.isArray(d.E));pret=true;
+  for(const d of L)if(d.local){const n=+lit(d.local,0)||0;d.E.forEach((e,i)=>{if(i<n)e.f=true});delete d.local;garde(d)}
+  if(vue!=='ajout'&&vue!=='modif')dessine()};
+const demarre=async()=>{const g=await Promise.race([Promise.all([cap('db'),cap('user')]),new Promise(r=>setTimeout(r,10000))]);let id=null;if(g?.[0]&&g[1])try{id=await g[1].id()}catch{}
+  if(id){db=g[0];base='data/users/'+id;db.collection(base).onSnapshot(recoit,()=>{pret=true;note('Je n\'arrive pas à lire tes devoirs. Recharge la page.');dessine()})}
+  else{try{L=JSON.parse(lit(CLE,'[]'))}catch{}pret=true;if(vue!=='ajout')dessine()}};
+/* listes */
+const fini=d=>d.E.every(e=>e.f),tri=()=>[...L].sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.cree-b.cree),actifs=()=>tri().filter(d=>!fini(d)||d.date>=auj()),vieux=()=>tri().filter(d=>fini(d)&&d.date<auj());
+const compte=d=>d.E.filter(e=>e.f).length;
+const tabs=()=>{const A=actifs();if(!['auj','ajout','modif'].includes(vue)&&!L.some(d=>d.id===vue))vue='auj';$('tabs').innerHTML=`<button data-v="auj" aria-pressed="${vue==='auj'}">Aujourd'hui<small>${faire().filter(x=>!x.e.f).length} à faire</small></button>`+A.map(d=>`<button data-v="${esc(d.id)}" aria-pressed="${vue===d.id}">${esc(d.nom)}<small>${esc(dit(d.date).toLowerCase())}, ${compte(d)} sur ${d.E.length}</small></button>`).join('')+`<button class="plus" data-v="ajout" aria-pressed="${vue==='ajout'}">+ Ajouter</button>`};
+const faire=()=>actifs().flatMap((d,k)=>d.E.map((e,i)=>({d,e,i,k}))).filter(({e})=>e.j<=auj()&&(!e.f||e.q===auj()));
+const fete=()=>{for(let i=0;i<90;i++){const e=document.createElement('i');e.className='cf';e.style.cssText=`left:${Math.random()*100}vw;background:${['#ef5b7b','#7c4fc4','#ffe08a','#4f9d69'][i%4]};animation-delay:${Math.random()}s`;document.body.append(e);setTimeout(()=>e.remove(),5000)}};
+const coche=(d,i)=>{const e=d.E[i];e.f=!e.f;e.q=e.f?auj():'';const tout=e.f&&(fini(d)||vue==='auj'&&faire().every(x=>x.e.f));garde(d);dessine();if(tout)fete()};
+const dessine=()=>{tabs();if(vue==='auj')return journee();const d=L.find(x=>x.id===vue);if(d)chemin(d)};
+const journee=()=>{const F=faire(),R=F.filter(x=>!x.e.f).length,suite=actifs().flatMap(d=>d.E.filter(e=>!e.f&&e.j>auj()).map(e=>e.j)).sort()[0],O=vieux();
+  $('v').innerHTML=!pret?'<p class="box">Je cherche tes devoirs…</p>':`<div class="box"><h2>${F.length?R?'À faire aujourd\'hui':'Tout est fait, bravo !':'Rien à faire aujourd\'hui'}</h2>${F.length?`<ul class="t">${F.map(({d,e,i,k})=>`<li><button class="${e.f?'x':''}" style="background:${C[k%5]}" data-c="${esc(d.id)}" data-i="${i}">${e.f?'✓ ':''}${esc(e.t)}<small>${esc(d.nom)}${e.j<auj()&&!e.f?', à rattraper':''}</small></button></li>`).join('')}</ul>`:''}<p>${suite&&!R?'Prochaine étape : '+esc(dit(suite).toLowerCase())+'.':!L.length?'Clique sur « + Ajouter » pour mettre ton premier devoir.':''}</p></div>${O.length?`<div class="box"><h2>Devoirs finis</h2>${O.map(d=>`<div class="row"><span>${esc(d.nom)}, ${esc(dit(d.date).toLowerCase())}</span><button class="lk" data-del="${esc(d.id)}">Effacer</button></div>`).join('')}</div>`:''}`};
+const chemin=d=>{const E=d.E,n=compte(d),k=E.findIndex(e=>!e.f),e=E[k],J=[...new Set(E.map(x=>x.j))].sort(),lien=/^https:\/\//.test(d.lien||'')?d.lien:'';
+  $('v').innerHTML=`${SCENE}<div id="now" aria-live="polite">${e?`<p>Pour ${esc(dit(d.date).toLowerCase())}. Maintenant :</p><b class="t">${esc(e.t)}</b>${e.a?`<p class="aide">${esc(e.a)}</p>`:''}<button id="ok">C'est fait !</button>`:'<p>Tu es au bout du chemin</p><b class="t">Devoir fini, bravo !</b>'}${lien?`<br><a id="lien" href="${esc(lien)}">Ouvrir ma page pour m'entraîner</a>`:''}</div><div class="j">${J.map((j,c)=>`<section class="d" style="background:${C[c%5]}"><h2>${esc(dit(j))}</h2>${E.map((x,i)=>x.j!==j?'':`<button class="s ${x.f?'x':i===k?'n':''}" data-c="${esc(d.id)}" data-i="${i}">${x.f?'✓ ':''}${esc(x.t)}</button>`).join('')}</section>`).join('')}</div><button class="lk" id="mod" style="margin-top:14px">Modifier ce devoir</button>`;
+  $('decor').innerHTML=FOND+(DECOR[d.decor]||DECOR.montagne);const W=$('way'),l=W.getTotalLength(),at=i=>W.getPointAtLength(l*i/E.length);$('pts').innerHTML=E.map((_,i)=>{const p=at(i+1);return `<circle cx="${p.x}" cy="${p.y}" r="12" fill="${i<n?'#4f9d69':'#fff'}" stroke="#43305c" stroke-width="4"/>`}).join('');const p=at(n);$('flag').style.transform=`translate(${p.x}px,${p.y}px)`;
+  if(e)$('ok').onclick=()=>coche(d,k);$('mod').onclick=()=>modif(clone(d))};
+/* ajouter */
+const champ=(t,h)=>`<label>${t}${h}</label>`,dec=v=>champ('Décor',`<select id="fd">${Object.keys(NOMS).map(k=>`<option value="${k}" ${k===v?'selected':''}>${NOMS[k]}</option>`).join('')}</select>`);
+const ajout=()=>{vue='ajout';tabs();const b=brouillon;$('v').innerHTML=`<form class="box" id="fa"><h2>Un nouveau devoir</h2>${champ('Matière ou titre',`<input id="fn" maxlength="40" value="${esc(b.nom)}" placeholder="Maths">`)}${champ('Pour quel jour ?',`<input type="date" id="fj" value="${esc(b.date||plus(auj(),3))}">`)}${champ('Ce que tu dois faire : une étape par ligne',`<textarea id="ft" rows="4" placeholder="Relire la leçon
+Faire l'exercice 4
+Faire l'exercice 5">${esc(b.txt)}</textarea>`)}${dec(b.decor)}<div class="row"><button class="pri">Voir mes étapes</button></div><p style="margin:12px 0 0">Tes étapes seront réparties sur les jours. Elles sont gardées sur cet appareil.</p><p class="msg" id="msg" role="status"></p></form>`;
+  $('fa').oninput=retient;$('fa').onsubmit=e=>{e.preventDefault();const d=neuf();if(!d)return;const T=brouillon.txt.split('\n').map(x=>x.trim()).filter(Boolean);d.E=repartit(T.length?T:['Première étape'],d.date);modif(d,true)}};
+const retient=()=>{brouillon={nom:$('fn').value.trim(),date:$('fj').value,txt:$('ft').value.trim(),decor:$('fd').value}};
+const neuf=()=>{retient();const b=brouillon;if(!b.nom||!b.date){$('msg').textContent='Mets la matière et la date.';return null}if(b.date<auj()){$('msg').textContent='Cette date est déjà passée.';return null}return{id:'d'+Date.now().toString(36),nom:b.nom,date:b.date,decor:b.decor,cree:Date.now(),E:[]}};
+// répartit les étapes de façon régulière entre aujourd'hui et la veille
+const repartit=(T,date)=>{const n=Math.max(1,ecart(date));return T.slice(0,20).map((t,i)=>({t:t.slice(0,120),a:'',j:plus(auj(),Math.floor(i*n/T.length)),f:false}))};
+/* modifier */
+const ligne=(e,i)=>`<div class="e"><input data-t="${i}" maxlength="120" value="${esc(e.t)}" aria-label="Étape ${i+1}"><input type="date" data-j="${i}" value="${esc(e.j)}" aria-label="Jour de l'étape ${i+1}"><button type="button" data-x="${i}" aria-label="Enlever l'étape ${i+1}">×</button></div>`;
+const modif=(d,nouveau)=>{cur=d;vue='modif';tabs();$('v').innerHTML=`<form class="box" id="fe"><h2>${nouveau?'Tes étapes':'Modifier'}</h2>${champ('Matière ou titre',`<input id="en" maxlength="40" value="${esc(d.nom)}">`)}${champ('Pour quel jour ?',`<input type="date" id="ed" value="${esc(d.date)}">`)}${dec(d.decor)}<p>Quoi faire, et quel jour :</p>${d.E.map(ligne).join('')}<div class="row"><button type="button" class="lk" id="ep">+ Une étape</button></div><div class="row"><button class="pri">Enregistrer</button><button type="button" class="sec" id="ea">Annuler</button>${nouveau?'':'<button type="button" class="lk" id="es">Supprimer ce devoir</button>'}</div><p class="msg" id="msg" role="status"></p></form>`;
+  const prend=()=>{d.nom=$('en').value.trim()||d.nom;d.date=$('ed').value||d.date;d.decor=$('fd').value;for(const x of document.querySelectorAll('[data-t]'))d.E[x.dataset.t].t=x.value.trim();for(const x of document.querySelectorAll('[data-j]'))d.E[x.dataset.j].j=x.value||auj()};
+  $('ep').onclick=()=>{prend();d.E.push({t:'',a:'',j:d.E.at(-1)?.j||auj(),f:false});modif(d,nouveau);[...document.querySelectorAll('[data-t]')].at(-1).focus()};$('ea').onclick=()=>{vue=nouveau?'auj':d.id;dessine()};
+  for(const b of document.querySelectorAll('[data-x]'))b.onclick=()=>{prend();d.E.splice(+b.dataset.x,1);modif(d,nouveau)};
+  if(!nouveau)$('es').onclick=async e=>{if(!e.target.dataset.s){e.target.dataset.s=1;e.target.textContent='Clique encore pour supprimer';return}await jette(d.id);vue='auj';dessine()};
+  $('fe').onsubmit=async e=>{e.preventDefault();prend();d.E=d.E.filter(x=>x.t);if(!d.E.length){$('msg').textContent='Écris au moins une étape.';return}d.E.sort((a,b)=>a.j<b.j?-1:a.j>b.j?1:0);if(nouveau)brouillon={nom:'',date:'',txt:'',decor:'montagne'};vue=d.id;await garde(d);dessine()}};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;note('');if(b.dataset.v==='ajout')return ajout();vue=b.dataset.v;dessine()};
+$('v').addEventListener('click',async e=>{const c=e.target.closest('[data-c]'),x=e.target.closest('[data-del]');if(c){const d=L.find(y=>y.id===c.dataset.c);if(d)coche(d,+c.dataset.i)}if(x){await jette(x.dataset.del);dessine()}});
+let hier=auj();document.addEventListener('visibilitychange',()=>{if(!document.hidden&&auj()!==hier){hier=auj();if(!['ajout','modif'].includes(vue))dessine()}});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({vue,brouillon}));
+const start=d=>{if(d?.brouillon)brouillon=d.brouillon;if(d?.vue==='ajout')ajout();else{vue=d?.vue&&d.vue!=='modif'?d.vue:'auj';if(vue==='auj')dessine()}demarre()};hot?.ready?hot.ready(start):start(hot?.data);
+
+}</script></body></html>

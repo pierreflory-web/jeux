@@ -1330,6 +1330,15 @@
       cats: ["ecole"]
     },
     {
+      title: "Mes devoirs",
+      ajoute: "2027-01-01", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
+      icon: "devoirs/icon.svg",
+      tag: "Mon agenda",
+      description: "Note tes devoirs, découpe-les en petites étapes jour par jour et fais avancer le drapeau jusqu'au bout du chemin.",
+      url: "devoirs/",
+      cats: ["ecole"]
+    },
+    {
       title: "Prête pour le collège",
       ajoute: "2026-12-31", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "college/icon.svg",
@@ -4144,7 +4153,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "293";
+  const VERSION = "294";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
