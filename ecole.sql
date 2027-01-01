@@ -22,3 +22,20 @@ create policy "lecture publique"  on public.ecole_lecons for select using (not r
 create policy "creation publique" on public.ecole_lecons for insert with check (not retire);
 
 notify pgrst, 'reload schema';
+
+-- Erreurs signalées sur une leçon partagée : la phrase fausse et la correction proposée
+create table if not exists public.ecole_signalements (
+  id uuid primary key default gen_random_uuid(),
+  lecon_id uuid not null references public.ecole_lecons (id) on delete cascade,
+  auteur text not null default '' check (char_length(auteur) <= 40),
+  avant text not null check (char_length(avant) between 1 and 400),
+  apres text not null check (char_length(apres) between 1 and 400),
+  retire boolean not null default false,      -- mettre true pour cacher un signalement
+  created_at timestamptz not null default now()
+);
+alter table public.ecole_signalements enable row level security;
+drop policy if exists "lecture publique"  on public.ecole_signalements;
+drop policy if exists "creation publique" on public.ecole_signalements;
+create policy "lecture publique"  on public.ecole_signalements for select using (not retire);
+create policy "creation publique" on public.ecole_signalements for insert with check (not retire);
+notify pgrst, 'reload schema';
