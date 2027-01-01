@@ -1353,7 +1353,8 @@
       icon: "eau/icon.png",
       tag: "Boire en s'amusant",
       description: "Choisis ton monde, aquarium ou forêt magique, et note ce que tu bois : l'eau monte, les arbres poussent et les animaux arrivent. Change de monde quand tu veux !",
-      url: "eau/"
+      url: "eau/",
+      cats: ["sante"]
     }
   ];
 
@@ -4153,7 +4154,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "294";
+  const VERSION = "295";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5380,6 +5381,7 @@
     { id: "reflexion", e: "🧠", n: "Réflexion" },
     { id: "creer", e: "🎨", n: "Créer & dessiner" },
     { id: "ecole", e: "🎒", n: "École / Collège" },
+    { id: "sante", e: "💧", n: "Santé" },
     { id: "noel", e: "🎄", n: "Noël" },
     { id: "a2", e: "👥", n: "À 2" },
     { id: "autres", e: "🎲", n: "Autres jeux" }
