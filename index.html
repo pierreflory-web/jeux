@@ -1324,6 +1324,7 @@
     {
       title: "Mes dialogues",
       icon: "ecole.svg",
+      icones: ["ecole.svg", "ecole2.svg", "ecole3.svg", "ecole4.svg"],
       tag: "Langues",
       description: "Apprends un dialogue d'espagnol ou d'anglais, révise le vocabulaire et gagne tes étoiles.",
       url: "ecole/",
@@ -1351,6 +1352,7 @@
       title: "Mes personnages",
       ajoute: "2027-01-02", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
       icon: "personnages/icon.svg",
+      icones: ["personnages/icon.svg", "personnages/icon2.svg"],
       tag: "Mes livres",
       description: "Dessine les personnages du livre que tu lis, relie-les avec des fils de couleur et révise avec « Qui suis-je ? ».",
       url: "personnages/",
@@ -1359,7 +1361,7 @@
     {
       title: "Calcul express",
       ajoute: "2027-01-02", // date d'ajout : l'étiquette NOUVEAU dure 14 jours
-      icon: "boutique/icon.svg",
+      icon: "boutique/icon.svg?2",
       tag: "Calcul mental",
       description: "Du CM2 à la 5e : tiens ta caisse, rends la monnaie et calcule pour tes clients. Avec des leçons, des fractions, des pourcentages et de grosses multiplications.",
       url: "boutique/",
@@ -4208,6 +4210,8 @@
   }
 
   // ——— Détection de nouvelle version ———
+  // Plusieurs icônes pour un jeu : une différente chaque jour (heure du joueur)
+  function iconeDuJour(g) { if (!g.icones) return g.icon; const d = new Date(); return g.icones[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % g.icones.length]; }
   const VERSION = "321";
   async function verifierVersion() {
     try {
@@ -5496,7 +5500,7 @@
         ${g.url === "sapin/" ? '<span class="pastille-sapin" id="pastilleSapin" hidden></span>' : ""}
         ${g.url === "boules/" ? '<span class="pastille-sapin" id="pastilleBoules" hidden></span>' : ""}
         <button class="fav${fav ? "" : " off"}" aria-label="${fav ? "Retirer des favoris" : "Ajouter aux favoris"}" onpointerdown="event.stopPropagation();finAppui()" onclick="basculerFavori(event, ${gi})">${fav ? "★" : "☆"}</button>
-        <img class="icon" src="${g.icon}" alt="">
+        <img class="icon" src="${iconeDuJour(g)}" alt="">
         ${taille === 1 ? `<span class="une"><h2>${g.title}</h2><span class="tag">${g.tag}</span><span class="desc">${g.description}</span></span>`
           : `<h2>${g.title}</h2><span class="tag">${g.tag}</span>`}
         ${aussi && taille > 1 ? `<span class="aussi" title="Aussi dans d'autres catégories">aussi ${aussi}</span>` : ""}
@@ -5627,7 +5631,7 @@
     const g = GAMES[i];
     marquerFicheVue(g.url);
     $("jeuBox").innerHTML = `
-      <img class="icon" src="${g.icon}" alt="">
+      <img class="icon" src="${iconeDuJour(g)}" alt="">
       <h2>${g.title}</h2>
       <span class="tag">${g.tag}</span>
       <p>${g.description}</p>
