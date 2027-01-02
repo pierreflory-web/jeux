@@ -33,7 +33,7 @@
 </style></head><body>
 <header class="tete"><a href="../">← Mes Jeux</a><h1>Je bouge</h1></header>
 <main class="scene" id="scene"></main><div id="pluie" aria-hidden="true"></div>
-<section class="bas"><div class="mtete"><button id="mavant" aria-label="Mois d'avant">‹</button><h2 id="mnom" aria-live="polite"></h2><button id="mapres" aria-label="Mois d'après">›</button></div><div class="mois" id="mois"></div><p class="dit" id="dit" role="status"></p><ul class="leg"><li><i style="background:#ffe39a"></i>1 ou 2 étoiles</li><li><i style="background:#ffc13b"></i>3 ou 4</li><li><i style="background:#ff914d"></i>5 ou plus</li></ul><p class="etat" id="etat" role="status"></p></section>
+<section class="bas"><div class="mtete"><button id="mavant" aria-label="Mois d'avant">‹</button><h2 id="mnom" aria-live="polite"></h2><button id="mapres" aria-label="Mois d'après">›</button></div><div class="mois" id="mois"></div><p class="dit" id="dit" role="status"></p><ul class="leg"><li><i style="background:#ffeeb0"></i>1 à 4 étoiles</li><li><i style="background:#ffc93b"></i>5 à 9</li><li><i style="background:#ff9d4d"></i>10 à 14</li><li><i style="background:#ff7f93"></i>15 à 19</li><li><i style="background:#c99bff"></i>20 ou plus</li></ul><p class="etat" id="etat" role="status"></p></section>
 <script src="../eau/nuage.js?v=3"></script>
 <script src="../points.js?v=326"></script>
 <script src="../sante/commun.js?v=2"></script>
@@ -100,7 +100,7 @@ const DOS='<svg viewBox="0 0 100 140" preserveAspectRatio="none" aria-hidden="tr
 const M={solo:['En solo',['Moi']],duo:['À deux',['Moi','Joueur 2']],fam:['En famille',['Moi','Joueur 2','Joueur 3']],eq:['En équipes',['Mon équipe','L\'autre équipe']]};
 const s=suivi('bouge',{enLigne:true,plus:(a,b)=>Math.max(a,b),change:()=>{cal();if(etape==='debut')dessine()}});
 let etape='debut',mode='solo',J=[],tour=0,main=[],carte=null,look={},reste=0,fin=0,tic=null,vus=[],off=lis('bouge-off',[]),t0=0;
-const cal=calendrier(()=>s,v=>({style:`background:${v>4?'#ff914d':v>2?'#ffc13b':'#ffe39a'}`,dit:v+' étoile'+(v>1?'s':'')}));
+const cal=calendrier(()=>s,v=>({style:`background:${v>19?'#c99bff':v>14?'#ff7f93':v>9?'#ff9d4d':v>4?'#ffc93b':'#ffeeb0'}`,dit:v+' étoile'+(v>1?'s':'')}));
 const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),hasard=l=>l[Math.floor(Math.random()*l.length)],arrete=()=>{clearInterval(tic);tic=null};
 // la scène en 3D garde sa toile d'une carte à l'autre
 const toile=document.createElement('canvas');toile.setAttribute('aria-hidden','true');let G3=null,rate=false,ha=0,t3=0;
