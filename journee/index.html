@@ -8,7 +8,7 @@
 <meta name="description" content="Une fleur qui montre ta journée : ton eau, tes dents, ta douche, ton sport et ton humeur.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>:root{--clair:#dcf5d6;--fonce:#16301f;--clair2:#c2ebbd;--carte2:#234a31;--vif:#1f7a3d;--vif2:#ffe07a}</style>
-<link rel="stylesheet" href="../sante/commun.css?v=1">
+<link rel="stylesheet" href="../sante/commun.css?v=2">
 <style>
 .fleur{position:relative;aspect-ratio:1;width:min(100%,46dvh,400px);min-width:250px}.fleur .pt{position:absolute;left:31%;top:1%;width:38%;height:49%;transform-origin:50% 100%;transform:rotate(calc(var(--i)*72deg))}.pt img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}.pt .plein{clip-path:inset(calc(100% - var(--p)*100%) 0 0 0);transition:clip-path .9s ease-out}
 .pt svg{position:absolute;left:31%;top:17%;width:38%;transform:rotate(calc(var(--i)*-72deg))}
@@ -20,8 +20,8 @@
 <main class="scene"><h2 id="date"></h2><div id="grande"></div><p id="phrase" role="status"></p><ul id="liste"></ul></main>
 <section class="bas"><h2>Ma semaine</h2><div id="sem"></div><p class="etat" id="etat" role="status"></p></section>
 <script src="../eau/nuage.js?v=3"></script>
-<script src="../points.js?v=322"></script>
-<script src="../sante/commun.js?v=1"></script>
+<script src="../points.js?v=326"></script>
+<script src="../sante/commun.js?v=2"></script>
 <script>
 // les mêmes règles que Mon monde d'eau
 const PART={eau:1,fruits:.99,sirop:.92,tisane:.99,the:.99,jus:.88,smoothie:.85,lait:.88,soupe:.92},SUCRE={fruits:1,tisane:1,the:1,lait:1};

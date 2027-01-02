@@ -8,7 +8,7 @@
 <meta name="description" content="Choisis une carte parmi cinq, fais le défi et gagne des étoiles. En solo, à deux, en famille ou en équipes.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>:root{--clair:#ffe6c9;--fonce:#3a1d2c;--clair2:#ffd3ae;--carte2:#5a2f42;--vif:#b8381f;--vif2:#ffc65c}</style>
-<link rel="stylesheet" href="../sante/commun.css?v=1">
+<link rel="stylesheet" href="../sante/commun.css?v=2">
 <style>
 .scene h2{font-size:28px;text-wrap:balance}
 #modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}#modes button{border-radius:28px;padding:6px 8px 14px;font:600 20px Fredoka,sans-serif;display:flex;flex-direction:column;align-items:center}#modes img{width:min(100%,150px);height:auto;display:block}
@@ -24,6 +24,9 @@
 #chrono{font:600 44px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
 .deux{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 #points{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;list-style:none;margin:0;padding:0}#points li{padding:5px 14px;border-radius:18px;font-weight:700;display:flex;gap:6px;align-items:center}#points .tour{background:var(--ink);color:var(--bg)}#points svg,.et{width:22px;height:22px}
+.place{background:var(--doux);border-radius:26px;padding:8px;display:grid;gap:8px}.place .relie,.relie{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:20px;padding:4px 6px 4px 14px;min-height:50px;font-weight:700;text-align:left}.relie span{flex:1}.relie i,#qui i{font-style:normal;font-size:26px;line-height:1}.relie button{background:none;width:44px;padding:0;font-size:22px}.ajout{font-weight:700;background:none;border:2px dashed color-mix(in srgb,var(--ink) 45%,transparent)}
+#qui{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;width:100%;max-width:400px}#qui button{border-radius:22px;padding:12px 4px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px;overflow-wrap:anywhere}#qui i{font-size:36px}
+#pts{display:flex;gap:16px;justify-content:center;margin:6px}#pts i{width:20px;height:20px;border-radius:50%;border:3px solid var(--ink)}#pts .on{background:var(--ink)}#pave{display:grid;grid-template-columns:repeat(3,76px);gap:12px;justify-content:center}#pave button{height:66px;border-radius:24px;font:600 27px Fredoka,sans-serif;padding:0}#mc{min-height:26px;font-weight:700}
 #noms{display:grid;gap:8px;width:100%;max-width:340px}#noms input{background:var(--card);border:0;border-radius:20px;min-height:50px;padding:8px 18px;width:100%;text-align:center;font-weight:700}
 #soif{display:flex;align-items:center;gap:12px;background:var(--card);color:inherit;text-decoration:none;text-align:left;border-radius:22px;padding:9px 18px 9px 10px}#soif img{border-radius:13px}#soif b{display:block}
 #pluie{position:fixed;inset:0;pointer-events:none;overflow:hidden}#pluie svg{position:absolute;top:-50px;width:38px;animation:pl 1.9s ease-in both}@keyframes pl{to{transform:translateY(110dvh) rotate(260deg)}}
@@ -32,8 +35,8 @@
 <main class="scene" id="scene"></main><div id="pluie" aria-hidden="true"></div>
 <section class="bas"><div class="mtete"><button id="mavant" aria-label="Mois d'avant">‹</button><h2 id="mnom" aria-live="polite"></h2><button id="mapres" aria-label="Mois d'après">›</button></div><div class="mois" id="mois"></div><p class="dit" id="dit" role="status"></p><ul class="leg"><li><i style="background:#ffe39a"></i>1 ou 2 étoiles</li><li><i style="background:#ffc13b"></i>3 ou 4</li><li><i style="background:#ff914d"></i>5 ou plus</li></ul><p class="etat" id="etat" role="status"></p></section>
 <script src="../eau/nuage.js?v=3"></script>
-<script src="../points.js?v=322"></script>
-<script src="../sante/commun.js?v=1"></script>
+<script src="../points.js?v=326"></script>
+<script src="../sante/commun.js?v=2"></script>
 <script src="../bille/three.min.js?v=202"></script>
 <script src="../sante/trois.js?v=1"></script>
 <script src="../sante/figurine.js?v=1"></script>
@@ -111,27 +114,39 @@ function retourne(b){const i=+b.dataset.c;if(carte===main[i]&&b.classList.contai
  const te=carte[6]||hasard(f[2]),qui=Math.floor(Math.random()*4),deux=!!carte[5],t2=carte[0]==='danse'?hasard(f[2].filter(x=>x!==te)):carte[0]==='saut'?(te==='sport'?'sport2':'sport'):te;look={deux,tenue:te,tenue2:t2,qui,qui2:(qui+1+Math.floor(Math.random()*3))%4};reste=carte[3];
  setTimeout(()=>{if(etape==='choix'){etape='jeu';dessine();scrollTo(0,0)}},1150)}
 function dessine(){
- const n=s.days[jour()]||0;let h;const points=mode==='solo'?`<ul id="points"><li>${ET}${n} aujourd'hui</li></ul>`:`<ul id="points">${J.map((j,i)=>`<li class="${i===tour?'tour':''}">${esc(j.n)} ${ET}${j.p}</li>`).join('')}</ul>`;
+ const n=s.days[jour()]||0;let h;const points=mode==='solo'?`<ul id="points"><li>${ET}${n} aujourd'hui</li></ul>`:`<ul id="points">${J.map((j,i)=>`<li class="${i===tour&&mode!=='duo'?'tour':''}">${esc(j.n)} ${ET}${j.p}</li>`).join('')}</ul>`;
  if(etape==='debut')h=`<h2>Comment veux-tu jouer ?</h2><div id="modes">${Object.keys(M).map(k=>`<button data-mode="${k}"><img src="${k}.webp" alt="" width="320" height="320">${M[k][0]}</button>`).join('')}</div><h3>Mes défis</h3><div class="puces">${Object.keys(F).map(k=>`<button data-f="${k}" aria-pressed="${!off.includes(k)}">${F[k][0]}</button>`).join('')}</div>${n?`<p><b>${n} étoile${n>1?'s':''} aujourd'hui</b></p>`:''}`;
- else if(etape==='noms')h=`<h2>${M[mode][0]}</h2><p>Tu peux changer les noms.</p><div id="noms">${J.map((j,i)=>`<input data-n="${i}" maxlength="14" autocomplete="off" aria-label="Nom ${i+1}" value="${esc(j.n)}">`).join('')}</div>${mode==='fam'?`<div class="deux"><button id="plus" ${J.length>7?'disabled':''}>Ajouter quelqu'un</button><button id="moins" ${J.length<3?'disabled':''}>Enlever</button></div>`:''}<button class="main" id="joue">On joue</button><button class="lien" id="retour">Retour</button>`;
+ else if(etape==='noms')h=`<h2>${M[mode][0]}</h2><p>${mode==='duo'?'Vous faites le même défi, et vous gagnez tous les deux.':'Tu peux changer les noms.'}</p><div id="noms">${J.map((j,i)=>{const champ=`<input data-n="${i}" maxlength="14" autocomplete="off" aria-label="Nom ${i+1}" value="${esc(j.n)}">`,relies=j.m.map((p,q)=>`<div class="relie"><i>${esc(p.avatar||'🙂')}</i><span>${esc(p.pseudo)}</span>${ET}<button data-ote="${i},${q}" aria-label="Enlever ${esc(p.pseudo)}">×</button></div>`).join(''),eq=mode==='eq';return`<div class="place">${eq||!j.m.length?champ:''}${relies}${(eq?j.m.length<4:i>0&&!j.m.length)?`<button class="ajout" data-lie="${i}">Joueur de Mes Jeux</button>`:''}</div>`}).join('')}</div><p style="font-size:15px">Un joueur de Mes Jeux tape son code, et il gagne ses étoiles et ses points.</p>${mode==='fam'?`<div class="deux"><button id="plus" ${J.length>7?'disabled':''}>Ajouter quelqu'un</button><button id="moins" ${J.length<3?'disabled':''}>Enlever</button></div>`:''}<button class="main" id="joue">On joue</button><button class="lien" id="retour">Retour</button>`;
+ else if(etape==='qui')h=`<h2>Qui joue avec toi ?</h2>${liste===null?'<p>Un instant…</p>':!liste?'<p>Impossible de voir les joueurs. Vérifie ta connexion.</p>':`<div id="qui">${liste.filter(p=>!J.some(j=>j.m.some(q=>q.id===p.id))).map(p=>`<button data-joueur="${esc(p.id)}"><i>${esc(p.avatar||'🙂')}</i>${esc(p.pseudo)}</button>`).join('')}</div>`}<button class="lien" id="arriere">Retour</button>`;
+ else if(etape==='code')h=`<div style="font-size:54px;line-height:1.1">${esc(invite.avatar||'🙂')}</div><h2>${esc(invite.pseudo)}, tape ton code secret</h2><div id="pts" role="status" aria-label="${code.length} chiffre${code.length>1?'s':''}">${[0,1,2,3].map(i=>`<i class="${i<code.length?'on':''}"></i>`).join('')}</div><p id="mc" role="alert">${mot}</p><div id="pave">${['1','2','3','4','5','6','7','8','9','','0','⌫'].map(k=>k?`<button data-t="${k}" ${k==='⌫'?'aria-label="Effacer"':''}>${k}</button>`:'<span></span>').join('')}</div><button class="lien" id="arriere">Ce n'est pas moi</button>`;
  else if(etape==='choix')h=`${points}${n&&n%3===0?`<a id="soif" href="../eau/"><img src="../eau/icon.png" alt="" width="46" height="46"><span><b>${n} défis, bravo !</b>Pense à boire quelques gorgées.</span></a>`:''}<h2>${mode==='solo'?'Choisis une carte':esc(J[tour].n)+', choisis une carte'}</h2><div id="jeu">${main.map((c,i)=>`<button data-c="${i}" aria-label="Carte ${i+1}" style="animation-delay:${i*.08}s"><span>${DOS}</span><span class="face"></span></button>`).join('')}</div><button class="lien" id="retour">Arrêter de jouer</button>`;
  else h=`${points}<div id="carte"><div id="decor" style="background:linear-gradient(${F[carte[0]][1]},#fff6ea)"><small>${F[carte[0]][0]}</small></div><h2>${carte[1]}</h2><p>${carte[2]}</p>${carte[3]?'<p id="chrono" role="timer"></p>':''}</div>
  <div class="deux">${carte[3]?'<button id="chro"></button>':''}<button class="main" id="ok">Réussi !</button></div><div class="deux"><button class="lien" id="autre">Changer de carte</button><button class="lien" id="retour">Arrêter de jouer</button></div><p style="font-size:15px">Fais de la place autour de toi. Si ça fait mal, arrête.</p>`;
  $('scene').innerHTML=h;temps();if(etape==='jeu')montre()}
+// un joueur du lanceur tape son code : après 5 erreurs, une minute d'attente
+let liste=null,invite=null,place=0,code='',mot='',rates=0,bloque=0,verif=false;
+async function tape(t){if(verif)return;if(Date.now()<bloque){mot='Attends une minute avant de réessayer.';return dessine()}mot='';code=t==='⌫'?code.slice(0,-1):(code+t).slice(0,4);dessine();if(code.length<4)return;
+ verif=true;const qui=invite;try{const ok=await bonCode(qui.id,code);if(etape==='code'&&invite===qui){if(ok){rates=0;J[place].m.push(qui);if(mode!=='eq')J[place].n=qui.pseudo;etape='noms'}else{rates++;mot='Ce n\'est pas le bon code, réessaie !';if(rates>=5){rates=0;bloque=Date.now()+60000;mot='Trop d\'essais. Attends une minute.'}}}}catch{mot='Petit souci de connexion, réessaie.'}verif=false;code='';dessine()}
 function temps(){const c=$('chrono');if(!c)return;c.textContent=reste>0?Math.ceil(reste)+' s':'Fini !';$('chro').textContent=tic?'Pause':reste<=0?'Recommencer':reste<carte[3]?'Continuer':'Lancer le chrono'}
 function avance(){reste=Math.max(0,(fin-Date.now())/1000);if(reste<=0){arrete();try{navigator.vibrate?.(200)}catch{}}temps()}
 $('scene').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
- if(d.mode){mode=d.mode;tour=0;J=M[mode][1].map(n=>({n,p:0}));if(mode==='solo')distribue();else{etape='noms';dessine()}}
+ if(d.mode){mode=d.mode;tour=0;J=M[mode][1].map(n=>({n,p:0,m:[]}));if(mode==='solo')distribue();else{etape='noms';dessine()}}
  else if(d.c)retourne(b);
+ else if(d.lie){place=+d.lie;etape='qui';if(!liste)liste=null;dessine();scrollTo(0,0);if(!liste)lesJoueurs().then(l=>{liste=l}).catch(()=>{liste=false}).then(()=>{if(etape==='qui')dessine()})}
+ else if(d.ote){const[i,q]=d.ote.split(',').map(Number);J[i].m.splice(q,1);if(mode!=='eq')J[i].n='Joueur '+(i+1);dessine()}
+ else if(d.joueur){invite=liste.find(p=>String(p.id)===d.joueur);code='';mot='';etape='code';dessine();scrollTo(0,0)}
+ else if(d.t)tape(d.t);
+ else if(b.id==='arriere'){etape=etape==='code'?'qui':'noms';code='';dessine()}
  else if(d.f){off=off.includes(d.f)?off.filter(x=>x!==d.f):off.length<Object.keys(F).length-1?[...off,d.f]:off;garde('bouge-off',off);dessine();$('scene').querySelector(`[data-f=${d.f}]`).focus({preventScroll:true})}
- else if(b.id==='plus'){J.push({n:'Joueur '+(J.length+1),p:0});dessine()}else if(b.id==='moins'){J.pop();dessine()}
+ else if(b.id==='plus'){J.push({n:'Joueur '+(J.length+1),p:0,m:[]});dessine()}else if(b.id==='moins'){J.pop();dessine()}
  else if(b.id==='joue'){J.forEach((j,i)=>j.n=j.n.trim()||'Joueur '+(i+1));distribue()}
  else if(b.id==='retour'){arrete();etape='debut';dessine();scrollTo(0,0)}
  else if(b.id==='autre')distribue();
  else if(b.id==='chro'){if(tic)arrete();else{if(reste<=0)reste=carte[3];fin=Date.now()+reste*1000;tic=setInterval(avance,200)}temps()}
- else if(b.id==='ok'){b.disabled=true;arrete();J[tour].p++;if(!tour){s.mets(jour(),(s.days[jour()]||0)+1);points('bouge','defi',20,'Défi réussi : '+carte[1],10)}
+ else if(b.id==='ok'){b.disabled=true;arrete();const gagnants=mode==='duo'||carte[5]?J.map((_,i)=>i):[tour];gagnants.forEach(i=>{J[i].p++;J[i].m.forEach(p=>{etoilePour(p.id);points('bouge','defi',20,'Défi réussi : '+carte[1],10,p)})});if(gagnants.includes(0)){s.mets(jour(),(s.days[jour()]||0)+1);points('bouge','defi',20,'Défi réussi : '+carte[1],10)}
   $('pluie').innerHTML=Array.from({length:14},(_,i)=>ET.replace('class="et"',`style="left:${(i*37+5)%94}%;animation-delay:${(i*.07).toFixed(2)}s"`)).join('');setTimeout(()=>$('pluie').innerHTML='',3200);
   tour=(tour+1)%J.length;setTimeout(()=>{if(etape==='jeu')distribue()},1100)}};
+addEventListener('keydown',e=>{if(etape==='code'&&/^(\d|Backspace)$/.test(e.key)){e.preventDefault();tape(e.key==='Backspace'?'⌫':e.key)}});
 $('scene').addEventListener('input',e=>{const i=e.target.dataset.n;if(i!=null)J[i].n=e.target.value});
 dessine();cal();
 </script></body></html>

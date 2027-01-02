@@ -8,7 +8,7 @@
 <meta name="description" content="Choisis un petit visage pour dire comment tu te sens, et regarde ton mois en couleurs.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>:root{--clair:#f3e6ff;--fonce:#241a42;--clair2:#e3d0fb;--carte2:#3a2c63;--vif:#7a3fc0;--vif2:#ffc2dd}</style>
-<link rel="stylesheet" href="../sante/commun.css?v=1">
+<link rel="stylesheet" href="../sante/commun.css?v=2">
 <style>
 #visages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 6px;width:100%}
 #visages button{background:none;padding:4px 0;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:13px;line-height:1.2}#visages img{display:block;height:auto;width:min(100%,84px);transition:transform .2s}#visages button:active img{transform:scale(.9)}
@@ -21,8 +21,8 @@
 <main class="scene" id="scene"></main>
 <section class="bas"><div class="mtete"><button id="mavant" aria-label="Mois d'avant">‹</button><h2 id="mnom" aria-live="polite"></h2><button id="mapres" aria-label="Mois d'après">›</button></div><div class="mois" id="mois"></div><p class="dit" id="dit" role="status"></p><p class="etat" id="etat">Ton humeur reste sur cet appareil. Elle ne part jamais en ligne.</p></section>
 
-<script src="../points.js?v=322"></script>
-<script src="../sante/commun.js?v=1"></script>
+<script src="../points.js?v=326"></script>
+<script src="../sante/commun.js?v=2"></script>
 <script>
 // nom, petite idée
 const H={super:['Super','Garde ce moment dans ta tête, il est à toi.'],

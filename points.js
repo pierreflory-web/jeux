@@ -132,7 +132,7 @@
   // ——— Attribution des gains ———
   async function award(gameId, lines, extra) {
     extra = extra || {};
-    const s = session();
+    const s = extra.pour || session(); // pour : un autre joueur, qui a tapé son code dans le jeu (Je bouge)
     if (!s) { toast(null, [], null, 0, 0, []); return; }
     try {
       const rows = await sb("/players?select=id,pseudo,points,coins,wins,badges,week_points,week_id,stats&id=eq." + s.id);
@@ -256,7 +256,7 @@
         body: JSON.stringify(maj)
       });
       try {
-        localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, s, { points: row.points + total })));
+        if (!extra.pour) localStorage.setItem(SESSION_KEY, JSON.stringify(Object.assign({}, s, { points: row.points + total }))); // un invité ne prend jamais la place du joueur connecté
       } catch (e) {}
       toast(s.pseudo, detail, row.points + total, pieces, coinsApres, nouveaux, villeRessources(gameId, extra, pieces));
       // le fil des exploits
