@@ -146,6 +146,8 @@
         detail = [[10, "Déjà vainqueur aujourd'hui"]];
         if (gameId === "bille") detail = lines.slice(); // Bille en tête : 10 points et 1 pièce pour chaque niveau réussi
         total = 10;
+        // le rayon Santé : chaque défi, chaque brossage compte en entier (la limite par jour est dans sante/commun.js et eau/index.html)
+        if (["bouge", "dents", "humeur", "eau"].indexOf(gameId) !== -1) { detail = lines.slice(); total = lines.reduce(function (a, l) { return a + l[0]; }, 0); }
       } else {
         detail = lines.slice();
         total = lines.reduce(function (a, l) { return a + l[0]; }, 0);

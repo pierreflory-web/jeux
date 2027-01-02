@@ -199,7 +199,7 @@ async function flush(){
  }catch(e){say('Pas encore enregistré en ligne. C\'est gardé sur cet appareil, nouvel essai dans une minute.')}
  busy=false;if(col&&Object.keys(pend).length+Object.keys(gone).length&&!$('etat').textContent.startsWith('Pas'))flush();
 }
-function add(k,ml,fru){const t=Date.now(),e={day:day(),t,k,ml};if(fru)e.f=fru;if(sucre&&SU[k])e.s=1;const g=sum([...of(e.day),e])/but(e.day),dd={};jours().concat(e.day).forEach(x=>dd[x]=+S.days[x]||1);dd[e.day]=Math.max(dd[e.day],1+(g>=.5)+(g>=1));S={...S,days:dd};setDirty=true;pend['b'+t+Math.random().toString(36).slice(2,6)]=e;keep();draw();flush()}
+function add(k,ml,fru){const t=Date.now(),e={day:day(),t,k,ml};if(fru)e.f=fru;if(sucre&&SU[k])e.s=1;const g=sum([...of(e.day),e])/but(e.day),dd={};jours().concat(e.day).forEach(x=>dd[x]=+S.days[x]||1);dd[e.day]=Math.max(dd[e.day],1+(g>=.5)+(g>=1));self.pointsEau?.(g);S={...S,days:dd};setDirty=true;pend['b'+t+Math.random().toString(36).slice(2,6)]=e;keep();draw();flush()}
 function del(i){gone[i]=1;keep();draw();fruit();flush()}
 function bu1(k,m,su){kind=k;size=m;sucre=su;S={...S,k,m,su};$('d-boire').close();add(k,m);plouf(k)}
 function soin(o,k=S.ami){set({an:{...S.an,[k]:{...S.an[k],...o}}})}

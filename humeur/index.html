@@ -2,7 +2,8 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mon humeur</title>
-<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Mon humeur">
 <meta name="description" content="Choisis un petit visage pour dire comment tu te sens, et regarde ton mois en couleurs.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
@@ -10,9 +11,9 @@
 <link rel="stylesheet" href="../sante/commun.css?v=1">
 <style>
 #visages{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px 6px;width:100%}
-#visages button{background:none;padding:4px 0;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:13px;line-height:1.2}#visages svg{width:min(100%,72px);transition:transform .2s}#visages button:active svg{transform:scale(.9)}
+#visages button{background:none;padding:4px 0;border-radius:18px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:700;font-size:13px;line-height:1.2}#visages img{display:block;height:auto;width:min(100%,84px);transition:transform .2s}#visages button:active img{transform:scale(.9)}
 @media(max-width:359px){#visages{grid-template-columns:repeat(4,minmax(0,1fr))}}
-#grand{width:150px;height:150px;animation:po .4s ease-out}@keyframes po{from{transform:scale(.5)}70%{transform:scale(1.08)}}
+#grand{width:190px;height:190px;animation:po .4s ease-out}@keyframes po{from{transform:scale(.5)}70%{transform:scale(1.08)}}
 .scene h2{font-size:30px;margin-top:14px;text-wrap:balance}.scene h3{font-size:19px;margin-top:10px}#idee{max-width:36ch;text-wrap:pretty}
 #aide{background:var(--card);border-radius:24px;padding:20px;text-align:left;text-wrap:pretty}#aide p+p{margin-top:8px}
 </style></head><body>
@@ -20,36 +21,40 @@
 <main class="scene" id="scene"></main>
 <section class="bas"><div class="mtete"><button id="mavant" aria-label="Mois d'avant">‹</button><h2 id="mnom" aria-live="polite"></h2><button id="mapres" aria-label="Mois d'après">›</button></div><div class="mois" id="mois"></div><p class="dit" id="dit" role="status"></p><p class="etat" id="etat">Ton humeur reste sur cet appareil. Elle ne part jamais en ligne.</p></section>
 
+<script src="../points.js?v=322"></script>
 <script src="../sante/commun.js?v=1"></script>
 <script>
-// nom, couleur, yeux, bouche, petits plus, idée
-const o='#3a2440',pt='<circle cx="-15" cy="-6" r="4.500"/><circle cx="15" cy="-6" r="4.500"/>',tr=(d,w=4.5)=>`<path d="${d}" fill="none" stroke="${o}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const H={
-super:['Super','#ffd23f',tr('M-22-4Q-15-15-8-4M8-4Q15-15 22-4'),`<path d="M-21 9Q0 15 21 9Q18 31 0 31Q-18 31-21 9z"/><path d="M-10 27Q0 19 10 27Q5 31 0 31Q-5 31-10 27z" fill="#ff7f8f"/>`,'','Garde ce moment dans ta tête, il est à toi.'],
-bien:['Bien','#8edb7c',pt,tr('M-17 12Q0 28 17 12'),'','Profite bien de ta journée.'],
-calme:['Calme','#8fd6ee',tr('M-22-6Q-15 2-8-6M8-6Q15 2 22-6'),tr('M-11 15Q0 23 11 15'),'','C\'est le bon moment pour lire ou dessiner.'],
-fierte:['Fierté','#ffab5e',tr('M-22-4Q-15-13-8-4')+'<circle cx="15" cy="-6" r="4.500"/>',tr('M-14 13Q4 27 18 10'),'<path d="M29-44l4 9l10 1l-7.500 6.500l2 10l-8.500-5l-8.500 5l2-10l-7.500-6.500l10-1z" fill="#fff3a8" stroke="#e8a81e" stroke-width="2"/>','Tu peux raconter à quelqu\'un ce que tu as réussi.'],
-bof:['Bof','#d3cbe0',pt,tr('M-14 17H14'),'','Il y a des jours comme ça. Une petite chose que tu aimes peut aider.'],
-fatigue:['Fatigue','#b5b9f5',tr('M-23-5H-8M8-5H23'),`<ellipse cy="17" rx="8" ry="9"/>`,`<path d="M26-36h11l-11 12h11M40-50h8l-8 9h8" fill="none" stroke="#fff" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"/>`,'Essaie de te coucher un peu plus tôt ce soir.'],
-tristesse:['Tristesse','#7db4f2',pt+tr('M-24-15L-12-20M24-15L12-20',3.5),tr('M-14 21Q0 9 14 21'),'<path d="M19 2q8 11 0 15q-8-4 0-15z" fill="#e4f4ff" stroke="#4b86c9" stroke-width="1.500"/>','Pleurer, ça arrive à tout le monde. Un câlin ou parler à quelqu\'un que tu aimes peut faire du bien.'],
-souci:['Inquiétude','#7fd0bd',pt+tr('M-23-14L-11-19M23-14L11-19',3.5),tr('M-16 18q5-7 10 0t10 0t10 0'),'','Dis ce qui te tracasse à quelqu\'un. À deux, un souci est plus léger.'],
-colere:['Colère','#ff8a7a','<circle cx="-15" cy="-4" r="4.500"/><circle cx="15" cy="-4" r="4.500"/>'+tr('M-25-17L-9-10M25-17L9-10'),tr('M-13 20Q0 11 13 20'),'','Serre un coussin très fort, puis souffle lentement 5 fois.'],
-malade:['Malade','#c9dd8a',tr('M-20-10l9 8M-11-10l-9 8M11-10l9 8M20-10l-9 8',3.5),tr('M-16 17q5-7 10 0t10 0t10 0'),'<g transform="rotate(28 12 20)"><rect x="8" y="17" width="34" height="7" rx="3.500" fill="#fff" stroke="#9a8fb0" stroke-width="1.500"/><circle cx="39" cy="20.500" r="5" fill="#ff5f6d"/></g>','Dis-le à un adulte, et repose-toi.']};
+// nom, petite idée
+const H={super:['Super','Garde ce moment dans ta tête, il est à toi.'],
+bien:['Bien','Profite bien de ta journée.'],
+calme:['Calme','C\'est le bon moment pour lire ou dessiner.'],
+fierte:['Fierté','Tu peux raconter à quelqu\'un ce que tu as réussi.'],
+bof:['Bof','Il y a des jours comme ça. Une petite chose que tu aimes peut aider.'],
+fatigue:['Fatigue','Essaie de te coucher un peu plus tôt ce soir.'],
+tristesse:['Tristesse','Pleurer, ça arrive à tout le monde. Un câlin ou parler à quelqu\'un que tu aimes peut faire du bien.'],
+souci:['Inquiétude','Dis ce qui te tracasse à quelqu\'un. À deux, un souci est plus léger.'],
+colere:['Colère','Serre un coussin très fort, puis souffle lentement 5 fois.'],
+malade:['Malade','Dis-le à un adulte, et repose-toi.'],
+amour:['Amour','Dis à quelqu\'un que tu l\'aimes, ça fait plaisir à deux.'],
+surprise:['Surprise','Raconte ce qui t\'a étonné.'],
+timidite:['Timidité','Prends ton temps. Tu peux commencer par un petit bonjour.'],
+ennui:['Ennui','S\'ennuyer donne souvent des idées. Et si tu tirais une carte dans Je bouge ?'],
+peur:['Peur','Respire lentement, et reste près de quelqu\'un qui te rassure.']};
 const Q={ecole:'L\'école',amis:'Mes amis',famille:'Ma famille',dodo:'Mon sommeil',sport:'Le sport',jeu:'Un jeu',rien:'Je ne sais pas'};
-const visage=(k,id='')=>`<svg ${id} viewBox="-50 -50 100 100" aria-hidden="true"><circle r="47" fill="${H[k][1]}"/><ellipse cx="-28" cy="9" rx="7" ry="4.500" fill="#ff6f8f" opacity=".35"/><ellipse cx="28" cy="9" rx="7" ry="4.500" fill="#ff6f8f" opacity=".35"/><g fill="${o}">${H[k][2]}${H[k][3]}</g>${H[k][4]}</svg>`;
+const visage=(k,id='')=>`<img ${id} src="visages/${k}.webp" alt="" width="320" height="320">`;
 let ouvert=false,avant='';
 const s=suivi('humeur',{enLigne:false,change:()=>dessine()});
 for(const j in s.days)if(!H[s.days[j].h])delete s.days[j];
 const cal=calendrier(()=>s,v=>({dedans:visage(v.h),style:'background:none',dit:H[v.h][0].toLowerCase()+(v.q.length?' ('+v.q.map(q=>Q[q].toLowerCase()).join(', ')+')':'')}));
-const dur=()=>[0,1,2,3,4,5,6].filter(n=>['tristesse','souci','colere'].includes(s.days[jour(ilya(n))]?.h)).length>=3;
+const dur=()=>[0,1,2,3,4,5,6].filter(n=>['tristesse','souci','colere','peur'].includes(s.days[jour(ilya(n))]?.h)).length>=3;
 function dessine(){
  const v=s.days[jour()],h=!v||ouvert
  ?`<h2>Comment te sens‑tu aujourd'hui ?</h2><div id="visages">${Object.keys(H).map(k=>`<button data-h="${k}">${visage(k)}${H[k][0]}</button>`).join('')}</div>${v?'<button class="lien" data-non>Garder mon humeur</button>':''}`
- :`${visage(v.h,'id="grand"')}<h2>${H[v.h][0]}</h2><p id="idee">${H[v.h][5]}</p>${dur()?`<div id="aide"><p><b>Ces jours-ci, c'est un peu dur.</b> Parles‑en à un adulte en qui tu as confiance : un parent, quelqu'un de ta famille, ou l'infirmière de l'école.</p><p>Si quelqu'un te fait du mal, appelle le <a href="tel:119" style="color:inherit;font-weight:700">119</a>. C'est gratuit, le jour et la nuit.</p></div>`:''}<h3>Qu'est-ce qui a compté ?</h3><div class="puces">${Object.keys(Q).map(k=>`<button data-q="${k}" aria-pressed="${v.q.includes(k)}">${Q[k]}</button>`).join('')}</div><button class="lien" data-change>Changer mon humeur</button>`;
+ :`${visage(v.h,'id="grand"')}<h2>${H[v.h][0]}</h2><p id="idee">${H[v.h][1]}</p>${dur()?`<div id="aide"><p><b>Ces jours-ci, c'est un peu dur.</b> Parles‑en à un adulte en qui tu as confiance : un parent, quelqu'un de ta famille, ou l'infirmière de l'école.</p><p>Si quelqu'un te fait du mal, appelle le <a href="tel:119" style="color:inherit;font-weight:700">119</a>. C'est gratuit, le jour et la nuit.</p></div>`:''}<h3>Qu'est-ce qui a compté ?</h3><div class="puces">${Object.keys(Q).map(k=>`<button data-q="${k}" aria-pressed="${v.q.includes(k)}">${Q[k]}</button>`).join('')}</div><button class="lien" data-change>Changer mon humeur</button>`;
  if(h!==avant){const f=document.activeElement?.dataset?.q;$('scene').innerHTML=h;avant=h;if(f)$('scene').querySelector(`[data-q=${f}]`)?.focus({preventScroll:true})}
  cal()}
 $('scene').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,v=s.days[jour()];
- if(d.h){ouvert=false;s.mets(jour(),{h:d.h,q:v?v.q:[]})}
+ if(d.h){ouvert=false;s.mets(jour(),{h:d.h,q:v?v.q:[]});points('humeur','jour',10,'Mon humeur du jour')}
  else if(d.q){const q=v.q.includes(d.q)?v.q.filter(x=>x!==d.q):d.q==='rien'?['rien']:[...v.q.filter(x=>x!=='rien'),d.q];s.mets(jour(),{...v,q})}
  else{ouvert='change' in d;dessine()}};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)dessine()});

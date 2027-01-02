@@ -13,7 +13,8 @@ button:disabled{cursor:default}:focus-visible{outline:3px solid var(--hot);outli
 .mtete{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}.mtete h2{font-size:22px}.mtete button{width:48px;padding:0;font-size:24px}.mtete button:disabled{opacity:.3}
 .mois{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}.mois b{font-size:14px}
 .mois button,.mois i{display:grid;place-items:center;width:100%;min-height:0;aspect-ratio:1;padding:0;border-radius:50%;border:0;font:600 16px Fredoka,sans-serif;color:#1d2452}
-.mois i{color:var(--ink);border:2px dashed color-mix(in srgb,var(--ink) 30%,transparent)}.mois i.pas{border-color:transparent;opacity:.45}.mois .auj{outline:3px solid var(--ink);outline-offset:1px}.mois svg{width:100%;height:100%;display:block}
+.mois i{color:var(--ink);border:2px dashed color-mix(in srgb,var(--ink) 30%,transparent)}.mois i.pas{border-color:transparent;opacity:.45}.mois .auj{outline:3px solid var(--ink);outline-offset:1px}.mois img{width:118%;height:118%;margin:-9%;display:block}
 .dit{min-height:28px;margin:12px auto;font-weight:700;text-align:center}.leg{display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:center;padding:0;margin:0 auto;list-style:none}.leg li{display:flex;align-items:center;gap:7px}.leg i{width:20px;height:20px;border-radius:50%}
 .etat{font-size:14px;text-align:center;margin-top:24px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#mesjeux-toast{width:min(88vw,340px)!important;bottom:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important;padding:10px 30px!important}

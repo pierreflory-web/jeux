@@ -29,6 +29,11 @@ h1{font:600 clamp(28px,6vw,44px)/1.1 Fredoka,sans-serif;text-align:center;margin
 <button id="m-foret" data-m="foret"><img src="foret.webp" alt="" width="720" height="774"><b>La forêt magique</b><span>Un verre d'eau fait pousser un arbre.</span></button>
 </div><p id="note" role="status">Tu pourras changer quand tu veux, tes boissons restent.</p></main>
 <script src="nuage.js?v=3"></script>
+<script src="../points.js?v=322"></script>
+<script>
+// des points à la moitié de l'objectif, puis quand il est atteint ; jamais pour boire plus
+self.pointsEau=g=>{if(!self.JOUEUR||!self.MesJeux||g<.5)return;const k=self.JOUEUR+'eau-points',d=new Date().toLocaleDateString('fr-CA');let p={};try{p=JSON.parse(localStorage.getItem(k))||{}}catch{}if(p.d!==d)p={d};const l=[];if(!p.m){p.m=1;l.push([20,'La moitié de mon eau'])}if(g>=1&&!p.p){p.p=1;l.push([30,'Toute mon eau du jour'])}if(!l.length)return;try{localStorage.setItem(k,JSON.stringify(p))}catch{}Promise.resolve(MesJeux.award('eau',l)).catch(()=>{}).then(()=>setTimeout(()=>document.getElementById('mesjeux-toast')?.remove(),4000))};
+</script>
 <script>
 {
 const lis=()=>{try{return localStorage.getItem(self.JOUEUR+'monde')}catch{return null}},ecris=v=>{try{v?localStorage.setItem(self.JOUEUR+'monde',v):localStorage.removeItem(self.JOUEUR+'monde')}catch{}};
@@ -36,7 +41,7 @@ const autre={aquarium:['Changer pour la forêt ou l\'aquarium','<path d="M30 6L4
 async function entre(m){
  const note=document.getElementById('note');note.textContent='Un instant…';
  try{
-  const rep=await fetch(m+'.html?v=6');if(!rep.ok)throw 0;
+  const rep=await fetch(m+'.html?v=7');if(!rep.ok)throw 0;
   const d=new DOMParser().parseFromString(await rep.text(),'text/html');
   document.getElementById('s-choix').remove();
   document.head.append(...d.head.querySelectorAll('style'));document.body.replaceChildren(...d.body.childNodes);
@@ -46,8 +51,8 @@ async function entre(m){
   const r=document.createElement('a');r.id='vers-jeux';r.href='../';r.setAttribute('aria-label','Retour à Mes Jeux');r.title='Mes Jeux';r.style.cssText='flex:none;width:46px;height:46px;border-radius:50%;padding:9px;background:var(--card);display:block';
   r.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true" style="display:block"><path d="M12 28V53H48V28L30 12z" fill="#ffd23f"/><path d="M5 31L30 8L55 31" fill="none" stroke="#e0567f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 53V38h12v15z" fill="#8a5a36"/></svg>';
   document.getElementById('haut').prepend(r,b);document.getElementById('haut').style.gap='8px';
-  const st=document.createElement('style');st.textContent='@media(max-width:600px){#haut{flex-wrap:wrap;row-gap:4px!important}#haut #h1{order:9;flex:0 0 100%!important;text-align:center}#change{margin-right:auto}}';document.head.append(st);document.getElementById('h1').style.flex='1';
-  const s=document.createElement('script');s.src=m+'.js?v=6';document.body.append(s);ecris(m);
+  const st=document.createElement('style');st.textContent='#mesjeux-toast{width:min(88vw,340px)!important;bottom:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important;padding:10px 30px!important}@media(max-width:600px){#haut{flex-wrap:wrap;row-gap:4px!important}#haut #h1{order:9;flex:0 0 100%!important;text-align:center}#change{margin-right:auto}}';document.head.append(st);document.getElementById('h1').style.flex='1';
+  const s=document.createElement('script');s.src=m+'.js?v=7';document.body.append(s);ecris(m);
  }catch{if(document.getElementById('note'))note.textContent='Ce monde n\'a pas pu s\'ouvrir. Touche-le encore une fois.'}
 }
 document.getElementById('mondes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)entre(b.dataset.m)});

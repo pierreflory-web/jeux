@@ -1,85 +1,73 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Mes dents</title>
-<link rel="icon" type="image/svg+xml" href="icon.svg">
-<meta name="apple-mobile-web-app-title" content="Mes dents">
-<meta name="description" content="Un capybara se brosse les dents avec toi pendant 3 minutes, matin et soir.">
+<title>Ma salle de bain</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Ma salle de bain">
+<meta name="description" content="Un capybara se brosse les dents 3 minutes avec toi, matin et soir, et prend sa douche en même temps que toi.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>:root{--clair:#c6f1ea;--fonce:#0b2f33;--clair2:#a5e4da;--carte2:#14484c;--vif:#0b6f74;--vif2:#ffd479}</style>
 <link rel="stylesheet" href="../sante/commun.css?v=1">
 <style>
-#rond{width:min(100%,46dvh,400px);min-width:230px;display:block}
+#rond{position:relative;width:min(100%,50dvh,460px);min-width:240px;aspect-ratio:1}#rond>*{position:absolute;inset:0;width:100%;height:100%;display:block}#vue,#secours{inset:3.5%!important;width:93%!important;height:93%!important;border-radius:50%;object-fit:cover}
 #barre{transition:stroke-dashoffset .3s linear}
 #temps{font:600 58px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
 #msg{min-height:26px}
-#rond g{transform-box:view-box;transform-origin:0 0}
-.joue .bras{animation:br .42s ease-in-out infinite alternate}@keyframes br{from{transform:translate(-13px,1px)}to{transform:translate(15px,-2px)}}
-.joue .tetec{animation:ho 1.7s ease-in-out infinite alternate}@keyframes ho{from{transform:rotate(-2.5deg)}to{transform:rotate(2.5deg)}}
-.joue .bul{animation:bu 2.6s ease-in infinite}@keyframes bu{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-190px);opacity:0}}
-.mousse circle{transition:opacity 1.2s}
-.fete .tetec{animation:fe .5s ease-in-out 6 alternate}@keyframes fe{to{transform:translateY(-16px)}}
-.brille path{animation:bi 1s ease-in-out infinite alternate}@keyframes bi{from{opacity:.25}}
-.ferme .yeux{display:none}
-.moments{display:flex;gap:12px}.moments button{display:flex;align-items:center;gap:8px;font:600 18px Fredoka,sans-serif;padding:8px 20px 8px 12px;border:3px solid transparent}.moments button[aria-pressed=true]{border-color:var(--ink)}.moments svg{width:34px;height:34px}
+.moments{display:flex;gap:8px}@media(max-width:385px){.moments{gap:5px}.moments button{font-size:15px!important;padding:6px 9px 6px 5px!important;gap:4px!important}.moments svg{width:26px!important;height:26px!important}}.moments button{display:flex;align-items:center;gap:6px;font:600 17px Fredoka,sans-serif;padding:6px 14px 6px 8px;border:3px solid transparent}.moments button[aria-pressed=true]{border-color:var(--ink)}.moments svg{width:32px;height:32px;flex:none}.mois .gt{display:grid;place-items:center;line-height:1}.mois .gt svg{width:13px;height:13px}
 </style></head><body>
-<header class="tete"><a href="../">← Mes Jeux</a><h1>Mes dents</h1></header>
+<header class="tete"><a href="../">← Mes Jeux</a><h1>Ma salle de bain</h1></header>
 <main class="scene">
-<div class="moments"><button id="matin"></button><button id="soir"></button></div>
-<svg id="rond" viewBox="0 0 400 400" role="img" aria-label="Un capybara qui se brosse les dents">
-<defs><clipPath id="c"><circle cx="200" cy="200" r="172"/></clipPath></defs>
-<circle cx="200" cy="200" r="186" fill="none" stroke="var(--card)" stroke-width="18"/>
-<circle id="barre" cx="200" cy="200" r="186" fill="none" stroke="var(--hot)" stroke-width="18" stroke-linecap="round" transform="rotate(-90 200 200)" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100" opacity="0"/>
-<g clip-path="url(#c)"><circle id="fondr" cx="200" cy="200" r="172" fill="#8fdcf0"/>
-<g id="carreaux" stroke="#fff" stroke-width="3" opacity=".35"><path d="M0 80H400M0 150H400M0 220H400M0 290H400M0 360H400M60 0V400M130 0V400M200 0V400M270 0V400M340 0V400"/></g><g id="ciel"></g>
-<path d="M70 400Q76 300 200 296Q324 300 330 400z" fill="#a87343"/><path d="M128 306Q200 346 272 306L284 322Q200 372 116 322z" fill="#ff7f9f"/><path d="M128 306Q200 346 272 306" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="3 9" stroke-linecap="round"/>
-<g transform="translate(200 212) scale(1.28)"><g class="tetec" id="tetec"></g></g>
-<g id="bulles"></g></g></svg>
+<div class="moments"><button id="matin"></button><button id="soir"></button><button id="douche"></button></div>
+<div id="rond"><canvas id="vue" role="img" aria-label="Un capybara dans sa salle de bain, qui se lave en même temps que toi"></canvas><img id="secours" src="capybara.webp" alt="Un capybara qui se brosse les dents" hidden><svg viewBox="0 0 400 400" aria-hidden="true"><circle cx="200" cy="200" r="190" fill="none" stroke="var(--card)" stroke-width="16"/><circle id="barre" cx="200" cy="200" r="190" fill="none" stroke="var(--hot)" stroke-width="16" stroke-linecap="round" transform="rotate(-90 200 200)" pathLength="100" stroke-dasharray="100 100" stroke-dashoffset="100" opacity="0"/></svg></div>
 <p id="temps" role="timer">3:00</p>
 <p id="msg" role="status"></p>
 <button class="main" id="go">C'est parti</button>
 <button class="lien" id="deja"></button>
 </main>
 <section class="bas"><div class="mtete"><button id="mavant" aria-label="Mois d'avant">‹</button><h2 id="mnom" aria-live="polite"></h2><button id="mapres" aria-label="Mois d'après">›</button></div><div class="mois" id="mois"></div><p class="dit" id="dit" role="status"></p>
-<ul class="leg"><li><i style="background:#ffd04a"></i>Matin</li><li><i style="background:#9a8cf2"></i>Soir</li></ul><p class="etat" id="etat" role="status"></p></section>
+<ul class="leg"><li><i style="background:#ffd04a"></i>Matin</li><li><i style="background:#9a8cf2"></i>Soir</li><li><svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1q7 9 7 12a7 7 0 0 1-14 0q0-3 7-12z" fill="#1d8fe0"/></svg>Douche</li></ul><p class="etat" id="etat" role="status"></p></section>
 <script src="../eau/nuage.js?v=3"></script>
+<script src="../points.js?v=322"></script>
 <script src="../sante/commun.js?v=1"></script>
+<script src="../bille/three.min.js?v=202"></script>
+<script src="../sante/trois.js?v=1"></script>
+<script src="capy.js?v=1"></script>
 <script>
 const DUREE=180;
 let reste=DUREE,fin=0,tic=null,verrou=null,ctx=null,fini=false,choix=null;
-const bouche=ouverte=>ouverte?`<path d="M-37 34Q0 24 37 34Q36 72 0 72Q-36 72-37 34z" fill="#7a2f38"/><path d="M-20 63Q0 50 20 63Q12 71 0 71Q-12 71-20 63z" fill="#ff8f9c"/><rect x="-16" y="29" width="15.500" height="21" rx="4" fill="#fff" stroke="#e5ddcf"/><rect x=".5" y="29" width="15.500" height="21" rx="4" fill="#fff" stroke="#e5ddcf"/>
-<g class="mousse">${[[-30,42,8],[-22,56,7],[26,40,9],[31,54,7],[14,62,8],[-8,66,7],[0,52,6],[-34,30,6],[36,32,6],[18,70,6]].map((b,i)=>`<circle id="mo${i}" cx="${b[0]}" cy="${b[1]}" r="${b[2]}" fill="#fff" stroke="#cfeef5" opacity="0"/>`).join('')}</g>
-<g class="bras"><path d="M118 92Q96 58 66 47" fill="none" stroke="#a87343" stroke-width="24" stroke-linecap="round"/><path d="M-14 40L82 52" stroke="#ff5f8f" stroke-width="9" stroke-linecap="round"/><rect x="-24" y="27" width="34" height="13" rx="3" fill="#fff" stroke="#bfe3ee" stroke-width="1.500" transform="rotate(7)"/><circle cx="66" cy="49" r="13" fill="#8a5a36"/></g>`
-:`<path d="M-30 36Q0 62 30 36Q28 66 0 66Q-28 66-30 36z" fill="#7a2f38"/><path d="M-15 43Q0 50 15 43V58Q0 66-15 58z" fill="#fff" stroke="#e5ddcf"/><path d="M0 47V62" stroke="#e5ddcf" stroke-width="1.500"/><g class="brille" fill="#fff6b8" stroke="#ffd04a" stroke-width="1.500">${[[-46,54,1],[48,46,1.2],[24,74,.8]].map(c=>`<path transform="translate(${c[0]} ${c[1]}) scale(${c[2]})" d="M0-13L3-3L13 0L3 3L0 13L-3 3L-13 0L-3-3z"/>`).join('')}</g>`;
 const SOLEIL='<svg viewBox="0 0 40 40" aria-hidden="true"><g stroke="#ffb02e" stroke-width="3.500" stroke-linecap="round"><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.500 3.500M28.500 28.500L32 32M32 8l-3.500 3.500M11.500 28.500L8 32"/></g><circle cx="20" cy="20" r="9" fill="#ffd04a"/></svg>',LUNE='<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M26 5A16 16 0 1 0 35 27A13 13 0 0 1 26 5z" fill="#9a8cf2"/><circle cx="31" cy="12" r="2" fill="#ffd04a"/></svg>',OK='<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" fill="#2f9e5f"/><path d="M12 20l6 6l11-12" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const GO='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1q7 9 7 12a7 7 0 0 1-14 0q0-3 7-12z" fill="#1d8fe0"/></svg>';
+// dans un jour : 1 = dents le matin, 2 = dents le soir, 4 = douche
 const s=suivi('dents',{enLigne:true,plus:(a,b)=>a|b,change:()=>dessine()});
-const moment=()=>choix??(new Date().getHours()<15?1:2),fait=()=>s.days[jour()]||0;
-const cal=calendrier(()=>s,v=>({style:`background:linear-gradient(90deg,${v&1?'#ffd04a':'#fff'} 50%,${v&2?'#9a8cf2':'#fff'} 50%)`,dit:v===3?'matin et soir':v===1?'le matin':'le soir'}));
+const moment=()=>choix??(new Date().getHours()<15?1:2),fait=()=>s.days[jour()]||0,nuit=()=>choix===1?false:choix===2?true:new Date().getHours()>=17||new Date().getHours()<6;
+const cal=calendrier(()=>s,(v,j)=>({style:`background:linear-gradient(90deg,${v&1?'#ffd04a':'#fff'} 50%,${v&2?'#9a8cf2':'#fff'} 50%)`,dedans:v&4?`<span class="gt">${j}${GO}</span>`:j,dit:[v&1&&v&2?'dents matin et soir':v&1?'dents le matin':v&2?'dents le soir':'',v&4?'douche':''].filter(Boolean).join(' et ')}));
+const paie=m=>points('dents',m,20,{1:'Dents du matin',2:'Dents du soir',4:'Douche'}[m]);
+const mn=x=>Math.floor(x/60)+':'+pad(Math.floor(x%60));let passe=0;
 function dessine(){
- const m=moment(),f=fait();
- for(const[i,b,n,d]of[['matin',1,'Matin',SOLEIL],['soir',2,'Soir',LUNE]]){const e=$(i),h=(f&b?OK:d)+n;if(e.innerHTML!==h)e.innerHTML=h;e.setAttribute('aria-pressed',m===b);e.setAttribute('aria-label',n+(f&b?', c\'est fait':''));e.disabled=!!tic}
- $('temps').textContent=fini?'Bravo !':Math.floor(Math.ceil(reste)/60)+':'+pad(Math.ceil(reste)%60);
- $('go').textContent=tic?'Pause':fini?'Encore une fois':reste<DUREE?'Continuer':'C\'est parti';
- $('deja').hidden=!!tic||reste<DUREE&&!fini;$('deja').textContent=f&m?'C\'était une erreur, enlever':'Je les ai déjà brossées';
- const p=1-reste/DUREE;$('barre').style.strokeDashoffset=100-p*100;$('barre').setAttribute('opacity',p>0?1:0);
- const t=fini?'fini':'brosse';if($('tetec').dataset.t!==t){$('tetec').dataset.t=t;$('tetec').innerHTML=(fini?mandarine:'')+capy(bouche(!fini))}
- if(!fini)for(let i=0;i<10;i++)$('mo'+i).style.opacity=p*11>i+.3?1:0;
- const n=m===2;$('fondr').setAttribute('fill',n?'#5b57b8':'#8fdcf0');$('carreaux').setAttribute('opacity',n?.14:.35);
- $('rond').classList.toggle('joue',!!tic);$('rond').classList.toggle('fete',fini);
+ const m=moment(),f=fait(),D=m===4;
+ for(const[i,b,n,d]of[['matin',1,'Matin',SOLEIL],['soir',2,'Soir',LUNE],['douche',4,'Douche',GO]]){const e=$(i),h=(f&b?OK:d)+n;if(e.innerHTML!==h)e.innerHTML=h;e.setAttribute('aria-pressed',m===b);e.setAttribute('aria-label',(b<4?'Dents, ':'')+n.toLowerCase()+(f&b?', c\'est fait':''));e.disabled=!!tic}
+ $('temps').textContent=fini?'Bravo !':D?mn(passe):mn(Math.ceil(reste));
+ $('go').textContent=D?tic?'J\'ai fini':fini?'Encore une fois':'Je prends ma douche':tic?'Pause':fini?'Encore une fois':reste<DUREE?'Continuer':'Je me brosse les dents';
+ $('deja').textContent=!D&&(tic||reste<DUREE&&!fini)?'J\'ai fini':f&m?'C\'était une erreur, enlever':D?'J\'ai déjà pris ma douche':'Je les ai déjà brossées';$('deja').hidden=D&&!!tic;
+ const p=fini?1:D?0:1-reste/DUREE;$('barre').style.strokeDashoffset=100-p*100;$('barre').setAttribute('opacity',p>0?1:0);
  cal();
 }
-$('bulles').innerHTML=Array.from({length:9},(_,i)=>`<g transform="translate(${70+i*67%270} ${330-i*23%70})"><circle class="bul" style="animation-delay:-${(i*.53).toFixed(2)}s" opacity="0" r="${6+i%4*3}" fill="#fff" fill-opacity=".5" stroke="#fff" stroke-width="2"/></g>`).join('');
 const note=(f,t)=>{if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain(),n=ctx.currentTime+t;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.0001,n);g.gain.exponentialRampToValueAtTime(.16,n+.02);g.gain.exponentialRampToValueAtTime(.0001,n+.6);o.connect(g).connect(ctx.destination);o.start(n);o.stop(n+.7)};
 const veille=async on=>{try{if(on)verrou=await navigator.wakeLock.request('screen');else{await verrou?.release();verrou=null}}catch{}};
 function stop(){clearInterval(tic);tic=null;veille(false)}
-function avance(){reste=Math.max(0,(fin-Date.now())/1000);if(reste<=0){stop();fini=true;s.mets(jour(),fait()|moment());[523,659,784,1047].forEach((f,i)=>note(f,i*.15));$('msg').textContent='Tes dents sont toutes propres.'}dessine()}
-$('go').onclick=()=>{
+function bravo(){const m=moment();stop();fini=true;s.mets(jour(),fait()|m);paie(m);[523,659,784,1047].forEach((f,i)=>note(f,i*.15));$('msg').textContent=m===4?'Vous êtes tout propres, tous les deux.':'Tes dents sont toutes propres.';dessine()}
+function avance(){if(moment()===4){passe=(Date.now()-fin)/1000;if(passe>3600){recommence();return}}else{reste=Math.max(0,(fin-Date.now())/1000);if(reste<=0)return bravo()}dessine()}
+$('go').onclick=()=>{const D=moment()===4;
+ if(tic&&D)return bravo();
  if(tic){reste=Math.max(.1,(fin-Date.now())/1000);stop();$('msg').textContent='En pause. Il t\'attend.'}
- else{if(fini){fini=false;reste=DUREE}choix=moment();try{ctx=ctx||new(self.AudioContext||self.webkitAudioContext)();ctx.resume()}catch{}fin=Date.now()+reste*1000;tic=setInterval(avance,250);veille(true);$('msg').textContent='Brosse doucement, en même temps que lui.'}
+ else{if(fini){fini=false;reste=DUREE}choix=moment();try{ctx=ctx||new(self.AudioContext||self.webkitAudioContext)();ctx.resume()}catch{}passe=0;fin=D?Date.now():Date.now()+reste*1000;stop();tic=setInterval(avance,250);veille(true);$('msg').textContent=D?'Il se lave avec toi. Touche le bouton quand tu as fini.':'Brosse doucement, en même temps que lui.'}
  dessine()};
-$('matin').onclick=()=>{choix=1;recommence()};$('soir').onclick=()=>{choix=2;recommence()};
-const recommence=()=>{fini=false;reste=DUREE;$('msg').textContent='';dessine()};
-$('deja').onclick=()=>{const m=moment(),f=fait();s.mets(jour(),f&m?f&~m:f|m);if(fini)recommence();$('msg').textContent=f&m?'C\'est enlevé.':'C\'est noté !';dessine()};
+const recommence=()=>{stop();fini=false;reste=DUREE;passe=0;$('msg').textContent='';dessine()};
+for(const[i,b]of[['matin',1],['soir',2],['douche',4]])$(i).onclick=()=>{choix=b;recommence()};
+$('deja').onclick=()=>{const m=moment(),f=fait();if(m<4&&(tic||reste<DUREE&&!fini))return bravo();s.mets(jour(),f&m?f&~m:f|m);if(!(f&m))paie(m);if(fini)recommence();$('msg').textContent=f&m?'C\'est enlevé.':'C\'est noté !';dessine()};
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(tic){veille(true);avance()}else dessine()}});
 dessine();
+// le capybara en 3D ; si l'appareil ne sait pas faire, une image
+try{const A=salle($('vue'));let p=0,t=0;const tour=h=>{requestAnimationFrame(tour);if(document.hidden||h-p<30)return;const r=$('rond').getBoundingClientRect();if(r.bottom<0){p=h;return}t+=Math.min(.1,(h-p)/1000);p=h;A.image(calme3?1.3:t,{joue:!!tic&&!calme3,fini,douche:moment()===4,part:moment()===4?tic?Math.min(1,(Date.now()-fin)/12000):0:tic?1-Math.max(0,fin-Date.now())/1000/DUREE:1-reste/DUREE,nuit:nuit()})};requestAnimationFrame(tour);$('vue').addEventListener('webglcontextlost',e=>{e.preventDefault();$('vue').hidden=true;$('secours').hidden=false})}catch{$('vue').hidden=true;$('secours').hidden=false}
 </script></body></html>

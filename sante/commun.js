@@ -7,6 +7,15 @@ const joueur = (() => { try { const m = JSON.parse(localStorage.getItem("mesjeux
 const lis = (k, d) => { try { return JSON.parse(localStorage.getItem(joueur + k)) ?? d; } catch { return d; } };
 const garde = (k, v) => { try { localStorage.setItem(joueur + k, JSON.stringify(v)); return true; } catch { return false; } };
 
+// des points pour Mes Jeux : n points, au plus « max » fois par jour pour la même chose
+function points(app, cle, n, texte, max = 1) {
+  if (!joueur || !self.MesJeux) return;
+  const k = "sante-points", p = lis(k, {}), d = jour(), c = p.d === d ? p : { d }, i = app + "-" + cle;
+  if ((c[i] || 0) >= max) return; c[i] = (c[i] || 0) + 1; garde(k, c);
+  file3 = file3.then(() => MesJeux.award(app, [[n, texte]])).catch(() => {}).then(() => setTimeout(() => { const t = $("mesjeux-toast"); if (t) t.remove(); }, 4000));
+}
+let file3 = Promise.resolve();
+
 // un suivi = { days: { "2027-01-02": valeur } } ; « plus » réunit la valeur d'ici et celle d'un autre appareil
 function suivi(nom, { enLigne, plus, change }) {
   const s = { days: lis("sante-" + nom, {}) }; let doc = null, lu = false, occupe = false;
@@ -57,11 +66,3 @@ function calendrier(s, rond) {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) fait(); });
   return fait;
 }
-
-// la tête du capybara, de face, autour de (0,0), large de 150
-const capy = bouche => `<path d="M-60-48a17 17 0 1 1 26-18zM60-48a17 17 0 1 0-26-18z" fill="#8a5a36"/><path d="M-50-52a8 8 0 1 1 10-9zM50-52a8 8 0 1 0-10-9z" fill="#5f3c22"/>
-<path d="M0-74Q56-74 62-28Q80 26 62 56Q44 82 0 82Q-44 82-62 56Q-80 26-62-28Q-56-74 0-74z" fill="#bd8753"/><path d="M0-74Q56-74 62-28Q80 26 62 56Q44 82 0 82Q62 40 30-66Q16-74 0-74z" fill="#a87343" opacity=".55"/>
-<ellipse cy="30" rx="55" ry="44" fill="#dcb084"/><path d="M-27 2Q-24-13 0-13T27 2Q24 17 0 17T-27 2z" fill="#6b4529"/><ellipse cx="-12" cy="3" rx="4.500" ry="6" fill="#3c2414"/><ellipse cx="12" cy="3" rx="4.500" ry="6" fill="#3c2414"/>
-<g class="yeux"><circle cx="-39" cy="-26" r="8.500" fill="#2c1a10"/><circle cx="39" cy="-26" r="8.500" fill="#2c1a10"/><circle cx="-36" cy="-29" r="3" fill="#fff"/><circle cx="42" cy="-29" r="3" fill="#fff"/></g>
-<ellipse cx="-57" cy="6" rx="9" ry="6" fill="#ff9d8a" opacity=".7"/><ellipse cx="57" cy="6" rx="9" ry="6" fill="#ff9d8a" opacity=".7"/>${bouche}`;
-const mandarine = '<circle cy="-88" r="19" fill="#ff9a2e"/><path d="M8-104a19 19 0 0 1-6 35Q16-84 8-104z" fill="#e87d12" opacity=".6"/><path d="M0-105q10-12 22-6q-8 12-22 6z" fill="#3fa35f"/>';
