@@ -4154,7 +4154,7 @@
   }
 
   // ——— Détection de nouvelle version ———
-  const VERSION = "303";
+  const VERSION = "304";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5209,6 +5209,7 @@
   // ——— Quoi de neuf : une fenêtre, une seule fois, après une mise à jour ———
   // (à compléter à chaque nouvelle version importante : { v: numéro, l: "une ligne" })
   const NOUVEAUTES = [
+    { v: 304, l: "Pack Points ⭐ : 10 points pour 199 🪙" },
     { v: 303, l: "Les petits messages rouges disent maintenant « dis-le à Feather »" },
     { v: 290, l: "Les packs d’aide marchent maintenant dans Ranch, Quest, Witch et Ma Ville 🌾🔍🧹🏙️" },
     { v: 275, l: "Le lanceur ne redemande plus « fille ou garçon » une fois le choix fait 🙂" },
