@@ -66,6 +66,7 @@ $('go').onclick=()=>{const D=moment()===4;
 const recommence=()=>{stop();fini=false;reste=DUREE;passe=0;$('msg').textContent='';dessine()};
 for(const[i,b]of[['matin',1],['soir',2],['douche',4]])$(i).onclick=()=>{choix=b;recommence()};
 $('deja').onclick=()=>{const m=moment(),f=fait();if(m<4&&(tic||reste<DUREE&&!fini))return bravo();s.mets(jour(),f&m?f&~m:f|m);if(!(f&m))paie(m);if(fini)recommence();$('msg').textContent=f&m?'C\'est enlevé.':'C\'est noté !';dessine()};
+if(location.hash==='#douche')choix=4;
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){if(tic){veille(true);avance()}else dessine()}});
 dessine();
 // le capybara en 3D ; si l'appareil ne sait pas faire, une image

@@ -32,7 +32,11 @@ h1{font:600 clamp(28px,6vw,44px)/1.1 Fredoka,sans-serif;text-align:center;margin
 <script src="../points.js?v=322"></script>
 <script>
 // des points à la moitié de l'objectif, puis quand il est atteint ; jamais pour boire plus
-self.pointsEau=g=>{if(!self.JOUEUR||!self.MesJeux||g<.5)return;const k=self.JOUEUR+'eau-points',d=new Date().toLocaleDateString('fr-CA');let p={};try{p=JSON.parse(localStorage.getItem(k))||{}}catch{}if(p.d!==d)p={d};const l=[];if(!p.m){p.m=1;l.push([20,'La moitié de mon eau'])}if(g>=1&&!p.p){p.p=1;l.push([30,'Toute mon eau du jour'])}if(!l.length)return;try{localStorage.setItem(k,JSON.stringify(p))}catch{}Promise.resolve(MesJeux.award('eau',l)).catch(()=>{}).then(()=>setTimeout(()=>document.getElementById('mesjeux-toast')?.remove(),4000))};
+// après des défis de Je bouge, on propose quelques gorgées ; jamais quand l'objectif est dépassé
+let defis=0;const AJ=()=>new Date().toLocaleDateString('fr-CA'),vuS=()=>{try{const v=JSON.parse(localStorage.getItem(self.JOUEUR+'eau-sport'))||{};return v.d===AJ()?v.n:0}catch{return 0}};
+function soifSport(){const m=document.getElementById('msg');if(!m)return;let b=document.getElementById('soif-sport');const n=defis-vuS(),ok=n>0&&!/Doucement|dépassé/.test(m.textContent);m.style.display=ok?'none':'';if(!ok){b?.remove();return}if(!b){b=document.createElement('button');b.id='soif-sport';b.style.cssText='font-weight:700;padding:4px 18px;min-height:44px;line-height:1.3';b.onclick=e=>{e.stopPropagation();document.getElementById('vite').click()};m.after(b)}b.textContent=n+' défi'+(n>1?'s':'')+' de sport : bois '+(n>4?'un demi-verre':'2 gorgées')+' !'}
+self.suisSport=async()=>{try{const db=await claude.use('db');if(!db)return;db.collection('x').doc('bouge').onSnapshot(q=>{defis=(q.exists&&q.data().days||{})[AJ()]||0;setTimeout(soifSport,50)})}catch{}};
+self.pointsEau=g=>{try{localStorage.setItem(self.JOUEUR+'eau-sport',JSON.stringify({d:AJ(),n:defis}))}catch{}setTimeout(soifSport,50);if(!self.JOUEUR||!self.MesJeux||g<.5)return;const k=self.JOUEUR+'eau-points',d=new Date().toLocaleDateString('fr-CA');let p={};try{p=JSON.parse(localStorage.getItem(k))||{}}catch{}if(p.d!==d)p={d};const l=[];if(!p.m){p.m=1;l.push([20,'La moitié de mon eau'])}if(g>=1&&!p.p){p.p=1;l.push([30,'Toute mon eau du jour'])}if(!l.length)return;try{localStorage.setItem(k,JSON.stringify(p))}catch{}Promise.resolve(MesJeux.award('eau',l)).catch(()=>{}).then(()=>setTimeout(()=>document.getElementById('mesjeux-toast')?.remove(),4000))};
 </script>
 <script>
 {
@@ -52,7 +56,7 @@ async function entre(m){
   r.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true" style="display:block"><path d="M12 28V53H48V28L30 12z" fill="#ffd23f"/><path d="M5 31L30 8L55 31" fill="none" stroke="#e0567f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 53V38h12v15z" fill="#8a5a36"/></svg>';
   document.getElementById('haut').prepend(r,b);document.getElementById('haut').style.gap='8px';
   const st=document.createElement('style');st.textContent='#mesjeux-toast{width:min(88vw,340px)!important;bottom:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important;padding:10px 30px!important}@media(max-width:600px){#haut{flex-wrap:wrap;row-gap:4px!important}#haut #h1{order:9;flex:0 0 100%!important;text-align:center}#change{margin-right:auto}}';document.head.append(st);document.getElementById('h1').style.flex='1';
-  const s=document.createElement('script');s.src=m+'.js?v=7';document.body.append(s);ecris(m);
+  const s=document.createElement('script');s.src=m+'.js?v=7';s.onload=()=>self.suisSport();document.body.append(s);ecris(m);
  }catch{if(document.getElementById('note'))note.textContent='Ce monde n\'a pas pu s\'ouvrir. Touche-le encore une fois.'}
 }
 document.getElementById('mondes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)entre(b.dataset.m)});

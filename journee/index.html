@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ma journée santé</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Ma journée santé">
+<meta name="description" content="Une fleur qui montre ta journée : ton eau, tes dents, ta douche, ton sport et ton humeur.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>:root{--clair:#dcf5d6;--fonce:#16301f;--clair2:#c2ebbd;--carte2:#234a31;--vif:#1f7a3d;--vif2:#ffe07a}</style>
+<link rel="stylesheet" href="../sante/commun.css?v=1">
+<style>
+.fleur{position:relative;aspect-ratio:1;width:min(100%,46dvh,400px);min-width:250px}.fleur .pt{position:absolute;left:31%;top:1%;width:38%;height:49%;transform-origin:50% 100%;transform:rotate(calc(var(--i)*72deg))}.pt img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}.pt .plein{clip-path:inset(calc(100% - var(--p)*100%) 0 0 0);transition:clip-path .9s ease-out}
+.pt svg{position:absolute;left:31%;top:17%;width:38%;transform:rotate(calc(var(--i)*-72deg))}
+.coeur{position:absolute;left:28%;top:28%;width:44%;height:44%}.coeur img{width:100%;height:100%;display:block}.vide{width:84%;height:84%;margin:8%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe9a8);display:grid;place-items:center;font:600 min(11vw,46px)/1 Fredoka,sans-serif;color:#8a6a12}
+.scene h2{font-size:26px}#liste{display:grid;gap:10px;width:100%;max-width:460px;padding:0;margin:6px 0 0;list-style:none;text-align:left}#liste a{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:24px;padding:10px 16px 10px 10px;color:inherit;text-decoration:none}#liste img{width:60px;height:60px;border-radius:17px;flex:none;display:block}#liste b{display:block;font:600 19px/1.2 Fredoka,sans-serif}#liste span{flex:1}#liste i{font-style:normal;font-size:26px}
+#sem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}#sem button{background:none;padding:0;border-radius:14px;min-height:0;font-weight:700;font-size:14px;display:block}#sem .fleur{width:100%;min-width:0;margin-bottom:2px}#sem .pt svg{display:none}#sem .vide{font-size:0}#sem [aria-pressed=true]{background:var(--card)}.bas h2{font-size:24px;text-align:center;margin-bottom:16px}
+</style></head><body>
+<header class="tete"><a href="../">← Mes Jeux</a><h1>Ma journée santé</h1></header>
+<main class="scene"><h2 id="date"></h2><div id="grande"></div><p id="phrase" role="status"></p><ul id="liste"></ul></main>
+<section class="bas"><h2>Ma semaine</h2><div id="sem"></div><p class="etat" id="etat" role="status"></p></section>
+<script src="../eau/nuage.js?v=3"></script>
+<script src="../points.js?v=322"></script>
+<script src="../sante/commun.js?v=1"></script>
+<script>
+// les mêmes règles que Mon monde d'eau
+const PART={eau:1,fruits:.99,sirop:.92,tisane:.99,the:.99,jus:.88,smoothie:.85,lait:.88,soupe:.92},SUCRE={fruits:1,tisane:1,the:1,lait:1};
+const a=(v,x)=>Array.isArray(v)?v.includes(x):v===x,bonus=q=>(!(q.sport>0)?0:q.ecole===1?300:q.ecole===0&&q.duree?q.duree*100:200)+(a(q.chaud,7)?300:a(q.chaud,1)?200:a(q.chaud,6)?100:0);
+let boissons={},but={},choisi=0;
+const dents=suivi('dents',{enLigne:true,plus:(x,y)=>x|y,change:()=>dessine()}),sport=suivi('bouge',{enLigne:true,plus:(x,y)=>Math.max(x,y),change:()=>dessine()}),humeur=lis('sante-humeur',{});
+function eau(d){const rep=(lis('boire-rep',{})['j-'+d]||{}).q||{},parti=lis('boire-gone',{}),l=Object.entries({...boissons,...lis('boire-pend',{})}).filter(([i,e])=>!parti[i]&&e.day===d&&e.ml>0).map(x=>x[1]);
+ const ml=l.reduce((s,e)=>s+(PART[e.k]?e.ml*(PART[e.k]-(e.s&&SUCRE[e.k]?.02:0)):0),0)+Math.min(300,l.reduce((s,e)=>s+(e.k==='fruit'?e.ml:0),0));
+ const m=(()=>{try{return localStorage.getItem(joueur+'monde')}catch{}})(),g=(but[m]||but.aquarium||but.foret||1500);return Math.min(1,ml/Math.min(2300,g+bonus(rep)))}
+// ce que contient un jour
+const jourDe=d=>{const t=dents.days[d]||0;return{eau:eau(d),matin:t&1?1:0,soir:t&2?1:0,douche:t&4?1:0,sport:sport.days[d]||0,h:humeur[d]?.h}};
+const IC={eau:'<path d="M20 3q13 16 13 23a13 13 0 0 1-26 0q0-7 13-23z"/>',matin:'<circle cx="20" cy="20" r="8"/><path d="M20 3v5M20 32v5M3 20h5M32 20h5M8 8l3.500 3.500M28.500 28.500L32 32M32 8l-3.500 3.500M11.500 28.500L8 32" stroke="#fff" stroke-width="4" stroke-linecap="round"/>',sport:'<path d="M20 2l5.500 11.800 12.800 1.500-9.500 8.800 2.500 12.700L20 30.500 8.700 36.800l2.500-12.700-9.500-8.800 12.800-1.500z"/>',douche:'<path d="M6 17a14 14 0 0 1 28 0z"/><path d="M11 23l-2 6M20 23v6M29 23l2 6M15 31l-1 5M25 31l1 5" stroke="#fff" stroke-width="3.500" stroke-linecap="round"/>',soir:'<path d="M26 4a17 17 0 1 0 10 24A14 14 0 0 1 26 4z"/>'};
+const ORDRE=['eau','matin','sport','douche','soir'];
+const fleur=j=>`<div class="fleur" aria-hidden="true">${ORDRE.map((k,i)=>`<div class="pt" style="--i:${i};--p:${k==='eau'?j.eau<=0?0:.12+.88*j.eau:j[k]?1:0}"><img src="gris.webp" alt=""><img class="plein" src="${k}.webp" alt=""><svg viewBox="0 0 40 40" fill="#fff">${IC[k]}</svg></div>`).join('')}<div class="coeur">${j.h?`<img src="../humeur/visages/${j.h}.webp" alt="">`:'<div class="vide">?</div>'}</div></div>`;
+const NOMS={super:'Super',bien:'Bien',calme:'Calme',fierte:'Fierté',bof:'Bof',fatigue:'Fatigue',tristesse:'Tristesse',souci:'Inquiétude',colere:'Colère',malade:'Malade',amour:'Amour',surprise:'Surprise',timidite:'Timidité',ennui:'Ennui',peur:'Peur'};
+let avant='';
+function dessine(){
+ const t=ilya(choisi),d=jour(t),j=jourDe(d),n=(j.eau>=1)+j.matin+j.soir+j.douche+(j.sport>0?1:0)+(j.h?1:0),auj=!choisi,pc=Math.floor(j.eau*100+1e-6);
+ const nom=t.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),br=j.matin&&j.soir?'Matin et soir, c\'est fait':j.matin?auj?'Le matin, c\'est fait':'Le matin':j.soir?'Le soir'+(auj?', c\'est fait':''):auj?'Pas encore':'Rien de noté';
+ const L=[['eau','../eau/','../eau/icon.png','Mon eau',pc?pc+' %':auj?'Pas encore':'Rien de noté',j.eau>=1],['dents','../dents/','../dents/icon.png','Mes dents',br,j.matin&&j.soir],['douche','../dents/#douche','../dents/capybara.webp','Ma douche',j.douche?'C\'est fait':auj?'Pas encore':'Rien de noté',j.douche],['sport','../bouge/','../bouge/icon.png','Mon sport',j.sport?j.sport+' défi'+(j.sport>1?'s':''):auj?'Pas encore':'Rien de noté',j.sport>0],['humeur','../humeur/',j.h?`../humeur/visages/${j.h}.webp`:'../humeur/icon.png','Mon humeur',NOMS[j.h]||(auj?'Pas encore':'Rien de noté'),!!j.h]];
+ const h=JSON.stringify([d,j]);
+ if(h!==avant){avant=h;$('date').textContent=nom[0].toUpperCase()+nom.slice(1);$('grande').style.cssText='width:100%;display:grid;justify-items:center';$('grande').innerHTML=fleur(j);
+  $('phrase').textContent=n===6?'Ta fleur est complète, bravo !':!auj?'':n?'Ta fleur pousse bien !':'Ta fleur attend ses premières couleurs.';
+  $('liste').innerHTML=L.map(x=>`<li><a href="${x[1]}"><img src="${x[2]}" alt=""><span><b>${x[3]}</b>${x[4]}</span>${x[5]?'<svg width="30" height="30" viewBox="0 0 40 40" role="img" aria-label="Fait"><circle cx="20" cy="20" r="17" fill="#2f9e5f"/><path d="M12 20l6 6l11-12" fill="none" stroke="#fff" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/></svg>':'<i aria-hidden="true">›</i>'}</a></li>`).join('')}
+ const s=[6,5,4,3,2,1,0].map(i=>{const u=ilya(i);return`<button data-i="${i}" aria-pressed="${i===choisi}" aria-label="${u.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})}">${fleur(jourDe(jour(u)))}${i?u.toLocaleDateString('fr-FR',{weekday:'short'}):'Auj.'}</button>`}).join('');
+ if($('sem').dataset.h!==s){$('sem').dataset.h=s;$('sem').innerHTML=s}}
+$('sem').onclick=e=>{const b=e.target.closest('button');if(b){choisi=+b.dataset.i;dessine();scrollTo({top:0,behavior:calmeM?'auto':'smooth'})}};
+const calmeM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+(async()=>{try{const db=self.claude&&await claude.use('db');if(!db)return;const c=db.collection('x');c.where('day','>=',jour(ilya(7))).onSnapshot(q=>{boissons={};q.docs.forEach(x=>{const v=x.data();if(v.k)boissons[x.id]=v});dessine()});for(const m of['aquarium','foret'])c.doc('reglages-'+m).onSnapshot(q=>{if(q.exists&&q.data().goal)but[m]=q.data().goal;dessine()})}catch{}})();
+addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+dessine();
+</script></body></html>
