@@ -439,4 +439,6 @@ document.addEventListener('submit',async e=>{e.preventDefault();const f=e.target
   else if(f==='talkf'){C.lang=$('lg').value;C.hum=null;C.nomTheme=$('th').value;C.theme=THEMES[C.nomTheme];const moi=new FormData(e.target).get('moi')||CAST[C.lang][0];C.amis=mele(CAST[C.lang].filter(n=>norm(n)!==norm(moi))).slice(0,3);C.asker=C.amis[0];Object.assign(C,{mode:'talk',me:moi,log:[],L:[],step:0,slow:false,praise:'',asked:null,vus:[],memo:{}});chatView('chat','Tu joues '+C.me,'<button type="button" class="alt" data-a="talk">Changer de personnage ou de thème</button>');turn()}
   else if(f==='sayf'){if(C.busy)return;const s=$('say').value.trim();if(!s)return;$('say').value='';C.mode==='talk'?turn(s):send(s);spoken=false;$('say')?.focus()}});
 home();boot();if(location.hash==='#biblio')biblio();
+// ouvert depuis « Mes devoirs »
+if(location.hash.startsWith('#o=')){const l=lessons.find(x=>x.id===location.hash.slice(3));if(l)roles(l).length>1?roleView(l):play(l);else note('Cette leçon n\'est plus chez toi.')}
 }</script></body></html>
