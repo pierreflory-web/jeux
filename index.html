@@ -4239,7 +4239,7 @@
     return "journee/c" + ([1, 2, 3, 4, 5].includes(+n) ? +n : 2) + "/icon.png";
   }
   function iconeDuJour(g) { if (g.url === "journee/") return iconeFleur(); if (!g.icones) return g.icon; const d = new Date(); return g.icones[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % g.icones.length]; }
-  const VERSION = "328";
+  const VERSION = "329";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
