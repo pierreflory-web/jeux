@@ -29,7 +29,7 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;bo
 #etat{font-size:14px;margin:0}#msg{font-size:19px;margin:0;min-height:1.6em}#chiffres{margin:0}#pct{font:600 50px/1 Fredoka,sans-serif;margin-right:6px}
 #vite{width:92px;height:92px;border-radius:50%;padding:0;font:500 58px/1 Fredoka,sans-serif;margin-top:auto;transition:transform .15s}#vite:active{transform:scale(.92)}#annule{background:none;text-decoration:underline;min-height:44px}
 .nage{animation:n 7s ease-in-out infinite alternate}@keyframes n{0%{transform:translate(-18px,5px) rotate(-3deg)}50%{transform:translate(0,-7px)}100%{transform:translate(18px,5px) rotate(3deg)}}
-.flotte{animation:f 2.6s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-10px)}}
+.fl{transition:opacity .8s}.bouge{animation:bo 3s ease-in-out infinite alternate}@keyframes bo{from{transform:translateY(2px) rotate(-1.5deg)}to{transform:translateY(-2px) rotate(1.5deg)}}.flotte{animation:f 2.6s ease-in-out infinite alternate}@keyframes f{to{transform:translateY(-10px)}}
 .an{transition:transform 2s ease-out;transform-box:view-box!important;transform-origin:0 0!important}.chute{animation:c 1.2s linear infinite}@keyframes c{from{transform:translateY(70px)}to{transform:translateY(400px)}}.derive{animation:d 9s ease-in-out infinite alternate}@keyframes d{to{transform:translateX(18px)}}.saute{animation:s .8s ease-out}@keyframes s{30%{transform:translateY(-34px) rotate(-10deg)}60%{transform:translateY(0) rotate(8deg)}}#cercle g{transform-box:fill-box;transform-origin:center}#eau,#vague,#vague2,#ami,#amis,#bulles{transform-box:view-box!important;transform-origin:0 0!important}
 .b{animation:b 1.8s ease-in both}@keyframes b{from{transform:translateY(0);opacity:.95}to{transform:translateY(-250px);opacity:0}}.goutte{animation:g .7s ease-in both}@keyframes g{from{transform:translateY(-120px)}80%{opacity:1}to{transform:translateY(var(--y));opacity:0}}
 #boutons{flex:none;display:flex;gap:6px}#boutons button{font-weight:700;padding:4px 14px}#boutons #perles{display:flex;align-items:center;gap:6px;padding:4px 14px 4px 6px;font-size:18px}#perles svg{width:30px}
@@ -44,7 +44,7 @@ nav a{flex:1 1 0;max-width:200px;min-height:54px;display:grid;place-items:center
 <circle cx="200" cy="200" r="196" fill="var(--card)"/>
 <g clip-path="url(#c)"><circle cx="200" cy="200" r="184" fill="var(--ciel)"/>
 <g id="ciel"></g>
-<g id="eau" style="transform:translateY(350px)"><path fill="var(--e2)" d="M0 0H400V460H0z"/><path id="vague" fill="var(--e2)" d="M-170 1C-125 1-120-10-90-10S-55 1-10 1z"/><path fill="var(--e1)" d="M0 6H400V460H0z"/><path id="vague2" fill="var(--e1)" d="M-170 7C-125 7-120-4-90-4S-55 7-10 7z"/></g>
+<g id="eau" style="transform:translateY(350px)"><path fill="var(--e2)" d="M0 0H400V460H0z"/><path id="vague" fill="var(--e2)" d="M-170 1C-125 1-120-10-90-10S-55 1-10 1z"/><path fill="var(--e1)" d="M0 6H400V460H0z"/><path id="vague2" fill="var(--e1)" d="M-170 7C-125 7-120-4-90-4S-55 7-10 7z"/><g id="flot"></g></g>
 <path d="M60 0L120 0 40 400-60 400zM190 0h40l-10 400h-90z" fill="#fff" opacity=".1"/>
 <g id="fond"></g>
 <g id="amis"></g><g id="bat" class="an" style="transform:translate(-90px,300px)"></g><g id="ami"></g><g id="bulles"></g></g></svg>
