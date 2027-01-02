@@ -4232,7 +4232,13 @@
 
   // ——— Détection de nouvelle version ———
   // Plusieurs icônes pour un jeu : une différente chaque jour (heure du joueur)
-  function iconeDuJour(g) { if (!g.icones) return g.icon; const d = new Date(); return g.icones[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % g.icones.length]; }
+  // Ma journée santé : l'icône suit la couleur de fleur choisie par le joueur (2 par défaut)
+  function iconeFleur() {
+    let n = 0; try { n = JSON.parse(localStorage.getItem(me.id + ":journee-couleur")); } catch (e) {}
+    if (!n) n = me && me.eau && me.eau.docs && me.eau.docs.journee && me.eau.docs.journee.c;
+    return "journee/c" + ([1, 2, 3, 4, 5].includes(+n) ? +n : 2) + "/icon.png";
+  }
+  function iconeDuJour(g) { if (g.url === "journee/") return iconeFleur(); if (!g.icones) return g.icon; const d = new Date(); return g.icones[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % g.icones.length]; }
   const VERSION = "327";
   async function verifierVersion() {
     try {
