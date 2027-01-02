@@ -38,6 +38,10 @@ function etoilePour(id) {
   }).catch(() => {});
 }
 
+// ouverte depuis Ma journée santé : le retour ramène à la fleur, pas au lanceur
+const deFleur = new URLSearchParams(location.search).get("de") === "fleur";
+if (deFleur) { const a = document.querySelector(".tete a"); if (a) { a.href = "../journee/"; a.textContent = "← Ma fleur"; } }
+
 // un suivi = { days: { "2027-01-02": valeur } } ; « plus » réunit la valeur d'ici et celle d'un autre appareil
 function suivi(nom, { enLigne, plus, change }) {
   const s = { days: lis("sante-" + nom, {}) }; let doc = null, lu = false, occupe = false;

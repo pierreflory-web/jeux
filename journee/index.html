@@ -21,7 +21,7 @@
 <section class="bas"><h2>Ma semaine</h2><div id="sem"></div><h2 style="margin-top:34px">La couleur de ma fleur</h2><div id="couleurs"></div><p class="etat" id="etat" role="status"></p></section>
 <script src="../eau/nuage.js?v=3"></script>
 <script src="../points.js?v=326"></script>
-<script src="../sante/commun.js?v=2"></script>
+<script src="../sante/commun.js?v=3"></script>
 <script>
 // les mêmes règles que Mon monde d'eau
 const PART={eau:1,fruits:.99,sirop:.92,tisane:.99,the:.99,jus:.88,smoothie:.85,lait:.88,soupe:.92},SUCRE={fruits:1,tisane:1,the:1,lait:1};
@@ -46,7 +46,7 @@ let avant='';
 function dessine(){
  const t=ilya(choisi),d=jour(t),j=jourDe(d),n=(j.eau>=1)+j.matin+j.soir+j.douche+(j.sport>0?1:0)+(j.h?1:0),auj=!choisi,pc=Math.floor(j.eau*100+1e-6);
  const nom=t.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'}),br=j.matin&&j.soir?'Matin et soir, c\'est fait':j.matin?auj?'Le matin, c\'est fait':'Le matin':j.soir?'Le soir'+(auj?', c\'est fait':''):auj?'Pas encore':'Rien de noté';
- const L=[['eau','../eau/','../eau/icon.png','Mon eau',pc?pc+' %':auj?'Pas encore':'Rien de noté',j.eau>=1],['dents','../dents/','../dents/icon.png','Mes dents',br,j.matin&&j.soir],['douche','../dents/#douche','../dents/capybara.webp','Ma douche',j.douche?'C\'est fait':auj?'Pas encore':'Rien de noté',j.douche],['sport','../bouge/','../bouge/icon.png','Mon sport',j.sport?j.sport+' défi'+(j.sport>1?'s':''):auj?'Pas encore':'Rien de noté',j.sport>0],['humeur','../humeur/',j.h?`../humeur/visages/${j.h}.webp`:'../humeur/icon.png','Mon humeur',NOMS[j.h]||(auj?'Pas encore':'Rien de noté'),!!j.h]];
+ const L=[['eau','../eau/?de=fleur','../eau/icon.png','Mon eau',pc?pc+' %':auj?'Pas encore':'Rien de noté',j.eau>=1],['dents','../dents/?de=fleur','../dents/icon.png','Mes dents',br,j.matin&&j.soir],['douche','../dents/?de=fleur#douche','../dents/capybara.webp','Ma douche',j.douche?'C\'est fait':auj?'Pas encore':'Rien de noté',j.douche],['sport','../bouge/?de=fleur','../bouge/icon.png','Mon sport',j.sport?j.sport+' défi'+(j.sport>1?'s':''):auj?'Pas encore':'Rien de noté',j.sport>0],['humeur','../humeur/?de=fleur',j.h?`../humeur/visages/${j.h}.webp`:'../humeur/icon.png','Mon humeur',NOMS[j.h]||(auj?'Pas encore':'Rien de noté'),!!j.h]];
  const h=JSON.stringify([d,j,coul]);
  if(h!==avant){avant=h;$('date').textContent=nom[0].toUpperCase()+nom.slice(1);$('grande').style.cssText='width:100%;display:grid;justify-items:center';$('grande').innerHTML=fleur(j);
   $('phrase').textContent=n===6?'Ta fleur est complète, bravo !':!auj?'':n?'Ta fleur pousse bien !':'Ta fleur attend ses premières couleurs.';

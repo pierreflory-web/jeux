@@ -42,6 +42,8 @@ self.pointsEau=g=>{try{localStorage.setItem(self.JOUEUR+'eau-sport',JSON.stringi
 {
 const lis=()=>{try{return localStorage.getItem(self.JOUEUR+'monde')}catch{return null}},ecris=v=>{try{v?localStorage.setItem(self.JOUEUR+'monde',v):localStorage.removeItem(self.JOUEUR+'monde')}catch{}};
 const autre={aquarium:['Changer pour la forêt ou l\'aquarium','<path d="M30 6L45 27H38L52 46H34v9h-8v-9H8L22 27H15z" fill="#3f9552"/>'],foret:['Changer pour l\'aquarium ou la forêt','<path d="M20 30L5 17v26z" fill="#ff8a3d"/><ellipse cx="35" cy="30" rx="21" ry="15" fill="#ff9f45"/><path d="M31 16q6 14 0 28h8q5-14 0-28z" fill="#fff"/><circle cx="47" cy="26" r="3" fill="#0a2a57"/>']};
+// ouverte depuis Ma journée santé : le retour ramène à la fleur
+const deFleur=new URLSearchParams(location.search).get('de')==='fleur';if(deFleur){const a=document.getElementById('retour-jeux');a.href='../journee/';a.textContent='← Ma fleur'}
 async function entre(m){
  const note=document.getElementById('note');note.textContent='Un instant…';
  try{
@@ -52,8 +54,9 @@ async function entre(m){
   const b=document.createElement('button');b.id='change';b.setAttribute('aria-label',autre[m][0]);b.title='Changer de monde';b.style.cssText='flex:none;width:46px;height:46px;border-radius:50%;padding:8px';
   b.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true">'+autre[m][1]+'</svg>';
   b.addEventListener('click',e=>{e.stopPropagation();ecris(null);history.replaceState(null,'','#');location.reload()});
-  const r=document.createElement('a');r.id='vers-jeux';r.href='../';r.setAttribute('aria-label','Retour à Mes Jeux');r.title='Mes Jeux';r.style.cssText='flex:none;width:46px;height:46px;border-radius:50%;padding:9px;background:var(--card);display:block';
+  const r=document.createElement('a');r.id='vers-jeux';r.href=deFleur?'../journee/':'../';r.setAttribute('aria-label',deFleur?'Retour à ma fleur':'Retour à Mes Jeux');r.title=deFleur?'Ma fleur':'Mes Jeux';r.style.cssText='flex:none;width:46px;height:46px;border-radius:50%;padding:9px;background:var(--card);display:block';
   r.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true" style="display:block"><path d="M12 28V53H48V28L30 12z" fill="#ffd23f"/><path d="M5 31L30 8L55 31" fill="none" stroke="#e0567f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 53V38h12v15z" fill="#8a5a36"/></svg>';
+  if(deFleur){let n=2;try{n=JSON.parse(localStorage.getItem(self.JOUEUR+'journee-couleur'))||2}catch{}r.style.padding='0';r.style.overflow='hidden';r.innerHTML='<img src="../journee/c'+([1,2,3,4,5].includes(+n)?+n:2)+'/icon.png" alt="" width="46" height="46" style="display:block">'}
   document.getElementById('haut').prepend(r,b);document.getElementById('haut').style.gap='8px';
   const st=document.createElement('style');st.textContent='#mesjeux-toast{width:min(88vw,340px)!important;bottom:auto!important;top:calc(10px + env(safe-area-inset-top,0px))!important;padding:10px 30px!important}@media(max-width:600px){#haut{flex-wrap:wrap;row-gap:4px!important}#haut #h1{order:9;flex:0 0 100%!important;text-align:center}#change{margin-right:auto}}';document.head.append(st);document.getElementById('h1').style.flex='1';
   const s=document.createElement('script');s.src=m+'.js?v=7';s.onload=()=>self.suisSport();document.body.append(s);ecris(m);
