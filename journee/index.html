@@ -8,7 +8,7 @@
 <meta name="description" content="Une fleur qui montre ta journée : ton eau, tes dents, ta douche, ton sport et ton humeur.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
 <style>:root{--clair:#dcf5d6;--fonce:#16301f;--clair2:#c2ebbd;--carte2:#234a31;--vif:#1f7a3d;--vif2:#ffe07a}</style>
-<link rel="stylesheet" href="../sante/commun.css?v=2">
+<link rel="stylesheet" href="../sante/commun.css?v=3">
 <style>
 .fleur{position:relative;aspect-ratio:1;width:min(100%,46dvh,400px);min-width:250px}.fleur .pt,.fleur .fe{position:absolute;left:28.5%;top:0;width:43%;height:50%;transform-origin:50% 100%;transform:rotate(calc(var(--i)*72deg))}.fleur .fe{transform:rotate(calc(var(--i)*72deg + 36deg)) scale(.62,.86)}.fe img{width:100%;height:100%;display:block}.pt img{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:fill}.pt .plein{clip-path:inset(calc(100% - var(--p)*100%) 0 0 0);transition:clip-path .9s ease-out}
 .pt svg{position:absolute;left:34%;top:21%;width:32%;transform:rotate(calc(var(--i)*-72deg));color:#fff;filter:drop-shadow(0 1px 2px rgb(120 20 70/.45))}.pt.non svg{color:#b79aa8;filter:none}
@@ -21,7 +21,7 @@
 <section class="bas"><h2>Ma semaine</h2><div id="sem"></div><h2 style="margin-top:34px">La couleur de ma fleur</h2><div id="couleurs"></div><p class="etat" id="etat" role="status"></p></section>
 <script src="../eau/nuage.js?v=3"></script>
 <script src="../points.js?v=326"></script>
-<script src="../sante/commun.js?v=3"></script>
+<script src="../sante/commun.js?v=4"></script>
 <script>
 // les mêmes règles que Mon monde d'eau
 const PART={eau:1,fruits:.99,sirop:.92,tisane:.99,the:.99,jus:.88,smoothie:.85,lait:.88,soupe:.92},SUCRE={fruits:1,tisane:1,the:1,lait:1};

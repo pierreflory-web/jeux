@@ -72,6 +72,15 @@ function suivi(nom, { enLigne, plus, change }) {
   return s;
 }
 
+// un réglage (décor, cartes…) gardé ici et avec le joueur ; le dernier changé gagne
+function reglage(nom, depart, change) {
+  const k = "sante-r-" + nom, o = { v: { ...depart, ...lis(k, {}) } }; let doc = null, sale = lis(k + "-sale", 0);
+  const envoie = async () => { if (!doc || !sale) return; const t = sale; try { await doc.set(o.v); if (sale === t) { sale = 0; garde(k + "-sale", 0); } } catch {} };
+  o.mets = v => { o.v = { ...o.v, ...v }; sale = Date.now(); garde(k, o.v); garde(k + "-sale", sale); change(); envoie(); };
+  (async () => { try { const db = self.claude && await claude.use("db"); if (!db) return; const d = db.collection("x").doc(nom); d.onSnapshot(q => { doc = d; if (sale) return envoie(); if (q.exists && JSON.stringify(q.data()) !== JSON.stringify(o.v)) { o.v = { ...depart, ...q.data() }; garde(k, o.v); change(); } }); setInterval(envoie, 60000); } catch {} })();
+  return o;
+}
+
 // le mois : rond(valeur) donne { dedans, style, dit } pour un jour noté
 function calendrier(s, rond) {
   let dec = 0, avant = "";
