@@ -3124,7 +3124,7 @@
       bloc("🎯 Les objectifs de la semaine", `Chaque lundi, 3 nouveaux buts, les mêmes pour tout le monde : gagner des points, gagner à plusieurs jeux différents, jouer plusieurs jours. Les 3 réussis avant dimanche minuit = <b>+${OBJ_PIECES} 🪙</b>, versées tout de suite.`) +
       bloc("🤝 Le duo", `Feather choisit ton binôme pour la semaine. Vos points de la semaine s'additionnent ! Le duo n°1 gagne <b>+${DUO_PIECES} 🪙 chacun</b>, versées le lundi suivant. Tous les duos sont dans l'onglet « 🤝 Duos » du classement.`) +
       bloc("🌟 Le défi du jour", "Un jeu à gagner aujourd'hui avec un petit bonus : pièces doublées ou points en plus. Il change chaque jour.") +
-      bloc("👨‍👩‍👧 Le défi commun", `Toute la famille joue ensemble : quand le total des points de la semaine atteint l'objectif, chaque joueur qui a joué touche <b>+${EQUIPE_PIECES} 🪙</b> (un bouton apparaît sur l'accueil).`) +
+      bloc("👨‍👩‍👧 Le défi commun", `Toute la famille joue ensemble : quand le total des points de la semaine atteint l'objectif, chaque joueur qui a joué touche <b>+${EQUIPE_PIECES} 🪙</b> (un bouton apparaît sur l'accueil). Chaque semaine, l'objectif <b>monte de 200 points</b> si vous avez réussi la semaine d'avant, et <b>baisse de 200</b> sinon.`) +
       bloc("🏆 Le champion", "Le n°1 de la semaine devient Champion·ne : un badge, +10 🪙 et 35 points d'avance pour la nouvelle semaine.") +
       bloc("🎟️ La tombola", `Achète jusqu'à ${TOMB_MAX} tickets à ${TOMB_PRIX} 🪙. <b>Tous les ${TOMB_JOURS} jours</b>, à minuit, un seul gagnant est tiré au sort et ramasse <b>tout le pot</b> ! Plus tu as de tickets, plus tu as de chances.`) +
       bloc("💝 Les souhaits", "Dans ton profil, choisis jusqu'à 3 avatars que tu voudrais : tes amis les voient et peuvent te les offrir.") +
@@ -3151,7 +3151,19 @@
       const actifs = list.filter(p => sc(p) > 0);
       const prevs = [1, 2, 3].map(n => totalSemaine(list, lundiAvant(wk, n))).filter(t => t > 0);
       const moyenne = prevs.length ? prevs.reduce((a, b) => a + b, 0) / prevs.length : 0;
-      let cible = Math.max(EQUIPE_MIN, Math.round(moyenne * 1.1 / 50) * 50);
+      // Jusqu'au 3 janvier 2027 : ancien calcul (moyenne des 3 dernières semaines +10 %).
+      // À partir du lundi 4 janvier 2027 : l'objectif suit la famille → +200 points si la semaine d'avant a réussi, −200 si elle a échoué (jamais sous le minimum).
+      const cibleAncienne = W => {
+        const pv = [1, 2, 3].map(n => totalSemaine(list, lundiAvant(W, n))).filter(x => x > 0);
+        const moy = pv.length ? pv.reduce((s, x) => s + x, 0) / pv.length : 0;
+        return Math.max(EQUIPE_MIN, Math.round(moy * 1.1 / 50) * 50);
+      };
+      const cibleDe = W => {
+        if (W < "2027-01-04") return cibleAncienne(W);
+        const Wp = lundiAvant(W, 1), c = cibleDe(Wp);
+        return Math.max(EQUIPE_MIN, c + (totalSemaine(list, Wp) >= c ? 200 : -200));
+      };
+      let cible = cibleDe(wk);
       const st = me.stats || {};
       if (st.equipe && st.equipe.wk === wk) cible = st.equipe.cible; // objectif figé une fois la récompense prise
       const moi = list.find(p => p.id === me.id) || me;
