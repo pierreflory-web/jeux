@@ -43,7 +43,10 @@ async function entre(m){
   const b=document.createElement('button');b.id='change';b.setAttribute('aria-label',autre[m][0]);b.title='Changer de monde';b.style.cssText='flex:none;width:46px;height:46px;border-radius:50%;padding:8px';
   b.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true">'+autre[m][1]+'</svg>';
   b.addEventListener('click',e=>{e.stopPropagation();ecris(null);history.replaceState(null,'','#');location.reload()});
-  document.getElementById('haut').prepend(b);document.getElementById('h1').style.flex='1';
+  const r=document.createElement('a');r.id='vers-jeux';r.href='../';r.setAttribute('aria-label','Retour à Mes Jeux');r.title='Mes Jeux';r.style.cssText='flex:none;width:46px;height:46px;border-radius:50%;padding:9px;background:var(--card);display:block';
+  r.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true" style="display:block"><path d="M12 28V53H48V28L30 12z" fill="#ffd23f"/><path d="M5 31L30 8L55 31" fill="none" stroke="#e0567f" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 53V38h12v15z" fill="#8a5a36"/></svg>';
+  document.getElementById('haut').prepend(r,b);document.getElementById('haut').style.gap='8px';
+  const st=document.createElement('style');st.textContent='@media(max-width:600px){#haut{flex-wrap:wrap;row-gap:4px!important}#haut #h1{order:9;flex:0 0 100%!important;text-align:center}#change{margin-right:auto}}';document.head.append(st);document.getElementById('h1').style.flex='1';
   const s=document.createElement('script');s.src=m+'.js?v=6';document.body.append(s);ecris(m);
  }catch{if(document.getElementById('note'))note.textContent='Ce monde n\'a pas pu s\'ouvrir. Touche-le encore une fois.'}
 }

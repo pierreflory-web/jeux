@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Je bouge</title>
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<meta name="apple-mobile-web-app-title" content="Je bouge">
+<meta name="description" content="Tire une carte, fais le défi avec le capybara et gagne des étoiles. En solo, à deux, en famille ou en équipes.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<style>:root{--clair:#ffe6c9;--fonce:#3a1d2c;--clair2:#ffd3ae;--carte2:#5a2f42;--vif:#b8381f;--vif2:#ffc65c}</style>
+<link rel="stylesheet" href="../sante/commun.css?v=1">
+<style>
+.scene h2{font-size:28px;text-wrap:balance}
+#modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;width:100%}#modes button{border-radius:26px;padding:16px 10px;font:600 20px Fredoka,sans-serif;display:flex;flex-direction:column;align-items:center;gap:6px}#modes svg{height:58px}
+#carte{background:var(--card);border-radius:32px;padding:14px 18px 20px;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;gap:8px;animation:ti .45s ease-out}@keyframes ti{from{transform:translateY(50px) rotate(5deg);opacity:0}}
+#carte small{font-weight:700;font-size:15px;padding:3px 14px;border-radius:14px;color:#1d2452}#carte h2{font-size:27px}#carte p{text-wrap:balance}
+#corps{width:min(62vw,31dvh,250px);min-width:170px;overflow:visible}
+#chrono{font:600 46px/1 Fredoka,sans-serif;font-variant-numeric:tabular-nums}
+.deux{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+#points{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;list-style:none;margin:0;padding:0}#points li{padding:5px 14px;border-radius:18px;font-weight:700;display:flex;gap:6px;align-items:center}#points .tour{background:var(--ink);color:var(--bg)}#points svg,.et{width:22px;height:22px}
+#noms{display:grid;gap:8px;width:100%;max-width:340px}#noms input{background:var(--card);border:0;border-radius:20px;min-height:50px;padding:8px 18px;width:100%;text-align:center;font-weight:700}
+#pluie{position:fixed;inset:0;pointer-events:none;overflow:hidden}#pluie svg{position:absolute;top:-50px;width:38px;animation:pl 1.9s ease-in both}@keyframes pl{to{transform:translateY(110dvh) rotate(260deg)}}
+#corps g{transform-box:view-box}.ga{transform-origin:84px 150px}.da{transform-origin:176px 150px}.gj{transform-origin:104px 236px}.dj{transform-origin:156px 236px}.co{transform-origin:130px 260px}
+.m-saut .co{animation:s1 .5s ease-in-out infinite alternate}.m-saut .ga{animation:s2 .5s ease-in-out infinite alternate}.m-saut .da{animation:s3 .5s ease-in-out infinite alternate}.m-saut .gj{animation:s4 .5s ease-in-out infinite alternate}.m-saut .dj{animation:s5 .5s ease-in-out infinite alternate}
+@keyframes s1{to{transform:translateY(-26px)}}@keyframes s2{to{transform:rotate(118deg)}}@keyframes s3{to{transform:rotate(-118deg)}}@keyframes s4{to{transform:rotate(20deg)}}@keyframes s5{to{transform:rotate(-20deg)}}
+.m-cours .co{animation:c1 .2s ease-in-out infinite alternate}.m-cours .ga,.m-cours .dj{animation:c2 .4s ease-in-out infinite alternate}.m-cours .da,.m-cours .gj{animation:c3 .4s ease-in-out infinite alternate}@keyframes c1{to{transform:translateY(-8px)}}@keyframes c2{from{transform:translateY(0)}to{transform:translateY(-20px)}}@keyframes c3{from{transform:translateY(-20px)}to{transform:translateY(0)}}
+.m-equi .co{animation:e1 2.2s ease-in-out infinite alternate}.m-equi .ga{transform:rotate(62deg)}.m-equi .da{transform:rotate(-62deg)}.m-equi .dj{transform:translate(4px,-26px) rotate(-30deg)}@keyframes e1{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+.m-danse .co{animation:d1 .55s ease-in-out infinite alternate}.m-danse .ga{animation:d2 .55s ease-in-out infinite alternate}.m-danse .da{animation:d3 .55s ease-in-out infinite alternate}@keyframes d1{from{transform:translateX(-14px) rotate(-7deg)}to{transform:translateX(14px) rotate(7deg)}}@keyframes d2{to{transform:rotate(125deg)}}@keyframes d3{from{transform:rotate(-125deg)}}
+.m-etire .co{animation:t1 4.5s ease-in-out infinite alternate}.m-etire .ga{transform:rotate(150deg)}.m-etire .da{transform:rotate(-150deg)}@keyframes t1{from{transform:rotate(-13deg)}to{transform:rotate(13deg)}}
+.m-force .haut{animation:f1 1.6s ease-in-out infinite alternate}.m-force .ga{transform:rotate(50deg)}.m-force .da{transform:rotate(-50deg)}@keyframes f1{to{transform:translateY(24px)}}
+.m-pas .co{animation:p1 .8s ease-in-out infinite alternate}.m-pas .ga{transform:rotate(38deg)}.m-pas .da{transform:rotate(-38deg)}@keyframes p1{from{transform:translateX(-12px) rotate(9deg)}to{transform:translateX(12px) rotate(-9deg)}}
+</style></head><body>
+<header class="tete"><a href="../">← Mes Jeux</a><h1>Je bouge</h1></header>
+<main class="scene" id="scene"></main><div id="pluie" aria-hidden="true"></div>
+<section class="bas"><div class="mtete"><button id="mavant" aria-label="Mois d'avant">‹</button><h2 id="mnom" aria-live="polite"></h2><button id="mapres" aria-label="Mois d'après">›</button></div><div class="mois" id="mois"></div><p class="dit" id="dit" role="status"></p><ul class="leg"><li><i style="background:#ffe39a"></i>1 ou 2 étoiles</li><li><i style="background:#ffc13b"></i>3 ou 4</li><li><i style="background:#ff914d"></i>5 ou plus</li></ul><p class="etat" id="etat" role="status"></p></section>
+<script src="../eau/nuage.js?v=3"></script>
+<script src="../sante/commun.js?v=1"></script>
+<script>
+const F={danse:['Danser','#ffb8d9'],saut:['Sauter et courir','#ffc76b'],equi:['Équilibre','#a9dcf7'],etire:['S\'étirer','#b9e8b0'],force:['Costaud','#ffab9a'],animal:['Comme un animal','#d9c3f7'],drole:['Drôle de défi','#fff08a']};
+// famille, titre, consigne, secondes (0 = pas de chrono), mouvement, 2 = il faut être au moins deux
+const C=[
+['danse','Le robot','Danse comme un robot.',30,'danse'],['danse','Danse libre','Mets ta chanson préférée et danse comme tu veux.',45,'danse'],['danse','Quatre pas','Invente 4 pas de danse et fais-les 3 fois de suite.',0,'danse'],['danse','Au ralenti','Danse le plus lentement possible.',30,'danse'],['danse','Pieds collés','Danse sans bouger les pieds.',30,'danse'],['danse','Le miroir','L\'un danse, l\'autre fait pareil en même temps.',40,'danse',2],['danse','La statue','Danse, et ne bouge plus dès que quelqu\'un dit stop.',40,'danse',2],
+['saut','L\'étoile','Saute 15 fois en ouvrant les bras et les jambes.',0,'saut'],['saut','Genoux hauts','Cours sur place en levant bien les genoux.',25,'cours'],['saut','La grenouille','Fais 10 sauts de grenouille.',0,'saut'],['saut','Corde invisible','Saute avec une corde à sauter invisible.',30,'saut'],['saut','La ligne','Saute 20 fois d\'un côté à l\'autre d\'une ligne.',0,'saut'],['saut','Course sur place','Cours sur place, de plus en plus vite.',25,'cours'],['saut','Les jumeaux','Sautez en même temps, 10 fois de suite, sans vous tromper.',0,'saut',2],
+['equi','Le flamant rose','Tiens sur un pied. Change de pied au milieu.',30,'equi'],['equi','L\'arbre','Pose un pied contre ta jambe et lève les bras.',20,'equi'],['equi','Le fil','Marche 10 pas sur un fil invisible.',0,'pas'],['equi','Le livre','Fais 10 pas avec un livre sur la tête.',0,'pas'],['equi','Le stylo','Sur un pied, écris ton prénom en l\'air avec l\'autre.',0,'equi'],['equi','Le duel','Tenez tous sur un pied. Le dernier debout gagne.',0,'equi',2],
+['etire','Touche le ciel','Lève les bras et grandis-toi le plus possible.',20,'etire'],['etire','Les orteils','Descends doucement les mains vers tes pieds, sans forcer.',20,'etire'],['etire','Le chat','À quatre pattes, fais le dos rond puis le dos creux, 6 fois.',0,'etire'],['etire','Le palmier','Bras en l\'air, penche-toi à gauche puis à droite.',30,'etire'],['etire','Le papillon','Assieds-toi, les pieds l\'un contre l\'autre, et respire.',30,'etire'],['etire','Les épaules','Roule tes épaules 10 fois en arrière.',0,'etire'],
+['force','La chaise','Dos au mur, fais comme si tu étais sur une chaise.',20,'force'],['force','Les flexions','Plie les genoux et remonte, 10 fois.',0,'force'],['force','La planche','Tiens bien droit sur tes avant-bras et tes pieds.',15,'force'],['force','Pousse le mur','Pousse un mur solide avec tes mains.',20,'force'],['force','Dos à dos','Asseyez-vous dos à dos et levez-vous ensemble.',0,'force',2],
+['animal','Le crabe','Marche sur les mains et les pieds, le ventre en l\'air.',20,'pas'],['animal','Le pingouin','Traverse la pièce comme un pingouin.',0,'pas'],['animal','L\'escargot','Traverse la pièce le plus lentement possible.',30,'pas'],['animal','Le kangourou','Traverse la pièce en sautant les pieds joints.',0,'saut'],['animal','Le capybara','Ne bouge plus et reste très, très calme.',20,'rien'],['animal','Devine qui','Imite un animal. Les autres doivent trouver.',0,'pas',2],
+['drole','Tête et ventre','Tapote ta tête et frotte ton ventre en même temps.',20,'danse'],['drole','Sans les mains','Assieds-toi par terre et relève-toi sans les mains.',0,'force'],['drole','L\'alphabet','Récite l\'alphabet, avec un pas à chaque lettre.',0,'pas'],['drole','Cinq choses','Range 5 choses le plus vite possible.',0,'cours'],['drole','Ton prénom','Écris ton prénom en l\'air avec ton coude.',0,'danse'],['drole','La chaussette','Lancez-vous une paire de chaussettes 10 fois sans la faire tomber.',0,'danse',2]];
+const ET='<svg class="et" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 2.500l5.300 11.400l12.400 1.500l-9.200 8.500l2.400 12.300L20 30.100L9.100 36.200l2.400-12.300L2.300 15.400l12.400-1.500z" fill="#ffc13b" stroke="#e09312" stroke-width="2" stroke-linejoin="round"/></svg>';
+const M={solo:['En solo',1,['Moi']],duo:['À deux',2,['Moi','Joueur 2']],fam:['En famille',4,['Moi','Joueur 2','Joueur 3']],eq:['En équipes',2,['Mon équipe','L\'autre équipe']]};
+const bon=(x=0)=>`<circle cx="${x}" cy="14" r="10"/><path d="M${x-16} 56q0-28 16-28t16 28z"/>`,IC={solo:['#ff8a5c',[30]],duo:['#e0679f',[20,56]],fam:['#4f9fd8',[18,52,86]],eq:['#57a860',[18,50,98,130]]};
+const sourire='<path d="M-18 36Q0 54 18 36" fill="none" stroke="#5f3c22" stroke-width="5" stroke-linecap="round"/><path d="M-8 43h16v11q-8 4-16 0z" fill="#fff" stroke="#e5ddcf"/>';
+const corps=m=>`<svg id="corps" class="m-${m}" viewBox="0 0 260 290" aria-hidden="true"><ellipse cx="130" cy="280" rx="70" ry="8" fill="#000" opacity=".12"/><g class="co"><g class="gj"><path d="M104 232V268" stroke="#a87343" stroke-width="28" stroke-linecap="round"/><ellipse cx="98" cy="274" rx="20" ry="9" fill="#6b4529"/></g><g class="dj"><path d="M156 232V268" stroke="#a87343" stroke-width="28" stroke-linecap="round"/><ellipse cx="162" cy="274" rx="20" ry="9" fill="#6b4529"/></g>
+<g class="haut"><g class="ga"><path d="M84 152L64 202" stroke="#a87343" stroke-width="23" stroke-linecap="round"/><circle cx="62" cy="206" r="13" fill="#8a5a36"/></g><g class="da"><path d="M176 152L196 202" stroke="#a87343" stroke-width="23" stroke-linecap="round"/><circle cx="198" cy="206" r="13" fill="#8a5a36"/></g><rect x="74" y="120" width="112" height="134" rx="52" fill="#bd8753"/><ellipse cx="130" cy="196" rx="38" ry="46" fill="#dcb084"/>
+<g transform="translate(130 82) scale(.82)">${capy(sourire)}<path d="M-58-46Q0-66 58-46L61-32Q0-52-61-32z" fill="#ff5f6d"/></g></g></g></svg>`;
+const s=suivi('bouge',{enLigne:true,plus:(a,b)=>Math.max(a,b),change:()=>{cal();if(etape==='debut')dessine()}});
+let etape='debut',mode='solo',J=[],tour=0,carte=null,reste=0,fin=0,tic=null,vus=[],off=lis('bouge-off',[]);
+const cal=calendrier(()=>s,v=>({style:`background:${v>4?'#ff914d':v>2?'#ffc13b':'#ffe39a'}`,dit:v+' étoile'+(v>1?'s':'')}));
+const esc=t=>t.replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+function tire(){clearInterval(tic);tic=null;let l=C.filter(c=>!off.includes(c[0])&&(mode!=='solo'||!c[5]));let n=l.filter(c=>!vus.includes(c));if(!n.length){vus=[];n=l.filter(c=>c!==carte);if(!n.length)n=l}carte=n[Math.floor(Math.random()*n.length)];vus.push(carte);reste=carte[3];etape='jeu';dessine();scrollTo(0,0)}
+function dessine(){
+ const n=s.days[jour()]||0;let h;
+ if(etape==='debut')h=`<h2>Comment veux-tu jouer ?</h2><div id="modes">${Object.keys(M).map(k=>{const[c,x]=IC[k],l=x[x.length-1]+18;return`<button data-mode="${k}"><svg viewBox="0 0 ${Math.max(l,60)} 60" aria-hidden="true">${x.map((p,i)=>`<g fill="${k==='eq'&&i>1?'#e0679f':c}">${bon(p)}</g>`).join('')}</svg>${M[k][0]}</button>`}).join('')}</div><h3>Mes défis</h3><div class="puces">${Object.keys(F).map(k=>`<button data-f="${k}" aria-pressed="${!off.includes(k)}">${F[k][0]}</button>`).join('')}</div>${n?`<p><b>${n} étoile${n>1?'s':''} aujourd'hui</b></p>`:''}`;
+ else if(etape==='noms')h=`<h2>${M[mode][0]}</h2><p>Tu peux changer les noms.</p><div id="noms">${J.map((j,i)=>`<input data-n="${i}" maxlength="14" autocomplete="off" aria-label="Nom ${i+1}" value="${esc(j.n)}">`).join('')}</div>${mode==='fam'?`<div class="deux"><button id="plus" ${J.length>7?'disabled':''}>Ajouter quelqu'un</button><button id="moins" ${J.length<3?'disabled':''}>Enlever</button></div>`:''}<button class="main" id="joue">On joue</button><button class="lien" id="retour">Retour</button>`;
+ else h=`${mode==='solo'?`<ul id="points"><li>${ET}${n} aujourd'hui</li></ul>`:`<ul id="points">${J.map((j,i)=>`<li class="${i===tour?'tour':''}">${esc(j.n)} ${ET}${j.p}</li>`).join('')}</ul>`}
+ <div id="carte"><small style="background:${F[carte[0]][1]}">${F[carte[0]][0]}</small>${corps(carte[4])}<h2>${carte[1]}</h2><p>${carte[2]}</p>${carte[3]?'<p id="chrono" role="timer"></p>':''}</div>
+ <div class="deux">${carte[3]?'<button id="chro"></button>':''}<button class="main" id="ok">Réussi !</button></div><div class="deux"><button class="lien" id="autre">Une autre carte</button><button class="lien" id="retour">Arrêter de jouer</button></div><p style="font-size:15px">Fais de la place autour de toi. Si ça fait mal, arrête.</p>`;
+ $('scene').innerHTML=h;temps()}
+function temps(){const c=$('chrono');if(!c)return;c.textContent=reste>0?Math.ceil(reste)+' s':'Fini !';$('chro').textContent=tic?'Pause':reste<=0?'Recommencer':reste<carte[3]?'Continuer':'Lancer le chrono'}
+function avance(){reste=Math.max(0,(fin-Date.now())/1000);if(reste<=0){clearInterval(tic);tic=null;try{navigator.vibrate?.(200)}catch{}}temps()}
+$('scene').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.mode){mode=d.mode;tour=0;J=M[mode][2].map(n=>({n,p:0}));if(mode==='solo')tire();else{etape='noms';dessine()}}
+ else if(d.f){off=off.includes(d.f)?off.filter(x=>x!==d.f):off.length<Object.keys(F).length-1?[...off,d.f]:off;garde('bouge-off',off);dessine();$('scene').querySelector(`[data-f=${d.f}]`).focus({preventScroll:true})}
+ else if(b.id==='plus'){J.push({n:'Joueur '+(J.length+1),p:0});dessine()}else if(b.id==='moins'){J.pop();dessine()}
+ else if(b.id==='joue'){J.forEach((j,i)=>j.n=j.n.trim()||'Joueur '+(i+1));tire()}
+ else if(b.id==='retour'){clearInterval(tic);tic=null;etape='debut';dessine();scrollTo(0,0)}
+ else if(b.id==='autre')tire();
+ else if(b.id==='chro'){if(tic){clearInterval(tic);tic=null}else{if(reste<=0)reste=carte[3];fin=Date.now()+reste*1000;tic=setInterval(avance,200)}temps()}
+ else if(b.id==='ok'){b.disabled=true;clearInterval(tic);tic=null;J[tour].p++;if(!tour)s.mets(jour(),(s.days[jour()]||0)+1);
+  $('pluie').innerHTML=Array.from({length:14},(_,i)=>ET.replace('class="et"',`style="left:${(i*37+5)%94}%;animation-delay:${(i*.07).toFixed(2)}s"`)).join('');setTimeout(()=>$('pluie').innerHTML='',3200);
+  tour=(tour+1)%J.length;setTimeout(()=>{if(etape==='jeu')tire()},900)}};
+$('scene').addEventListener('input',e=>{const i=e.target.dataset.n;if(i!=null)J[i].n=e.target.value});
+dessine();cal();
+</script></body></html>
