@@ -39,3 +39,22 @@ drop policy if exists "creation publique" on public.ecole_signalements;
 create policy "lecture publique"  on public.ecole_signalements for select using (not retire);
 create policy "creation publique" on public.ecole_signalements for insert with check (not retire);
 notify pgrst, 'reload schema';
+
+-- Mes leçons : les cours partagés (texte, cartes mentales, exercices)
+create table if not exists public.ecole_cours (
+  id uuid primary key default gen_random_uuid(),
+  auteur text not null default '' check (char_length(auteur) <= 40),
+  classe text not null default '' check (char_length(classe) <= 12),
+  titre text not null check (char_length(titre) between 1 and 60),
+  matiere text not null default 'Autre' check (char_length(matiere) <= 30),
+  contenu jsonb not null check (pg_column_size(contenu) < 60000),
+  retire boolean not null default false,      -- mettre true pour cacher une leçon
+  created_at timestamptz not null default now()
+);
+create index if not exists ecole_cours_idx on public.ecole_cours (created_at desc);
+alter table public.ecole_cours enable row level security;
+drop policy if exists "lecture publique"  on public.ecole_cours;
+drop policy if exists "creation publique" on public.ecole_cours;
+create policy "lecture publique"  on public.ecole_cours for select using (not retire);
+create policy "creation publique" on public.ecole_cours for insert with check (not retire);
+notify pgrst, 'reload schema';
