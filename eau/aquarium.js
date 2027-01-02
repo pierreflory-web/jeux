@@ -58,7 +58,7 @@ function conseils(a){const c=[];
  if(ha(a.chaud,4)&&!t)c.push('Il y a du soleil : si tu joues dehors, prends ta gourde.');
  const o=['','pose un verre près de ton petit déjeuner','remplis ton verre avant de commencer à manger','bois ton eau aux fruits au goûter','bois un verre au dîner plutôt que juste avant de dormir'].filter((t,i)=>i&&ha(a.oubli,i));if(o.length)c.push('Pour demain : '+o.join(' ; ')+'.');
  if(a.soif===2)c.push('Bof ? Prends juste quelques gorgées de ce que tu aimes. Ça compte aussi !');if(a.soif===1)c.push('Très soif ? Bois un verre maintenant, tranquillement.');return c}
-const rep=d=>{const i='j-'+d,a=pend[i]||remote[i]||{};return a.q||{}},but=d=>Math.min(2300,S.goal+mlSport(rep(d))+mlChaud(rep(d)));
+const rep=d=>{const i='j-'+d,a=pend[i]||remote[i]||vieux[i]||{};return a.q||{}},but=d=>Math.min(2300,S.goal+mlSport(rep(d))+mlChaud(rep(d)));
 // dessins, boîte de 120 par 120 ; --a couleur, --b ombre, --d clair
 const oe=(x,y,r=8)=>`<ellipse cx="${x}" cy="${y}" rx="${r*.86}" ry="${r}" fill="#14264a"/><circle cx="${x+r*.28}" cy="${y-r*.38}" r="${r*.36}" fill="#fff"/><circle cx="${x-r*.3}" cy="${y+r*.42}" r="${r*.17}" fill="#fff"/>`;
 const vis=(x,y,g=17)=>`${oe(x-g,y)}${oe(x+g,y)}<ellipse cx="${x-g-9}" cy="${y+12}" rx="6" ry="3.6" fill="#ff5f8f" opacity=".45"/><ellipse cx="${x+g+9}" cy="${y+12}" rx="6" ry="3.6" fill="#ff5f8f" opacity=".45"/><path d="M${x-6} ${y+9}q6 8 12 0" fill="none" stroke="#14264a" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -147,6 +147,19 @@ function boire(){
 const ouvre=i=>{const d=$(i);if(!d.open)d.showModal()};
 const voir=()=>{for(const v of['ani','dec','cou']){$('v-'+v).hidden=v!==vue;$('o-'+v).setAttribute('aria-pressed',v===vue)}};
 const hm=m=>pad(m/60|0)+':'+pad(m%60);
+// le mois : quatre couleurs selon la part de l'objectif bue ce jour-là
+let vieux={},mdec=0,mht='';
+function mois(){
+ const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-mdec,1),par={},auj=day();
+ Object.entries({...vieux,...remote,...pend}).forEach(([i,e])=>{if(!gone[i]&&K[e.k]&&e.ml>0)(par[e.day]=par[e.day]||[]).push(e)});
+ let h=['L','M','M','J','V','S','D'].map(j=>`<b aria-hidden="true">${j}</b>`).join('')+'<span></span>'.repeat((p.getDay()+6)%7);
+ for(let j=1,m=new Date(p.getFullYear(),p.getMonth()+1,0).getDate();j<=m;j++){const d=day(new Date(p.getFullYear(),p.getMonth(),j)),a=d===auj?' auj':'';
+  if(par[d]){const q=Math.min(100,Math.floor(sum(par[d])/but(d)*100+1e-6));h+=`<button id="mj${j}" class="q${Math.min(3,Math.floor(q/25))}${a}" data-dit="${new Date(p.getFullYear(),p.getMonth(),j).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} : ${q} %" aria-label="${j} : ${q} %">${j}</button>`}
+  else h+=`<i class="${d>auj?'pas':''}${a}">${j}</i>`}
+ if(h===mht)return;mht=h;$('mois').innerHTML=h;$('mdit').textContent='';
+ const t=p.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});$('mnom').textContent=t[0].toUpperCase()+t.slice(1);$('mavant').disabled=mdec>0;$('mapres').disabled=!mdec}
+$('mavant').addEventListener('click',()=>{mdec=1;mois()});$('mapres').addEventListener('click',()=>{mdec=0;mois()});
+$('mois').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const t=b.dataset.dit;$('mdit').textContent=t[0].toUpperCase()+t.slice(1)}});
 function draw(){
  const f=document.activeElement?.id,l=of(day()),tot=sum(l),B=but(day()),p=tot/B,heure=sum(l.filter(e=>Date.now()-e.t<36e5));
  scene(p);deco();
@@ -161,6 +174,7 @@ function draw(){
  $('mes').hidden=!re.length;$('jour').innerHTML=re.map(q=>`<button id="r-${q[0]}" data-revoir="${q[0]}" aria-label="Changer : ${q[2]}">${q[2]} : <b>${q[3].filter(o=>ha(A[q[0]],o[0])).map(o=>o[1]).join(', ')}</b></button>`).join('');
  $('log').innerHTML=l.slice().reverse().map(e=>{const d=new Date(e.t);return`<li>${im(DF[e.f]||dess(e.k))}<b>${hm(d.getHours()*60+d.getMinutes())}</b><span>${e.f&&PO[e.f]?PO[e.f][0]:K[e.k][0]}${e.s?' avec du sucre':''}, ${e.f?nf(e.ml)+' d\'eau':no(e.ml)}</span><button data-d="${esc(e.i)}" aria-label="Supprimer ${K[e.k][0]} ${no(e.ml)}">Supprimer</button></li>`}).join('')||'<li><span>Rien de noté aujourd\'hui.</span></li>';
  $('week').innerHTML=[6,5,4,3,2,1,0].map(a=>{const d=ago(a),q=Math.min(100,sum(of(day(d)))/but(day(d))*100);return`<div><div style="background:linear-gradient(to top,var(--water) ${q}%,var(--card) ${q}%)"></div>${a?d.toLocaleDateString('fr-FR',{weekday:'short'}):'Auj.'}<br><b>${Math.floor(q+1e-6)} %</b></div>`}).join('');
+ mois();
  $('goal').textContent=nf(S.goal);$('litres').textContent='Cela fait '+lt(S.goal)+'.';
  $('presets').innerHTML=G.map(g=>`<button id="g${g[0]}" data-g="${g[0]}" aria-pressed="${g[0]===S.goal}"><b>${g[1]}</b><br>${g[2]}</button>`).join('');
  $('annule').hidden=!l.length||Date.now()-l[l.length-1].t>12e4;
@@ -235,6 +249,7 @@ const wait=setTimeout(()=>say('Suivi gardé sur cet appareil pour le moment.'),1
   const c=db.collection('data/users/'+id);
   const bad=()=>{clearTimeout(wait);say('Le suivi en ligne ne répond pas. Tes ajouts sont gardés sur cet appareil.')};
   c.where('day','>=',day(ago(7))).onSnapshot(q=>{clearTimeout(wait);remote={};q.docs.forEach(d=>remote[d.id]=d.data());if(!col){setTimeout(fruit);col=c;say('Enregistré avec ton joueur.');flush()}draw()},bad);
+  {const n=new Date(),lim=day(ago(7));c.where('day','>=',day(new Date(n.getFullYear(),n.getMonth()-1,1))).onSnapshot(q=>{vieux={};q.docs.forEach(d=>{const v=d.data();if(v.day<lim)vieux[d.id]=v});mois()},()=>{})}
   c.doc('reglages-aquarium').onSnapshot(s=>{if(!s.exists&&s.metadata?.fromCache)return;const v=s.exists?s.data():{};if(!setDirty){if(s.exists)S=net(v)}else if(!lu)S=net({...v,...S,days:Object.fromEntries([...new Set([...Object.keys(v.days||{}),...Object.keys(S.days)])].map(d=>[d,Math.max(+v.days?.[d]||1,+S.days[d]||1)])),own:{...v.own,...S.own},love:{...v.love,...S.love},tried:{...v.tried,...S.tried}});lu=true;kind=S.k;size=S.m;keep();draw();fruit();flush()},bad);
  }catch(e){clearTimeout(wait);say(self.JOUEUR?'Pas encore relié au lanceur : gardé sur cet appareil.':'Choisis ton joueur dans Mes Jeux pour tout enregistrer.')}
 })();

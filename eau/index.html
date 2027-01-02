@@ -28,7 +28,7 @@ h1{font:600 clamp(28px,6vw,44px)/1.1 Fredoka,sans-serif;text-align:center;margin
 <button id="m-aquarium" data-m="aquarium"><img src="aquarium.webp" alt="" width="720" height="720"><b>L'aquarium</b><span>L'eau monte, et les animaux de la mer arrivent.</span></button>
 <button id="m-foret" data-m="foret"><img src="foret.webp" alt="" width="720" height="774"><b>La forêt magique</b><span>Un verre d'eau fait pousser un arbre.</span></button>
 </div><p id="note" role="status">Tu pourras changer quand tu veux, tes boissons restent.</p></main>
-<script src="nuage.js?v=2"></script>
+<script src="nuage.js?v=3"></script>
 <script>
 {
 const lis=()=>{try{return localStorage.getItem(self.JOUEUR+'monde')}catch{return null}},ecris=v=>{try{v?localStorage.setItem(self.JOUEUR+'monde',v):localStorage.removeItem(self.JOUEUR+'monde')}catch{}};
@@ -36,7 +36,7 @@ const autre={aquarium:['Changer pour la forêt ou l\'aquarium','<path d="M30 6L4
 async function entre(m){
  const note=document.getElementById('note');note.textContent='Un instant…';
  try{
-  const rep=await fetch(m+'.html?v=4');if(!rep.ok)throw 0;
+  const rep=await fetch(m+'.html?v=5');if(!rep.ok)throw 0;
   const d=new DOMParser().parseFromString(await rep.text(),'text/html');
   document.getElementById('s-choix').remove();
   document.head.append(...d.head.querySelectorAll('style'));document.body.replaceChildren(...d.body.childNodes);
@@ -44,7 +44,7 @@ async function entre(m){
   b.innerHTML='<svg viewBox="0 0 60 60" aria-hidden="true">'+autre[m][1]+'</svg>';
   b.addEventListener('click',e=>{e.stopPropagation();ecris(null);history.replaceState(null,'','#');location.reload()});
   document.getElementById('haut').prepend(b);document.getElementById('h1').style.flex='1';
-  const s=document.createElement('script');s.src=m+'.js?v=4';document.body.append(s);ecris(m);
+  const s=document.createElement('script');s.src=m+'.js?v=5';document.body.append(s);ecris(m);
  }catch{if(document.getElementById('note'))note.textContent='Ce monde n\'a pas pu s\'ouvrir. Touche-le encore une fois.'}
 }
 document.getElementById('mondes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)entre(b.dataset.m)});

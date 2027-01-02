@@ -53,7 +53,7 @@ function conseils(a){const c=[];
  if(ha(a.chaud,4)&&!t)c.push('Il y a du soleil : si tu joues dehors, prends ta gourde.');
  const o=['','pose un verre près de ton petit déjeuner','remplis ton verre avant de commencer à manger','bois ton eau aux fruits au goûter','bois un verre au dîner plutôt que juste avant de dormir'].filter((t,i)=>i&&ha(a.oubli,i));if(o.length)c.push('Pour demain : '+o.join(' ; ')+'.');
  if(a.soif===2)c.push('Bof ? Prends juste quelques gorgées de ce que tu aimes. Ça compte aussi !');if(a.soif===1)c.push('Très soif ? Bois un verre maintenant, tranquillement.');return c}
-const rep=d=>{const i='j-'+d,a=pend[i]||remote[i]||{};return a.q||{}},but=d=>Math.min(2300,S.goal+mlSport(rep(d))+mlChaud(rep(d)));
+const rep=d=>{const i='j-'+d,a=pend[i]||remote[i]||vieux[i]||{};return a.q||{}},but=d=>Math.min(2300,S.goal+mlSport(rep(d))+mlChaud(rep(d)));
 // dessins, boîte de 120 par 120 ; --a couleur, --b ombre, --d clair
 const oe=(x,y,r=7)=>`<g class="ouv"><ellipse cx="${x}" cy="${y}" rx="${r*.86}" ry="${r}" fill="#2a1a3a"/><circle cx="${x+r*.28}" cy="${y-r*.38}" r="${r*.36}" fill="#fff"/><circle cx="${x-r*.3}" cy="${y+r*.42}" r="${r*.17}" fill="#fff"/></g><path class="fer" d="M${x-r} ${y}q${r} ${r*.9} ${r*2} 0" fill="none" stroke="#2a1a3a" stroke-width="2.6" stroke-linecap="round"/>`;
 const joue=(x,y,g)=>`<ellipse cx="${x-g}" cy="${y}" rx="5.5" ry="3.4" fill="#ff5f8f" opacity=".45"/><ellipse cx="${x+g}" cy="${y}" rx="5.5" ry="3.4" fill="#ff5f8f" opacity=".45"/>`;
@@ -135,7 +135,7 @@ let me0='',am0='',vu={},ar0='',fl0='';
 function scene(ml){
  const c=document.documentElement.style,t=SI[S.site],n=nbArbres(ml),r=Math.max(0,ml/200-n),mt=rep(day()).chaud,mo=moment();
  c.setProperty('--bg',`light-dark(${t[1]},${t[2]})`);c.setProperty('--lilac',`light-dark(${t[3]},${t[4]})`);c.setProperty('--card',`light-dark(#fff,${t[5]})`);
- const m1=JSON.stringify([mt??'',mo]);if(m1!==me0){const g=CI[mo];$('ciel').innerHTML=`<linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[1]}"/></linearGradient><rect width="400" height="430" fill="url(#gs)"/>${ciel(mt)}`;$('lune').innerHTML=mo===3?lune:'';$('chutes').innerHTML=mt==null?'':(ha(mt,3)?chute(0):'')+(ha(mt,5)?chute(1):'');$('voile').setAttribute('opacity',mo===3?.34:mo===2?.1:0);SOL[saison()].forEach((q,i)=>$('sol'+i).setAttribute('fill',q));$('cercle').classList.toggle('nuit',mo===3);me0=m1}
+ const m1=JSON.stringify([mt??'',mo]);if(m1!==me0){const g=CI[mo];$('ciel').innerHTML=`<linearGradient id="gs" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[1]}"/></linearGradient><rect width="400" height="430" fill="url(#gs)"/>${ciel(mt)}`;$('lune').innerHTML=mo===3?lune:'';$('saison').innerHTML=vole(mt);$('chutes').innerHTML=mt==null?'':(ha(mt,3)?chute(0):'')+(ha(mt,5)?chute(1):'');$('voile').setAttribute('opacity',mo===3?.34:mo===2?.1:0);SOL[saison()].forEach((q,i)=>$('sol'+i).setAttribute('fill',q));$('cercle').classList.toggle('nuit',mo===3);me0=m1}
  const a=decs().filter(i=>i!=='arcenciel'&&i!=='lucioles').map(i=>[DEC[i][1],pic(i,...DEC[i])]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join(''),lm=(mis('lanterne')&&mo===3?'<circle cx="32" cy="344" r="62" fill="#ffe27a" opacity=".22"/><circle cx="32" cy="344" r="26" fill="#ffe27a" opacity=".4"/>':'')+(mis('lucioles')?[[52,214],[134,300],[182,226],[244,310],[306,214],[356,298],[88,350],[214,268]].map((c,i)=>`<g class="sc" style="animation-delay:-${i*.7}s"><circle cx="${c[0]}" cy="${c[1]}" r="10" fill="#ffe27a" opacity=".35"/><circle cx="${c[0]}" cy="${c[1]}" r="3.6" fill="#ffdf5a"/></g>`).join(''):''),ac=mis('arcenciel')?pic('arcenciel',...DEC.arcenciel):'';
  if(a+lm+ac!==am0){$('amis').innerHTML=a;$('lum').innerHTML=lm;$('arc').innerHTML=ac;am0=a+lm+ac}
  const ak=day()+saison();if(ar0!==ak){const T=tirage();$('arbres').innerHTML=AR.map((q,i)=>[q[1],`<g class="ar" id="t-${i}">${arbre(...T[i])}</g>`]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]).join('');ar0=ak}
@@ -196,6 +196,22 @@ function boire(){
 const ouvre=i=>{const d=$(i);if(!d.open)d.showModal()};
 const voir=()=>{for(const v of['ani','dec','cou']){$('v-'+v).hidden=v!==vue;$('o-'+v).setAttribute('aria-pressed',v===vue)}};
 const hm=m=>pad(m/60|0)+':'+pad(m%60);
+// le mois : quatre couleurs selon la part de l'objectif bue ce jour-là
+let vieux={},mdec=0,mht='';
+function mois(){
+ const n=new Date(),p=new Date(n.getFullYear(),n.getMonth()-mdec,1),par={},auj=day();
+ Object.entries({...vieux,...remote,...pend}).forEach(([i,e])=>{if(!gone[i]&&K[e.k]&&e.ml>0)(par[e.day]=par[e.day]||[]).push(e)});
+ let h=['L','M','M','J','V','S','D'].map(j=>`<b aria-hidden="true">${j}</b>`).join('')+'<span></span>'.repeat((p.getDay()+6)%7);
+ for(let j=1,m=new Date(p.getFullYear(),p.getMonth()+1,0).getDate();j<=m;j++){const d=day(new Date(p.getFullYear(),p.getMonth(),j)),a=d===auj?' auj':'';
+  if(par[d]){const q=Math.min(100,Math.floor(sum(par[d])/but(d)*100+1e-6));h+=`<button id="mj${j}" class="q${Math.min(3,Math.floor(q/25))}${a}" data-dit="${new Date(p.getFullYear(),p.getMonth(),j).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'})} : ${q} %" aria-label="${j} : ${q} %">${j}</button>`}
+  else h+=`<i class="${d>auj?'pas':''}${a}">${j}</i>`}
+ if(h===mht)return;mht=h;$('mois').innerHTML=h;$('mdit').textContent='';
+ const t=p.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});$('mnom').textContent=t[0].toUpperCase()+t.slice(1);$('mavant').disabled=mdec>0;$('mapres').disabled=!mdec}
+$('mavant').addEventListener('click',()=>{mdec=1;mois()});$('mapres').addEventListener('click',()=>{mdec=0;mois()});
+$('mois').addEventListener('click',e=>{const b=e.target.closest('button');if(b){const t=b.dataset.dit;$('mdit').textContent=t[0].toUpperCase()+t.slice(1)}});
+// une petite chose qui vole à chaque saison : flocons, pétales, aigrettes, feuilles
+const VO=['<circle r="3.6" fill="#fff" stroke="#c4dcf2"/>','<path d="M0-6Q7-2 0 7Q-7-2 0-6z" fill="#ffb3cf" stroke="#f08fb4"/>','<path d="M0 0V10" stroke="#a58d5c" stroke-width="1.5"/><path d="M0 0L-6-5M0 0L-2-8M0 0L2-8M0 0L6-5" stroke="#fff" stroke-width="2" stroke-linecap="round"/>','<path d="M0-9Q9-3 1 8L0 13L-1 8Q-9-3 0-9z" fill="#e8703f" stroke="#b9481f"/><path d="M0-6V8" stroke="#b9481f"/>'];
+const vole=mt=>ha(mt,3)||ha(mt,5)?'':Array.from({length:9},(_,i)=>`<g transform="translate(${24+(i*83)%352} 0)"><g class="chute" style="animation-duration:${11+i%4*2}s;animation-delay:-${(i*3.1).toFixed(1)}s"><g class="derive" style="animation-duration:${3+i%3}s"><g transform="rotate(${i*40%90-45}) scale(${.8+i%3*.2})">${VO[saison()]}</g></g></g></g>`).join('');
 function draw(){
  const f=document.activeElement?.id,l=of(day()),tot=sum(l),B=but(day()),p=tot/B,heure=sum(l.filter(e=>Date.now()-e.t<36e5));
  scene(tot);deco();
@@ -210,6 +226,7 @@ function draw(){
  $('mes').hidden=!re.length;$('jour').innerHTML=re.map(q=>`<button id="r-${q[0]}" data-revoir="${q[0]}" aria-label="Changer : ${q[2]}">${q[2]} : <b>${q[3].filter(o=>ha(A[q[0]],o[0])).map(o=>o[1]).join(', ')}</b></button>`).join('');
  $('log').innerHTML=l.slice().reverse().map(e=>{const d=new Date(e.t);return`<li>${im(DF[e.f]||dess(e.k))}<b>${hm(d.getHours()*60+d.getMinutes())}</b><span>${e.f&&PO[e.f]?PO[e.f][0]:K[e.k][0]}${e.s?' avec du sucre':''}, ${e.f?nf(e.ml)+' d\'eau':no(e.ml)}</span><button data-d="${esc(e.i)}" aria-label="Supprimer ${K[e.k][0]} ${no(e.ml)}">Supprimer</button></li>`}).join('')||'<li><span>Rien de noté aujourd\'hui.</span></li>';
  $('week').innerHTML=[6,5,4,3,2,1,0].map(a=>{const d=ago(a),q=Math.min(100,sum(of(day(d)))/but(day(d))*100);return`<div><div style="background:linear-gradient(to top,var(--water) ${q}%,var(--card) ${q}%)"></div>${a?d.toLocaleDateString('fr-FR',{weekday:'short'}):'Auj.'}<br><b>${Math.floor(q+1e-6)} %</b></div>`}).join('');
+ mois();
  $('goal').textContent=nf(S.goal);$('litres').textContent='Cela fait '+lt(S.goal)+'.';
  $('presets').innerHTML=G.map(g=>`<button id="g${g[0]}" data-g="${g[0]}" aria-pressed="${g[0]===S.goal}"><b>${g[1]}</b><br>${g[2]}</button>`).join('');
  $('son').innerHTML=im(`<path d="M8 23h10l14-12v38L18 37H8z" fill="currentColor"/>${S.son?'<path d="M39 22q7 8 0 16M46 15q13 15 0 30" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>':'<path d="M40 23l14 14M54 23L40 37" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>'}`);$('son').setAttribute('aria-label',S.son?'Couper le son':'Remettre le son');$('nfl').textContent=jours().length+(jours().length>1?' fleurs':' fleur')+' dans ta clairière : une pour chaque jour où tu as bu.';
@@ -286,6 +303,7 @@ const wait=setTimeout(()=>say('Suivi gardé sur cet appareil pour le moment.'),1
   const c=db.collection('data/users/'+id);
   const bad=()=>{clearTimeout(wait);say('Le suivi en ligne ne répond pas. Tes ajouts sont gardés sur cet appareil.')};
   c.where('day','>=',day(ago(7))).onSnapshot(q=>{clearTimeout(wait);remote={};q.docs.forEach(d=>remote[d.id]=d.data());if(!col){setTimeout(fruit);col=c;say('Enregistré avec ton joueur.');flush()}draw()},bad);
+  {const n=new Date(),lim=day(ago(7));c.where('day','>=',day(new Date(n.getFullYear(),n.getMonth()-1,1))).onSnapshot(q=>{vieux={};q.docs.forEach(d=>{const v=d.data();if(v.day<lim)vieux[d.id]=v});mois()},()=>{})}
   c.doc('reglages-foret').onSnapshot(s=>{if(!s.exists&&s.metadata?.fromCache)return;const v=s.exists?s.data():{};if(!setDirty){if(s.exists)S=net(v)}else if(!lu)S=net({...v,...S,days:Object.fromEntries([...new Set([...Object.keys(v.days||{}),...Object.keys(S.days)])].map(d=>[d,Math.max(+v.days?.[d]||1,+S.days[d]||1)])),own:{...v.own,...S.own},love:{...v.love,...S.love},tried:{...v.tried,...S.tried}});lu=true;kind=S.k;size=S.m;keep();draw();fruit();flush()},bad);
  }catch(e){clearTimeout(wait);say(self.JOUEUR?'Pas encore relié au lanceur : gardé sur cet appareil.':'Choisis ton joueur dans Mes Jeux pour tout enregistrer.')}
 })();

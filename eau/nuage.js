@@ -30,7 +30,7 @@
       try {
         const d = await charger(); // on repart toujours du plus récent : un autre appareil a pu écrire
         for (const o of lot) if (o.v) d[o.i] = o.v; else delete d[o.i];
-        const vieux = moisDe(35); for (const i of Object.keys(d)) if (d[i].day && d[i].day < vieux) delete d[i];
+        const vieux = moisDe(70); for (const i of Object.keys(d)) if (d[i].day && d[i].day < vieux) delete d[i];
         const r = await fetch(ou, { method: "PATCH", headers: H, body: JSON.stringify({ eau: { docs: d } }) });
         if (!r.ok) throw new Error("supabase " + r.status);
         docs = d; garder("boire-copie", docs); lot.forEach(o => o.ok());
@@ -39,7 +39,7 @@
     envoi = null; prevenir();
   }
   function ecrire(i, v) {
-    if (reste(i)) { if (v) locaux[i] = v; else delete locaux[i]; const vieux = moisDe(8); for (const k of Object.keys(locaux)) if (locaux[k].day < vieux) delete locaux[k]; garder("boire-rep", locaux); return Promise.resolve(); }
+    if (reste(i)) { if (v) locaux[i] = v; else delete locaux[i]; const vieux = moisDe(70); for (const k of Object.keys(locaux)) if (locaux[k].day < vieux) delete locaux[k]; garder("boire-rep", locaux); return Promise.resolve(); }
     return new Promise((ok, non) => { file.push({ i, v, ok, non }); envoi = envoi || vider(); });
   }
   const suivre = f => { abonnes.push(f); setTimeout(f); };
