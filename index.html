@@ -4224,7 +4224,7 @@
   // ——— Détection de nouvelle version ———
   // Plusieurs icônes pour un jeu : une différente chaque jour (heure du joueur)
   function iconeDuJour(g) { if (!g.icones) return g.icon; const d = new Date(); return g.icones[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % g.icones.length]; }
-  const VERSION = "322";
+  const VERSION = "323";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
@@ -5279,6 +5279,7 @@
   // ——— Quoi de neuf : une fenêtre, une seule fois, après une mise à jour ———
   // (à compléter à chaque nouvelle version importante : { v: numéro, l: "une ligne" })
   const NOUVEAUTES = [
+    { v: 323, l: "Défi commun : l’objectif monte de 200 pts quand vous réussissez et baisse de 200 sinon 🤝" },
     { v: 307, l: "Étoile du Shérif : le retour en arrière du Pack Astronome te laisse choisir jusqu’où revenir ↩️" },
     { v: 304, l: "Pack Points ⭐ : 10 points pour 199 🪙" },
     { v: 303, l: "Les petits messages rouges disent maintenant « dis-le à Feather »" },
