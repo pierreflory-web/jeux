@@ -4224,7 +4224,7 @@
   // ——— Détection de nouvelle version ———
   // Plusieurs icônes pour un jeu : une différente chaque jour (heure du joueur)
   function iconeDuJour(g) { if (!g.icones) return g.icon; const d = new Date(); return g.icones[Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5) % g.icones.length]; }
-  const VERSION = "323";
+  const VERSION = "324";
   async function verifierVersion() {
     try {
       const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(r => r.json());
