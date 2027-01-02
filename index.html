@@ -876,7 +876,7 @@
       b.onclick = function () { b.remove(); };
       document.body.appendChild(b);
     }
-    b.textContent = "⚠ Petit bug : " + msg.slice(0, 220) + " (touche pour fermer, et dis-le à Paps)";
+    b.textContent = "⚠ Petit bug : " + msg.slice(0, 220) + " (touche pour fermer, et dis-le à Feather)";
   }
   window.addEventListener("error", function (e) { bandeau((e.message || "erreur") + (e.lineno ? " · ligne " + e.lineno + (e.colno ? ":" + e.colno : "") : "") + (e.filename ? " · " + String(e.filename).split("/").pop().split("?")[0] : "") + (e.error && e.error.stack ? " · " + String(e.error.stack).split("\n").slice(0, 2).join(" | ").slice(0, 120) : "")); });
   window.addEventListener("unhandledrejection", function (e) { bandeau(e.reason && e.reason.message ? e.reason.message : e.reason); });
