@@ -4396,7 +4396,7 @@
     { id: "securite", repete: true, e: "🛟", nom: "Pack Sécurité", c: "#8fe3b0", billets: 3, coffres: 1, tickets: 3, valeur: 210, prix: 115 },
     { id: "prestige", e: "👑", nom: "Pack Prestige", c: "#f4c04e", leg: 1, rare: 2, cadres: 1, cadreMin: 100, titres: 2, billets: 1, valeur: 420, prix: 235 },
     { id: "surprise", repete: true, e: "🎲", nom: "Pack Surprise", c: "#8fb8ff", surprise: true, rare: 1, cadres: 1, cadreMin: 0, titres: 1, valeur: 130, prix: 58 },
-    { id: "points", repete: true, ptsSem: 1, e: "⭐", nom: "Pack Points", c: "#ffd04a", pts: 10, valeur: 200, prix: 200 },
+    { id: "points", repete: true, ptsSem: 1, e: "⭐", nom: "Pack Points", c: "#ffd04a", pts: 10, valeur: 200, prix: 199 },
     { id: "duo", repete: true, e: "👥", nom: "Pack Duo", c: "#ff9dd6", rare: 1, cadeau: 1, cadres: 1, cadreMin: 0, valeur: 140, prix: 81 }
   ];
   const prixAvatarShop = a => { const t = BOUTIQUE.find(t => t.avatars.includes(a)); if (t) return t.prix; return FETES.some(f => f.avatars.includes(a)) ? FETE_PRIX : 0; };
